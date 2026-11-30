@@ -46,6 +46,11 @@ for name, macro in [('AsmParsers','LLVM_ASM_PARSER'),('AsmPrinters','LLVM_ASM_PR
     contents = f'{macro}(LoongArch)\n#undef {macro}\n'
     if not header.exists() or header.read_text() != contents:
         header.write_text(contents)
+# LoongArch has no target-specific MCA initializer in this release.
+header = config/'TargetMCAs.def'
+contents = '#undef LLVM_TARGETMCA\n'
+if not header.exists() or header.read_text() != contents:
+    header.write_text(contents)
 flags = [str(sdk/'bin/loongarch64-openbsd-clang++'), '-O2', '-DNDEBUG',
     '-fno-exceptions','-fno-rtti','-DBLAKE3_NO_AVX512','-DBLAKE3_NO_AVX2',
     '-DBLAKE3_NO_SSE41','-DBLAKE3_NO_SSE2', '-D_LIBCPP_USE_LOWER_DEQUE_BLOCK_SIZE']

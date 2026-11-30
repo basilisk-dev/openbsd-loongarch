@@ -34,7 +34,7 @@ if args.usb2 and args.disk_device != 'usb':
     parser.error('--usb2 requires --disk-device usb')
 log_name = 'user' if args.image is None else {
     'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
-    'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive'
+    'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make'
 }.get(args.image.stem, 'libc')
 if args.storage_phase:
     log_name = 'storage-' + args.storage_phase
@@ -44,7 +44,7 @@ if args.network_port:
     log_name = 'network'
 if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
-interactive = log_name in ('init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive') or args.storage_phase is not None
+interactive = log_name in ('init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     disk = Path(tmp) / "root.img"
     shutil.copyfile(args.image if args.image else root / "build/user-test.img", disk)
@@ -144,6 +144,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/hid-check && /sbin/halt -p\n")
     if log_name == 'utils':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/utils-check.sh && /sbin/halt -p\n")
+    if log_name == 'native-make':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/native-make-check.sh && /sbin/halt -p\n")
     if log_name == 'archive':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/archive-check.sh && /sbin/halt -p\n")
     if log_name == 'kvm':
@@ -283,6 +285,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             assert b"Enter pathname of shell or RETURN for sh:" in output, output
         if log_name == 'login':
             pass
+        elif log_name == 'native-make':
+            assert b'NATIVE_MAKE_OK: parallel recipes, dependencies, recursion and failure handling' in output, output
         elif log_name == 'archive':
             assert b'COMPRESSION_OK: gzip/LZW, CRC rejection, concatenation and compressed tar' in output, output
             assert b'ARCHIVE_OK: pax formats, tar/cpio interfaces, links and streaming' in output, output.decode(errors='replace')

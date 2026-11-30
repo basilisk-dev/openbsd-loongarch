@@ -16,7 +16,7 @@ flags = [os.environ.get('CLANG','clang'), '--target=loongarch64-unknown-openbsd'
     '-gdwarf-4', '-nostdinc', '-I'+str(root/'build/user-sysroot/usr/include')]
 make = [str(root/'build/host/make/make'), '-r', '-m', str(release/'share/mk')]
 programs = ['ksh', 'echo', 'cat', 'true', 'false', 'test', 'pwd', 'sleep', 'printf', 'init', 'reboot', 'mount', 'mount_ffs', 'fsck_ffs',
-             'dd', 'cp', 'mv', 'rm', 'mkdir', 'ln', 'chmod', 'sync', 'cmp', 'ifconfig', 'ping', 'route', 'pwd_mkdb', 'id', 'login', 'getty', 'su', 'login_passwd', 'encrypt', 'uname', 'ls', 'date', 'sysctl', 'hostname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'dmesg', 'ps', 'fstat', 'vmstat', 'pax', 'compress']
+             'dd', 'cp', 'mv', 'rm', 'mkdir', 'ln', 'chmod', 'sync', 'cmp', 'ifconfig', 'ping', 'route', 'pwd_mkdb', 'id', 'login', 'getty', 'su', 'login_passwd', 'encrypt', 'uname', 'ls', 'date', 'sysctl', 'hostname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'dmesg', 'ps', 'fstat', 'vmstat', 'pax', 'compress', 'make']
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('programs', nargs='*', help='build only these selected release programs')
 selected = parser.parse_args().programs or programs
@@ -25,7 +25,7 @@ if set(selected) - set(programs):
 for name in selected:
     if name in ('init', 'reboot', 'mount', 'mount_ffs', 'fsck_ffs', 'ifconfig', 'ping', 'route', 'sysctl', 'dmesg'):
         directory = 'sbin'
-    elif name in ('true', 'false', 'printf', 'cmp', 'id', 'login', 'su', 'encrypt', 'uname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'fstat', 'vmstat', 'compress'):
+    elif name in ('true', 'false', 'printf', 'cmp', 'id', 'login', 'su', 'encrypt', 'uname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'fstat', 'vmstat', 'compress', 'make'):
         directory = 'usr.bin'
     elif name == 'pwd_mkdb':
         directory = 'usr.sbin'
@@ -43,6 +43,10 @@ for name in selected:
     if name == 'vmstat':
         extras += ['-D_LIBKVM']
     search = [source]
+    if name == 'make':
+        search += [source/'lst.lib']
+        extras += ['-iquote', str(source), '-DMAKE_BSIZE=256', '-DDEFMAXJOBS=4',
+            '-I'+str(root/'build/host/make')]
     if name == 'mount_ffs':
         search += [release/'sbin/mount']
     if name == 'fsck_ffs':
@@ -58,7 +62,7 @@ for name in selected:
     (dest/'build.log').write_text(''.join(log for _,_,log in results))
     if any(code for _,code,_ in results):
         raise SystemExit(f'{name} compile failed: {dest}/build.log')
-    libs = ['build/curses/libcurses.a'] if name == 'ksh' else ['build/libutil/libutil.a'] if name in ('init','reboot','mount','fsck_ffs','pwd_mkdb','login','getty','login_passwd','ls','date','wc') else []
+    libs = ['build/curses/libcurses.a'] if name == 'ksh' else ['build/libutil/libutil.a'] if name in ('init','reboot','mount','fsck_ffs','pwd_mkdb','login','getty','login_passwd','ls','date','wc','make') else []
     if name == 'compress':
         libs += ['build/libz/libz.a']
     if name in ('dmesg', 'ps', 'fstat', 'vmstat'):

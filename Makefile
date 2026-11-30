@@ -398,3 +398,9 @@ check-archive: kernel archive-image
 .PHONY: libz
 libz: host-make
 	CLANG=$(CLANG) python3 tools/build-libz.py
+
+.PHONY: native-make-image check-native-make
+native-make-image: utils-image
+	python3 tools/build-native-make-image.py
+check-native-make: kernel native-make-image
+	python3 tools/check-user.py $(QEMU) build/native-make-test.img

@@ -4,7 +4,7 @@ Work in progress. **The release userland and full driver support are unfinished.
 The linked kernel discovers RAM, initializes UVM, attaches serial and virtio
 block devices, and mounts an FFS root in QEMU. Release init runs as PID 1
 and starts an interactive release ksh on the serial console. Static libc,
-compiler-rt, curses, libutil, libm, libkvm, libz and 58 selected base programs build. Persistent FFS
+compiler-rt, curses, libutil, libm, libkvm, libz and 59 selected base programs build. Persistent FFS
 writes, bidirectional virtio TCP and normal synced poweroff work; a complete multi-user
 installation and full driver support remain unfinished.
 
@@ -42,6 +42,7 @@ make check-init
 make check-utils
 make check-kvm
 make check-archive
+make check-native-make
 make check-storage
 make check-ahci
 make check-nvme
@@ -978,8 +979,8 @@ pipelines, regular-expression substitution and in-place editing, directory
 traversal with exec, symlinks, timestamps, listing, and cleanup on writable FFS.
 It requires `UTILS_OK` and synced shutdown. Evidence is in `build/utils-test.log`
 and `build/utils-qmp.json`; the interactive fixture is `build/utils-test.img`.
-Together with the libkvm consumers, pax, and compress below, the selected static
-release program count is 58; this is not a complete base-system build.
+Together with the libkvm consumers, pax, compress, and make below, the selected
+static release program count is 59; this is not a complete base-system build.
 `tools/build-base-programs.py` optionally accepts program names to rebuild a
 subset; with no arguments it builds the full selected list.
 
@@ -1017,3 +1018,16 @@ compression/decompression, and creates/extracts a compressed tar archive through
 the native helper processes. Compress counts as one program regardless of its
 command interfaces. This adds static libz and compression commands; shared libz,
 compression helper scripts, and the complete release-set build remain pending.
+
+`make check-native-make` builds the unmodified release make sources for the
+OpenBSD guest and stages the release system makefiles. It reuses the portable
+hash constants generated during the host make bootstrap, but compiles native
+make and its list library against target libc/libutil. Its quoted-header search
+must find make's own memory.h before the installed C header of the same name.
+The guest test checks LoongArch MACHINE/MACHINE_ARCH/MACHINE_CPU detection,
+includes and loop expansion, four-job recipes, prerequisite ordering, recursive
+make, no-op rebuilds, timestamp-triggered rebuilds, query/dry-run modes, and
+nonzero exit propagation from a failed recipe. Evidence is the
+`NATIVE_MAKE_OK` marker and clean shutdown in `build/native-make-test.log` and
+`build/native-make-qmp.json`. This is native build-recipe execution; the compiler,
+linker, complete SDK, and self-hosted OS build remain unfinished.

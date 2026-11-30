@@ -93,6 +93,8 @@ if args.libraries:
             components.append(component)
 if args.toolchain:
     subprocess.run(['python3', str(root/'tools/build-clang-headers.py'), '--jobs', str(args.jobs)], check=True)
+    (inc/'lld/Common').mkdir(parents=True, exist_ok=True)
+    shutil.copy2(rules/'include/lld/Common/Version.inc', inc/'lld/Common/Version.inc')
     generated = inc/'lld/ELF'
     generated.mkdir(parents=True, exist_ok=True)
     subprocess.run([os.environ.get('LLVM_TBLGEN', 'llvm-tblgen'), '--write-if-changed',

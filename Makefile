@@ -408,3 +408,11 @@ check-native-make: kernel native-make-image
 .PHONY: check-compiler-rules
 check-compiler-rules: host-make
 	python3 tools/check-compiler-rules.py
+
+.PHONY: cross-sdk sdk-image check-sdk
+cross-sdk: libc-objects csu-objects compiler-rt libm libutil libz
+	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-cross-sdk.py
+sdk-image: cross-sdk init-image
+	python3 tools/build-sdk-image.py
+check-sdk: kernel sdk-image
+	python3 tools/check-user.py $(QEMU) build/sdk-test.img

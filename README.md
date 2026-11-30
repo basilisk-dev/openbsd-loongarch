@@ -43,6 +43,7 @@ make check-utils
 make check-kvm
 make check-archive
 make check-native-make
+make check-sdk
 make check-storage
 make check-ahci
 make check-nvme
@@ -1055,3 +1056,32 @@ cross-build change. Generated tables and the command log are under
 with `LLVM_TBLGEN`; it does not prove the compiler executable, C++ runtime,
 OpenBSD driver defaults, hardening, or a self-hosted build. Those remain work
 for subsequent compiler integration.
+
+`make cross-sdk` assembles a workspace-local static C bootstrap toolchain at
+`build/cross-sdk/bin/loongarch64-openbsd-clang`. It uses host Clang/LLD, staged
+OpenBSD headers, release startup objects, and target libc, libm, libutil, libz,
+and compiler-rt. Header symlinks refer to this workspace; this is not yet a
+relocatable SDK. The explicit bootstrap configuration uses LP64D, native TLS,
+scalar FP, no relaxation, and static non-PIE linking with the port's linker
+script. A host-only linker adapter translates OpenBSD's `-nopie` spelling to
+Linux LLD's `-no-pie`. It is not a replacement for native compiler driver,
+shared-library, default PIE, or C++ integration.
+
+`make check-sdk` compiles and links a C program through that driver, without
+manually listing startup objects or runtime archives. The object check requires
+OpenBSD stack-protector references and native TLS relocations; the QEMU test
+checks libc/libm, binary128 arithmetic, constructors, TLS, and architecture
+identity, followed by clean shutdown. Logs are `build/cross-sdk/driver.log` and
+`build/sdk-test.log`. The static linker script explicitly places legacy
+constructor/destructor and Java registration sections before random data so
+they cannot inherit its randomization segment. The SDK layout check verifies
+that the randomization segment contains only `.openbsd.randomdata`.
+
+For a supported bootstrap C program, after `make cross-sdk`:
+
+```sh
+build/cross-sdk/bin/loongarch64-openbsd-clang -O2 hello.c -o hello
+```
+
+The resulting ELF runs on the port, not on the Linux host. This setup does not
+yet provide a native compiler executable or a complete installed SDK.

@@ -37,6 +37,9 @@ SECTIONS {
         KEEP(*(SORT_BY_INIT_PRIORITY(.fini_array.*))) KEEP(*(.fini_array))
         __fini_array_end = .;
     } :data
+    .ctors : { KEEP(*(.ctors)) } :data
+    .dtors : { KEEP(*(.dtors)) } :data
+    .jcr : { KEEP(*(.jcr)) } :data
     .tdata : { *(.tdata .tdata.*) } :data :tls
     .tbss (NOLOAD) : { *(.tbss .tbss.*) } :data :tls
     .openbsd.randomdata : { *(.openbsd.randomdata) } :data :random

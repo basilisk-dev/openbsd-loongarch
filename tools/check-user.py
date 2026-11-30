@@ -190,6 +190,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             if stage < len(prompts) and re.search(prompts[stage][0], output):
                 proc.stdin.write(prompts[stage][1])
                 stage += 1
+            elif log_name == 'toolchain' and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
+                raise RuntimeError('toolchain check returned to the shell before successful shutdown; see build/toolchain-test.log')
             if log_name == 'balloon' and not balloon_done and b'\nBALLOON_READY\r\n' in output:
                 assert qmp('query-balloon')['actual'] == 512 * 1024 * 1024
                 for target_mb in (256, 384, 512):
@@ -294,8 +296,10 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         if log_name == 'login':
             pass
         elif log_name == 'toolchain':
-            for marker in (b'NATIVE_C_OK:', b'NATIVE_CXX_OK:', b'NATIVE_ARCHIVE_OK:', b'NATIVE_BASE_BUILD_OK:', b'SSP_OK:', b'SDK_OK:', b'CXX_THREADS_OK:', b'CXX_OK:', b'TOOLCHAIN_OK:'):
+            for marker in (b'NATIVE_C_OK:', b'NATIVE_CXX_OK:', b'NATIVE_ARCHIVE_OK:', b'NATIVE_DYNAMIC_OK:', b'DYNAMIC_OK:', b'RELRO_OK:', b'NATIVE_BASE_BUILD_OK:', b'SSP_OK:', b'SDK_OK:', b'CXX_THREADS_OK:', b'CXX_OK:', b'TOOLCHAIN_OK:'):
                 assert marker in output, output
+            addresses = re.findall(rb'PIE_ADDRESS=(0x[0-9a-f]+)', output)
+            assert len(addresses) == 2 and addresses[0] != addresses[1], addresses
         elif log_name == 'tablegen':
             assert b'TABLEGEN_FULL_OK: all ten native LoongArch backend generators' in output, output
             assert b'TABLEGEN_OK: native LLVM generation, deterministic output and invalid-input rejection' in output, output

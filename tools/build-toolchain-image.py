@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Stage the native compiler, static SDK, and in-guest compilation checks."""
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -55,12 +56,23 @@ for directory, dirs, files in os.walk(source, followlinks=True):
         target.parent.mkdir(parents=True, exist_ok=True)
         shutil.copy2(Path(directory)/name, target)
 shutil.copytree(root/'build/cross-sdk/sysroot/usr/lib', stage/'usr/lib', dirs_exist_ok=True)
+# The release driver uses crt0/crtbegin for both PIE and non-PIE executables.
+for source, name in [('Scrt0', 'crt0'), ('crtbeginP', 'crtbegin'), ('crtendP', 'crtend'),
+                     ('crtbeginS', 'crtbeginS'), ('crtendS', 'crtendS')]:
+    shutil.copy2(root/'build/csu'/(source+'.o'), stage/'usr/lib'/(name+'.o'))
+version = dict(re.findall(r'^(major|minor)=(\d+)',
+    (root/'upstream/openbsd-8.0/lib/libc/shlib_version').read_text(), re.M))
+soname = 'libc.so.'+version['major']+'.'+version['minor']
+shutil.copy2(root/'build/libc-pic'/soname, stage/'usr/lib'/soname)
+(stage/'usr/lib/libc.so').symlink_to(soname)
+(stage/'usr/libexec').mkdir(parents=True, exist_ok=True)
+shutil.copy2(root/'build/ldso/ld.so', stage/'usr/libexec/ld.so')
 resource = stage/'usr/lib/clang/22/include'
 resource.mkdir(parents=True, exist_ok=True)
 for path in (root/'upstream/openbsd-8.0/gnu/llvm/clang/lib/Headers').iterdir():
     if path.is_file() and (path.suffix in ('.h', '.inc') or path.name == 'module.modulemap'):
         shutil.copy2(path, resource/path.name)
-for name in ('sdk-check.c', 'cxx-check.cpp', 'toolchain-check.sh', 'static.ld'):
+for name in ('sdk-check.c', 'cxx-check.cpp', 'toolchain-check.sh', 'static.ld', 'dynamic-check.c', 'dynamic-lib.c', 'dynamic-late.c', 'relro-check.c'):
     shutil.copy2(root/'bootstrap/user'/name, stage/'etc'/name)
 size = sum(path.stat().st_size for path in stage.rglob('*') if path.is_file() and not path.is_symlink())
 size_mib = max(256, ((size*2 + (1<<20)-1)//(1<<20)))

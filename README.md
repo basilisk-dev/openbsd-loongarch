@@ -1241,6 +1241,20 @@ flags. The guest checks now use native LLD's default section layout, with no
 custom linker script. C/C++ runtime checks, archive linking, stripped utility
 installation, and clean shutdown all passed with this layout. The Linux-host
 cross SDK still uses its bootstrap script because host LLD lacks the release
-OpenBSD-specific behavior. Normal dynamic/PIE build defaults and a complete
-native base-system rebuild remain unverified. The image-size calculation counts
+OpenBSD-specific behavior. A complete native base-system rebuild and the full set of release build
+defaults remain unverified. Native dynamic/PIE linking is covered below. The image-size calculation counts
 symlink targets only once rather than charging for each tool alias.
+
+The expanded compiler fixture also passed native shared-library and default-PIE
+linking with the release driver and LLD's normal layout. It stages the existing
+shared libc and release ld.so, installs PIE-capable crt0/crtbegin/crtend under
+the release driver's standard names, and provides the shared-object startup
+files. Native Clang builds two shared libraries and a PIE program. The harness
+requires different load addresses across two runs, successful symbol/PLT/TLS
+relocation and constructors, dlopen/dlsym/dlclose and destructors, and rejected
+writes to RELRO in the executable, libc, and DSO. `NATIVE_DYNAMIC_OK` and the
+individual runtime markers passed alongside all earlier static/compiler/build
+checks and clean shutdown. Shared-library TLS currently uses the tested
+initial-exec model; this does not establish general-dynamic/TLSDESC support,
+shared C++ libraries, or static PIE. Compiler-test failures that return to the
+shell now fail promptly rather than waiting for the guest deadline.

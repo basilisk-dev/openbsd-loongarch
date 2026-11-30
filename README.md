@@ -1322,3 +1322,19 @@ selected base-program coverage, not a self-hosted full release build.
 The test harness's `--save-image` option now preserves the disk on failure as
 well as success, after terminating QEMU. A failed run's image may require fsck;
 the option preserves diagnostic artifacts and does not certify a clean image.
+
+`make check-build-tools` exercises native source-generator prerequisites for a
+base-system rebuild. A separate compiler image stages the unmodified release
+yacc, tsort, and awk source directories. The guest builds and installs yacc,
+then uses that installed executable to generate awk's parser. It also compiles
+and runs awk's `maketab` generator before building and installing awk itself.
+All three programs use the release Makefiles and normal compiler/linker flags;
+only manual-page generation is disabled in this fixture.
+
+The QEMU test passed dependency ordering with tsort, associative-array and
+numeric aggregation with awk, and a second yacc-generated parser that was
+compiled and executed inside OpenBSD. Native make also reported each installed
+program up to date before installation. The harness requires all runtime markers
+and synced guest shutdown; evidence is in `build/build-tools-validation.log`
+and `build/build-tools-qmp.json`. This covers these build prerequisites, not
+lex/m4, the complete build-tool set, or a full native base-system rebuild.

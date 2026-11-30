@@ -456,3 +456,9 @@ vector-image: cross-sdk init-image
 	python3 tools/build-vector-image.py
 check-vector: kernel vector-image
 	python3 tools/check-user.py $(QEMU) build/vector-test.img
+
+.PHONY: build-tools-image check-build-tools
+build-tools-image: toolchain-image
+	python3 tools/build-build-tools-image.py
+check-build-tools: kernel build-tools-image
+	python3 tools/check-user.py $(QEMU) build/build-tools-test.img

@@ -40,6 +40,7 @@ for kind, subdir in [('CodeGen',''), ('AsmParser','AsmParser'), ('Desc','MCTarge
 file = port/'include/llvm/LoongArch/Makefile'
 headers = variable(file, 'HDRS').split()
 expected = re.findall(r'tablegen\(LLVM (\w+\.inc) ', (backend/'CMakeLists.txt').read_text())
+expected += ['LoongArchGenRegisterInfo'+part+'.inc' for part in ('Enums','Header','MCDesc','TargetDesc')]
 assert sorted(headers) == sorted(expected), (headers, expected)
 # Force regeneration so stale outputs cannot hide a broken rule.
 for name in headers:
@@ -50,6 +51,12 @@ with (out/'tablegen.log').open('w') as log:
         env=dict(os.environ, MACHINE='loongarch64', MACHINE_ARCH='loongarch64', MACHINE_CPU='loongarch64', COMPILER_VERSION='clang',
             LLVM_SRCS=str(llvm), LLVM_TBLGEN=os.environ.get('LLVM_TBLGEN','llvm-tblgen')))
 assert all((out/name).stat().st_size > 0 for name in headers)
+(out/'LoongArchGenRegisterInfoEnums.inc').unlink()
+with (out/'tablegen.log').open('a') as log:
+    subprocess.run(cmd, cwd=out, stdout=log, stderr=subprocess.STDOUT, check=True,
+        env=dict(os.environ, MACHINE='loongarch64', MACHINE_ARCH='loongarch64', MACHINE_CPU='loongarch64', COMPILER_VERSION='clang',
+            LLVM_SRCS=str(llvm), LLVM_TBLGEN=os.environ.get('LLVM_TBLGEN','llvm-tblgen')))
+assert (out/'LoongArchGenRegisterInfoEnums.inc').stat().st_size > 0
 # Keep the cross-build change narrowly scoped to the data-model classification.
 original = '\n'.join(line.rstrip() for line in
     (release/'Makefile.cross').read_text().splitlines()) + '\n'

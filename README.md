@@ -1052,7 +1052,9 @@ paths in a writable OpenBSD source tree; the downloaded release stays pristine.
 The check evaluates LoongArch backend selection with release make, verifies all
 29 backend source entries against the release LLVM CMake definitions, and runs
 all ten TableGen generators against the release target descriptions. It also
-checks existing amd64/aarch64/riscv64 selection and the narrowly scoped LP64
+checks all 14 generated headers (including four register-info companion headers),
+repairs a deliberately removed companion header, checks existing
+amd64/aarch64/riscv64 selection and the narrowly scoped LP64
 cross-build change. Generated tables and the command log are under
 `build/compiler-rules`. Validation uses host LLVM TableGen 22.1.8, configurable
 with `LLVM_TBLGEN`; it does not prove the compiler executable, C++ runtime,
@@ -1130,14 +1132,17 @@ build/cross-sdk/bin/loongarch64-openbsd-clang++ -std=c++23 -O2 hello.cpp -o hell
 This remains a host-driven static bootstrap configuration with workspace-local
 header links. It does not yet provide shared C++ libraries or a native compiler.
 
-`make native-llvm` builds the release LLVM 22.1.6 `llvm-min-tblgen` executable
+`make native-llvm` builds the release LLVM 22.1.6 `llvm-min-tblgen` and
+`llvm-tblgen` executables
 for the OpenBSD guest using the bootstrap C++ SDK. It uses OpenBSD's shipped
 source lists and configuration headers: 6 demangler objects, 178 support-library
-objects, 14 TableGen-library objects, and 14 tool objects. The release snapshot
+objects, 14 TableGen-library objects, 14 minimal-tool objects, and 78 full-tool
+objects. A host TableGen generates the value-type header needed to bootstrap
+the full tool. The release snapshot
 omits CMake support infrastructure, so this build does not rely on CMake or
 replace release sources with a separate LLVM checkout. Outputs and per-component
-build/link logs are under `build/native-llvm`; the binary is
-`build/native-llvm/bin/llvm-min-tblgen`. Object reuse checks the compile command,
+build/link logs are under `build/native-llvm`; the binaries are under
+`build/native-llvm/bin`. Object reuse checks the compile command,
 source, and compiler-generated header dependencies.
 
 `make check-tablegen` runs that executable inside OpenBSD in QEMU. It generates
@@ -1145,7 +1150,17 @@ source, and compiler-generated header dependencies.
 and floating-point types, repeats generation and compares the results, and
 requires malformed input to fail. The harness requires `TABLEGEN_OK` and synced
 shutdown. Evidence is in `build/tablegen-test.log` and `build/tablegen-qmp.json`.
-This proves that the first LLVM build tool runs natively; full llvm-tblgen,
-Clang, LLD, compiler backend integration, and a self-hosted OS build remain
+This proves that LLVM build tools run natively; Clang, LLD, compiler backend
+integration, and a self-hosted OS build remain
 unfinished. This build currently uses static libraries and bootstrap hardening
 settings.
+
+The TableGen fixture also runs all ten LoongArch backend generators with the
+native full tool: assembler matcher/writer, DAG instruction selection,
+disassembler, instruction info, pseudo lowering, machine-code emitter, register
+info, SDNode info, and subtarget info. It checks all generated outputs, including
+the four register-info companion headers, and compares the full and minimal
+tools' value-type output. `TABLEGEN_FULL_OK` is required in addition to the
+minimal-tool marker. The fixture uses a 64 MiB FFS image and a 600-second guest
+deadline for this workload; other fixtures retain their existing defaults.
+The root-image builder accepts `--size-mib` and still defaults to 32 MiB.

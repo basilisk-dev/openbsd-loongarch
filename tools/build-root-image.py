@@ -11,9 +11,12 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--source", type=Path, default=root / "tools/fixtures/root")
 parser.add_argument("--output", type=Path, default=root / "build/root-test.img")
+parser.add_argument('--size-mib', type=int, default=32, help='FFS image size in MiB')
 args = parser.parse_args()
+if args.size_mib <= 0:
+    parser.error('--size-mib must be positive')
 image = args.output
-subprocess.run([str(root / "build/host/makefs/makefs"), "-t", "ffs", "-s", "32m",
+subprocess.run([str(root / "build/host/makefs/makefs"), "-t", "ffs", "-s", str(args.size_mib)+"m",
                 "-o", "rdroot,minfree=0,fsize=512,bsize=4096,density=4096",
                 str(image), str(args.source)], check=True,
                env=dict(os.environ, OPENBSD_MAKEFS_ROOT_OWNER="1"))

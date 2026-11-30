@@ -176,7 +176,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
 
     stage = 0
     try:
-        deadline = time.monotonic() + (45 if interactive else 15)
+        deadline = time.monotonic() + (600 if log_name == 'tablegen' else 45 if interactive else 15)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -292,6 +292,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         if log_name == 'login':
             pass
         elif log_name == 'tablegen':
+            assert b'TABLEGEN_FULL_OK: all ten native LoongArch backend generators' in output, output
             assert b'TABLEGEN_OK: native LLVM generation, deterministic output and invalid-input rejection' in output, output
         elif log_name == 'cxx':
             assert b'CXX_THREADS_OK: concurrent exceptions and thread-local destructors' in output, output

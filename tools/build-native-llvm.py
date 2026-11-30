@@ -42,8 +42,18 @@ flags = [str(sdk/'bin/loongarch64-openbsd-clang++'), '-O2', '-DNDEBUG',
 includes = [inc,llvm/'include',llvm/'include/llvm/ADT',llvm/'include/llvm/Support',
     llvm/'include/llvm/TableGen', llvm/'../siphash/include', llvm/'utils/TableGen']
 flags += ['-I'+str(p) for p in includes]
+# Bootstrap the generated value-type header with the host generator.
+vt = inc/'llvm/CodeGen/GenVT.inc'
+vt.parent.mkdir(parents=True, exist_ok=True)
+temporary = vt.with_suffix('.tmp')
+subprocess.run([os.environ.get('LLVM_TBLGEN', 'llvm-tblgen'), '-gen-vt',
+    str(llvm/'include/llvm/CodeGen/ValueTypes.td'), '-o', str(temporary)], check=True)
+if not vt.exists() or temporary.read_bytes() != vt.read_bytes():
+    temporary.replace(vt)
+else:
+    temporary.unlink()
 archives = []
-for component in ('libLLVMDemangle','libLLVMSupport','libLLVMTableGen','llvm-min-tblgen'):
+for component in ('libLLVMDemangle','libLLVMSupport','libLLVMTableGen','llvm-min-tblgen','llvm-tblgen'):
     source = rules/component
     dest = out/component
     dest.mkdir(exist_ok=True)

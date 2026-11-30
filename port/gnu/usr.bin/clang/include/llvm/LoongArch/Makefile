@@ -54,10 +54,19 @@ LoongArchGenMCCodeEmitter.inc: ${LLVM_SRCS}/lib/Target/LoongArch/LoongArch.td
 		-I${LLVM_SRCS}/include -I${LLVM_SRCS}/lib/Target/LoongArch \
 		-o ${.TARGET} ${.ALLSRC}
 
-LoongArchGenRegisterInfo.inc: ${LLVM_SRCS}/lib/Target/LoongArch/LoongArch.td
+.PHONY: register-tables
+REGHDRS= LoongArchGenRegisterInfoEnums.inc LoongArchGenRegisterInfoHeader.inc \
+    LoongArchGenRegisterInfoMCDesc.inc LoongArchGenRegisterInfoTargetDesc.inc
+HDRS+= ${REGHDRS}
+all: ${REGHDRS}
+# One generator invocation writes all five files. Always visit it so removal of
+# a side output is repaired even when the primary header remains up to date.
+LoongArchGenRegisterInfo.inc ${REGHDRS}: register-tables
+	@test -s ${.TARGET}
+register-tables:
 	${LLVM_TBLGEN} -gen-register-info \
 		-I${LLVM_SRCS}/include -I${LLVM_SRCS}/lib/Target/LoongArch \
-		-o ${.TARGET} ${.ALLSRC}
+		-o LoongArchGenRegisterInfo.inc ${LLVM_SRCS}/lib/Target/LoongArch/LoongArch.td
 
 LoongArchGenSDNodeInfo.inc: ${LLVM_SRCS}/lib/Target/LoongArch/LoongArch.td
 	${LLVM_TBLGEN} -gen-sd-node-info \

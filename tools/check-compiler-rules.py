@@ -1,0 +1,59 @@
+#!/usr/bin/env python3
+"""Validate LoongArch native compiler build selection and generate backend tables.
+
+This checks the build rules, not a complete native compiler build.
+"""
+import os
+from pathlib import Path
+import re
+import subprocess
+
+root = Path(__file__).resolve().parent.parent
+release = root/'upstream/openbsd-8.0'
+port = root/'port/gnu/usr.bin/clang'
+llvm = release/'gnu/llvm/llvm'
+backend = llvm/'lib/Target/LoongArch'
+out = root/'build/compiler-rules'
+out.mkdir(exist_ok=True)
+make = [str(root/'build/host/make/make'), '-r', '-m', str(release/'share/mk')]
+def variable(file, name, arch='loongarch64'):
+    query = out/'query.mk'
+    query.write_text(f'.include "{file}"\nSELECTED:=${{{name}}}\n')
+    return subprocess.check_output(make + ['-f', str(query), '-V', 'SELECTED'], cwd=out, text=True,
+        env=dict(os.environ, MACHINE=arch, MACHINE_ARCH=arch, MACHINE_CPU=arch, COMPILER_VERSION='clang')).strip()
+assert variable(port/'Makefile.arch', 'LLVM_ARCH') == 'LoongArch'
+libs = variable(port/'Makefile.arch', 'BACKEND_LIBS').split()
+expected = {'LLVMLoongArch'+kind for kind in ('AsmParser','CodeGen','Desc','Disassembler','Info')}
+assert expected <= set(libs), libs
+assert not any('LoongArchUtils' in name for name in libs), libs
+for arch, selected in [('amd64','X86'), ('aarch64','AArch64'), ('riscv64','RISCV')]:
+    assert variable(port/'Makefile.arch', 'LLVM_ARCH', arch) == selected
+count = 0
+for kind, subdir in [('CodeGen',''), ('AsmParser','AsmParser'), ('Desc','MCTargetDesc'),
+                     ('Disassembler','Disassembler'), ('Info','TargetInfo')]:
+    selected = variable(port/('libLLVMLoongArch'+kind)/'Makefile', 'SRCS').split()
+    cmake = (backend/subdir/'CMakeLists.txt').read_text()
+    expected = re.findall(r'^  (\w+\.cpp)$', cmake, re.M)
+    assert sorted(selected) == sorted(expected), (kind, selected, expected)
+    assert all((backend/subdir/name).is_file() for name in selected)
+    count += len(selected)
+file = port/'include/llvm/LoongArch/Makefile'
+headers = variable(file, 'HDRS').split()
+expected = re.findall(r'tablegen\(LLVM (\w+\.inc) ', (backend/'CMakeLists.txt').read_text())
+assert sorted(headers) == sorted(expected), (headers, expected)
+# Force regeneration so stale outputs cannot hide a broken rule.
+for name in headers:
+    (out/name).unlink(missing_ok=True)
+cmd = make + ['-f', str(file), '-j', '4', 'all']
+with (out/'tablegen.log').open('w') as log:
+    subprocess.run(cmd, cwd=out, stdout=log, stderr=subprocess.STDOUT, check=True,
+        env=dict(os.environ, MACHINE='loongarch64', MACHINE_ARCH='loongarch64', MACHINE_CPU='loongarch64', COMPILER_VERSION='clang',
+            LLVM_SRCS=str(llvm), LLVM_TBLGEN=os.environ.get('LLVM_TBLGEN','llvm-tblgen')))
+assert all((out/name).stat().st_size > 0 for name in headers)
+# Keep the cross-build change narrowly scoped to the data-model classification.
+original = '\n'.join(line.rstrip() for line in
+    (release/'Makefile.cross').read_text().splitlines()) + '\n'
+assert (root/'port/Makefile.cross').read_text() == original.replace(
+    'LP64_ARCH = aarch64 amd64 alpha mips64',
+    'LP64_ARCH = aarch64 amd64 alpha loongarch64 mips64')
+print(f'PASS: LoongArch selection, {count} backend sources, {len(headers)} generated tables; existing target selections retained')

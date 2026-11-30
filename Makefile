@@ -404,3 +404,7 @@ native-make-image: utils-image
 	python3 tools/build-native-make-image.py
 check-native-make: kernel native-make-image
 	python3 tools/check-user.py $(QEMU) build/native-make-test.img
+
+.PHONY: check-compiler-rules
+check-compiler-rules: host-make
+	python3 tools/check-compiler-rules.py

@@ -826,9 +826,10 @@ OpenBSD executable identification and linker integration remain unresolved.
 8. Port and validate Xenocara and the remaining base components. Ports/packages
    require a separate build and compatibility campaign.
 
-The release includes LLVM LoongArch sources, but its native compiler makefiles
-do not select/build the LoongArch backend. `Makefile.cross` also lacks LoongArch
-in its LP64 list. Neither is solved by merely passing a target name.
+The release includes LLVM LoongArch sources. Port overlays now add native
+backend selection, source lists, TableGen rules, and LoongArch in the cross-build
+LP64 list. These rules have been checked, but the complete native compiler
+build and runtime are still unverified.
 
 ## Device acceptance matrix
 
@@ -1041,3 +1042,16 @@ suffixes, symbolic modes, automatic parent creation, empty files from /dev/null,
 and rejection of invalid modes/missing sources without damaging the destination.
 The harness requires `INSTALL_OK` as well as `NATIVE_MAKE_OK`. Stripping installed
 binaries remains untested until a native strip tool is available.
+
+`make check-compiler-rules` checks the compiler overlays in
+`port/gnu/usr.bin/clang` and `port/Makefile.cross`. These replace/add the matching
+paths in a writable OpenBSD source tree; the downloaded release stays pristine.
+The check evaluates LoongArch backend selection with release make, verifies all
+29 backend source entries against the release LLVM CMake definitions, and runs
+all ten TableGen generators against the release target descriptions. It also
+checks existing amd64/aarch64/riscv64 selection and the narrowly scoped LP64
+cross-build change. Generated tables and the command log are under
+`build/compiler-rules`. Validation uses host LLVM TableGen 22.1.8, configurable
+with `LLVM_TBLGEN`; it does not prove the compiler executable, C++ runtime,
+OpenBSD driver defaults, hardening, or a self-hosted build. Those remain work
+for subsequent compiler integration.

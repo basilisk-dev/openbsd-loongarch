@@ -468,3 +468,9 @@ host-yacc:
 	python3 tools/build-yacc.py
 bootstrap-generators: cross-sdk host-make
 	python3 tools/build-bootstrap-generators.py
+
+.PHONY: native-library-sources check-native-libraries
+native-library-sources:
+	python3 tools/build-native-library-sources.py
+check-native-libraries: kernel native-library-sources
+	python3 tools/check-user.py $(QEMU) build/native-generators.img --library-sources build/native-library-sources.img --save-image build/native-libraries.img

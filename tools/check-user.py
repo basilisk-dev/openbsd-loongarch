@@ -18,6 +18,7 @@ parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 parser.add_argument('image', nargs='?', type=Path)
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
 parser.add_argument('--save-image', type=Path, help='preserve the final disk, including on test failure')
+parser.add_argument('--library-sources', type=Path, help='read-only source disk for native library builds')
 parser.add_argument('--network-port', type=int)
 parser.add_argument('--entropy', action='store_true')
 parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 25))
@@ -26,6 +27,8 @@ parser.add_argument('--virtio-intx', action='store_true')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
+if args.library_sources and (args.storage_phase or args.network_port or args.entropy or args.disk_device != 'virtio'):
+    parser.error('--library-sources requires the dedicated virtio native-library fixture')
 if args.entropy_devices != 1 and not args.entropy:
     parser.error('--entropy-devices requires --entropy')
 if args.virtio_intx and args.disk_device != 'virtio':
@@ -36,6 +39,8 @@ log_name = 'user' if args.image is None else {
     'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
     'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain', 'build-tools-test': 'build-tools'
 }.get(args.image.stem, 'libc')
+if args.library_sources:
+    log_name = 'native-libraries'
 if args.storage_phase:
     log_name = 'storage-' + args.storage_phase
 if args.disk_device != 'virtio' and args.storage_phase:
@@ -44,14 +49,14 @@ if args.network_port:
     log_name = 'network'
 if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
-interactive = log_name in ('init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'vector', 'tablegen', 'toolchain', 'build-tools') or args.storage_phase is not None
+interactive = log_name in ('init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     disk = Path(tmp) / "root.img"
     shutil.copyfile(args.image if args.image else root / "build/user-test.img", disk)
     endpoint = str(Path(tmp) / "qmp")
     events = []
     cmd = [args.qemu,
-           "-machine", "virt", "-accel", "tcg", "-cpu", "la464", "-m", "1024M" if log_name in ("toolchain", "build-tools") else "512M",
+           "-machine", "virt", "-accel", "tcg", "-cpu", "la464", "-m", "1024M" if log_name in ("toolchain", "build-tools", "native-libraries") else "512M",
            "-smp", "1", "-nographic", "-monitor", "none", "-nic", "none",
            "-no-reboot", "-S", "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel", str(root / "build/kernel/BRINGUP/bsd"),
            "-drive", f"file={disk},format=raw,if=none,id=disk",
@@ -66,6 +71,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
                      '-device', 'usb-storage,drive=disk,bus=xhci.0']
     if args.virtio_intx:
         cmd[-1] += ',vectors=0'
+    if args.library_sources:
+        cmd += ['-drive', f'file={args.library_sources.resolve()},format=raw,if=none,id=sources,readonly=on',
+                '-device', 'virtio-blk-pci,drive=sources,addr=3']
     if interactive and log_name != 'login':
         cmd += ["-append", "-s"]
     if args.network_port:
@@ -148,6 +156,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/toolchain-check.sh && /sbin/halt -p\n")
     if log_name == 'tablegen':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/tablegen-check.sh && /sbin/halt -p\n")
+    if log_name == 'native-libraries':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b'ulimit -d 786432 && mount -u -w / && printf \'#include <sys/types.h>\\n#include <sys/stat.h>\\n#include <sys/disklabel.h>\\n#include <errno.h>\\nint main(void) { return mknod("/dev/sd1a", S_IFBLK|0600, makedev(4,DISKMINOR(1,0))) && errno != EEXIST; }\\n\' > /tmp/source-device.c && cc /tmp/source-device.c -o /tmp/source-device && /tmp/source-device && mkdir -p /mnt && mount -r /dev/sd1a /mnt && /bin/sh /mnt/check.sh && /sbin/halt -p\n')
     if log_name == 'build-tools':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/build-tools-check.sh && /sbin/halt -p\n")
     if log_name == 'vector':
@@ -182,7 +192,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
 
     stage = 0
     try:
-        deadline = time.monotonic() + (1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
+        deadline = time.monotonic() + (1800 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -194,7 +204,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             if stage < len(prompts) and re.search(prompts[stage][0], output):
                 proc.stdin.write(prompts[stage][1])
                 stage += 1
-            elif log_name in ('toolchain', 'build-tools') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
+            elif log_name in ('toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
                 raise RuntimeError(f'{log_name} check returned to the shell before successful shutdown; see build/{log_name}-test.log')
             if log_name == 'balloon' and not balloon_done and b'\nBALLOON_READY\r\n' in output:
                 assert qmp('query-balloon')['actual'] == 512 * 1024 * 1024
@@ -301,6 +311,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             assert b"Enter pathname of shell or RETURN for sh:" in output, output
         if log_name == 'login':
             pass
+        elif log_name == 'native-libraries':
+            for marker in (b'NATIVE_LORDER_OK:', b'NATIVE_LIBRARIES_OK:', b'sd1 at scsibus1'):
+                assert marker in output, output
         elif log_name == 'build-tools':
             for marker in (b'AWK_OK:', b'YACC_OK:', b'LEX_OK:', b'GENERATORS_OK:', b'BUILD_TOOLS_OK:'):
                 assert marker in output, output

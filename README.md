@@ -1185,3 +1185,21 @@ selected outputs generate successfully, alongside the release `config.h` and
 A missing options table was regenerated with identical contents, and another run
 preserved its timestamp. This is host bootstrap preparation for native Clang;
 it does not establish that the native compiler has linked or run.
+
+`make native-llvm-libraries` builds the release `libLLVM` component set, including
+its AMDGPU support and the port's LoongArch backend. All 78 static component
+archives built successfully: 1,887 ELF64 LoongArch relocatable objects, with
+archive members checked against the release-selected source lists. The builder
+also stages the release support/version headers, evaluates component include
+flags, and generates the common frontend, target-parser, and JITLink tables.
+TableGen uses `--write-if-changed` to preserve dependent object reuse. Evidence
+for the completed build is in `build/native-libraries-build.log`.
+
+`make native-toolchain` extends that build with Clang headers, Clang libraries,
+`clang-tblgen`, Clang, and ELF LLD. It handles component-generated prerequisites
+and the release LLVM driver entry-point template. Source/precondition checks
+covered 770 source entries across 30 Clang/LLD component lists. The native
+`clang-tblgen` executable has linked successfully (23 objects plus its libraries).
+The full Clang/LLD build and guest execution checks are still in progress; this
+command does not yet establish a usable native compiler or self-hosted OS build.
+Its current build log is `build/native-toolchain-build.log`.

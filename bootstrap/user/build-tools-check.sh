@@ -7,11 +7,26 @@ ulimit -d 786432
 pwd_mkdb -p /etc/master.passwd
 export MAKECONF=/etc/toolchain-mk.conf
 mkdir -p /tmp/native-tools/usr/bin
-for name in yacc tsort awk; do
+/usr/bin/lex --version
+for name in yacc tsort awk m4 lex; do
     cd /usr/src/usr.bin/$name
     make -j 2 all
     make -q "$name"
     make DESTDIR=/tmp/native-tools install
+    # Release lex invokes /usr/bin/m4, so replace the seed at that path too.
+    if test "$name" = m4; then
+        cp /tmp/native-tools/usr/bin/m4 /usr/bin/m4
+    fi
+done
+# Remove generated sources and close the bootstrap cycle with native tools.
+for name in m4 lex; do
+    cd /usr/src/usr.bin/$name
+    make clean
+    make -j 2 all
+    make DESTDIR=/tmp/native-tools install
+    if test "$name" = m4; then
+        cp /tmp/native-tools/usr/bin/m4 /usr/bin/m4
+    fi
 done
 cd /
 test "$(command -v yacc)" = /tmp/native-tools/usr/bin/yacc
@@ -51,4 +66,28 @@ cc -O2 /tmp/parser.c -o /tmp/parser
 /tmp/parser
 printf 'YACC_OK: generated, compiled and executed an independent parser\n'
 sync
-printf 'BUILD_TOOLS_OK: native yacc, tsort and generated awk build\n'
+cat > /tmp/macros.m4 <<'MACROS'
+define(`answer', `eval(19 + 23)')dnl
+answer
+MACROS
+test "$(m4 /tmp/macros.m4)" = 42
+cat > /tmp/scanner.l <<'SCANNER'
+%option noyywrap
+%{
+#include <stdio.h>
+#include <stdlib.h>
+static int sum;
+%}
+%%
+[0-9]+ { sum += atoi(yytext); }
+[ \t\n]+ ;
+. { return 1; }
+%%
+int main(void) { if (yylex() || sum != 42) return 1; puts("LEX_OK: generated scanner executed"); return 0; }
+SCANNER
+lex -o/tmp/scanner.c /tmp/scanner.l
+cc -O2 /tmp/scanner.c -o /tmp/scanner
+printf '19 23\n' | /tmp/scanner
+printf 'GENERATORS_OK: native m4 and lex regenerate their sources\n'
+sync
+printf 'BUILD_TOOLS_OK: native yacc, tsort, awk, m4 and lex builds\n'

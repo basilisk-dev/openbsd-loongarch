@@ -14,9 +14,11 @@ if not (source_stage/'usr/bin/clang').exists():
 if stage.exists():
     shutil.rmtree(stage)
 shutil.copytree(source_stage, stage, symlinks=True)
-for name in ('yacc', 'tsort', 'awk'):
+for name in ('yacc', 'tsort', 'awk', 'm4', 'lex'):
     shutil.copytree(root/'upstream/openbsd-8.0/usr.bin'/name,
         stage/'usr/src/usr.bin'/name, ignore=shutil.ignore_patterns('CVS'))
+for name in ('m4', 'lex'):
+    shutil.copy2(root/'build/bootstrap-generators'/name/name, stage/'usr/bin'/name)
 shutil.copy2(root/'bootstrap/user/build-tools-check.sh', stage/'etc/build-tools-check.sh')
 size = sum(p.stat().st_size for p in stage.rglob('*') if p.is_file() and not p.is_symlink())
 subprocess.run(['python3', 'tools/build-root-image.py', '--source', str(stage),

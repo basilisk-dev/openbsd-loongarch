@@ -1338,3 +1338,25 @@ program up to date before installation. The harness requires all runtime markers
 and synced guest shutdown; evidence is in `build/build-tools-validation.log`
 and `build/build-tools-qmp.json`. This covers these build prerequisites, not
 lex/m4, the complete build-tool set, or a full native base-system rebuild.
+
+`make bootstrap-generators` cross-builds initial OpenBSD m4 and lex executables
+to break their source-generation dependency cycle. It first builds the release
+yacc for Linux using a small host-only compatibility header. The target sources
+remain pristine; generated parsers/scanners and the lex skeleton are placed in
+`build/bootstrap-generators/`. The host needs flex, m4, libbsd, and the existing
+cross SDK. Linux yacc is not the default because its skeleton differs from the
+release generator expected by m4's parser source.
+
+The expanded build-tools fixture stages these seed binaries, builds m4 and lex
+through their original Makefiles, then removes generated sources and rebuilds
+both using the native tools. It updates `/usr/bin/m4` after each m4 installation
+because the release lex uses that absolute path. Final checks exercise macro
+arithmetic and a generated scanner in addition to the existing yacc, tsort, and
+awk checks. `make check-build-tools` retains the resulting disk at
+`build/native-generators.img`; binaries installed for the test are under
+`/tmp/native-tools/usr/bin`, and this is a development image, not an installer
+or complete release. The expanded QEMU test passed both native builds and
+clean rebuilds, macro evaluation, a generated scanner, the earlier awk/yacc
+checks, and synced guest shutdown. Evidence is in
+`build/build-tools-validation.log` and `build/build-tools-qmp.json`.
+The retained image contains the completed native builds.

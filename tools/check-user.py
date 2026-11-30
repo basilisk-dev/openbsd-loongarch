@@ -302,7 +302,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         if log_name == 'login':
             pass
         elif log_name == 'build-tools':
-            for marker in (b'AWK_OK:', b'YACC_OK:', b'BUILD_TOOLS_OK:'):
+            for marker in (b'AWK_OK:', b'YACC_OK:', b'LEX_OK:', b'GENERATORS_OK:', b'BUILD_TOOLS_OK:'):
                 assert marker in output, output
         elif log_name == 'vector':
             assert b'VECTOR_OK:' in output, output

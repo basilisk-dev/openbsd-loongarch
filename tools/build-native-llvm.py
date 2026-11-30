@@ -122,7 +122,7 @@ for component in components:
         if not driver.exists() or driver.read_text() != contents:
             driver.write_text(contents)
         names.append(driver.name)
-    expanded = body.replace('\\\n',' ').replace('${.CURDIR}',str(source)).replace('${LLVM_SRCS}',str(llvm)).replace('${LLVM_SRC}',str(llvm)).replace('${CLANG_INCLUDES}', '-I'+str(clang/'include')).replace('${CLANG_SRCS}',str(clang)).replace('${LLD_SRCS}',str(lld))
+    expanded = '\n'.join(line for line in body.splitlines() if not line.lstrip().startswith('#')).replace('\\\n',' ').replace('${.CURDIR}',str(source)).replace('${LLVM_SRCS}',str(llvm)).replace('${LLVM_SRC}',str(llvm)).replace('${CLANG_INCLUDES}', '-I'+str(clang/'include')).replace('${CLANG_SRCS}',str(clang)).replace('${LLD_SRCS}',str(lld))
     paths = [Path(p).resolve() for line in expanded.splitlines() if line.startswith('.PATH:') for p in line.split(':',1)[1].split()]
     component_flags = ['-I'+str(dest)] if component.startswith(('libclang','liblld','clang')) or component == 'lld' else []
     expanded = expanded.replace('${.OBJDIR}', str(dest))

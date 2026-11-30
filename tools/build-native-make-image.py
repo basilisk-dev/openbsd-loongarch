@@ -14,6 +14,9 @@ shutil.copytree(root/'build/utils-test-root', stage, symlinks=True)
 (stage/'tmp').chmod(0o1777)
 subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'usr/bin/make'),
     str(root/'build/base-programs/make/make')], check=True)
+for source, name in [('xinstall', 'install'), ('stat', 'stat')]:
+    subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'usr/bin'/name),
+        str(root/'build/base-programs'/source/source)], check=True)
 shutil.copytree(root/'upstream/openbsd-8.0/share/mk', stage/'usr/share/mk')
 shutil.copy2(root/'bootstrap/user/native-make-check.sh', stage/'etc/native-make-check.sh')
 subprocess.run(['python3', 'tools/build-root-image.py', '--source', str(stage),

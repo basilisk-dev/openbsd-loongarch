@@ -4,7 +4,7 @@ Work in progress. **The release userland and full driver support are unfinished.
 The linked kernel discovers RAM, initializes UVM, attaches serial and virtio
 block devices, and mounts an FFS root in QEMU. Release init runs as PID 1
 and starts an interactive release ksh on the serial console. Static libc,
-compiler-rt, curses, libutil, libm, libkvm, libz and 59 selected base programs build. Persistent FFS
+compiler-rt, curses, libutil, libm, libkvm, libz and 61 selected base programs build. Persistent FFS
 writes, bidirectional virtio TCP and normal synced poweroff work; a complete multi-user
 installation and full driver support remain unfinished.
 
@@ -979,8 +979,8 @@ pipelines, regular-expression substitution and in-place editing, directory
 traversal with exec, symlinks, timestamps, listing, and cleanup on writable FFS.
 It requires `UTILS_OK` and synced shutdown. Evidence is in `build/utils-test.log`
 and `build/utils-qmp.json`; the interactive fixture is `build/utils-test.img`.
-Together with the libkvm consumers, pax, compress, and make below, the selected
-static release program count is 59; this is not a complete base-system build.
+Together with the libkvm consumers, archive tools, make, install, and stat below,
+the selected static release program count is 61; this is not a complete base-system build.
 `tools/build-base-programs.py` optionally accepts program names to rebuild a
 subset; with no arguments it builds the full selected list.
 
@@ -1031,3 +1031,13 @@ nonzero exit propagation from a failed recipe. Evidence is the
 `NATIVE_MAKE_OK` marker and clean shutdown in `build/native-make-test.log` and
 `build/native-make-qmp.json`. This is native build-recipe execution; the compiler,
 linker, complete SDK, and self-hosted OS build remain unfinished.
+
+The native make fixture also stages release xinstall as `/usr/bin/install` and
+release stat. A real make install recipe creates directories and installs files
+with numeric ownership, explicit modes, and fsync. Stat checks exact UID/GID,
+permissions, timestamps, file size, and unchanged inode/mtime for identical
+compare-and-copy installs. Further checks cover timestamp preservation, backup
+suffixes, symbolic modes, automatic parent creation, empty files from /dev/null,
+and rejection of invalid modes/missing sources without damaging the destination.
+The harness requires `INSTALL_OK` as well as `NATIVE_MAKE_OK`. Stripping installed
+binaries remains untested until a native strip tool is available.

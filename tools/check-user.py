@@ -286,6 +286,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         if log_name == 'login':
             pass
         elif log_name == 'native-make':
+            assert b'INSTALL_OK: native make install, ownership, modes, timestamps and backups' in output, output
             assert b'NATIVE_MAKE_OK: parallel recipes, dependencies, recursion and failure handling' in output, output
         elif log_name == 'archive':
             assert b'COMPRESSION_OK: gzip/LZW, CRC rejection, concatenation and compressed tar' in output, output

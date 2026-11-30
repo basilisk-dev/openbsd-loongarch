@@ -34,7 +34,7 @@ expected = [b"PASS: OpenBSD early console transmit and loopback receive",
             b"PASS: OpenBSD word, doubleword, pointer atomics and barriers",
             b"PASS: process registers, PC validation, privileged state preservation",
             b"PASS: copy routines, bounds, strings, hardware fault recovery",
-            b"PASS: four-level TLB refill, ASIDs, invalidation, R/W/X permissions, UVM page copy/zero, pmap bootstrap/lookup/mutations/growth, PLV3 address-space switch and code synchronization, scalar FP contexts, process stack switch, fork/exec/signal context, syscall results, IPL/soft interrupts, CPU IRQ dispatch and idle wakeup, PCH/EIO UART interrupts, timer deadlines, table reclamation, pmap reference/modify faults and protection, bus space and UART MMIO, DMA bounce synchronization, Internet checksums"]
+            b"PASS: four-level TLB refill, ASIDs, invalidation, R/W/X permissions, UVM page copy/zero, pmap bootstrap/lookup/mutations/growth, PLV3 address-space switch and code synchronization, scalar/LSX/LASX contexts, process stack switch, fork/exec/signal context, syscall results, IPL/soft interrupts, CPU IRQ dispatch and idle wakeup, PCH/EIO UART interrupts, timer deadlines, table reclamation, pmap reference/modify faults and protection, bus space and UART MMIO, DMA bounce synchronization, Internet checksums"]
 if any(marker not in output for marker in expected) or b"FAIL:" in output:
     raise SystemExit("Bootstrap smoke test failed; see build/boot-probe.log")
 print("Bootstrap smoke test passed (not an OS boot test).")

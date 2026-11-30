@@ -4,7 +4,8 @@
 #define FP_FCC 256
 #define FP_FCSR 264
 #define FP_PAD 268
-#define FP_SIZE 272
+#define FP_UPPER 272
+#define FP_SIZE 1040
 #define FCSR_MASK 0x1f1f031fU
 #define FCC_MASK 0x0101010101010101ULL
 #ifndef _LOCORE

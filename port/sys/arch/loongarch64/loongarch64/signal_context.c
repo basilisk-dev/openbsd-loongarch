@@ -19,6 +19,7 @@ loongarch_save_sigcontext(struct proc *p, struct sigcontext *sc)
 	sc->sc_pc = tf->tf_era;
 	if (pcb->pcb_flags & PCB_FPU) {
 		memcpy(sc->sc_f, pcb->pcb_fpstate.fp_f, sizeof(sc->sc_f));
+		memcpy(sc->sc_upper, pcb->pcb_fpstate.fp_upper, sizeof(sc->sc_upper));
 		sc->sc_fcc = pcb->pcb_fpstate.fp_fcc;
 		sc->sc_fcsr = pcb->pcb_fpstate.fp_fcsr;
 		sc->sc_flags = SC_FPU;
@@ -44,6 +45,7 @@ loongarch_restore_sigcontext(struct proc *p, const struct sigcontext *sc)
 	pcb->pcb_flags &= ~PCB_FPU;
 	if (sc->sc_flags & SC_FPU) {
 		memcpy(pcb->pcb_fpstate.fp_f, sc->sc_f, sizeof(sc->sc_f));
+		memcpy(pcb->pcb_fpstate.fp_upper, sc->sc_upper, sizeof(sc->sc_upper));
 		pcb->pcb_fpstate.fp_fcc = sc->sc_fcc;
 		pcb->pcb_fpstate.fp_fcsr = sc->sc_fcsr;
 		pcb->pcb_flags |= PCB_FPU;

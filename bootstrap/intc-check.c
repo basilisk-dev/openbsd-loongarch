@@ -47,7 +47,7 @@ probe_intc(void)
     a = loongarch_intc_establish(2, IPL_NET, shared_callback, (void *)&shared);
     b = loongarch_intc_establish(2, IPL_TTY, uart_callback, NULL);
     good &= a != NULL && b != NULL;
-    good &= loongarch_intc_establish(32, IPL_TTY, uart_callback, NULL) == NULL;
+    good &= loongarch_intc_establish(256, IPL_TTY, uart_callback, NULL) == NULL;
     probe_cpu_intr_active = 1;
     splraise(IPL_BIO);
     bus_space_write_1(&loongarch64_bs_tag, uart, com_mcr, MCR_LOOPBACK | MCR_IENABLE);

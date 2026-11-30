@@ -16,7 +16,7 @@ body = body.replace('(${MACHINE_ARCH} == "riscv64")', '(${MACHINE_ARCH} == "risc
 names = subprocess.check_output([str(root/'build/host/make/make'),'-r','-f',str(out/'Makefile'),'-V','SELECTED'],cwd=source,text=True).split()
 (out/'sources.txt').write_text('\n'.join(names)+'\n')
 flags = [os.environ.get('CLANG','clang'),'--target=loongarch64-unknown-openbsd',
-    '-march=loongarch64','-mabi=lp64d','-mno-relax','-fno-pic','-fno-pie',
+    '-march=loongarch64','-mabi=lp64d','-mno-relax','-fPIE',
     '-fno-emulated-tls','-ffreestanding','-fno-stack-protector','-O2','-gdwarf-4',
     '-nostdinc','-I'+str(source/'hidden'), '-Ibuild/user-sysroot/usr/include', '-include', 'namespace.h',
     '-I'+str(source/'src'), '-I'+str(source/'src/ld128')]

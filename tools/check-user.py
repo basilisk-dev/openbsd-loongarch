@@ -17,7 +17,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 parser.add_argument('image', nargs='?', type=Path)
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
-parser.add_argument('--save-image', type=Path)
+parser.add_argument('--save-image', type=Path, help='preserve the final disk, including on test failure')
 parser.add_argument('--network-port', type=int)
 parser.add_argument('--entropy', action='store_true')
 parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 25))
@@ -34,7 +34,7 @@ if args.usb2 and args.disk_device != 'usb':
     parser.error('--usb2 requires --disk-device usb')
 log_name = 'user' if args.image is None else {
     'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
-    'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain'
+    'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain'
 }.get(args.image.stem, 'libc')
 if args.storage_phase:
     log_name = 'storage-' + args.storage_phase
@@ -44,7 +44,7 @@ if args.network_port:
     log_name = 'network'
 if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
-interactive = log_name in ('init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'tablegen', 'toolchain') or args.storage_phase is not None
+interactive = log_name in ('init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'vector', 'tablegen', 'toolchain') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     disk = Path(tmp) / "root.img"
     shutil.copyfile(args.image if args.image else root / "build/user-test.img", disk)
@@ -148,6 +148,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/toolchain-check.sh && /sbin/halt -p\n")
     if log_name == 'tablegen':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/tablegen-check.sh && /sbin/halt -p\n")
+    if log_name == 'vector':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/vector-check && /sbin/halt -p\n")
     if log_name == 'cxx':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/cxx-check && /sbin/halt -p\n")
     if log_name == 'sdk':
@@ -257,6 +259,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             proc.terminate()
         proc.communicate(timeout=5)
         (root / f"build/{log_name}-test.log").write_bytes(output)
+        if args.save_image:
+            shutil.copyfile(disk, args.save_image)
     print(output.decode(errors="replace"), end="")
     assert b"panic:" not in output, output
     assert b"root on sd0a" in output, output
@@ -295,8 +299,10 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             assert b"Enter pathname of shell or RETURN for sh:" in output, output
         if log_name == 'login':
             pass
+        elif log_name == 'vector':
+            assert b'VECTOR_OK:' in output, output
         elif log_name == 'toolchain':
-            for marker in (b'NATIVE_C_OK:', b'STATIC_PIE_OK:', b'NATIVE_CXX_OK:', b'NATIVE_ARCHIVE_OK:', b'NATIVE_DYNAMIC_OK:', b'DYNAMIC_OK:', b'RELRO_OK:', b'NATIVE_BASE_BUILD_OK:', b'NATIVE_ELF_OK: static PIE /tmp/base-install/bin/echo', b'NATIVE_ELF_OK: static PIE /tmp/base-install/bin/pwd', b'NATIVE_ELF_OK: dynamic PIE /tmp/base-install/usr/bin/uname', b'SSP_OK:', b'SDK_OK:', b'CXX_THREADS_OK:', b'CXX_OK:', b'TOOLCHAIN_OK:'):
+            for marker in (b'NATIVE_C_OK:', b'STATIC_PIE_OK:', b'NATIVE_CXX_OK:', b'NATIVE_ARCHIVE_OK:', b'NATIVE_DYNAMIC_OK:', b'NATIVE_PIE_LIBRARIES_OK:', b'DYNAMIC_OK:', b'RELRO_OK:', b'NATIVE_BASE_BUILD_OK:', b'NATIVE_ELF_OK: static PIE /tmp/base-install/bin/echo', b'NATIVE_ELF_OK: static PIE /tmp/base-install/bin/pwd', b'NATIVE_ELF_OK: dynamic PIE /tmp/base-install/usr/bin/uname', b'SSP_OK:', b'SDK_OK:', b'CXX_THREADS_OK:', b'CXX_OK:', b'TOOLCHAIN_OK:'):
                 assert marker in output, output
             addresses = re.findall(rb'(?:^|[\r\n])PIE_ADDRESS=(0x[0-9a-f]+)', output)
             assert len(addresses) == 2 and addresses[0] != addresses[1], addresses
@@ -387,6 +393,4 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     assert any(e.get("event") == "SHUTDOWN" and
                e.get("data", {}).get("guest") is True and
                e["data"].get("reason") == "guest-shutdown" for e in events), events
-    if args.save_image:
-        shutil.copyfile(disk, args.save_image)
 print(f"PASS: {log_name} fixture: native ELF on FFS root, synced poweroff")

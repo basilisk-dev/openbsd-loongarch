@@ -35,12 +35,16 @@ for name in ('group', 'master.passwd'):
 (stage/'etc/master.passwd').chmod(0o600)
 shutil.copytree(root/'upstream/openbsd-8.0/share/mk', stage/'usr/share/mk')
 shutil.copy2(root/'port/share/mk/bsd.own.mk', stage/'usr/share/mk/bsd.own.mk')
-for directory in ('bin/echo', 'bin/pwd', 'usr.bin/uname'):
+for directory in ('bin/echo', 'bin/pwd', 'usr.bin/uname', 'bin/ksh', 'bin/ls', 'bin/pax'):
     source = root/'upstream/openbsd-8.0'/directory
     shutil.copytree(source, stage/'usr/src'/directory, ignore=shutil.ignore_patterns('CVS'))
     parent_rules = source.parent/'Makefile.inc'
     if parent_rules.exists():
         shutil.copy2(parent_rules, (stage/'usr/src'/directory).parent/'Makefile.inc')
+for path in (root/'upstream/openbsd-8.0/lib/libc/gen').glob('*.h'):
+    target = stage/'usr/src/lib/libc/gen'/path.name
+    target.parent.mkdir(parents=True, exist_ok=True)
+    shutil.copy2(path, target)
 shutil.copy2(root/'bootstrap/user/toolchain-mk.conf', stage/'etc/toolchain-mk.conf')
 # Materialize workspace header links; omit kernel sources and build metadata.
 source = root/'build/user-sysroot/usr/include'
@@ -61,6 +65,8 @@ for source, name in [('Scrt0', 'crt0'), ('crtbeginP', 'crtbegin'), ('crtendP', '
                      ('crtbeginS', 'crtbeginS'), ('crtendS', 'crtendS'), ('rcrt0', 'rcrt0')]:
     shutil.copy2(root/'build/csu'/(source+'.o'), stage/'usr/lib'/(name+'.o'))
 shutil.copy2(root/'build/libc-pie/libc.a', stage/'usr/lib/libc.a')
+for directory, name in [('curses','curses'), ('libkvm','kvm')]:
+    shutil.copy2(root/'build'/directory/('lib'+name+'.a'), stage/'usr/lib'/('lib'+name+'.a'))
 version = dict(re.findall(r'^(major|minor)=(\d+)',
     (root/'upstream/openbsd-8.0/lib/libc/shlib_version').read_text(), re.M))
 soname = 'libc.so.'+version['major']+'.'+version['minor']

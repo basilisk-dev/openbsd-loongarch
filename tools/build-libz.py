@@ -14,7 +14,7 @@ body = (source/'Makefile').read_text().replace('.include <bsd.lib.mk>','')
 (out/'Makefile').write_text(body+'\nSELECTED:=${SRCS}\n')
 names = subprocess.check_output([str(root/'build/host/make/make'),'-r','-f',str(out/'Makefile'),'-V','SELECTED'],cwd=source,text=True).split()
 flags = [os.environ.get('CLANG','clang'),'--target=loongarch64-unknown-openbsd',
-    '-march=loongarch64','-mabi=lp64d','-mno-relax','-fno-pic','-fno-pie',
+    '-march=loongarch64','-mabi=lp64d','-mno-relax','-fPIE',
     '-fno-emulated-tls','-ffreestanding','-DHAVE_HIDDEN','-fno-stack-protector','-O2','-gdwarf-4',
     '-nostdinc','-Ibuild/user-sysroot/usr/include','-I'+str(source)]
 def compile(name):

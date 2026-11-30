@@ -6,6 +6,10 @@
 #define LA_CSR_CRMD      0x000
 #define LA_CSR_EUEN      0x002
 #define LA_EUEN_FPE      0x001
+#define LA_EUEN_SXE      0x002
+#define LA_EUEN_ASXE     0x004
+#define LA_CPUCFG2_LSX   0x040
+#define LA_CPUCFG2_LASX  0x080
 #define LA_CSR_PRMD      0x001
 #define LA_CSR_ECFG      0x004
 #define LA_CSR_ESTAT     0x005
@@ -60,6 +64,8 @@
 #define LA_ECODE_SYS     11
 #define LA_ECODE_BRK     12
 #define LA_ECODE_FPD     15
+#define LA_ECODE_SXD     16
+#define LA_ECODE_ASXD    17
 #define LA_ECODE_FPE     18
 #define LA_ECODE_IPE     14
 #define LA_TCFG_EN       0x1

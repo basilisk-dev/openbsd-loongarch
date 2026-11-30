@@ -8,7 +8,7 @@ typedef int sig_atomic_t;
 #if __BSD_VISIBLE || __XPG_VISIBLE >= 420
 #include <sys/_types.h>
 
-/* Provisional port ABI; scalar FP only. No kernel privilege bits are exposed. */
+/* Provisional port ABI. No kernel privilege bits are exposed. */
 struct sigcontext {
     int sc_unused;
     int sc_mask;
@@ -19,6 +19,7 @@ struct sigcontext {
     __uint32_t sc_fcsr;
     __uint32_t sc_flags;
     long sc_cookie;
+    __uint64_t sc_upper[32][3];
 };
 #define SC_FPU 0x01
 #endif

@@ -28,7 +28,7 @@ flags = [os.environ.get('CLANG','clang'), '--target=loongarch64-unknown-openbsd'
     '-Ibuild/user-sysroot/usr/include']
 if args.static:
     flags = [flag for flag in flags if flag not in ('-fPIC', '-DPIC', '-ftls-model=initial-exec')]
-    flags += ['-fno-pic', '-fno-pie']
+    flags += ['-fPIE']
 def compile(name):
     obj = out/(Path(name).stem+'.o')
     result = subprocess.run(flags+['-c',str(source/name),'-o',str(obj)],

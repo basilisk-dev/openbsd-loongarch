@@ -12,13 +12,19 @@ probe_fpu(void)
 {
     static struct proc procs[2];
     static struct user users[2];
-    struct fpreg input[2], output, zero = {0};
+    struct fpreg input[2] = {0}, output, expected, zero = {0};
     unsigned long euen = csr_read(LA_CSR_EUEN);
     int ok = 1;
     for (unsigned int n = 0; n < 2; n++) {
         procs[n].p_addr = &users[n];
         for (unsigned int i = 0; i < 32; i++)
             input[n].fp_f[i] = 0x7ff8000000000000UL ^ ((n + 1UL) << 48) ^ i;
+        for (unsigned int i = 0; i < 32; i++)
+            for (unsigned int lane = 0; lane < 3; lane++)
+                if ((cpucfg(2) & LA_CPUCFG2_LASX) ||
+                    (lane == 0 && (cpucfg(2) & LA_CPUCFG2_LSX)))
+                    input[n].fp_upper[i][lane] = 0xfeed000000000000UL |
+                        ((n + 1UL) << 32) | (i << 8) | lane;
         input[n].fp_fcc = n ? 0x0001000100010001UL : 0x0100010001000100UL;
         input[n].fp_fcsr = n ? 0x1010300 : 0x2020100;
         input[n].fp_pad = 0;
@@ -46,6 +52,23 @@ probe_fpu(void)
     input[0].fp_fcc |= 2;
     ok &= process_write_fpregs(&procs[0], &input[0]) == EINVAL;
     ok &= memcmp(&users[0].u_pcb.pcb_fpstate, &input[1], sizeof(output)) == 0;
+    /* CPUs without LASX/LSX take shorter paths and expose no stale upper lanes. */
+    expected = input[1];
+    memset(expected.fp_upper, 0, sizeof(expected.fp_upper));
+    csr_write(LA_CSR_EUEN, LA_EUEN_FPE);
+    loongarch_fp_load(&input[1]);
+    memset(&output, 0xa5, sizeof(output));
+    loongarch_fp_save(&output);
+    ok &= memcmp(&output, &expected, sizeof(output)) == 0;
+    if (cpucfg(2) & LA_CPUCFG2_LSX) {
+        for (unsigned int i = 0; i < 32; i++)
+            expected.fp_upper[i][0] = input[1].fp_upper[i][0];
+        csr_write(LA_CSR_EUEN, LA_EUEN_FPE | LA_EUEN_SXE);
+        loongarch_fp_load(&input[1]);
+        memset(&output, 0xa5, sizeof(output));
+        loongarch_fp_save(&output);
+        ok &= memcmp(&output, &expected, sizeof(output)) == 0;
+    }
     csr_write(LA_CSR_EUEN, euen);
     return ok;
 }

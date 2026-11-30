@@ -10,7 +10,7 @@ source = root/'upstream/openbsd-8.0/lib/libcurses'
 out = root/'build/curses'
 out.mkdir(exist_ok=True)
 cc = os.environ.get('CLANG', 'clang')
-flags = '--target=loongarch64-unknown-openbsd -march=loongarch64 -mabi=lp64d -mno-relax -fno-pic -fno-pie -fno-emulated-tls -fno-stack-protector -ffreestanding -O2 -gdwarf-4 -nostdinc -I'+str(root/'build/user-sysroot/usr/include')
+flags = '--target=loongarch64-unknown-openbsd -march=loongarch64 -mabi=lp64d -mno-relax -fPIE -fno-emulated-tls -fno-stack-protector -ffreestanding -O2 -gdwarf-4 -nostdinc -I'+str(root/'build/user-sysroot/usr/include')
 # Only build-system plumbing changes; all target and generator sources remain
 # pristine. .CURDIR is redirected because this is an out-of-tree host build.
 body = (source/'Makefile').read_text().replace('${.CURDIR}', str(source))

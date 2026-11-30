@@ -121,6 +121,8 @@ probe_mmu_body(void)
         LA_CRMD_PG | 0xa0);
 
     ok = probe_fpu();
+    if (!ok)
+        panic("FP/vector context probe");
     ok &= read_value(TEST_VA + 128, 111) && read_value(TEST_VA + 4096 + 128, 222);
     kernel_pmap_.pm_root = tables[0];
     user_pmap.pm_root = tables[0];
@@ -338,20 +340,34 @@ probe_mmu_body(void)
         probe_mmu_cpu.ci_curpm = NULL;
     }
 
-    ok &= probe_switch();
-    ok &= probe_fork();
-    ok &= probe_exec();
-    ok &= probe_signal_context();
-    ok &= probe_syscall_result();
-    ok &= probe_intr();
-    ok &= probe_cpu_intr();
-    ok &= probe_intc();
-    ok &= probe_pmap_protect(TEST_VA + 4 * PAGE_SIZE, pa1);
-    ok &= probe_pmap_bootstrap();
-    ok &= probe_bus_space();
-    ok &= probe_dma_sync();
-    ok &= probe_console();
-    ok &= probe_checksums();
+    if (!probe_switch())
+        panic("probe_switch");
+    if (!probe_fork())
+        panic("probe_fork");
+    if (!probe_exec())
+        panic("probe_exec");
+    if (!probe_signal_context())
+        panic("probe_signal_context");
+    if (!probe_syscall_result())
+        panic("probe_syscall_result");
+    if (!probe_intr())
+        panic("probe_intr");
+    if (!probe_cpu_intr())
+        panic("probe_cpu_intr");
+    if (!probe_intc())
+        panic("probe_intc");
+    if (!probe_pmap_protect(TEST_VA + 4 * PAGE_SIZE, pa1))
+        panic("probe_pmap_protect");
+    if (!probe_pmap_bootstrap())
+        panic("probe_pmap_bootstrap");
+    if (!probe_bus_space())
+        panic("probe_bus_space");
+    if (!probe_dma_sync())
+        panic("probe_dma_sync");
+    if (!probe_console())
+        panic("probe_console");
+    if (!probe_checksums())
+        panic("probe_checksums");
 
     /* Exercise UVM page primitives through the cached physical window. */
     page_descriptors[0].phys_addr = pa0;

@@ -28,7 +28,7 @@ for library in names:
         llvm/'libc/src', llvm/'libc', root/'build/user-sysroot/usr/include']
     flags = [os.environ.get('CLANG','clang'), '--target=loongarch64-unknown-openbsd8.0',
         '-march=loongarch64','-mabi=lp64d','-mno-relax','-mno-lsx','-mno-lasx',
-        '-fno-emulated-tls','-fno-pic','-fno-pie','-fno-stack-protector','-O2','-gdwarf-4',
+        '-fno-emulated-tls','-fPIE','-fno-stack-protector','-O2','-gdwarf-4',
         '-nostdinc','-funwind-tables','-DNDEBUG','-D_LIBCPP_BUILDING_LIBRARY',
         *['-I'+str(path) for path in includes]]
     if library == 'libcxxabi':

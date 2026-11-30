@@ -13,9 +13,23 @@ CTASSERT(sizeof(struct fpreg) == FP_SIZE);
 CTASSERT(offsetof(struct fpreg, fp_fcc) == FP_FCC);
 CTASSERT(offsetof(struct fpreg, fp_fcsr) == FP_FCSR);
 CTASSERT(offsetof(struct fpreg, fp_pad) == FP_PAD);
+CTASSERT(offsetof(struct fpreg, fp_upper) == FP_UPPER);
+
+static unsigned long
+fpu_enables(void)
+{
+	unsigned int features = cpucfg(2);
+	unsigned long enables = LA_EUEN_FPE;
+	if (features & LA_CPUCFG2_LSX) {
+		enables |= LA_EUEN_SXE;
+		if (features & LA_CPUCFG2_LASX)
+			enables |= LA_EUEN_ASXE;
+	}
+	return enables;
+}
 
 /* Scheduler/exit/ptrace must relinquish ownership before reusing a process.
- * Scalar-only policy: EUEN vector/LBT enables always remain clear.
+ * Save all supported vector lanes together with scalar FP state. LBT stays off.
  */
 void
 fpu_save(struct proc *p)
@@ -23,7 +37,7 @@ fpu_save(struct proc *p)
 	unsigned long state = intr_disable();
 
 	if (curcpu()->ci_fpuproc == p) {
-		csr_write(LA_CSR_EUEN, LA_EUEN_FPE);
+		csr_write(LA_CSR_EUEN, fpu_enables());
 		loongarch_fp_save(&p->p_addr->u_pcb.pcb_fpstate);
 		csr_write(LA_CSR_EUEN, 0);
 		curcpu()->ci_fpuproc = NULL;
@@ -44,11 +58,11 @@ fpu_load(struct proc *p)
 			memset(&pcb->pcb_fpstate, 0, sizeof(pcb->pcb_fpstate));
 			pcb->pcb_flags |= PCB_FPU;
 		}
-		csr_write(LA_CSR_EUEN, LA_EUEN_FPE);
+		csr_write(LA_CSR_EUEN, fpu_enables());
 		loongarch_fp_load(&pcb->pcb_fpstate);
 		curcpu()->ci_fpuproc = p;
 	}
-	csr_write(LA_CSR_EUEN, LA_EUEN_FPE);
+	csr_write(LA_CSR_EUEN, fpu_enables());
 	intr_restore(state);
 }
 

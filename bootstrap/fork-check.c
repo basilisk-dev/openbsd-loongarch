@@ -49,6 +49,8 @@ probe_fork(void)
     curcpu()->ci_curproc = &parent;
     fpu_load(&parent);
     live.fp_f[7] = 0x1234567890abcdefUL;
+    live.fp_upper[7][0] = 0xdeadbeef01234567UL;
+    live.fp_upper[31][2] = 0xabcdef0123456789UL;
     live.fp_fcc = 0x0100010001000100UL;
     loongarch_fp_load(&live);
     cpu_fork(&parent, &child, (void *)0x81007, (void *)0xabc00,

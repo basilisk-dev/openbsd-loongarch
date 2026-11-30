@@ -3,7 +3,10 @@
 #define _LOCORE
 #endif
 #include "fpu.h"
-/* Caller disables interrupts and enables scalar FP. Kernel C uses no FP. */
+#include "loongarchreg.h"
+/* Caller disables interrupts and enables supported FP/vector extensions.
+ * Kernel C uses neither FP nor vectors. Scalar lanes retain their ABI offsets.
+ */
 .text
 .globl loongarch_fp_save
 .type loongarch_fp_save, @function
@@ -59,6 +62,31 @@ loongarch_fp_save:
     movfcsr2gr $t0, $fcsr0
     st.w $t0, $a0, FP_FCSR
     st.w $zero, $a0, FP_PAD
+    addi.d $a1, $a0, FP_UPPER
+    csrrd $t0, LA_CSR_EUEN
+    andi $t1, $t0, LA_EUEN_ASXE
+    bnez $t1, .Llasx_save
+    andi $t1, $t0, LA_EUEN_SXE
+    beqz $t1, .Lscalar_save
+    .irp reg,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+    vstelm.d $vr\reg, $a1, 24*\reg, 1
+    st.d $zero, $a1, 24*\reg+8
+    st.d $zero, $a1, 24*\reg+16
+    .endr
+    ret
+.Llasx_save:
+    .irp reg,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+    xvstelm.d $xr\reg, $a1, 24*\reg+0, 1
+    xvstelm.d $xr\reg, $a1, 24*\reg+8, 2
+    xvstelm.d $xr\reg, $a1, 24*\reg+16, 3
+    .endr
+    ret
+.Lscalar_save:
+    .irp reg,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+    st.d $zero, $a1, 24*\reg
+    st.d $zero, $a1, 24*\reg+8
+    st.d $zero, $a1, 24*\reg+16
+    .endr
     ret
 .size loongarch_fp_save, .-loongarch_fp_save
 .globl loongarch_fp_load
@@ -114,5 +142,27 @@ loongarch_fp_load:
     movgr2cf $fcc7, $t0
     ld.w $t0, $a0, FP_FCSR
     movgr2fcsr $fcsr0, $t0
+    addi.d $a1, $a0, FP_UPPER
+    csrrd $t0, LA_CSR_EUEN
+    andi $t1, $t0, LA_EUEN_ASXE
+    bnez $t1, .Llasx_load
+    andi $t1, $t0, LA_EUEN_SXE
+    beqz $t1, .Lscalar_load
+    .irp reg,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+    ld.d $t0, $a1, 24*\reg
+    vinsgr2vr.d $vr\reg, $t0, 1
+    .endr
+    ret
+.Llasx_load:
+    .irp reg,0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31
+    ld.d $t0, $a1, 24*\reg+0
+    xvinsgr2vr.d $xr\reg, $t0, 1
+    ld.d $t0, $a1, 24*\reg+8
+    xvinsgr2vr.d $xr\reg, $t0, 2
+    ld.d $t0, $a1, 24*\reg+16
+    xvinsgr2vr.d $xr\reg, $t0, 3
+    .endr
+    ret
+.Lscalar_load:
     ret
 .size loongarch_fp_load, .-loongarch_fp_load

@@ -701,13 +701,13 @@ Verified on the development host:
   The initial UP switching policy reuses ASID zero with a full local flush;
   ASID allocation/reuse optimization and SMP lifetime tracking remain unfinished.
   `cpu_switchto` now invokes `pmap_switch` when selecting a process.
-- Scalar floating-point save/restore for all 32 registers, eight condition flags,
+- Scalar/LSX/LASX save/restore for all 32 registers, eight condition flags,
   and FCSR, with first-use zero initialization and per-CPU ownership transfer.
   Tests use distinct bit patterns, overwrite live hardware state before a
   transfer, and check debugger reads/writes and reserved-bit rejection. These
-  tests run at PLV0; FP-disabled user faults, arithmetic exceptions, signals,
-  and SMP ownership remain untested/unimplemented.
-  LSX/LASX and LBT stay disabled under this scalar-only policy.
+  context probes run at PLV0; the separate user-mode vector fixture checks
+  first use, signals, fork, and scheduling. SMP ownership remains unimplemented.
+  LBT remains disabled.
 - `cpu_switchto` across two kernel stacks, including fresh stack entry,
   repeated continuations, stack-local preservation, and discarding the old
   stack. The test checks current process/PCB/CPU fields, SONPROC status, page
@@ -787,8 +787,8 @@ holds the kernel CPU thread pointer. Boot and context switching must maintain
 those invariants. The refill handler additionally reserves KSAVE2/KSAVE3
 and TLBRSAVE, requires at least four SAVE registers, and walks physically
 resident tables containing raw physical directory pointers. Huge pages and
-remote TLB shootdowns are not implemented. Scalar FP ownership helpers are connected to `cpu_switchto`, `cpu_fork`, and
-`cpu_exit`, and the compile-checked production trap dispatcher; vector ownership is not implemented.
+remote TLB shootdowns are not implemented. FP/vector ownership helpers are connected to `cpu_switchto`, `cpu_fork`,
+`cpu_exit`, and the production trap dispatcher.
 Kernel C compilation disables implicit floating-point/vector
 instructions and automatic vectorization.
 The copy-fault tests temporarily enable mapped mode with a low-address direct
@@ -798,9 +798,9 @@ neither test implements demand paging. The production
 OpenBSD trap dispatcher attempts VM fault resolution before invoking
 `loongarch_copyfault`; that full fault-handling path remains untested.
 The signal context, TLS interface, and virtual address layout remain provisional.
-Scalar floating-point register layout is tested by context round trips, but the
-complete user ABI and signal handling remain unverified. LSX/LASX must remain disabled until extended state handling
-exists. The planned VM layout uses 4 KiB pages, four page-table levels, a
+Scalar/vector register layouts are tested by context round trips and the
+user-mode vector fixture; complete ABI regression coverage remains unfinished.
+The VM layout uses 4 KiB pages, four page-table levels, a
 47-bit user address range, a 32 GiB mapped kernel region, and separate PLV0
 direct windows for cached RAM and uncached MMIO. The probe exercises a high
 kernel mapping, cached RAM window, two translated user address spaces, and
@@ -1235,7 +1235,7 @@ are required alongside the earlier compiler/runtime markers and clean shutdown.
 
 `port/share/mk/bsd.own.mk` adds LoongArch to the Clang and LLD architecture
 lists, selecting Clang, LLD, and LLVM ar. The fixture installs these rules,
-build tools, release account files, and three utility source directories.
+build tools, release account files, and six utility source directories.
 `bootstrap/user/toolchain-mk.conf` now only disables manual-page generation
 for the fixture; utility builds use release compiler and linker defaults. The guest checks now use native LLD's default section layout, with no
 custom linker script. C/C++ runtime checks, archive linking, stripped utility
@@ -1256,7 +1256,8 @@ writes to RELRO in the executable, libc, and DSO. `NATIVE_DYNAMIC_OK` and the
 individual runtime markers passed alongside all earlier static/compiler/build
 checks and clean shutdown. Shared-library TLS currently uses the tested
 initial-exec model; this does not establish general-dynamic/TLSDESC support,
-shared C++ libraries, or static-PIE C++ linkage. Compiler-test failures that return to the
+shared C++ libraries. Static-PIE C++ linkage is covered by the expanded
+static-library checks below. Compiler-test failures that return to the
 shell now fail promptly rather than waiting for the guest deadline.
 
 `make libc-pie` builds a separate 976-object static libc with PIE-compatible
@@ -1285,3 +1286,39 @@ RELRO, no writable executable LOAD, and the expected presence or absence of
 `/usr/libexec/ld.so`. All prior compiler/runtime checks and synced shutdown
 passed in the same run. This validates those utilities under release defaults;
 other static libraries and the complete base-system build still need work.
+
+
+The kernel now manages the upper LSX/LASX register lanes together with scalar
+FP state, enabling only extensions advertised by CPUCFG2. FP/vector-disabled
+traps restore the process state before retrying; scheduling, fork, ptrace, and
+signal contexts preserve the extended state. The provisional `fpreg` and
+`sigcontext` ABIs append the upper lanes while retaining existing scalar field
+offsets. LBT and SMP ownership are still unsupported.
+
+This fixes a confirmed native-build failure: the release compiler emitted
+`vldi $vr0, 0` in ksh, which the scalar-only kernel rejected with SIGILL.
+`make check` passed extended register patterns, ownership transfer, ptrace,
+fork, scheduling, and signal-context checks. `make check-vector` provides a
+user-mode fixture that dirties LASX state in a signal handler and child, then
+checks restoration and process isolation across scheduling, plus real ptrace
+reads and writes of vector lanes. Its direct build
+and QEMU run passed with synced guest shutdown; evidence is in
+`build/vector-validation.log` and `build/vector-qmp.json`. The full native
+compiler/utility suite also passed with this kernel and synced shutdown.
+
+
+The static math, utility, compression, curses, kvm, pthread, and C++ runtime
+archives now use PIE-compatible code generation. The compiler fixture passed
+both ordinary static and static-PIE C/libm and C++/pthread execution, including
+exceptions and thread-local destructors. It additionally built, stripped,
+installed, and executed release ksh, ls, and pax alongside echo, pwd, and uname
+using the original Makefiles and release defaults. The new shell passed the
+shell fixture, pax created and extracted an archive with matching contents,
+and ls listed the extracted file. Native ELF checks confirmed static PIE,
+RELRO, and non-W+X LOAD segments for the new programs. Evidence is in
+`build/toolchain-validation.log` and `build/toolchain-qmp.json`; this remains
+selected base-program coverage, not a self-hosted full release build.
+
+The test harness's `--save-image` option now preserves the disk on failure as
+well as success, after terminating QEMU. A failed run's image may require fsck;
+the option preserves diagnostic artifacts and does not certify a clean image.

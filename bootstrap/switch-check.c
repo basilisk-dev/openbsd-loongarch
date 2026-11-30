@@ -29,6 +29,8 @@ switch_child(void)
         passed &= csr_read(LA_CSR_EUEN) == 0;
         fpu_load(&processes[1]);
         fp.fp_f[31] = 0xfeed0000UL + trips;
+        fp.fp_upper[31][0] = 0xbeef0000UL + trips;
+        fp.fp_upper[31][2] = 0xcafe0000UL + trips;
         loongarch_fp_load(&fp);
         trips++;
         if (trips == 4) {
@@ -68,6 +70,8 @@ probe_switch(void)
         passed &= ci->ci_fpuproc == NULL;
         passed &= csr_read(LA_CSR_EUEN) == 0;
         passed &= users[1].u_pcb.pcb_fpstate.fp_f[31] == 0xfeed0000UL + i;
+        passed &= users[1].u_pcb.pcb_fpstate.fp_upper[31][0] == 0xbeef0000UL + i;
+        passed &= users[1].u_pcb.pcb_fpstate.fp_upper[31][2] == 0xcafe0000UL + i;
         passed &= ci->ci_curpm == pmap_kernel() && csr_read(LA_CSR_PGDL) == 0;
     }
     ci->ci_curproc = saved_proc;

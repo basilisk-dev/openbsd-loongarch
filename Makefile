@@ -6,7 +6,7 @@ OPENBSD_SYS = upstream/openbsd-8.0/sys
 MD_INCLUDE = port/sys/arch/loongarch64/include
 C_ONLY_FLAGS = -Xclang -no-implicit-float -fno-vectorize -fno-slp-vectorize
 KERN_FLAGS = $(PROBE_FLAGS) $(C_ONLY_FLAGS) -Wno-sign-compare -Wno-unused-parameter -D_KERNEL -nostdinc -Ibuild/include -I$(OPENBSD_SYS)
-LIBKERN_NAMES = strlen strcmp strlcpy memcmp memcpy memset
+LIBKERN_NAMES = strlen strcmp strlcpy memcmp memcpy memset ffs
 LIBKERN_OBJS = $(addprefix build/libkern/,$(addsuffix .o,$(LIBKERN_NAMES)))
 PROBE_FLAGS = --target=$(TARGET) -march=loongarch64 -mabi=lp64d -ffreestanding -fno-stack-protector -fno-pic -fno-pie -mno-relax -O2 -gdwarf-4 -Wall -Wextra -Werror -Iport/sys/arch/loongarch64/include
 
@@ -442,7 +442,7 @@ check-tablegen: kernel tablegen-image
 	python3 tools/check-user.py $(QEMU) build/tablegen-test.img
 
 .PHONY: toolchain-image check-toolchain
-toolchain-image: native-toolchain utils-image ldso shared-libc libc-pie
+toolchain-image: native-toolchain utils-image ldso shared-libc libc-pie curses libkvm
 	python3 tools/build-toolchain-image.py
 check-toolchain: kernel toolchain-image
 	python3 tools/check-user.py $(QEMU) build/toolchain-test.img
@@ -450,3 +450,9 @@ check-toolchain: kernel toolchain-image
 .PHONY: libc-pie
 libc-pie: host-make host-rpcgen
 	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-libc.py --pie
+
+.PHONY: vector-image check-vector
+vector-image: cross-sdk init-image
+	python3 tools/build-vector-image.py
+check-vector: kernel vector-image
+	python3 tools/check-user.py $(QEMU) build/vector-test.img

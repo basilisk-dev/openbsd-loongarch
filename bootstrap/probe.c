@@ -119,6 +119,6 @@ void probe_main(void)
         puts("FAIL: TLB refill and address translation\n");
         return;
     }
-    puts("PASS: four-level TLB refill, ASIDs, invalidation, R/W/X permissions, UVM page copy/zero, pmap bootstrap/lookup/mutations/growth, PLV3 address-space switch and code synchronization, scalar FP contexts, process stack switch, fork/exec/signal context, syscall results, IPL/soft interrupts, CPU IRQ dispatch and idle wakeup, PCH/EIO UART interrupts, timer deadlines, table reclamation, pmap reference/modify faults and protection, bus space and UART MMIO, DMA bounce synchronization, Internet checksums\n");
+    puts("PASS: four-level TLB refill, ASIDs, invalidation, R/W/X permissions, UVM page copy/zero, pmap bootstrap/lookup/mutations/growth, PLV3 address-space switch and code synchronization, scalar/LSX/LASX contexts, process stack switch, fork/exec/signal context, syscall results, IPL/soft interrupts, CPU IRQ dispatch and idle wakeup, PCH/EIO UART interrupts, timer deadlines, table reclamation, pmap reference/modify faults and protection, bus space and UART MMIO, DMA bounce synchronization, Internet checksums\n");
     puts("This probe is not an OpenBSD kernel.\n");
 }

@@ -8,11 +8,12 @@ struct reg {
     uint64_t r_pc;
 };
 
-/* Scalar FP state. LSX/LASX must remain disabled until extended state exists. */
+/* Scalar lanes followed by the upper three 64-bit lanes of each vector. */
 struct fpreg {
     uint64_t fp_f[32];
     uint64_t fp_fcc;             /* eight condition codes, one bit per byte */
     uint32_t fp_fcsr;
     uint32_t fp_pad;
+    uint64_t fp_upper[32][3];
 };
 #endif

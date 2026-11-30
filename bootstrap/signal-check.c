@@ -39,6 +39,7 @@ probe_signal_context(void)
     for (int i = 1; i < 32; i++)
         ok &= sc.sc_regs[i] == tf.tf_r[i];
     ok &= memcmp(sc.sc_f, live.fp_f, sizeof(sc.sc_f)) == 0;
+    ok &= memcmp(sc.sc_upper, live.fp_upper, sizeof(sc.sc_upper)) == 0;
     ok &= sc.sc_fcc == FCC_MASK && sc.sc_fcsr == 0;
     ok &= curcpu()->ci_fpuproc == NULL && csr_read(LA_CSR_EUEN) == 0;
 

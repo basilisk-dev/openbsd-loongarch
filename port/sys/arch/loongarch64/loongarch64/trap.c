@@ -143,8 +143,10 @@ loongarch_trap(struct trapframe *tf)
 		loongarch_syscall(tf);
 		break;
 	case LA_ECODE_FPD:
+	case LA_ECODE_SXD:
+	case LA_ECODE_ASXD:
 		fpu_load(p);
-		break; /* retry the same instruction with scalar FP enabled */
+		break; /* retry with supported FP/vector state enabled */
 	case LA_ECODE_FPE: {
 		unsigned int cause;
 		int si_code = FPE_FLTINV;

@@ -7,9 +7,9 @@ ulimit -d 786432
 clang --version
 ld.lld --version
 test "$(clang -dumpmachine)" = loongarch64-unknown-openbsd8.0
-# Static bootstrap configuration, matching the cross SDK's tested ABI.
+# Static ABI configuration using the native linker's default section layout.
 flags='-march=loongarch64 -mabi=lp64d -mno-lsx -mno-lasx -mno-relax -fno-emulated-tls -fno-pie'
-link='-static -nopie --ld-path=/usr/bin/ld.lld -Wl,-T,/etc/static.ld'
+link='-static -nopie --ld-path=/usr/bin/ld.lld'
 clang $flags -O2 -fstack-protector-all -fno-builtin-sqrt -c /etc/sdk-check.c -o /tmp/sdk-check.o
 clang $flags $link /tmp/sdk-check.o -lm -o /tmp/sdk-check
 /tmp/sdk-check

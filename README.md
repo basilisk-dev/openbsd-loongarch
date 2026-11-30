@@ -1218,9 +1218,9 @@ randomization and overflow rejection, constructors, binary128 arithmetic,
 native TLS, RTTI, exceptions, threads, and TLS destructors. Malformed C input
 produced compiler diagnostics and failed as required. Evidence is in
 `build/toolchain-test.log`, `build/toolchain-validation.log`, and the
-guest-originated shutdown event in `build/toolchain-qmp.json`. This uses the
-bootstrap static linker script and does not establish a self-hosted base-system
-build, a complete installed compiler toolset, or the full release userland.
+guest-originated shutdown event in `build/toolchain-qmp.json`. This uses native LLD's default section layout and does not establish a
+self-hosted base-system build, a complete installed compiler toolset, or the
+full release userland.
 
 The native toolchain now also builds the release `llvm-ar` and `llvm-objcopy`
 executables, exposed in the guest as `ar`/`ranlib` and `strip`. This adds the
@@ -1236,7 +1236,11 @@ are required alongside the earlier compiler/runtime markers and clean shutdown.
 `port/share/mk/bsd.own.mk` adds LoongArch to the Clang and LLD architecture
 lists, selecting Clang, LLD, and LLVM ar. The fixture installs these rules,
 build tools, release account files, and three utility source directories.
-`bootstrap/user/toolchain-mk.conf` supplies explicit static bootstrap flags and
-the bootstrap linker script; the normal release build defaults and a complete
+`bootstrap/user/toolchain-mk.conf` supplies explicit static, non-PIE bootstrap
+flags. The guest checks now use native LLD's default section layout, with no
+custom linker script. C/C++ runtime checks, archive linking, stripped utility
+installation, and clean shutdown all passed with this layout. The Linux-host
+cross SDK still uses its bootstrap script because host LLD lacks the release
+OpenBSD-specific behavior. Normal dynamic/PIE build defaults and a complete
 native base-system rebuild remain unverified. The image-size calculation counts
 symlink targets only once rather than charging for each tool alias.

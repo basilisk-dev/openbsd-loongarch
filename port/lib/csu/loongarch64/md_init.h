@@ -39,7 +39,29 @@
     "addi.d $sp, $sp, 16\n" \
     "jr $ra\n.popsection\n")
 
-#ifdef RCRT0
-#error LoongArch self-relocating startup requires the pending ld.so port
-#endif
+/* Relocate static PIE before entering libc or accessing the TLS/stack guard. */
+#define MD_RCRT0_START \
+    char **environ, *__progname; \
+    __asm__(".text\n.p2align 2\n" \
+    ".globl _start\n.globl __start\n" \
+    ".type _start,@function\n.type __start,@function\n" \
+    "_start:\n__start:\n" \
+    "move $a0, $sp\n" \
+    "move $fp, $sp\n" \
+    "addi.d $sp, $sp, -128\n" \
+    "move $a1, $sp\n" \
+    "la.pcrel $a2, _DYNAMIC\n" \
+    "bl _dl_boot_bind\n" \
+    "move $sp, $fp\n" \
+    "ld.d $a0, $sp, 0\n" \
+    "addi.d $a1, $sp, 8\n" \
+    "slli.d $t0, $a0, 3\n" \
+    "add.d $a2, $a1, $t0\n" \
+    "addi.d $a2, $a2, 8\n" \
+    "move $a3, $zero\n" \
+    "move $fp, $zero\n" \
+    "move $ra, $zero\n" \
+    "b ___start\n" \
+    ".size _start, .-_start\n.size __start, .-__start\n" \
+    "_csu_abort:\nbreak 0\n")
 #endif

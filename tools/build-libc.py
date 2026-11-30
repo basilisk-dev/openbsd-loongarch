@@ -6,7 +6,9 @@ from pathlib import Path
 import subprocess
 import struct
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--pic', action='store_true')
+models = parser.add_mutually_exclusive_group()
+models.add_argument('--pic', action='store_true')
+models.add_argument('--pie', action='store_true', help='build static libc for position-independent executables')
 args = parser.parse_args()
 root = Path(__file__).resolve().parent.parent
 src = root / 'upstream/openbsd-8.0/lib/libc'
@@ -30,9 +32,12 @@ for entry in (src/'arch').iterdir():
 if not (arch/'loongarch64').exists():
     (arch/'loongarch64').symlink_to(port)
 subprocess.run(['python3', str(root/'tools/build-user-headers.py')], check=True)
-out = root/('build/libc-pic' if args.pic else 'build/libc')
+variant = 'libc-pic' if args.pic else 'libc-pie' if args.pie else 'libc'
+out = root/'build'/variant
 out.mkdir(exist_ok=True)
 flags = '--target=loongarch64-unknown-openbsd -march=loongarch64 -mabi=lp64d -mno-relax -fno-pic -fno-pie -fno-stack-protector -ffreestanding -O2 -gdwarf-4'
+if args.pie:
+    flags = flags.replace('-fno-pic -fno-pie', '-fPIE -fno-emulated-tls')
 if args.pic:
     flags = flags.replace('-fno-pic -fno-pie', '-fPIC -DPIC -fno-emulated-tls -ftls-model=initial-exec')
 makefile = f'''all:
@@ -71,7 +76,7 @@ cmd = [str(root/'build/host/make/make'), '-r', '-m', str(root/'upstream/openbsd-
 for variable in ['SRCS','OBJECTS']:
     with (out/(variable.lower()+'.txt')).open('w') as stream:
         subprocess.run(cmd+['-V','RESOLVED_'+variable],cwd=out,check=True,stdout=stream)
-logpath = root/('build/libc-pic-build.log' if args.pic else 'build/libc-build.log')
+logpath = root/'build'/(variant+'-build.log')
 with logpath.open('w') as log:
     result = subprocess.run(cmd+['-k','-j',str(min(os.cpu_count() or 1,16)),'all'],cwd=out,stdout=log,stderr=subprocess.STDOUT)
 selected = set((out/'objects.txt').read_text().split())

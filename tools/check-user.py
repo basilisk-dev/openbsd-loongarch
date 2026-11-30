@@ -296,10 +296,12 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         if log_name == 'login':
             pass
         elif log_name == 'toolchain':
-            for marker in (b'NATIVE_C_OK:', b'NATIVE_CXX_OK:', b'NATIVE_ARCHIVE_OK:', b'NATIVE_DYNAMIC_OK:', b'DYNAMIC_OK:', b'RELRO_OK:', b'NATIVE_BASE_BUILD_OK:', b'SSP_OK:', b'SDK_OK:', b'CXX_THREADS_OK:', b'CXX_OK:', b'TOOLCHAIN_OK:'):
+            for marker in (b'NATIVE_C_OK:', b'STATIC_PIE_OK:', b'NATIVE_CXX_OK:', b'NATIVE_ARCHIVE_OK:', b'NATIVE_DYNAMIC_OK:', b'DYNAMIC_OK:', b'RELRO_OK:', b'NATIVE_BASE_BUILD_OK:', b'SSP_OK:', b'SDK_OK:', b'CXX_THREADS_OK:', b'CXX_OK:', b'TOOLCHAIN_OK:'):
                 assert marker in output, output
-            addresses = re.findall(rb'PIE_ADDRESS=(0x[0-9a-f]+)', output)
+            addresses = re.findall(rb'(?:^|[\r\n])PIE_ADDRESS=(0x[0-9a-f]+)', output)
             assert len(addresses) == 2 and addresses[0] != addresses[1], addresses
+            static_addresses = re.findall(rb'STATIC_PIE_ADDRESS=(0x[0-9a-f]+)', output)
+            assert len(static_addresses) == 2 and static_addresses[0] != static_addresses[1], static_addresses
         elif log_name == 'tablegen':
             assert b'TABLEGEN_FULL_OK: all ten native LoongArch backend generators' in output, output
             assert b'TABLEGEN_OK: native LLVM generation, deterministic output and invalid-input rejection' in output, output
@@ -365,7 +367,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             assert b'\nDYNAMIC_UTILITIES_OK\r\n' in output, output
             assert b'\nRELRO_OK: executable, libc and DSO reject writes\r\n' in output, output
             if log_name == 'pie':
-                addresses = re.findall(rb'PIE_ADDRESS=(0x[0-9a-f]+)', output)
+                addresses = re.findall(rb'(?:^|[\r\n])PIE_ADDRESS=(0x[0-9a-f]+)', output)
                 assert len(addresses) == 2 and addresses[0] != addresses[1], output
         elif log_name == 'pthread':
             assert b'\nPTHREAD_OK: create/join, mutex/cond, TLS, errno, FP, destructors, cancellation and fork\r\n' in output, output

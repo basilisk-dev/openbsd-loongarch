@@ -18,6 +18,10 @@ for name in ['crt0', 'Scrt0', 'crtbegin', 'crtend', 'crtbeginS', 'crtendS', 'crt
     subprocess.run(flags + model + ['-c', str(source / (('crt0' if name == 'Scrt0' else name[:-1] if name.endswith('P') else name) + '.c')),
                                    '-o', str(out / (name + '.o'))], check=True)
     print(out / (name + '.o'))
+subprocess.run(flags + ['-fPIE', '-fno-builtin', '-DRCRT0', '-DBOOT_H="boot.h"',
+    '-Iport/libexec/ld.so/loongarch64', '-I'+str(root/'upstream/openbsd-8.0/libexec/ld.so'),
+    '-c', str(source/'crt0.c'), '-o', str(out/'rcrt0.o')], check=True)
+print(out/'rcrt0.o')
 # These are real startup objects; libc dependencies intentionally remain
 # undefined until a complete library is linked. Do not provide test stubs.
 subprocess.run(['llvm-nm', '--undefined-only', *map(str, sorted(out.glob('*.o')))],

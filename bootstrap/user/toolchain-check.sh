@@ -14,6 +14,9 @@ clang $flags -O2 -fstack-protector-all -fno-builtin-sqrt -c /etc/sdk-check.c -o 
 clang $flags $link /tmp/sdk-check.o -lm -o /tmp/sdk-check
 /tmp/sdk-check
 printf 'NATIVE_C_OK: compiled, linked and executed in OpenBSD\n'
+clang $flags -fPIE -static /etc/static-pie-check.c -o /tmp/static-pie-check
+/tmp/static-pie-check
+/tmp/static-pie-check
 clang++ $flags -std=c++23 -O2 -c /etc/cxx-check.cpp -o /tmp/cxx-check.o
 clang++ $flags $link /tmp/cxx-check.o -o /tmp/cxx-check
 /tmp/cxx-check

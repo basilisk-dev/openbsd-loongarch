@@ -442,7 +442,11 @@ check-tablegen: kernel tablegen-image
 	python3 tools/check-user.py $(QEMU) build/tablegen-test.img
 
 .PHONY: toolchain-image check-toolchain
-toolchain-image: native-toolchain utils-image ldso shared-libc
+toolchain-image: native-toolchain utils-image ldso shared-libc libc-pie
 	python3 tools/build-toolchain-image.py
 check-toolchain: kernel toolchain-image
 	python3 tools/check-user.py $(QEMU) build/toolchain-test.img
+
+.PHONY: libc-pie
+libc-pie: host-make host-rpcgen
+	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-libc.py --pie

@@ -1256,5 +1256,22 @@ writes to RELRO in the executable, libc, and DSO. `NATIVE_DYNAMIC_OK` and the
 individual runtime markers passed alongside all earlier static/compiler/build
 checks and clean shutdown. Shared-library TLS currently uses the tested
 initial-exec model; this does not establish general-dynamic/TLSDESC support,
-shared C++ libraries, or static PIE. Compiler-test failures that return to the
+shared C++ libraries, or static-PIE C++ linkage. Compiler-test failures that return to the
 shell now fail promptly rather than waiting for the guest deadline.
+
+`make libc-pie` builds a separate 976-object static libc with PIE-compatible
+code generation, preserving the ordinary static libc and shared-libc builds.
+`tools/build-csu.py` now builds `rcrt0.o`: LoongArch entry assembly calls the
+release self-relocator before libc initialization, using the port's RELATIVE
+and 64-bit relocation handling. The compiler test image stages this startup
+object and PIE-capable libc.
+
+The native static-PIE test passed in QEMU. Native Clang's `-static` driver path
+selected rcrt0, and the resulting executable ran without an interpreter. It
+checked relocated data, argument/environment handling, constructors, native
+TLS, a nonzero stack guard, and write-protected RELRO. Two runs produced
+different load addresses; the harness requires both and `STATIC_PIE_OK`.
+All earlier static C/C++, archive, dynamic-PIE, and release utility-build tests
+also passed, followed by synced guest shutdown. This establishes static-PIE C
+startup; changing all library build defaults and completing the native release
+build remain separate work.

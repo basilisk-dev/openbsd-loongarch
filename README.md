@@ -45,6 +45,7 @@ make check-archive
 make check-native-make
 make check-sdk
 make check-cxx
+make check-tablegen
 make check-storage
 make check-ahci
 make check-nvme
@@ -1128,3 +1129,23 @@ build/cross-sdk/bin/loongarch64-openbsd-clang++ -std=c++23 -O2 hello.cpp -o hell
 
 This remains a host-driven static bootstrap configuration with workspace-local
 header links. It does not yet provide shared C++ libraries or a native compiler.
+
+`make native-llvm` builds the release LLVM 22.1.6 `llvm-min-tblgen` executable
+for the OpenBSD guest using the bootstrap C++ SDK. It uses OpenBSD's shipped
+source lists and configuration headers: 6 demangler objects, 178 support-library
+objects, 14 TableGen-library objects, and 14 tool objects. The release snapshot
+omits CMake support infrastructure, so this build does not rely on CMake or
+replace release sources with a separate LLVM checkout. Outputs and per-component
+build/link logs are under `build/native-llvm`; the binary is
+`build/native-llvm/bin/llvm-min-tblgen`. Object reuse checks the compile command,
+source, and compiler-generated header dependencies.
+
+`make check-tablegen` runs that executable inside OpenBSD in QEMU. It generates
+`GenVT.inc` from the release `ValueTypes.td`, checks the output contains integer
+and floating-point types, repeats generation and compares the results, and
+requires malformed input to fail. The harness requires `TABLEGEN_OK` and synced
+shutdown. Evidence is in `build/tablegen-test.log` and `build/tablegen-qmp.json`.
+This proves that the first LLVM build tool runs natively; full llvm-tblgen,
+Clang, LLD, compiler backend integration, and a self-hosted OS build remain
+unfinished. This build currently uses static libraries and bootstrap hardening
+settings.

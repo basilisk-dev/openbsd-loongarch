@@ -14,6 +14,7 @@ stage = root/'build/toolchain-test-root'
 if stage.exists():
     shutil.rmtree(stage)
 shutil.copytree(root/'build/utils-test-root', stage, symlinks=True)
+(stage/'tmp').mkdir(exist_ok=True)
 (stage/'tmp').chmod(0o1777)
 for name in ('clang', 'ld.lld'):
     subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'usr/bin'/name),

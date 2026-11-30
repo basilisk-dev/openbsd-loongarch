@@ -46,6 +46,7 @@ make check-native-make
 make check-sdk
 make check-cxx
 make check-tablegen
+make check-toolchain
 make check-storage
 make check-ahci
 make check-nvme
@@ -1150,10 +1151,10 @@ source, and compiler-generated header dependencies.
 and floating-point types, repeats generation and compares the results, and
 requires malformed input to fail. The harness requires `TABLEGEN_OK` and synced
 shutdown. Evidence is in `build/tablegen-test.log` and `build/tablegen-qmp.json`.
-This proves that LLVM build tools run natively; Clang, LLD, compiler backend
-integration, and a self-hosted OS build remain
-unfinished. This build currently uses static libraries and bootstrap hardening
-settings.
+This proves that LLVM build tools run natively. Native Clang/LLD compilation
+is additionally covered by `check-toolchain` below; a self-hosted OS build
+remains unfinished. These tools currently use static libraries and bootstrap
+hardening settings.
 
 The TableGen fixture also runs all ten LoongArch backend generators with the
 native full tool: assembler matcher/writer, DAG instruction selection,
@@ -1173,8 +1174,9 @@ the pristine release tree. It generates the release IR and analysis headers and
 the LoongArch tables with host TableGen before compiling. All 29 resulting
 objects have been checked as ELF64 LoongArch relocatable objects. Archives and
 build logs are under `build/native-llvm/libLLVMLoongArch*`.
-This is compilation validation; linking these libraries into native Clang/LLD
-and exercising their generated code in the guest remain unfinished.
+This backend archive check validates compilation. Native Clang/LLD linking
+and guest execution of their generated code are covered by `check-toolchain`
+below.
 
 `python3 tools/build-clang-headers.py` prepares the Clang frontend's generated
 headers in `build/native-llvm/include/clang`. It reads the release's subdirectory
@@ -1183,8 +1185,8 @@ and `llvm-tblgen` (overridable with `CLANG_TBLGEN` and `LLVM_TBLGEN`). All 141
 selected outputs generate successfully, alongside the release `config.h` and
 `Version.inc`. Some diagnostic compatibility tables legitimately have no entries.
 A missing options table was regenerated with identical contents, and another run
-preserved its timestamp. This is host bootstrap preparation for native Clang;
-it does not establish that the native compiler has linked or run.
+preserved its timestamp. This header-generation step is host bootstrap preparation; native compiler
+execution is covered separately by `check-toolchain` below.
 
 `make native-llvm-libraries` builds the release `libLLVM` component set, including
 its AMDGPU support and the port's LoongArch backend. All 78 static component
@@ -1200,16 +1202,22 @@ for the completed build is in `build/native-libraries-build.log`.
 and the release LLVM driver entry-point template. Source/precondition checks
 covered 770 source entries across 30 Clang/LLD component lists. The native
 `clang-tblgen` executable has linked successfully (23 objects plus its libraries).
-The full Clang/LLD build and guest execution checks are still in progress; this
-command does not yet establish a usable native compiler or self-hosted OS build.
-Its current build log is `build/native-toolchain-build.log`.
+Clang and ELF LLD have also linked successfully as static OpenBSD/LoongArch
+executables. The completed build log is `build/native-toolchain-build.log`.
+The bootstrap stages the release LLD version header and an empty target-MCA
+configuration because this release has no LoongArch MCA initializer.
 
 `make check-toolchain` prepares a compiler test image and runs native C/C++
 compilation checks in a 1 GiB QEMU guest. The image contains Clang, ELF LLD,
 the static bootstrap SDK, and compiler resource headers. The script compiles,
 links, and runs the existing C ABI/stack-protector and C++ exception/thread
 fixtures, and requires malformed C input to fail. The harness requires runtime
-success markers and synced shutdown, with a 1,800-second deadline. This test
-fixture is prepared and syntax-checked; guest execution remains pending the
-first completed native Clang/LLD build. It uses the bootstrap static linker
-script and does not establish a self-hosted base-system build.
+success markers and synced shutdown, with a 1,800-second deadline. The complete
+guest test passed: native C and C++ compilation/linking/execution, stack-guard
+randomization and overflow rejection, constructors, binary128 arithmetic,
+native TLS, RTTI, exceptions, threads, and TLS destructors. Malformed C input
+produced compiler diagnostics and failed as required. Evidence is in
+`build/toolchain-test.log`, `build/toolchain-validation.log`, and the
+guest-originated shutdown event in `build/toolchain-qmp.json`. This uses the
+bootstrap static linker script and does not establish a self-hosted base-system
+build, a complete installed compiler toolset, or the full release userland.

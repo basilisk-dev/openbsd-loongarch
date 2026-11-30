@@ -32,5 +32,7 @@ job_text = re.sub(r'\bsigset\b', 'make_sigset', (src/'job.c').read_text())
 job_text = re.sub(r'sys_signame\[([^]]+)\]', r'strsignal(\1)', job_text)
 job.write_text(job_text)
 files = [job if p.name == 'job.c' else p for p in files]
-run(flags + list(map(str, files)) + [str(util/'ohash.c'), '-lbsd', '-o', 'make'])
+files.append(root/'upstream/openbsd-8.0/lib/libc/stdlib/getopt_long.c')
+run(flags + list(map(str, files)) + [str(util/'ohash.c'), '-lbsd', '-o', 'make.new'])
+(out/'make.new').replace(out/'make')
 print(out/'make')

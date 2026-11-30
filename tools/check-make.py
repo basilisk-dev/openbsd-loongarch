@@ -40,4 +40,11 @@ result: ${NAMES}
     before = (work / 'result').stat().st_mtime_ns
     subprocess.run(command + ['all'], cwd=work, check=True)
     assert (work / 'result').stat().st_mtime_ns == before
-print(f'PASS: release libc source selection ({len(sources)} sources), parallel dependencies, timestamps')
+    rules.write_text(".PHONY: one two\none two:\n\t@printf '%s:%s\\n' ${.TARGET} ${VALUE}\n")
+    parsed = subprocess.check_output(command + ['one', 'VALUE=checked', 'two'],
+        cwd=work, text=True, timeout=10)
+    assert parsed == 'one:checked\ntwo:checked\n', parsed
+    parsed = subprocess.check_output(command + ['one', '-j', '1', 'VALUE=interspersed', 'two'],
+        cwd=work, text=True, timeout=10)
+    assert parsed == 'one:interspersed\ntwo:interspersed\n', parsed
+print(f'PASS: release libc source selection ({len(sources)} sources), parallel dependencies, timestamps, mixed targets/options/assignments')

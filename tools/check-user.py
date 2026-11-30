@@ -288,6 +288,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         if log_name == 'login':
             pass
         elif log_name == 'sdk':
+            assert b'SSP_OK: randomized exec guard and fatal stack-overflow detection' in output, output
             assert b'SDK_OK: Clang driver link, libc/libm, binary128, constructors and native TLS' in output, output
         elif log_name == 'native-make':
             assert b'INSTALL_OK: native make install, ownership, modes, timestamps and backups' in output, output

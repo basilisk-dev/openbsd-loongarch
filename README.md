@@ -1085,3 +1085,11 @@ build/cross-sdk/bin/loongarch64-openbsd-clang -O2 hello.c -o hello
 
 The resulting ELF runs on the port, not on the Linux host. This setup does not
 yet provide a native compiler executable or a complete installed SDK.
+
+The SDK runtime fixture also requires `SSP_OK`. A new exec must receive a
+nonzero stack guard different from the parent's. A forked child deliberately
+overflows a compiler-protected stack buffer; the release stack-smash handler
+must terminate it with SIGABRT even after it installs a handler and blocks that
+signal. The parent checks wait status, with child core dumps disabled. This
+covers the static executable's stack protection and guard initialization;
+shared-library hardening and other mitigation paths still need validation.

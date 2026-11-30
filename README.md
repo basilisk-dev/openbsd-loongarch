@@ -1164,3 +1164,14 @@ tools' value-type output. `TABLEGEN_FULL_OK` is required in addition to the
 minimal-tool marker. The fixture uses a 64 MiB FFS image and a 600-second guest
 deadline for this workload; other fixtures retain their existing defaults.
 The root-image builder accepts `--size-mib` and still defaults to 32 MiB.
+
+`make native-llvm-backend` additionally cross-builds all five LoongArch backend
+archives for OpenBSD: target information (1 object), machine-code descriptions
+(10), assembler parser (1), disassembler (1), and code generation (16). The
+builder reads the port's backend source lists while resolving source paths into
+the pristine release tree. It generates the release IR and analysis headers and
+the LoongArch tables with host TableGen before compiling. All 29 resulting
+objects have been checked as ELF64 LoongArch relocatable objects. Archives and
+build logs are under `build/native-llvm/libLLVMLoongArch*`.
+This is compilation validation; linking these libraries into native Clang/LLD
+and exercising their generated code in the guest remain unfinished.

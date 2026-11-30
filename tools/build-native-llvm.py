@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Cross-build release LLVM TableGen tools using OpenBSD's source lists."""
+"""Cross-build release LLVM tools and backend libraries using OpenBSD's source lists."""
 import argparse
 import concurrent.futures
 import os
@@ -15,6 +15,7 @@ rules = release/'gnu/usr.bin/clang'
 sdk = root/'build/cross-sdk'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--jobs', type=int, default=8)
+parser.add_argument('--backend', action='store_true', help='also build all five LoongArch backend libraries')
 args = parser.parse_args()
 out = root/'build/native-llvm'
 out.mkdir(exist_ok=True)
@@ -52,24 +53,43 @@ if not vt.exists() or temporary.read_bytes() != vt.read_bytes():
     temporary.replace(vt)
 else:
     temporary.unlink()
+components = ['libLLVMDemangle','libLLVMSupport','libLLVMTableGen','llvm-min-tblgen','llvm-tblgen']
+if args.backend:
+    # Use the release rules for common IR tables and the port's backend rules.
+    for directory in ('IR', 'Analysis', 'LoongArch'):
+        generated = inc/'llvm'/directory
+        generated.mkdir(parents=True, exist_ok=True)
+        rule = (root/'port/gnu/usr.bin/clang' if directory == 'LoongArch' else rules)/'include/llvm'/directory/'Makefile'
+        body = rule.read_text().replace('${.OBJDIR}/../../../llvm-tblgen/llvm-tblgen', '${LLVM_TBLGEN}')
+        body = re.sub(r'^LLVM_SRCS=.*$', 'LLVM_SRCS='+str(llvm), body, flags=re.M)
+        makefile = generated/'Makefile'
+        makefile.write_text(body)
+        with (generated/'generate.log').open('w') as log:
+            subprocess.run([str(root/'build/host/make/make'), '-r', '-m', str(release/'share/mk'), '-f', str(makefile), '-j', str(args.jobs), 'all'],
+                cwd=generated, check=True, stdout=log, stderr=subprocess.STDOUT,
+                env=dict(os.environ, MACHINE='loongarch64', MACHINE_ARCH='loongarch64', MACHINE_CPU='loongarch64', COMPILER_VERSION='clang', LLVM_SRCS=str(llvm), LLVM_TBLGEN=os.environ.get('LLVM_TBLGEN', 'llvm-tblgen')))
+    components += ['libLLVMLoongArch'+part for part in ('Info','Desc','AsmParser','Disassembler','CodeGen')]
 archives = []
-for component in ('libLLVMDemangle','libLLVMSupport','libLLVMTableGen','llvm-min-tblgen','llvm-tblgen'):
+for component in components:
     source = rules/component
     dest = out/component
     dest.mkdir(exist_ok=True)
-    body = (source/'Makefile').read_text().replace('.include <bsd.lib.mk>','').replace('.include <bsd.prog.mk>','')
+    rule = root/'port/gnu/usr.bin/clang'/component/'Makefile'
+    if not rule.exists(): rule = source/'Makefile'
+    body = rule.read_text().replace('.include <bsd.lib.mk>','').replace('.include <bsd.prog.mk>','')
     query = dest/'sources.mk'
     query.write_text('COMPILER_VERSION=clang\nMACHINE=loongarch64\nMACHINE_ARCH=loongarch64\nLLVM_SRCS='+str(llvm)+'\n'+body+'\nSELECTED:=${SRCS}\n')
-    names = subprocess.check_output([str(root/'build/host/make/make'),'-r','-m',str(release/'share/mk'),'-f',str(query),'-V','SELECTED'],cwd=source,text=True).split()
+    names = subprocess.check_output([str(root/'build/host/make/make'),'-r','-m',str(release/'share/mk'),'-f',str(query),'-V','SELECTED'],cwd=source if source.exists() else rules,text=True).split()
     expanded = body.replace('\\\n',' ').replace('${.CURDIR}',str(source)).replace('${LLVM_SRCS}',str(llvm))
-    paths = [Path(p) for line in expanded.splitlines() if line.startswith('.PATH:') for p in line.split(':',1)[1].split()]
+    paths = [Path(p).resolve() for line in expanded.splitlines() if line.startswith('.PATH:') for p in line.split(':',1)[1].split()]
     aliases = dict(re.findall(r'^(\w+\.cpp):\n\s+ln -s (\S+) \$@',expanded,re.M))
     def compile(name):
         path = Path(aliases[name]) if name in aliases else next(p/name for p in paths if (p/name).exists())
         obj = dest/(Path(name).stem+'.o')
         lang = ['-std=c++17'] if name.endswith('.cpp') else ['-x','c']
         deps = obj.with_suffix('.d')
-        cmd = flags+lang+['-MMD','-MF',str(deps),'-c',str(path),'-o',str(obj)]
+        component_flags = ['-I'+str(inc/'llvm/LoongArch'), '-I'+str(llvm/'lib/Target/LoongArch')] if component.startswith('libLLVMLoongArch') else []
+        cmd = flags+component_flags+lang+['-MMD','-MF',str(deps),'-c',str(path),'-o',str(obj)]
         # Reuse only objects whose complete command and source are unchanged.
         stamp = obj.with_suffix('.cmd')
         signature = repr(cmd)

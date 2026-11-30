@@ -427,9 +427,11 @@ cxx-image: cross-sdk init-image
 check-cxx: kernel cxx-image
 	python3 tools/check-user.py $(QEMU) build/cxx-test.img
 
-.PHONY: native-llvm tablegen-image check-tablegen
+.PHONY: native-llvm native-llvm-backend tablegen-image check-tablegen
 native-llvm: cross-sdk host-make
 	python3 tools/build-native-llvm.py
+native-llvm-backend: cross-sdk host-make
+	python3 tools/build-native-llvm.py --backend
 tablegen-image: native-llvm utils-image
 	python3 tools/build-tablegen-image.py
 check-tablegen: kernel tablegen-image

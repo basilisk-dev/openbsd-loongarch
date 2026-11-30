@@ -410,7 +410,7 @@ check-compiler-rules: host-make
 	python3 tools/check-compiler-rules.py
 
 .PHONY: cross-sdk sdk-image check-sdk
-cross-sdk: libc-objects csu-objects compiler-rt libm libutil libz
+cross-sdk: libc-objects csu-objects compiler-rt libm libutil libz cxx-runtime pthread-static
 	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-cross-sdk.py
 sdk-image: cross-sdk init-image
 	python3 tools/build-sdk-image.py
@@ -422,7 +422,7 @@ cxx-runtime: host-make
 	CLANG=$(CLANG) python3 tools/build-cxx-runtime.py
 pthread-static: host-make
 	CLANG=$(CLANG) python3 tools/build-pthread.py --static
-cxx-image: cross-sdk init-image cxx-runtime pthread-static
+cxx-image: cross-sdk init-image
 	python3 tools/build-cxx-image.py
 check-cxx: kernel cxx-image
 	python3 tools/check-user.py $(QEMU) build/cxx-test.img

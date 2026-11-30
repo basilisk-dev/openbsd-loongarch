@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Assemble a workspace-local static C bootstrap SDK using the host LLVM tools."""
+"""Assemble a workspace-local static C/C++ bootstrap SDK using the host LLVM tools."""
 import json
 import os
 from pathlib import Path
@@ -18,8 +18,23 @@ headers.symlink_to(root/'build/user-sysroot/usr/include')
 for name in ('crt0','crtbegin','crtend'):
     shutil.copy2(root/'build/csu'/f'{name}.o', lib/f'{name}.o')
 for directory, name in [('libc','c'), ('libm','m'), ('libutil','util'),
-                         ('libz','z'), ('compiler-rt','compiler_rt')]:
+                         ('libz','z'), ('compiler-rt','compiler_rt'),
+                         ('libcxx','c++'), ('libcxxabi','c++abi'), ('pthread-static','pthread')]:
     shutil.copy2(root/'build'/directory/f'lib{name}.a', lib/f'lib{name}.a')
+# Stage the release C++ headers plus OpenBSD's generated configuration overlay.
+cxx = root/'build/user-sysroot/usr/include/c++/v1'
+cxx.mkdir(parents=True, exist_ok=True)
+for directory in [root/'upstream/openbsd-8.0/gnu/llvm/libcxx/include',
+                  root/'upstream/openbsd-8.0/gnu/llvm/libcxxabi/include',
+                  root/'upstream/openbsd-8.0/gnu/llvm/libunwind/include',
+                  root/'upstream/openbsd-8.0/gnu/lib/libcxx/include/c++/v1']:
+    for entry in directory.iterdir():
+        if entry.name == 'CVS':
+            continue
+        target = cxx/entry.name
+        if target.is_symlink():
+            target.unlink()
+        target.symlink_to(entry)
 shutil.copy2(root/'bootstrap/user/static.ld', sdk/'static.ld')
 config = {name: shutil.which(os.environ.get(env, default)) for name, env, default in
     [('clang', 'CLANG', 'clang'), ('linker', 'LD_LLD', 'ld.lld')]}
@@ -39,7 +54,7 @@ os.execv(ld, [ld] + ['-no-pie' if arg == '-nopie' else arg for arg in sys.argv[1
 linker.chmod(0o755)
 launcher = sdk/'bin/loongarch64-openbsd-clang'
 launcher.write_text('''#!/usr/bin/env python3
-# Static C bootstrap configuration; not the native OpenBSD compiler driver.
+# Static C/C++ bootstrap configuration; not the native OpenBSD compiler driver.
 import json
 import os
 from pathlib import Path
@@ -49,10 +64,14 @@ config = json.loads((sdk/'host-tools.json').read_text())
 args = [config['clang'], '--target=loongarch64-unknown-openbsd8.0',
     '--sysroot='+str(sdk/'sysroot'), '-march=loongarch64', '-mabi=lp64d',
     '-mno-lsx', '-mno-lasx', '-mno-relax', '-fno-emulated-tls', '-fno-pie']
+if Path(sys.argv[0]).name.endswith('++'):
+    args += ['--driver-mode=g++']
 if not any(arg in sys.argv[1:] for arg in ('-c', '-S', '-E', '-fsyntax-only')):
     args += ['-static', '-nopie', '--ld-path='+str(sdk/'bin/ld'),
         '-Wl,-T,'+str(sdk/'static.ld')]
 os.execv(config['clang'], args + sys.argv[1:])
 ''')
 launcher.chmod(0o755)
+shutil.copy2(launcher, sdk/'bin/loongarch64-openbsd-clang++')
 print(launcher)
+print(sdk/'bin/loongarch64-openbsd-clang++')

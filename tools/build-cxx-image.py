@@ -7,15 +7,16 @@ import subprocess
 root = Path(__file__).resolve().parent.parent
 os.chdir(root)
 sdk = root/'build/cross-sdk'
-release = root/'upstream/openbsd-8.0'
-cmd = [str(sdk/'bin/loongarch64-openbsd-clang'), '-std=c++23', '-O2',
-    '-nostdinc++', '-nostdlib++', '-I'+str(release/'gnu/llvm/libcxx/include'),
-    '-I'+str(release/'gnu/lib/libcxx/include/c++/v1'),
-    'bootstrap/user/cxx-check.cpp', '-Wl,--start-group',
-    'build/libcxx/libc++.a', 'build/libcxxabi/libc++abi.a',
-    'build/pthread-static/libpthread.a', '-Wl,--end-group', '-lm',
-    '-o', str(sdk/'cxx-check')]
+cmd = [str(sdk/'bin/loongarch64-openbsd-clang++'), '-std=c++23', '-O2',
+    'bootstrap/user/cxx-check.cpp', '-o', str(sdk/'cxx-check')]
+with (sdk/'cxx-driver.log').open('w') as log:
+    subprocess.run(cmd + ['-###'], check=True, stdout=log, stderr=log)
 subprocess.run(cmd, check=True)
+# Also exercise the compile-only and object-only link paths used by make.
+subprocess.run([str(sdk/'bin/loongarch64-openbsd-clang++'), '-std=c++23', '-O2',
+    '-c', 'bootstrap/user/cxx-check.cpp', '-o', str(sdk/'cxx-check.o')], check=True)
+subprocess.run([str(sdk/'bin/loongarch64-openbsd-clang++'), str(sdk/'cxx-check.o'),
+    '-o', str(sdk/'cxx-check')], check=True)
 stage = root/'build/cxx-test-root'
 if stage.exists():
     shutil.rmtree(stage)

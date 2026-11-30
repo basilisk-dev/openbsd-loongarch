@@ -1058,15 +1058,15 @@ with `LLVM_TBLGEN`; it does not prove the compiler executable, C++ runtime,
 OpenBSD driver defaults, hardening, or a self-hosted build. Those remain work
 for subsequent compiler integration.
 
-`make cross-sdk` assembles a workspace-local static C bootstrap toolchain at
+`make cross-sdk` assembles a workspace-local static C/C++ bootstrap toolchain at
 `build/cross-sdk/bin/loongarch64-openbsd-clang`. It uses host Clang/LLD, staged
-OpenBSD headers, release startup objects, and target libc, libm, libutil, libz,
-and compiler-rt. Header symlinks refer to this workspace; this is not yet a
+OpenBSD headers, release startup objects, and target libc, libm, libutil, libz, compiler-rt,
+libc++, libc++abi, and pthread. Header symlinks refer to this workspace; this is not yet a
 relocatable SDK. The explicit bootstrap configuration uses LP64D, native TLS,
 scalar FP, no relaxation, and static non-PIE linking with the port's linker
 script. A host-only linker adapter translates OpenBSD's `-nopie` spelling to
 Linux LLD's `-no-pie`. It is not a replacement for native compiler driver,
-shared-library, default PIE, or C++ integration.
+shared-library or default PIE integration.
 
 `make check-sdk` compiles and links a C program through that driver, without
 manually listing startup objects or runtime archives. The object check requires
@@ -1111,6 +1111,20 @@ release libunwind to locate the unwind table through program headers. The C
 SDK and startup/exit fixtures are also rerun with this layout. This is a tested
 static C++ runtime foundation; shared C++ libraries, full ABI/exception edge
 cases, hardening of the runtime builds, native compiler compilation, and
-self-hosted builds remain unfinished. The C++ fixture currently supplies runtime
-archive/header paths explicitly; the bootstrap C launcher is not a complete
-C++ SDK driver.
+self-hosted builds remain unfinished. The C++ fixture uses the bootstrap C++ driver and staged runtime headers and
+archives; it does not manually specify library search paths or runtime archives.
+
+The companion `build/cross-sdk/bin/loongarch64-openbsd-clang++` selects Clang's
+OpenBSD C++ driver mode. Release libc++/libc++abi/libunwind headers and the
+OpenBSD configuration headers are staged under the sysroot's `usr/include/c++/v1`.
+The driver selects `-lc++ -lc++abi -lpthread -lm` and the usual C runtime archives
+from `usr/lib`. `check-cxx` tests both a one-command source build and separate
+compilation/object-only linking, then boots the latter executable in QEMU.
+`build/cross-sdk/cxx-driver.log` records the selected driver arguments.
+
+```sh
+build/cross-sdk/bin/loongarch64-openbsd-clang++ -std=c++23 -O2 hello.cpp -o hello
+```
+
+This remains a host-driven static bootstrap configuration with workspace-local
+header links. It does not yet provide shared C++ libraries or a native compiler.

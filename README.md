@@ -1175,3 +1175,13 @@ objects have been checked as ELF64 LoongArch relocatable objects. Archives and
 build logs are under `build/native-llvm/libLLVMLoongArch*`.
 This is compilation validation; linking these libraries into native Clang/LLD
 and exercising their generated code in the guest remain unfinished.
+
+`python3 tools/build-clang-headers.py` prepares the Clang frontend's generated
+headers in `build/native-llvm/include/clang`. It reads the release's subdirectory
+and output lists and runs the shipped Makefile recipes with host `clang-tblgen`
+and `llvm-tblgen` (overridable with `CLANG_TBLGEN` and `LLVM_TBLGEN`). All 141
+selected outputs generate successfully, alongside the release `config.h` and
+`Version.inc`. Some diagnostic compatibility tables legitimately have no entries.
+A missing options table was regenerated with identical contents, and another run
+preserved its timestamp. This is host bootstrap preparation for native Clang;
+it does not establish that the native compiler has linked or run.

@@ -54,6 +54,10 @@ test "$(/tmp/base-install/bin/echo native-release-build)" = native-release-build
 test "$(/tmp/base-install/bin/pwd)" = /
 test "$(/tmp/base-install/usr/bin/uname -sm)" = 'OpenBSD loongarch64'
 test "$(stat -f '%Lp:%u:%g' /tmp/base-install/bin/echo)" = 555:0:7
+clang $flags $link /etc/elf-file-check.c -o /tmp/elf-file-check
+/tmp/elf-file-check static /tmp/base-install/bin/echo
+/tmp/elf-file-check static /tmp/base-install/bin/pwd
+/tmp/elf-file-check dynamic /tmp/base-install/usr/bin/uname
 printf 'NATIVE_BASE_BUILD_OK: release makefiles, compilation, stripped installation and execution\n'
 printf 'int main( {\n' > /tmp/invalid.c
 if clang $flags -c /tmp/invalid.c -o /tmp/invalid.o; then exit 1; fi

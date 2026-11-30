@@ -21,7 +21,7 @@ LLD_ARCH=aarch64 amd64 arm i386 loongarch64 powerpc powerpc64 riscv64 sparc64
 LLDB_ARCH=aarch64 amd64
 
 # Can't use ${CLANG_ARCH} ${GCC4_ARCH} below because of sparc64
-PIE_ARCH=aarch64 alpha amd64 arm hppa i386 m88k mips64 mips64el powerpc powerpc64 riscv64 sh sparc64
+PIE_ARCH=aarch64 alpha amd64 arm hppa i386 loongarch64 m88k mips64 mips64el powerpc powerpc64 riscv64 sh sparc64
 STATICPIE_ARCH=${PIE_ARCH}
 
 .for _arch in ${MACHINE_ARCH}

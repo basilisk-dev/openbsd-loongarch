@@ -296,7 +296,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         if log_name == 'login':
             pass
         elif log_name == 'toolchain':
-            for marker in (b'NATIVE_C_OK:', b'STATIC_PIE_OK:', b'NATIVE_CXX_OK:', b'NATIVE_ARCHIVE_OK:', b'NATIVE_DYNAMIC_OK:', b'DYNAMIC_OK:', b'RELRO_OK:', b'NATIVE_BASE_BUILD_OK:', b'SSP_OK:', b'SDK_OK:', b'CXX_THREADS_OK:', b'CXX_OK:', b'TOOLCHAIN_OK:'):
+            for marker in (b'NATIVE_C_OK:', b'STATIC_PIE_OK:', b'NATIVE_CXX_OK:', b'NATIVE_ARCHIVE_OK:', b'NATIVE_DYNAMIC_OK:', b'DYNAMIC_OK:', b'RELRO_OK:', b'NATIVE_BASE_BUILD_OK:', b'NATIVE_ELF_OK: static PIE /tmp/base-install/bin/echo', b'NATIVE_ELF_OK: static PIE /tmp/base-install/bin/pwd', b'NATIVE_ELF_OK: dynamic PIE /tmp/base-install/usr/bin/uname', b'SSP_OK:', b'SDK_OK:', b'CXX_THREADS_OK:', b'CXX_OK:', b'TOOLCHAIN_OK:'):
                 assert marker in output, output
             addresses = re.findall(rb'(?:^|[\r\n])PIE_ADDRESS=(0x[0-9a-f]+)', output)
             assert len(addresses) == 2 and addresses[0] != addresses[1], addresses

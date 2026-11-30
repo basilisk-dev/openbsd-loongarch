@@ -1236,8 +1236,8 @@ are required alongside the earlier compiler/runtime markers and clean shutdown.
 `port/share/mk/bsd.own.mk` adds LoongArch to the Clang and LLD architecture
 lists, selecting Clang, LLD, and LLVM ar. The fixture installs these rules,
 build tools, release account files, and three utility source directories.
-`bootstrap/user/toolchain-mk.conf` supplies explicit static, non-PIE bootstrap
-flags. The guest checks now use native LLD's default section layout, with no
+`bootstrap/user/toolchain-mk.conf` now only disables manual-page generation
+for the fixture; utility builds use release compiler and linker defaults. The guest checks now use native LLD's default section layout, with no
 custom linker script. C/C++ runtime checks, archive linking, stripped utility
 installation, and clean shutdown all passed with this layout. The Linux-host
 cross SDK still uses its bootstrap script because host LLD lacks the release
@@ -1275,3 +1275,13 @@ All earlier static C/C++, archive, dynamic-PIE, and release utility-build tests
 also passed, followed by synced guest shutdown. This establishes static-PIE C
 startup; changing all library build defaults and completing the native release
 build remain separate work.
+
+LoongArch is now in the release build rules' PIE/static-PIE architecture list.
+The compiler fixture rebuilt and installed release `echo`, `pwd`, and `uname`
+with the original Makefiles and no custom CFLAGS, LDFLAGS, LDSTATIC, or STATIC.
+All ran correctly. A native ELF checker additionally verified that echo/pwd
+are static PIEs and uname is a dynamic PIE, with OpenBSD/LoongArch ELF identity,
+RELRO, no writable executable LOAD, and the expected presence or absence of
+`/usr/libexec/ld.so`. All prior compiler/runtime checks and synced shutdown
+passed in the same run. This validates those utilities under release defaults;
+other static libraries and the complete base-system build still need work.

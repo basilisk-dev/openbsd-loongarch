@@ -6,7 +6,7 @@ import shutil
 import subprocess
 root = Path(__file__).resolve().parent.parent
 os.chdir(root)
-for name in ('clang', 'ld.lld'):
+for name in ('clang', 'ld.lld', 'llvm-ar', 'llvm-objcopy'):
     binary = root/'build/native-llvm/bin'/name
     if not binary.is_file():
         raise SystemExit(f'Missing native tool: {binary}; run make native-toolchain first')
@@ -16,13 +16,31 @@ if stage.exists():
 shutil.copytree(root/'build/utils-test-root', stage, symlinks=True)
 (stage/'tmp').mkdir(exist_ok=True)
 (stage/'tmp').chmod(0o1777)
-for name in ('clang', 'ld.lld'):
+for name in ('clang', 'ld.lld', 'llvm-ar', 'llvm-objcopy'):
     subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'usr/bin'/name),
                     str(root/'build/native-llvm/bin'/name)], check=True)
-for alias, target in [('clang++','clang'), ('cc','clang'), ('c++','clang'), ('ld','ld.lld')]:
+for alias, target in [('clang++','clang'), ('cc','clang'), ('c++','clang'), ('ld','ld.lld'), ('ar','llvm-ar'), ('ranlib','llvm-ar'), ('strip','llvm-objcopy')]:
     path = stage/'usr/bin'/alias
     path.unlink(missing_ok=True)
     path.symlink_to(target)
+for source, name in [('make', 'make'), ('xinstall', 'install'), ('stat', 'stat')]:
+    subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'usr/bin'/name),
+        str(root/'build/base-programs'/source/source)], check=True)
+(stage/'usr/sbin').mkdir(parents=True, exist_ok=True)
+subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'usr/sbin/pwd_mkdb'),
+    str(root/'build/base-programs/pwd_mkdb/pwd_mkdb')], check=True)
+for name in ('group', 'master.passwd'):
+    shutil.copy2(root/'upstream/openbsd-8.0/etc'/name, stage/'etc'/name)
+(stage/'etc/master.passwd').chmod(0o600)
+shutil.copytree(root/'upstream/openbsd-8.0/share/mk', stage/'usr/share/mk')
+shutil.copy2(root/'port/share/mk/bsd.own.mk', stage/'usr/share/mk/bsd.own.mk')
+for directory in ('bin/echo', 'bin/pwd', 'usr.bin/uname'):
+    source = root/'upstream/openbsd-8.0'/directory
+    shutil.copytree(source, stage/'usr/src'/directory, ignore=shutil.ignore_patterns('CVS'))
+    parent_rules = source.parent/'Makefile.inc'
+    if parent_rules.exists():
+        shutil.copy2(parent_rules, (stage/'usr/src'/directory).parent/'Makefile.inc')
+shutil.copy2(root/'bootstrap/user/toolchain-mk.conf', stage/'etc/toolchain-mk.conf')
 # Materialize workspace header links; omit kernel sources and build metadata.
 source = root/'build/user-sysroot/usr/include'
 for directory, dirs, files in os.walk(source, followlinks=True):
@@ -44,7 +62,7 @@ for path in (root/'upstream/openbsd-8.0/gnu/llvm/clang/lib/Headers').iterdir():
         shutil.copy2(path, resource/path.name)
 for name in ('sdk-check.c', 'cxx-check.cpp', 'toolchain-check.sh', 'static.ld'):
     shutil.copy2(root/'bootstrap/user'/name, stage/'etc'/name)
-size = sum(path.stat().st_size for path in stage.rglob('*') if path.is_file())
+size = sum(path.stat().st_size for path in stage.rglob('*') if path.is_file() and not path.is_symlink())
 size_mib = max(256, ((size*2 + (1<<20)-1)//(1<<20)))
 subprocess.run(['python3', 'tools/build-root-image.py', '--source', str(stage),
     '--output', 'build/toolchain-test.img', '--size-mib', str(size_mib)], check=True,

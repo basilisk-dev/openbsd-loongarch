@@ -1221,3 +1221,22 @@ produced compiler diagnostics and failed as required. Evidence is in
 guest-originated shutdown event in `build/toolchain-qmp.json`. This uses the
 bootstrap static linker script and does not establish a self-hosted base-system
 build, a complete installed compiler toolset, or the full release userland.
+
+The native toolchain now also builds the release `llvm-ar` and `llvm-objcopy`
+executables, exposed in the guest as `ar`/`ranlib` and `strip`. This adds the
+release's two tool-driver libraries and its 26-object ObjCopy library, with
+host-generated option tables. The expanded `check-toolchain` guest test passed
+archive creation, indexing, linking from an archive, and execution. It then
+built `echo`, `pwd`, and `uname` from their unmodified release sources and
+Makefiles using native make, Clang, and LLD. Native install invoked strip;
+the installed executables ran successfully, and the test checked echo's
+mode and root:bin ownership. `NATIVE_ARCHIVE_OK` and `NATIVE_BASE_BUILD_OK`
+are required alongside the earlier compiler/runtime markers and clean shutdown.
+
+`port/share/mk/bsd.own.mk` adds LoongArch to the Clang and LLD architecture
+lists, selecting Clang, LLD, and LLVM ar. The fixture installs these rules,
+build tools, release account files, and three utility source directories.
+`bootstrap/user/toolchain-mk.conf` supplies explicit static bootstrap flags and
+the bootstrap linker script; the normal release build defaults and a complete
+native base-system rebuild remain unverified. The image-size calculation counts
+symlink targets only once rather than charging for each tool alias.

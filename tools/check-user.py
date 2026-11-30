@@ -294,7 +294,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         if log_name == 'login':
             pass
         elif log_name == 'toolchain':
-            for marker in (b'NATIVE_C_OK:', b'NATIVE_CXX_OK:', b'SSP_OK:', b'SDK_OK:', b'CXX_THREADS_OK:', b'CXX_OK:', b'TOOLCHAIN_OK:'):
+            for marker in (b'NATIVE_C_OK:', b'NATIVE_CXX_OK:', b'NATIVE_ARCHIVE_OK:', b'NATIVE_BASE_BUILD_OK:', b'SSP_OK:', b'SDK_OK:', b'CXX_THREADS_OK:', b'CXX_OK:', b'TOOLCHAIN_OK:'):
                 assert marker in output, output
         elif log_name == 'tablegen':
             assert b'TABLEGEN_FULL_OK: all ten native LoongArch backend generators' in output, output

@@ -105,12 +105,26 @@ if args.toolchain:
         # libclangBasic already incorporates all target sources in this build.
         if component not in components and component != 'libclangBasicTargets':
             components.append(component)
-    components += ['clang', 'liblldCommon', 'liblldELF', 'lld']
+    # The release ar/ranlib and objcopy/strip are needed by native base builds.
+    generated = inc/'llvm-objcopy'
+    generated.mkdir(parents=True, exist_ok=True)
+    for name in ('InstallNameToolOpts', 'ObjcopyOpts', 'StripOpts', 'BitcodeStripOpts'):
+        subprocess.run([os.environ.get('LLVM_TBLGEN', 'llvm-tblgen'), '--write-if-changed',
+            '-gen-opt-parser-defs', '-I'+str(llvm/'include'),
+            '-I'+str(llvm/'tools/llvm-objcopy'), str(llvm/'tools/llvm-objcopy'/(name+'.td')),
+            '-o', str(generated/(name+'.inc'))], check=True)
+    components += ['clang', 'liblldCommon', 'liblldELF', 'lld', 'libLLVMDlltoolDriver', 'libLLVMLibDriver', 'libLLVMObjCopy', 'llvm-ar', 'llvm-objcopy']
 archives = []
 for component in components:
     source = rules/component
     dest = out/component
     dest.mkdir(exist_ok=True)
+    if component in ('libLLVMDlltoolDriver', 'libLLVMLibDriver'):
+        driver = 'llvm-dlltool' if component == 'libLLVMDlltoolDriver' else 'llvm-lib'
+        subprocess.run([os.environ.get('LLVM_TBLGEN', 'llvm-tblgen'), '--write-if-changed',
+            '-gen-opt-parser-defs', '-I'+str(llvm/'include'),
+            str(llvm/'lib/ToolDrivers'/driver/'Options.td'),
+            '-o', str(dest/'Options.inc')], check=True)
     rule = root/'port/gnu/usr.bin/clang'/component/'Makefile'
     if not rule.exists(): rule = source/'Makefile'
     body = rule.read_text().replace('.include <bsd.lib.mk>','').replace('.include <bsd.prog.mk>','')
@@ -123,15 +137,15 @@ for component in components:
     if first:
         with (dest/'generate.log').open('w') as log:
             subprocess.run([str(root/'build/host/make/make'),'-r','-m',str(release/'share/mk'),'-f',str(query),'bootstrap-first'],cwd=dest,check=True,stdout=log,stderr=subprocess.STDOUT)
-    if component in ('clang', 'lld'):
+    if component in ('clang', 'lld', 'llvm-ar', 'llvm-objcopy'):
         driver = dest/(component+'_main.cpp')
-        contents = (llvm/'cmake/modules/llvm-driver-template.cpp.in').read_text().replace('@TOOL_NAME@', component)
+        contents = (llvm/'cmake/modules/llvm-driver-template.cpp.in').read_text().replace('@TOOL_NAME@', component.replace('-', '_'))
         if not driver.exists() or driver.read_text() != contents:
             driver.write_text(contents)
         names.append(driver.name)
     expanded = '\n'.join(line for line in body.splitlines() if not line.lstrip().startswith('#')).replace('\\\n',' ').replace('${.CURDIR}',str(source)).replace('${LLVM_SRCS}',str(llvm)).replace('${LLVM_SRC}',str(llvm)).replace('${CLANG_INCLUDES}', '-I'+str(clang/'include')).replace('${CLANG_SRCS}',str(clang)).replace('${LLD_SRCS}',str(lld))
     paths = [Path(p).resolve() for line in expanded.splitlines() if line.startswith('.PATH:') for p in line.split(':',1)[1].split()]
-    component_flags = ['-I'+str(dest)] if component.startswith(('libclang','liblld','clang')) or component == 'lld' else []
+    component_flags = ['-I'+str(dest)] if component.startswith(('libclang','liblld','clang')) or component in ('lld', 'libLLVMDlltoolDriver', 'libLLVMLibDriver') else []
     expanded = expanded.replace('${.OBJDIR}', str(dest))
     for line in expanded.splitlines():
         if line.startswith('CPPFLAGS'):

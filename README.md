@@ -4,7 +4,7 @@ Work in progress. **The release userland and full driver support are unfinished.
 The linked kernel discovers RAM, initializes UVM, attaches serial and virtio
 block devices, and mounts an FFS root in QEMU. Release init runs as PID 1
 and starts an interactive release ksh on the serial console. Static libc,
-compiler-rt, curses, libutil, libm, libkvm, libz and 61 selected base programs build. Persistent FFS
+compiler-rt, curses, libutil, libm, libkvm, libz, static libc++/libc++abi and 61 selected base programs build. Persistent FFS
 writes, bidirectional virtio TCP and normal synced poweroff work; a complete multi-user
 installation and full driver support remain unfinished.
 
@@ -44,6 +44,7 @@ make check-kvm
 make check-archive
 make check-native-make
 make check-sdk
+make check-cxx
 make check-storage
 make check-ahci
 make check-nvme
@@ -1093,3 +1094,23 @@ must terminate it with SIGABRT even after it installs a handler and blocks that
 signal. The parent checks wait status, with child core dumps disabled. This
 covers the static executable's stack protection and guard initialization;
 shared-library hardening and other mitigation paths still need validation.
+
+`make check-cxx` cross-builds all 25 release-selected libc++abi/libunwind
+objects and all 53 libc++ objects into static archives. It also builds the
+release pthread sources as a separate 16-object static archive; the existing
+shared pthread build remains available. The native C++23 fixture exercises
+vector/string sorting, allocation, RTTI/dynamic_cast, caught runtime_error and
+out_of_range exceptions, and destructor execution during stack unwinding.
+Two std::threads perform 200 concurrent exception cycles and execute their
+thread-local destructors before join returns. The harness requires both
+`CXX_OK` and `CXX_THREADS_OK`, followed by synced powerdown. Evidence is in
+`build/cxx-test.log` and `build/cxx-qmp.json`.
+
+The static ELF layout now emits PT_GNU_EH_FRAME for `.eh_frame_hdr`, allowing
+release libunwind to locate the unwind table through program headers. The C
+SDK and startup/exit fixtures are also rerun with this layout. This is a tested
+static C++ runtime foundation; shared C++ libraries, full ABI/exception edge
+cases, hardening of the runtime builds, native compiler compilation, and
+self-hosted builds remain unfinished. The C++ fixture currently supplies runtime
+archive/header paths explicitly; the bootstrap C launcher is not a complete
+C++ SDK driver.

@@ -9,6 +9,7 @@ PHDRS {
     pins 0x65a3dbe9 FLAGS(4);
     mutable 0x65a3dbe5 FLAGS(6);
     random 0x65a3dbe6 FLAGS(6);
+    ehframe 0x6474e550 FLAGS(4);
 }
 SECTIONS {
     __executable_start = 0x10000;
@@ -18,6 +19,9 @@ SECTIONS {
     .fini : { KEEP(*(.fini)) } :text
     _etext = .;
     .rodata : { *(.rodata .rodata.*) } :text
+    .gcc_except_table : { *(.gcc_except_table .gcc_except_table.*) } :text
+    .eh_frame_hdr : { *(.eh_frame_hdr) } :text :ehframe
+    .eh_frame : { KEEP(*(.eh_frame)) } :text
     .note.openbsd.ident : { *(.note.openbsd.ident) } :text :note
     .openbsd.syscalls : { *(.openbsd.syscalls) } :pins
     . = ALIGN(4096);

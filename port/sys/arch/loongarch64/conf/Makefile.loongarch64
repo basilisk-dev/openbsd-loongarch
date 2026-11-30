@@ -1,0 +1,34 @@
+# GNU make bootstrap object compilation on the Linux development host.
+# The top-level kernel target supplies the early entry image's final link.
+# Native release kernel build integration is still required.
+.DEFAULT_GOAL := objects
+CC = clang
+CPPFLAGS = -D_KERNEL -nostdinc -I. -Imachine -I$S -I$S/arch ${IDENT} ${PARAM}
+CFLAGS = --target=loongarch64-unknown-openbsd -march=loongarch64 -mabi=lp64d \
+    -ffreestanding -fno-stack-protector -fno-pic -fno-pie -mno-relax \
+    -O2 -gdwarf-4 -Wall -Werror -Wno-pointer-sign -Wno-unused-but-set-variable \
+    -Wno-constant-conversion -Wno-address-of-packed-member
+C_ONLY_FLAGS = -Xclang -no-implicit-float -fno-vectorize -fno-slp-vectorize
+NORMAL_C = ${CC} ${CPPFLAGS} ${CFLAGS} ${C_ONLY_FLAGS} -c $< -o $@
+NORMAL_S = ${CC} ${CPPFLAGS} ${CFLAGS} -D_LOCORE -c $< -o $@
+
+%OBJS
+%CFILES
+%SFILES
+
+.PHONY: objects
+objects: ${OBJS}
+ %.o:
+	$(if $(filter %.c,$<),$(NORMAL_C),$(NORMAL_S))
+
+%RULES
+assym.h: $S/arch/loongarch64/loongarch64/genassym.cf $(wildcard machine/*.h)
+	sh $S/kern/genassym.sh ${CC} ${CPPFLAGS} ${CFLAGS} -fno-integrated-as < $< > $@.tmp
+	mv $@.tmp $@
+copy.o switch_asm.o sigcode.o: assym.h
+ioconf.o: ioconf.c
+param.o: $S/conf/param.c
+swapgeneric.o: $S/conf/swapgeneric.c
+vers.o: vers.c
+# Keep the generated source as the first prerequisite used by $<.
+${OBJS} ioconf.o param.o swapgeneric.o vers.o: $(wildcard machine/*.h) Makefile

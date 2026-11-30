@@ -1,0 +1,361 @@
+#!/usr/bin/env python3
+"""Execute the native ABI fixture and require a guest-originated poweroff."""
+import argparse
+from collections import Counter
+import json
+import socket
+import os
+from pathlib import Path
+import re
+import select
+import shutil
+import subprocess
+import tempfile
+import time
+root = Path(__file__).resolve().parent.parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
+parser.add_argument('image', nargs='?', type=Path)
+parser.add_argument('--storage-phase', choices=['audit','write','read'])
+parser.add_argument('--save-image', type=Path)
+parser.add_argument('--network-port', type=int)
+parser.add_argument('--entropy', action='store_true')
+parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 25))
+parser.add_argument('--require-interrupt', choices=['intx', 'msi', 'msix'])
+parser.add_argument('--virtio-intx', action='store_true')
+parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
+parser.add_argument('--disk-device', choices=['virtio', 'ahci', 'nvme', 'usb'], default='virtio')
+args = parser.parse_args()
+if args.entropy_devices != 1 and not args.entropy:
+    parser.error('--entropy-devices requires --entropy')
+if args.virtio_intx and args.disk_device != 'virtio':
+    parser.error('--virtio-intx requires --disk-device virtio')
+if args.usb2 and args.disk_device != 'usb':
+    parser.error('--usb2 requires --disk-device usb')
+log_name = 'user' if args.image is None else {
+    'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
+    'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive'
+}.get(args.image.stem, 'libc')
+if args.storage_phase:
+    log_name = 'storage-' + args.storage_phase
+if args.disk_device != 'virtio' and args.storage_phase:
+    log_name = ('usb2' if args.usb2 else args.disk_device) + '-' + log_name
+if args.network_port:
+    log_name = 'network'
+if args.entropy:
+    log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
+interactive = log_name in ('init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive') or args.storage_phase is not None
+with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
+    disk = Path(tmp) / "root.img"
+    shutil.copyfile(args.image if args.image else root / "build/user-test.img", disk)
+    endpoint = str(Path(tmp) / "qmp")
+    events = []
+    cmd = [args.qemu,
+           "-machine", "virt", "-accel", "tcg", "-cpu", "la464", "-m", "512M",
+           "-smp", "1", "-nographic", "-monitor", "none", "-nic", "none",
+           "-no-reboot", "-S", "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel", str(root / "build/kernel/BRINGUP/bsd"),
+           "-drive", f"file={disk},format=raw,if=none,id=disk",
+           "-device", "virtio-blk-pci,drive=disk,addr=2"]
+    if args.disk_device == 'ahci':
+        cmd[-2:] = ['-device', 'ich9-ahci,id=ahci,addr=2',
+                     '-device', 'ide-hd,drive=disk,bus=ahci.0']
+    if args.disk_device == 'nvme':
+        cmd[-2:] = ['-device', 'nvme,drive=disk,serial=loongarch-test,addr=2']
+    if args.disk_device == 'usb':
+        cmd[-2:] = ['-device', 'qemu-xhci,id=xhci,addr=2' + (',p3=0' if args.usb2 else ''),
+                     '-device', 'usb-storage,drive=disk,bus=xhci.0']
+    if args.virtio_intx:
+        cmd[-1] += ',vectors=0'
+    if interactive and log_name != 'login':
+        cmd += ["-append", "-s"]
+    if args.network_port:
+        cmd += ["-netdev", "user,id=net0", "-device",
+                "virtio-net-pci,netdev=net0,addr=3"]
+    if args.entropy:
+        trace = root / f'build/{log_name}-trace.log'
+        trace.unlink(missing_ok=True)
+        trace_events = Path(tmp) / 'trace-events'
+        trace_events.write_text('virtio_rng_*\nloongarch_msi_set_irq\n')
+        for number in range(args.entropy_devices):
+            cmd += ['-object', f'rng-random,id=rng{number},filename=/dev/urandom',
+                    '-device', f'virtio-rng-pci,rng=rng{number},addr={number + 4:x}']
+        cmd += ['-trace', f'events={trace_events},file={trace}']
+    if log_name == 'balloon':
+        cmd += ['-device', 'virtio-balloon-pci,addr=5']
+    if log_name == 'rtc':
+        cmd += ['-rtc', 'base=2028-02-29T12:34:56,clock=host']
+    if log_name == 'hid':
+        cmd += ['-device', 'qemu-xhci,id=xhci,addr=6',
+                '-device', 'usb-kbd,id=kbd,bus=xhci.0', '-device', 'usb-mouse,id=mouse,bus=xhci.0']
+    proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, bufsize=0)
+    sock = socket.socket(socket.AF_UNIX)
+    deadline = time.monotonic() + 5
+    while True:
+        try:
+            sock.connect(endpoint)
+            break
+        except (FileNotFoundError, ConnectionRefusedError):
+            if proc.poll() is not None or time.monotonic() > deadline:
+                proc.kill()
+                proc.wait()
+                raise RuntimeError("QMP did not start")
+            time.sleep(0.02)
+    sock.settimeout(5)
+    stream = sock.makefile("rb")
+    assert "QMP" in json.loads(stream.readline())
+    sock.sendall(b'{"execute":"qmp_capabilities"}\n')
+    assert "return" in json.loads(stream.readline())
+    sock.sendall(b'{"execute":"cont"}\n')
+    output = b""
+    prompts = [(rb"root device[^\r\n]*: $", b"sd0a\n"),
+               (rb"swap device[^\r\n]*: $", b"\n")]
+    if interactive:
+        prompts += [(rb"Enter pathname of shell or RETURN for sh: $", b"\n"),
+                    (rb"(?:^|[\r\n])# $",
+                     b"test \"$PPID\" -eq 1 && /bin/sh /etc/shell-check.sh && /usr/bin/printf 'RELEASE_INIT_OK\\n' && /sbin/halt -p\n")]
+    if log_name == 'init':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"test \"$PPID\" -eq 1 && /usr/bin/uname -sm && /bin/sh /etc/shell-check.sh && /usr/bin/printf 'RELEASE_INIT_OK\\n' && /sbin/halt -p\n")
+    if args.storage_phase:
+        prompts[-1] = (rb"(?:^|[\r\n])# $",
+            f"/bin/sh /etc/storage-check.sh {args.storage_phase} && /sbin/halt -p\n".encode())
+    if args.network_port:
+        prompts[-1] = (rb"(?:^|[\r\n])# $",
+            f"/bin/sh /etc/network-check.sh {args.network_port} && /sbin/halt -p\n".encode())
+    if log_name == 'math':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/math-check && /sbin/halt -p\n")
+    if log_name in ('dynamic', 'pie'):
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/dynamic-check.sh && /sbin/halt -p\n")
+    if log_name == 'pthread':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/pthread-check && /sbin/halt -p\n")
+    if args.entropy:
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sleep 32 && /usr/bin/printf 'ENTROPY_WAIT_OK\\n' && /sbin/halt -p\n")
+    if log_name == 'login':
+        prompts[-2:] = [(rb"login: $", b"root\n"),
+            (rb"Password: ?$", b"wrong-test-password\n"),
+            (rb"login: $", b"root\n"),
+            (rb"Password: ?$", b"loongarch-test\n"),
+            (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/login-check.sh && /sbin/halt -p\n")]
+    if log_name == 'balloon':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/balloon-check && /sbin/halt -p\n")
+    if log_name == 'rtc':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/rtc-check && /sbin/halt -p\n")
+    if log_name == 'hid':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/hid-check && /sbin/halt -p\n")
+    if log_name == 'utils':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/utils-check.sh && /sbin/halt -p\n")
+    if log_name == 'archive':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/archive-check.sh && /sbin/halt -p\n")
+    if log_name == 'kvm':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/kvm-check.sh && /sbin/halt -p\n")
+    hid_round = 0
+    hid_removed = False
+    hid_added = False
+    hid_reopened = False
+    rtc_done = False
+    balloon_done = False
+    def qmp(execute, arguments=None):
+        request = {'execute': execute, 'id': execute}
+        if arguments is not None:
+            request['arguments'] = arguments
+        sock.sendall(json.dumps(request).encode() + b'\n')
+        while True:
+            reply = json.loads(stream.readline())
+            events.append(reply)
+            if reply.get('id') == execute:
+                assert 'error' not in reply, reply
+                return reply['return']
+
+    stage = 0
+    try:
+        deadline = time.monotonic() + (45 if interactive else 15)
+        while time.monotonic() < deadline:
+            if not select.select([proc.stdout], [], [], 0.1)[0]:
+                continue
+            chunk = os.read(proc.stdout.fileno(), 65536)
+            if not chunk:
+                break
+            output += chunk
+            (root / f"build/{log_name}-test.log").write_bytes(output)
+            if stage < len(prompts) and re.search(prompts[stage][0], output):
+                proc.stdin.write(prompts[stage][1])
+                stage += 1
+            if log_name == 'balloon' and not balloon_done and b'\nBALLOON_READY\r\n' in output:
+                assert qmp('query-balloon')['actual'] == 512 * 1024 * 1024
+                for target_mb in (256, 384, 512):
+                    target = target_mb * 1024 * 1024
+                    qmp('balloon', {'value': target})
+                    end = time.monotonic() + 10
+                    while qmp('query-balloon')['actual'] != target:
+                        assert time.monotonic() < end, f'balloon did not reach {target_mb} MiB'
+                        time.sleep(0.05)
+                    print(f'Balloon reached {target_mb} MiB', flush=True)
+                balloon_done = True
+                proc.stdin.write(b'\n')
+            if log_name == 'rtc' and not rtc_done and b'\nRTC_SET\r\n' in output:
+                registers = qmp('human-monitor-command',
+                    {'command-line': 'xp /2wx 0x100d012c'})
+                words = re.findall(r'0x([0-9a-fA-F]{8})', registers)
+                assert len(words) == 2, registers
+                packed, year = map(lambda x: int(x, 16), words)
+                assert year == 130, registers
+                assert ((packed >> 26) & 63, (packed >> 21) & 31,
+                        (packed >> 16) & 31, (packed >> 10) & 63) == (3, 1, 1, 2), registers
+                assert 3 <= ((packed >> 4) & 63) < 13, registers
+                rtc_done = True
+                proc.stdin.write(b'\n')
+            if log_name == 'hid' and hid_round < 2 and (f'\nHID_READY_{hid_round + 1}\r\n'.encode() in output):
+                qmp('send-key', {'keys': [{'type': 'qcode', 'data': 'a'}], 'hold-time': 100})
+                qmp('input-send-event', {'events': [
+                    {'type': 'rel', 'data': {'axis': 'x', 'value': 17}},
+                    {'type': 'btn', 'data': {'button': 'left', 'down': True}}]})
+                time.sleep(0.1)
+                qmp('input-send-event', {'events': [
+                    {'type': 'btn', 'data': {'button': 'left', 'down': False}}]})
+                hid_round += 1
+            if log_name == 'hid' and not hid_removed and b'\nHID_CLOSED\r\n' in output:
+                qmp('device_del', {'id': 'kbd'})
+                qmp('device_del', {'id': 'mouse'})
+                hid_removed = True
+            if log_name == 'hid' and hid_removed and not hid_added and all(
+                    name in output for name in (b'wskbd0 detached', b'wsmouse0 detached')):
+                qmp('device_add', {'driver': 'usb-kbd', 'id': 'kbd', 'bus': 'xhci.0'})
+                qmp('device_add', {'driver': 'usb-mouse', 'id': 'mouse', 'bus': 'xhci.0'})
+                hid_added = True
+            if log_name == 'hid' and hid_added and not hid_reopened and all(
+                    output.count(name) == 2 for name in (b'wskbd0 at ukbd0', b'wsmouse0 at ums0')):
+                proc.stdin.write(b'\n')
+                hid_reopened = True
+            if b"panic:" in output:
+                # Allow the complete diagnostic line to arrive.
+                if b"\n" in output.split(b"panic:", 1)[1]:
+                    break
+        if b"panic:" not in output:
+            while True:
+                line = stream.readline()
+                if not line:
+                    break
+                events.append(json.loads(line))
+            assert proc.wait(timeout=5) == 0, proc.returncode
+    finally:
+        stream.close()
+        sock.close()
+        (root / f"build/{log_name}-qmp.json").write_text(json.dumps(events, indent=2))
+        if proc.poll() is None:
+            proc.terminate()
+        proc.communicate(timeout=5)
+        (root / f"build/{log_name}-test.log").write_bytes(output)
+    print(output.decode(errors="replace"), end="")
+    assert b"panic:" not in output, output
+    assert b"root on sd0a" in output, output
+    if args.disk_device == "usb":
+        assert b"xhci0 at pci0" in output, output
+        assert b"umass0 at uhub" in output, output
+        assert b"scsibus0 at umass0" in output, output
+        if args.usb2:
+            assert re.search(rb'umass0 at uhub[^\r\n]*rev 2.00/', output), output
+    if args.disk_device in ("ahci", "nvme"):
+        assert (args.disk_device + "0 at pci0").encode() in output, output
+        assert ("scsibus0 at " + args.disk_device + "0").encode() in output, output
+    assert b"syncing disks... done" in output, output
+    assert b"Attempting to power down..." in output, output
+    if args.require_interrupt:
+        controller = {'virtio': 'virtio0', 'ahci': 'ahci0', 'nvme': 'nvme0', 'usb': 'xhci0'}[args.disk_device]
+        token = {'intx': 'PCH irq', 'msi': 'msi,', 'msix': 'msix'}[args.require_interrupt]
+        assert re.search(controller.encode() + rb'[^\r\n]*: ' + token.encode(), output), output
+        if args.network_port and args.require_interrupt == 'msix':
+            assert b'virtio1: msix per-VQ' in output, output
+        if log_name == 'hid' and args.require_interrupt == 'msix':
+            assert re.search(rb'xhci0 at pci0[^\r\n]*: msix,', output), output
+    if log_name == "init":
+        assert b"\nOpenBSD loongarch64\r\n" in output, output
+    if log_name == "shell":
+        assert b"OpenBSD release shell: PASS" in output, output
+    if interactive:
+        if log_name == 'login':
+            assert b"Enter pathname of shell" not in output, output
+            assert re.search(rb"(?:^|[\r\n])ACCOUNT_DATABASE_OK\r\n", output), output
+            assert b"Login incorrect" in output, output
+            assert b"init: kernel security level changed from 0 to 1" in output, output
+            assert b"\nLOGIN_OK: release getty/login, root identity and su credentials\r\n" in output, output
+        else:
+            assert b"bootargs: -s" in output, output
+            assert b"Enter pathname of shell or RETURN for sh:" in output, output
+        if log_name == 'login':
+            pass
+        elif log_name == 'archive':
+            assert b'COMPRESSION_OK: gzip/LZW, CRC rejection, concatenation and compressed tar' in output, output
+            assert b'ARCHIVE_OK: pax formats, tar/cpio interfaces, links and streaming' in output, output.decode(errors='replace')
+        elif log_name == 'kvm':
+            assert b'\nKVM_OK: live process/argv, dump page walk, direct map and invalid-input rejection\r\n' in output, output
+            assert b'\nKVM_UTILS_OK: release dmesg, ps, fstat and vmstat\r\n' in output, output
+        elif log_name == 'utils':
+            assert b'\nUTILS_OK: release inspection, pipelines, traversal and file mutation\r\n' in output, output
+        elif log_name == 'hid':
+            assert hid_round == 2 and hid_removed and hid_added and hid_reopened
+            assert b'\nHID_HOTPLUG_OK: keyboard and mouse reattached and usable\r\n' in output, output
+            for device in ('kbd', 'mouse'):
+                assert any(e.get('event') == 'DEVICE_DELETED' and
+                    e.get('data', {}).get('device') == device for e in events), events
+            assert b'wskbd0 at ukbd0' in output, output
+            assert b'wsmouse0 at ums0' in output, output
+            assert b'\nHID_OK: USB key press/release, mouse motion and button press/release\r\n' in output, output
+        elif log_name == 'rtc':
+            assert rtc_done
+            assert b'lsrtc0 at mainbus0: LS7A time-of-year clock' in output, output
+            assert b'\nRTC_OK: leap-day boot time and clock update\r\n' in output, output
+            assert b'bad clock chip time' not in output, output
+            assert b"can't update clock chip time" not in output, output
+        elif log_name == 'balloon':
+            assert balloon_done
+            assert b'viomb0 at virtio' in output, output
+            assert b'\nBALLOON_OK: live memory intact and returned pages usable\r\n' in output, output
+        elif args.entropy:
+            attached = re.findall(rb'viornd(\d+) at virtio', output)
+            assert len(set(attached)) == args.entropy_devices, output
+            entropy_trace = trace.read_text()
+            # Only successful guest completion rearms each driver's timer.
+            for event, suffix in (('pushed', 'pushed'), ('request', 'requested')):
+                counts = Counter(re.findall(r'virtio_rng_' + event +
+                    r' rng (0x[0-9a-f]+): 16 bytes ' + suffix, entropy_trace))
+                assert len(counts) == args.entropy_devices and min(counts.values()) >= 2, counts
+            if args.entropy_devices == 20:
+                # The QEMU trace reports the vector minus the 32-vector PIC range.
+                vectors = [int(n) + 32 for n in re.findall(
+                    r'loongarch_msi_set_irq set msi irq (\d+)', entropy_trace)]
+                assert any(v >= 64 for v in vectors), vectors
+                assert output.count(b'msix per-VQ') == args.entropy_devices + 1, output
+            assert b'\nENTROPY_WAIT_OK\r\n' in output, output
+        elif args.network_port:
+            assert b"\nNETWORK_OK: TCP 262144 bytes each direction verified\r\n" in output, output
+            assert b"vio0 at virtio" in output, output
+            assert b"3 packets transmitted, 3 packets received, 0.0% packet loss" in output, output
+            assert b"add net default: gateway 10.0.2.2" in output, output
+        elif log_name in ('dynamic', 'pie'):
+            assert b'\nDYNAMIC_OK: release ld.so, shared symbol, PLT, constructor and TLS\r\n' in output, output
+            assert b'\nDYNAMIC_UTILITIES_OK\r\n' in output, output
+            assert b'\nRELRO_OK: executable, libc and DSO reject writes\r\n' in output, output
+            if log_name == 'pie':
+                addresses = re.findall(rb'PIE_ADDRESS=(0x[0-9a-f]+)', output)
+                assert len(addresses) == 2 and addresses[0] != addresses[1], output
+        elif log_name == 'pthread':
+            assert b'\nPTHREAD_OK: create/join, mutex/cond, TLS, errno, FP, destructors, cancellation and fork\r\n' in output, output
+        elif log_name == 'math':
+            assert b'\nMATH_OK: libm, binary128, rounding, flags and five SIGFPE traps\r\n' in output, output
+        elif not args.storage_phase:
+            assert b"\nRELEASE_INIT_OK\r\n" in output, output
+        else:
+            marker = 'STORAGE_' + args.storage_phase.upper() + '_OK'
+            assert ('\n' + marker + '\r\n').encode() in output, output
+        assert b"/etc/rc: No such file" not in output, output
+    if args.storage_phase in ('audit', 'read'):
+        for diagnostic in (b" BAD", b" WRONG", b" MISSING", b"SALVAGE?",
+                           b"UNEXPECTED INCONSISTENCY", b"CORRECT?", b"FIX?"):
+            assert diagnostic not in output, output
+        assert b"Phase 5 - Check Cyl groups" in output, output
+    assert any(e.get("event") == "SHUTDOWN" and
+               e.get("data", {}).get("guest") is True and
+               e["data"].get("reason") == "guest-shutdown" for e in events), events
+    if args.save_image:
+        shutil.copyfile(disk, args.save_image)
+print(f"PASS: {log_name} fixture: native ELF on FFS root, synced poweroff")

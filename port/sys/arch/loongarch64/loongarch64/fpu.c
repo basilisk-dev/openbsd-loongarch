@@ -1,0 +1,79 @@
+/* ISC license; Copyright (c) 2026 OpenBSD LoongArch port contributors. */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <sys/proc.h>
+#include <sys/ptrace.h>
+#include <sys/user.h>
+#include <machine/fpu.h>
+
+#ifdef MULTIPROCESSOR
+#error "FPU state needs remote ownership synchronization for SMP"
+#endif
+CTASSERT(sizeof(struct fpreg) == FP_SIZE);
+CTASSERT(offsetof(struct fpreg, fp_fcc) == FP_FCC);
+CTASSERT(offsetof(struct fpreg, fp_fcsr) == FP_FCSR);
+CTASSERT(offsetof(struct fpreg, fp_pad) == FP_PAD);
+
+/* Scheduler/exit/ptrace must relinquish ownership before reusing a process.
+ * Scalar-only policy: EUEN vector/LBT enables always remain clear.
+ */
+void
+fpu_save(struct proc *p)
+{
+	unsigned long state = intr_disable();
+
+	if (curcpu()->ci_fpuproc == p) {
+		csr_write(LA_CSR_EUEN, LA_EUEN_FPE);
+		loongarch_fp_save(&p->p_addr->u_pcb.pcb_fpstate);
+		csr_write(LA_CSR_EUEN, 0);
+		curcpu()->ci_fpuproc = NULL;
+	}
+	intr_restore(state);
+}
+
+void
+fpu_load(struct proc *p)
+{
+	struct pcb *pcb = &p->p_addr->u_pcb;
+	unsigned long state = intr_disable();
+
+	if (curcpu()->ci_fpuproc != p) {
+		if (curcpu()->ci_fpuproc != NULL)
+			fpu_save(curcpu()->ci_fpuproc);
+		if (!(pcb->pcb_flags & PCB_FPU)) {
+			memset(&pcb->pcb_fpstate, 0, sizeof(pcb->pcb_fpstate));
+			pcb->pcb_flags |= PCB_FPU;
+		}
+		csr_write(LA_CSR_EUEN, LA_EUEN_FPE);
+		loongarch_fp_load(&pcb->pcb_fpstate);
+		curcpu()->ci_fpuproc = p;
+	}
+	csr_write(LA_CSR_EUEN, LA_EUEN_FPE);
+	intr_restore(state);
+}
+
+int
+process_read_fpregs(struct proc *p, struct fpreg *regs)
+{
+	fpu_save(p);
+	if (p->p_addr->u_pcb.pcb_flags & PCB_FPU)
+		*regs = p->p_addr->u_pcb.pcb_fpstate;
+	else
+		memset(regs, 0, sizeof(*regs));
+	regs->fp_pad = 0;
+	return 0;
+}
+
+#ifdef PTRACE
+int
+process_write_fpregs(struct proc *p, struct fpreg *regs)
+{
+	if ((regs->fp_fcsr & ~FCSR_MASK) || (regs->fp_fcc & ~FCC_MASK))
+		return EINVAL;
+	fpu_save(p);
+	p->p_addr->u_pcb.pcb_fpstate = *regs;
+	p->p_addr->u_pcb.pcb_fpstate.fp_pad = 0;
+	p->p_addr->u_pcb.pcb_flags |= PCB_FPU;
+	return 0;
+}
+#endif

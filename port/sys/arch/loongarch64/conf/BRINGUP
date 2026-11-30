@@ -1,0 +1,43 @@
+# Single-user bring-up configuration; full device and userland support pending.
+machine loongarch64
+maxusers 32
+option DIAGNOSTIC
+option PTRACE
+option FFS
+option FFS2
+option INET
+config bsd swap generic
+mainbus0 at root
+cpu0 at mainbus0
+pseudo-device loop 1
+pseudo-device vether 1
+pseudo-device etherip 1
+
+pcie0 at mainbus0
+pci* at pcie?
+ahci* at pci?
+nvme* at pci?
+
+virtio* at pci?
+vioblk* at virtio?
+vio* at virtio?
+# Bring-up: request entropy every 30 seconds to exercise repeated completion.
+viornd* at virtio? flags 0x0100
+viomb* at virtio?
+scsibus* at scsi?
+sd* at scsibus?
+
+com* at mainbus0
+
+lsrtc0 at mainbus0
+
+xhci* at pci?
+usb* at xhci?
+uhub* at usb?
+uhub* at uhub?
+umass* at uhub?
+uhidev* at uhub?
+ukbd* at uhidev?
+wskbd* at ukbd?
+ums* at uhidev?
+wsmouse* at ums?

@@ -1,0 +1,107 @@
+maxpartitions 16
+maxusers 2 32 128
+file arch/loongarch64/loongarch64/locore.S
+file arch/loongarch64/loongarch64/machdep.c
+major { wd = 0 }
+major { sd = 4 }
+major { cd = 6 }
+major { rd = 8 }
+major { vnd = 14 }
+
+file arch/loongarch64/loongarch64/exception.S
+file arch/loongarch64/loongarch64/support.S
+file arch/loongarch64/loongarch64/switch.c
+file arch/loongarch64/loongarch64/fork.c
+file arch/loongarch64/loongarch64/exec_machdep.c
+file arch/loongarch64/loongarch64/syscall.c
+file arch/loongarch64/loongarch64/sys_machdep.c
+file arch/loongarch64/loongarch64/cache.c
+file arch/loongarch64/loongarch64/signal_context.c
+file arch/loongarch64/loongarch64/sig_machdep.c
+file arch/loongarch64/loongarch64/sigcode.S
+file arch/loongarch64/loongarch64/trap.c
+file arch/loongarch64/loongarch64/intr.c
+file arch/loongarch64/loongarch64/cpu_intr.c
+file arch/loongarch64/loongarch64/idle.c
+file arch/loongarch64/loongarch64/idle_wait.S
+file arch/loongarch64/loongarch64/timer.c
+file arch/loongarch64/loongarch64/clock.c
+file arch/loongarch64/loongarch64/consinit.c
+file arch/loongarch64/loongarch64/startup.c
+file arch/loongarch64/loongarch64/conf.c
+file arch/loongarch64/loongarch64/mem.c
+file netinet/in_cksum.c
+file netinet/in4_cksum.c
+file arch/loongarch64/loongarch64/autoconf.c
+file arch/loongarch64/loongarch64/mainbus.c
+file arch/loongarch64/loongarch64/cpu.c
+file arch/loongarch64/loongarch64/cpu_sysctl.c
+file arch/loongarch64/loongarch64/bus_space.c
+file arch/loongarch64/loongarch64/bus_dma.c
+file arch/loongarch64/loongarch64/dma_sync.c
+file arch/loongarch64/loongarch64/dma_machdep.c
+file arch/loongarch64/loongarch64/trampoline.S
+file arch/loongarch64/loongarch64/switch_asm.S
+file arch/loongarch64/loongarch64/fpu.c
+file arch/loongarch64/loongarch64/fpu_asm.S
+file arch/loongarch64/loongarch64/process_machdep.c
+file arch/loongarch64/loongarch64/copy.S
+file arch/loongarch64/loongarch64/copyfault.c
+file arch/loongarch64/loongarch64/tlb.S
+file arch/loongarch64/loongarch64/pmap_page.c
+file arch/loongarch64/loongarch64/pmap.c
+file arch/loongarch64/loongarch64/pmap_bootstrap.c
+file arch/loongarch64/loongarch64/pmap_enter.c
+file arch/loongarch64/loongarch64/pmap_protect.c
+file arch/loongarch64/loongarch64/pmap_lifecycle.c
+file arch/loongarch64/loongarch64/pmap_release.c
+file arch/loongarch64/loongarch64/pmap_kernel.c
+file arch/loongarch64/loongarch64/pmap_grow.c
+file arch/loongarch64/loongarch64/pmap_alloc.c
+file arch/loongarch64/loongarch64/pmap_activate.c
+file arch/loongarch64/loongarch64/pmap_lookup.c
+file arch/loongarch64/loongarch64/vm_machdep.c
+
+# Initial root and boot-CPU attachments; firmware device discovery is pending.
+define mainbus {}
+device mainbus
+attach mainbus at root
+device cpu
+attach cpu at mainbus
+
+include "dev/ata/files.ata"
+include "scsi/files.scsi"
+include "dev/hid/files.hid"
+include "dev/i2c/files.i2c"
+include "dev/gpio/files.gpio"
+include "dev/usb/files.usb"
+include "dev/wscons/files.wscons"
+include "dev/rasops/files.rasops"
+include "dev/wsfont/files.wsfont"
+
+file arch/loongarch64/loongarch64/reboot.c
+file arch/loongarch64/loongarch64/platform.S
+
+file dev/ofw/fdt.c
+file arch/loongarch64/loongarch64/memory.c
+
+include "dev/mii/files.mii"
+include "dev/pci/files.pci"
+device pcie: pcibus
+attach pcie at mainbus
+file arch/loongarch64/loongarch64/pcie.c pcie
+
+file arch/loongarch64/loongarch64/intc.c
+
+include "dev/pv/files.pv"
+
+file arch/loongarch64/loongarch64/disksubr.c disk
+
+attach com at mainbus with com_mainbus
+file arch/loongarch64/loongarch64/com_mainbus.c com_mainbus
+
+device lsrtc
+attach lsrtc at mainbus
+file arch/loongarch64/loongarch64/lsrtc.c lsrtc
+
+file arch/loongarch64/loongarch64/pci_machdep.c pci

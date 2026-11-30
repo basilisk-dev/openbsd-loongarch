@@ -1,0 +1,75 @@
+#!/usr/bin/env python3
+"""Cross-link initial unmodified release programs against static target libraries."""
+import argparse
+import concurrent.futures
+import os
+from pathlib import Path
+import subprocess
+root = Path(__file__).resolve().parent.parent
+os.chdir(root)
+release = root/'upstream/openbsd-8.0'
+out = root/'build/base-programs'
+out.mkdir(exist_ok=True)
+flags = [os.environ.get('CLANG','clang'), '--target=loongarch64-unknown-openbsd',
+    '-march=loongarch64', '-mabi=lp64d', '-mno-relax', '-fno-pic', '-fno-pie',
+    '-fno-emulated-tls', '-ffreestanding', '-fno-stack-protector', '-O2',
+    '-gdwarf-4', '-nostdinc', '-I'+str(root/'build/user-sysroot/usr/include')]
+make = [str(root/'build/host/make/make'), '-r', '-m', str(release/'share/mk')]
+programs = ['ksh', 'echo', 'cat', 'true', 'false', 'test', 'pwd', 'sleep', 'printf', 'init', 'reboot', 'mount', 'mount_ffs', 'fsck_ffs',
+             'dd', 'cp', 'mv', 'rm', 'mkdir', 'ln', 'chmod', 'sync', 'cmp', 'ifconfig', 'ping', 'route', 'pwd_mkdb', 'id', 'login', 'getty', 'su', 'login_passwd', 'encrypt', 'uname', 'ls', 'date', 'sysctl', 'hostname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'dmesg', 'ps', 'fstat', 'vmstat', 'pax', 'compress']
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('programs', nargs='*', help='build only these selected release programs')
+selected = parser.parse_args().programs or programs
+if set(selected) - set(programs):
+    parser.error('unknown program selection')
+for name in selected:
+    if name in ('init', 'reboot', 'mount', 'mount_ffs', 'fsck_ffs', 'ifconfig', 'ping', 'route', 'sysctl', 'dmesg'):
+        directory = 'sbin'
+    elif name in ('true', 'false', 'printf', 'cmp', 'id', 'login', 'su', 'encrypt', 'uname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'fstat', 'vmstat', 'compress'):
+        directory = 'usr.bin'
+    elif name == 'pwd_mkdb':
+        directory = 'usr.sbin'
+    elif name in ('getty', 'login_passwd'):
+        directory = 'libexec'
+    else:
+        directory = 'bin'
+    source = release/directory/name
+    dest = out/name
+    dest.mkdir(exist_ok=True)
+    body = (source/'Makefile').read_text().replace('.include <bsd.prog.mk>', '')
+    (dest/'Makefile').write_text('MACHINE=loongarch64\nMACHINE_ARCH=loongarch64\nCOMPILER_VERSION=clang\n'+body+'\nSRCS?=${PROG}.c\nSELECTED:=${SRCS}\n')
+    sources = subprocess.check_output(make+['-f',str(dest/'Makefile'),'-V','SELECTED'],cwd=source,text=True).split()
+    extras = ['-DEMACS','-DVI','-I'+str(release/'lib/libc/gen')] if name == 'ksh' else ['-DDEBUGSHELL','-DSECURE'] if name == 'init' else []
+    if name == 'vmstat':
+        extras += ['-D_LIBKVM']
+    search = [source]
+    if name == 'mount_ffs':
+        search += [release/'sbin/mount']
+    if name == 'fsck_ffs':
+        search += [release/'sbin/fsck', release/'sys/ufs/ffs']
+    extras += ['-I'+str(path) for path in search]
+    def compile(filename):
+        obj = dest/(Path(filename).stem+'.o')
+        result = subprocess.run(flags+extras+['-I'+str(source),'-c',str(next(path/filename for path in search if (path/filename).exists())),'-o',str(obj)],
+            stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+        return obj, result.returncode, result.stdout
+    with concurrent.futures.ThreadPoolExecutor(max_workers=16) as pool:
+        results = list(pool.map(compile, sources))
+    (dest/'build.log').write_text(''.join(log for _,_,log in results))
+    if any(code for _,code,_ in results):
+        raise SystemExit(f'{name} compile failed: {dest}/build.log')
+    libs = ['build/curses/libcurses.a'] if name == 'ksh' else ['build/libutil/libutil.a'] if name in ('init','reboot','mount','fsck_ffs','pwd_mkdb','login','getty','login_passwd','ls','date','wc') else []
+    if name == 'compress':
+        libs += ['build/libz/libz.a']
+    if name in ('dmesg', 'ps', 'fstat', 'vmstat'):
+        libs += ['build/libkvm/libkvm.a']
+    if name in ('ifconfig', 'ping'):
+        libs += ['build/libutil/libutil.a', 'build/libm/libm.a']
+    cmd = [os.environ.get('LD_LLD','ld.lld'), '-m','elf64loongarch','--no-relax',
+        '-T','bootstrap/user/static.ld','build/csu/crt0.o','build/csu/crtbegin.o',
+        *[str(obj) for obj,_,_ in results], *libs, 'build/libc/libc.a',
+        'build/compiler-rt/libcompiler_rt.a','build/csu/crtend.o','-o',str(dest/name)]
+    result = subprocess.run(cmd,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True)
+    with (dest/'build.log').open('a') as log:log.write(result.stdout)
+    if result.returncode:raise SystemExit(f'{name} link failed: {dest}/build.log')
+    print(dest/name)

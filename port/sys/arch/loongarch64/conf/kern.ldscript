@@ -1,0 +1,42 @@
+/* Direct ELF entry for QEMU virt. Firmware boot loader integration is pending. */
+OUTPUT_ARCH(loongarch)
+ENTRY(kernel_entry_pa)
+PHDRS { text PT_LOAD FLAGS(5); rodata PT_LOAD FLAGS(4); data PT_LOAD FLAGS(6); }
+KERNEL_OFFSET = 0xffff800000000000;
+SECTIONS
+{
+    . = KERNEL_OFFSET + 0x200000;
+    __kernel_start = .;
+    .text : AT(ADDR(.text) - KERNEL_OFFSET) {
+        KEEP(*(.text.entry)) *(.text .text.*)
+        . = ALIGN(4096);
+        etext = .;
+    } :text
+    .rodata : AT(ADDR(.rodata) - KERNEL_OFFSET) {
+        *(.rodata .rodata.*)
+        . = ALIGN(4096);
+        __rodata_end = .;
+    } :rodata
+    .data : AT(ADDR(.data) - KERNEL_OFFSET) {
+        *(.data .data.*) *(.sdata .sdata.*)
+        *(.got .got.*)
+        *(.openbsd.randomdata)
+        edata = .;
+    } :data
+    .bss (NOLOAD) : AT(ADDR(.bss) - KERNEL_OFFSET) {
+        . = ALIGN(16);
+        __bss_start = .;
+        *(.bss .bss.*) *(.sbss .sbss.*) *(COMMON)
+        . = ALIGN(4096);
+        __bss_end = .;
+        end = .;
+        __kernel_end = .;
+        __table_start = .;
+        . += 64 * 4096;
+        __table_end = .;
+    } :data
+    kernel_entry_pa = kernel_entry - KERNEL_OFFSET;
+    ASSERT(__table_end - KERNEL_OFFSET <= 0x800000,
+        "kernel exceeds temporary 8 MiB entry mapping")
+    /DISCARD/ : { *(.comment) *(.eh_frame*) *(.note*) }
+}

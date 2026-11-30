@@ -1,0 +1,1019 @@
+# OpenBSD 8.0 / LoongArch64 port
+
+Work in progress. **The release userland and full driver support are unfinished.**
+The linked kernel discovers RAM, initializes UVM, attaches serial and virtio
+block devices, and mounts an FFS root in QEMU. Release init runs as PID 1
+and starts an interactive release ksh on the serial console. Static libc,
+compiler-rt, curses, libutil, libm, libkvm, libz and 58 selected base programs build. Persistent FFS
+writes, bidirectional virtio TCP and normal synced poweroff work; a complete multi-user
+installation and full driver support remain unfinished.
+
+The target release is [OpenBSD 8.0](https://www.openbsd.org/80.html), released
+October 20, 2026. The initial platform is QEMU 11.0.1 `virt`, `la464`, TCG,
+one CPU, with expansion to SMP and a documented device configuration.
+LoongArch is distinct from the former MIPS-based OpenBSD/loongson port.
+
+## Reproduce
+
+Required host tools: Python 3.11+ with `cryptography`, GNU make, tar,
+Clang with LoongArch support, LLD, and qemu-system-loongarch64.
+Building the host configuration generator additionally needs a host C compiler,
+Bison, Flex, and libbsd development headers/library.
+The development host has LLVM 22.1.8 and QEMU 11.0.1 on LoongArch Linux.
+
+```
+make source
+make check-host
+make check-make
+make csu-objects
+make libc-objects
+make kernel-objects
+make check-kernel-entry
+make check-platform
+make check-pci
+make check-msi
+make check-msi-vectors
+make check-root
+make check-user
+make check-libc
+make check-csu
+make check-shell
+make check-init
+make check-utils
+make check-kvm
+make check-archive
+make check-storage
+make check-ahci
+make check-nvme
+make check-usb-storage
+make check-usb2-storage
+make check-hid
+make check-network
+make check-math
+make check-login
+make check-dynamic
+make check-pie
+make check-pthread
+make check-entropy
+make check-balloon
+make check-rtc
+make check
+```
+
+`make check-user` builds `bootstrap/user/init.S` as a static native LoongArch
+ELF with the OpenBSD identification note and syscall pin table. A separate
+FFS image contains this fixture at `/sbin/init`. It checks `getpid() == 1`,
+opens `/etc/port-status`, reads and compares its complete contents, closes it,
+and calls `reboot(RB_HALT | RB_POWERDOWN)` with normal disk synchronization.
+Failures exit PID 1 with a stage number and trigger the kernel's init-died
+panic. The harness requires sync completion, no panic, and QMP's guest-originated
+shutdown event; merely exiting QEMU is insufficient. Logs are
+`build/user-test.log` and `build/user-qmp.json`. This exercises ELF loading,
+user page mappings, privilege transitions, syscall pins, filesystem read and
+copyout, and shutdown. It does not exercise libc, dynamic linking, a shell,
+user terminal I/O, or the complete user ABI. The no-init `check-root` fixture
+remains separate.
+
+`make check-libc` adds a C ABI fixture using the new LoongArch libc `SYS.h`
+and `DEFS.h`, plus the release's unmodified `strlen.c` and `errno.c`. It sets
+its test TIB through `__set_tcb`, checks the thread pointer, verifies that
+`close(-1)` returns -1 and sets `errno` to `EBADF`, then reads and checks the
+root file before synced poweroff. This exercises compiler-generated stack
+accesses and calls as well as the libc syscall error convention. Logs are
+`build/libc-test.log` and `build/libc-qmp.json`. It uses a test entry point and
+explicit TIB initialization. The separate `check-csu` target below exercises
+release startup and automatic static TLS initialization. Initial shared-library
+execution is covered separately by `check-dynamic` below.
+
+`tools/build-user-headers.py` stages the release's basic C/POSIX headers and
+port machine headers in `build/user-sysroot/usr/include`; this is not a full
+installed SDK. LoongArch uses TLS variant 1 with `TCB_OFFSET=16`, so TP points
+after the two TCB words, consistent with LLD's LoongArch TLS offsets. The
+syscall wrapper's errno displacement is -28, checked against the release's
+`struct tib` at compile time. Assembly profiling and retguard explicitly
+reject unsupported builds. The syscall macros preserve the release's weak
+public symbols, thread entry points, hidden libc aliases and syscall pins.
+
+`make csu-objects` compiles the release's `crt0`, `crtbegin`, `crtend`,
+`crtbeginS`, and `crtendS` using `port/lib/csu/loongarch64/md_init.h`.
+It also builds PIE variants of the executable startup objects. Executables
+use the release crtbegin/crtend sources; the S variants are for shared libraries.
+The entry decodes argc/argv/envp from the kernel stack, preserves the cleanup
+argument, and enters the release's C startup routine. Init/fini fragments save
+and restore the return address and frame pointer on a 16-byte-aligned stack.
+The static startup objects are linked and run by `check-csu`; the shared variants
+remain compile-checked. `build/csu/unresolved.txt` records their libc dependencies. Self-relocating
+startup (`rcrt0`) explicitly rejects builds pending its bootstrap relocation integration.
+
+`make check-make` builds the release's make(1) for Linux using its own hash-table
+generator and libutil ohash implementation. Host adaptations supply libbsd
+interfaces, avoid glibc's `sigset` name collision, use signal descriptions, and
+map job-status requests to SIGUSR1 because Linux has no SIGINFO. The host-only
+pledge shim provides no sandbox. The check evaluates the unchanged RISC-V libc
+Makefile rules as a reference (771 resolved sources), then verifies parallel
+dependencies and timestamp-based rebuild avoidance. This tool will drive the
+LoongArch library source selection as its architecture Makefiles are added;
+it does not establish that the full libc builds yet.
+
+`make libc-objects` now drives the release libc Makefile includes with the
+LoongArch source selectors, through a source overlay under `build/user-src`.
+It currently compiles all 976 selected objects successfully and creates the
+deterministic static archive `build/libc/libc.a`. This is not yet an installed
+SDK and does not validate every routine. Exact selected
+sources, objects and missing objects are recorded in `build/libc`, with compiler
+output in `build/libc-build.log`. Compiler dependency files track header changes.
+No missing functions are replaced with success-returning stubs.
+
+The header staging now includes binary32/binary64/binary128 layouts, floating
+limits and RPC service headers generated by the release's rpcgen. Building
+host rpcgen also requires Linux libtirpc headers. The LoongArch floating-point
+control routines preserve unrelated FCSR fields and implement rounding,
+exception masks and sticky flags. `check-libc` verifies all four modes using
+actual positive and negative `frint.d` operations, C `FLT_ROUNDS`, mask/sticky
+round trips, double `fabs` and binary128 `fabsl`. Field definitions follow the
+[LoongArch architecture manual](https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html).
+The runtime also has a relaxed atomic lock exchange (callers supply barriers)
+and a stable-counter userspace reader; these two additions are compile-checked.
+
+The libc integration fixture also tests real signal delivery and return: it
+installs a handler using the release's public sigaction wrapper, blocks and
+queues SIGUSR1, verifies pending state, enters the MD sigsuspend wrapper, and
+requires the handler to run and return through the kernel signal trampoline.
+It checks EINTR, restored masks, null-set mask queries, and invalid-operation
+errno. Pthread cancellation around sigsuspend remains untested.
+
+The new brk/sbrk routines are exercised by growing the heap, reading and writing
+8 KiB, shrinking it, restoring the original break, rejecting an underflow, and
+clamping brk below the image end. OpenBSD's sbrk argument is an int. The MD
+vfork wrapper is tested by creating a child that calls `_exit(37)` and requiring
+the parent to reap that exact exit status with wait4. Thread callbacks around
+vfork remain untested; the fixture invokes the MD entry directly.
+
+The libc setjmp family is now implemented and exercised in QEMU. Tests verify
+signal-mask restoration (and the variants that deliberately omit it), zero and
+negative longjmp results, and floating-point rounding restoration. An independent
+assembly test clobbers all callee-saved integer and floating-point registers,
+changes SP, and checks their restoration without using the implementation's
+buffer-layout macros.
+
+The thread-entry test creates a second userspace thread on a separate MAP_STACK
+mapping with its own TIB, checks its ID, argument, errno, and floating-point state,
+then waits for thread exit before releasing the stack. The entry reserves a
+16-byte frame so its exit syscall keeps SP inside the stack mapping after the
+callback returns. This tests the low-level entry, not the full pthread library.
+
+The profiling entry implements Clang's LoongArch `_mcount` calling convention.
+A `-pg` C function runs against the release's unmodified mcount collector in
+QEMU; the test verifies the caller/callee arc, repeated-call count, argument
+preservation, and disabled collection. Timer sampling, gmon.out generation,
+kernel profiling, and profiling of assembly routines remain untested or unsupported.
+
+`make compiler-rt` evaluates the release runtime source selection with LoongArch
+binary128 support and builds 150 objects into `build/compiler-rt/libcompiler_rt.a`.
+It uses the release's generic implementations, not Linux runtime libraries.
+Unwinding and the complete runtime API have not been exercised.
+
+`make check-csu` links the release crt0/crtbegin/crtend, the full static libc
+archive, and compiler-rt into a native test program, then boots it from FFS in
+QEMU. It checks argc/argv/environment delivery, constructors, initialized and
+zero-filled native TLS, errno, malloc/free, integer and long-double formatting,
+and runtime binary128 multiplication. A forked child changes TLS and returns
+from main; the parent verifies its exit status, atexit/destructor order through
+a pipe, and its own unchanged TLS before synced poweroff. Results are recorded
+in `build/csu-test.log` and `build/csu-qmp.json`.
+
+The bring-up static linker script includes PHDR, TLS, syscall pins, mutable and
+random-data program headers required by the kernel and libc. Native TLS currently
+requires explicit `-fno-emulated-tls` with the host Clang's OpenBSD target; target
+driver defaults, production linker layout/hardening, PIE and dynamic startup
+remain work in progress. This test program is not the release init or a shell.
+
+`make check-shell` now builds and boots the unmodified release ksh (also installed
+as `/bin/sh`), echo, cat, test, pwd, sleep, true, false, and printf. Ksh includes
+both editor modes and links against the release curses library (168 objects,
+including its generated sources). The test script exercises external execve,
+pipelines, command substitution, file reads, shell arithmetic, environment
+inheritance through a nested shell, signal traps, exit statuses, and timed sleep.
+The supervisor checks the complete captured output and child status, writes the
+success marker to `/dev/console`, and powers down. Serial and QMP evidence are
+in `build/shell-test.log` and `build/shell-qmp.json`.
+
+The Linux makefs adapter accepts an optional `OPENBSD_MAKEFS_DEVICE_MANIFEST`
+with lines `relative-path c-or-b octal-mode major minor`. Empty regular
+placeholders become OpenBSD device inodes in the image, without creating host
+devices or requiring root. The shell fixture checks the console inode type,
+device number, owner and mode, then writes through the real console driver.
+Root-image creation also sets target ownership to root:wheel instead of copying
+the Linux build account's UID/GID. This is image metadata only; staging files
+retain their host ownership. Account-specific ownership still needs explicit
+installation metadata in the eventual complete release image.
+Comprehensive interactive editing/job control, terminfo data,
+and the remaining base programs still need integration.
+
+`make check-init` boots the unmodified release init daemon as PID 1 with its
+normal SECURE and DEBUGSHELL build options. It accepts the single-user shell
+prompt over the serial console, checks the shell's parent PID, executes the
+release-shell integration script, and invokes release `halt -p`. The image
+includes console, tty, and null devices plus a minimal secure-console ttys entry.
+This is single-user bring-up, not a complete multi-user installation: passwd
+databases, the release rc environment, getty/login, and services are not installed.
+All 24 release libutil objects now compile into `build/libutil/libutil.a`.
+
+The separate `make check-login` image adds release pwd_mkdb, encrypt, id, getty,
+login, login_passwd and su. A small test rc script remounts root writable,
+generates a bcrypt password with release encrypt and builds the account databases
+with release pwd_mkdb. Init then enters multi-user mode, raises securelevel and
+launches getty on the serial console. The harness requires rejection of an
+incorrect password before logging in as root, checks the login environment,
+and uses su to verify UID/GID 1000 and denied access to master.passwd/spwd.db.
+It also checks root ownership of system files and normal synced poweroff.
+
+This isolated fixture uses `root` / `loongarch-test` and a low bcrypt work factor
+for repeatable testing. The extra `porttest` account has a locked password.
+It uses release gettytab and the release riscv64 login.conf as an initial policy;
+the complete release rc scripts, service configuration, installation metadata
+and account/home-directory setup remain unfinished. This is a working
+getty/login path, not a complete installed multi-user OS. Evidence is in
+`build/login-test.log` and `build/login-qmp.json`.
+
+The kernel accepts `-s` and `-a` boot flags. On QEMU's direct-ELF path it copies
+the bounded command line supplied in a0/a1 before entering UVM; it also accepts
+`/chosen/bootargs` when present. The register handoff follows
+[QEMU's LoongArch boot implementation](https://github.com/qemu/qemu/blob/v11.0.1/hw/loongarch/boot.c).
+The current test verifies the register path with `-append -s`; firmware/EFI
+handoff and the alternate FDT-property path remain unverified. Init boot and
+shutdown evidence are in `build/init-test.log` and `build/init-qmp.json`.
+
+`make check-storage` builds release mount, mount_ffs, fsck_ffs and file utilities
+and runs three separate QEMU boots. It first audits the untouched image with
+`fsck_ffs -fn`, then remounts root writable and exercises copying, hard and
+symbolic links, rename, unlink, permissions, append, truncation and sync. After
+normal shutdown it saves the disk as `build/storage-written.img` and boots that
+disk to compare persistent contents and run fsck again. The harness rejects
+fsck inconsistency diagnostics even when fsck exits zero, and requires a
+guest-originated QMP shutdown in every phase. Logs are
+`build/storage-{audit,write,read}-test.log` with matching QMP JSON files.
+
+The host makefs adapter sets the final FFS1 cylinder group's compatibility
+`cg_ncyl` field to zero, matching release `sbin/newfs/mkfs.c`. Without this
+adaptation, the release image writer produces a fresh image that release fsck
+reports as `SUMMARY INFORMATION BAD`. The adaptation changes only the build
+copy of makefs; upstream source and guest fsck remain unmodified. These tests
+cover a small single-CPU FFS image, not storage stress or crash recovery.
+
+`make check-network` enables the release virtio network driver and IPv4 stack
+and boots release init with release ifconfig, route and ping. A shell script
+assigns `10.0.2.15/24` to `vio0`, installs a default route, displays the route
+and requires three ICMP replies. A native socket test connects through QEMU user networking
+to a temporary host TCP listener. The host verifies 256 KiB of deterministic
+guest data, transforms it, and sends it back; the guest checks every returned
+byte and EOF before normal poweroff. This exercises ARP, TCP, transmit/receive
+queues and the driver's PCH interrupt path. Evidence is in
+`build/network-test.log` and `build/network-qmp.json`. DHCP, IPv6, DNS,
+network services, offload coverage, multiple queues and sustained load remain
+unverified.
+
+`make libm` builds 259 selected release math objects, including the binary128
+sources and a LoongArch floating-point environment implementation. `make check-math`
+executes double and long-double square root, sine and logarithm checks, rounding
+modes, exception flags, environment save/restore, hold/update, and exception
+enable/disable. Five forked children independently raise each enabled exception;
+the test requires SIGFPE with the matching si_code. This is targeted integration
+coverage, not a full accuracy or standards-conformance audit. Logs are
+`build/math-test.log` and `build/math-qmp.json`. The libc fabs and fabsl functions
+use separate archive objects to allow linking against libm's fabsl implementation.
+
+`make check-dynamic` builds the release loader with a LoongArch entry sequence,
+syscall wrappers and RELA relocation handling, plus all 976 selected libc objects
+as PIC and the release-versioned `libc.so.104.0`. A build copy of the release
+symbol lookup enables its existing STT_TLS case; upstream stays pristine.
+The loader build rejects startup relocations other than R_LARCH_RELATIVE.
+PLT symbols currently resolve eagerly, including requests for lazy resolution,
+and the loader disables kbind accordingly. Shared libc uses the release's
+INITFIRST/NOW flags so its early initialization runs before RELRO protection.
+
+The QEMU test verifies shared-symbol and relative-pointer relocations, PLT calls,
+a constructor, executable TLS and initial-exec TLS in a DSO. It also loads a
+second DSO with dlopen, calls through dlsym and verifies its destructor on dlclose.
+Release echo, cat, pwd and printf run against shared libc from `/dynamic/bin`
+in this test image. Logs are `build/dynamic-test.log` and `build/dynamic-qmp.json`.
+The default dynamic fixture uses ET_EXEC. General-dynamic TLS, TLSDESC,
+TLS lookup through dlsym, TLS in newly loaded modules, IFUNC, lazy binding,
+complete production linker protections and conversion of the full base userland
+remain unfinished or unverified. Unsupported relocation types fail explicitly.
+The common libc export list contains architecture-dependent compatibility
+helpers; `build/libc-pic/unprovided-exports.txt` records entries absent from this
+build, while the shared link still rejects undefined symbol references.
+
+`make check-pie` runs the same tests and four release utilities as PIEs. It
+executes the test binary twice and requires distinct runtime addresses for main.
+Both dynamic targets also use dl_iterate_phdr to locate the executable, libc
+and test DSO RELRO regions, then require SIGSEGV from forked children that try
+to write those pages. A build-time ELF check rejects writable/executable LOADs,
+RELRO outside a writable LOAD, and DYNAMIC/RELRO headers preceding LOADs.
+OpenBSD processes load and mutability commands in header order, making that
+ordering necessary for the loader's later protection change to succeed.
+Logs are `build/pie-test.log` and `build/pie-qmp.json`. These checks establish
+initial PIE address randomization and RELRO enforcement, not complete hardening
+or a full userland conversion.
+
+`make pthread` builds the 16 release librthread sources selected for futex
+synchronization into `libpthread.so.28.1`, linked against shared libc with the
+release NODELETE flag. `make check-pthread` boots a PIE linked to that library.
+Four threads perform 4,000 mutex-protected updates, synchronize with a condition
+variable, and verify separate executable/DSO TLS, errno, floating-point rounding
+state, join results and thread-specific destructors. The test also cancels a
+thread at a read cancellation point, requires its cleanup handler and destructor,
+then verifies atfork callbacks and successful creation/join of a pthread in the
+forked child. Evidence is in `build/pthread-test.log` and
+`build/pthread-qmp.json`. This is targeted single-CPU coverage: SMP, detached
+thread stress, the remaining synchronization APIs, and the complete pthread
+regression suite remain unverified.
+
+`make source` verifies the signed checksum manifest against the OpenBSD 8.0
+base signing key, authenticates both source archives, and extracts them to
+`upstream/openbsd-8.0`. Treat that directory as pristine release input;
+rerunning extraction overwrites files there. Port additions live in `port/`.
+Archives and build products are excluded from Git.
+
+`make check-host` builds the release's `config(8)` in its existing
+`MAKE_BOOTSTRAP` mode and checks real RISC-V GENERIC generation, explicit
+root/swap device numbers, invalid input rejection, and kernel-editing rejection.
+The Linux compatibility header uses OpenBSD device-number encoding. Its
+`pledge` shim supplies no sandbox; it is restricted to this Linux host tool.
+The resulting executable is `build/host/config/config`. A working generator
+does not establish a working kernel.
+
+`make kernel-objects` generates the LoongArch `BRINGUP` configuration in
+`build/kernel/BRINGUP`, compiles its selected sources, verifies that every output
+is a LoongArch ELF64 relocatable object, and performs a relocatable link into
+`kernel-core.o`. The current configuration produces 277 objects, including
+unmodified OpenBSD startup, scheduler, UVM, filesystem, and networking sources.
+This is an initial configuration, not GENERIC or a release kernel. It omits
+most device attachments and options. The aggregate has 8 unresolved linker
+boundary symbols. `unresolved.txt` and `objects.txt` in that
+directory record the remaining link dependencies and exact compiled set;
+`build/kernel-objects.log` records the build. No unresolved calls are replaced
+with success-returning stubs. The source overlay lives at `build/sys` and uses
+symlinks to pristine release sources plus the new architecture directory.
+
+`make kernel` links these objects into `build/kernel/BRINGUP/bsd`, resolving
+all symbols through the architecture linker script. Its physical entry is
+0x200000; text, read-only data, and writable data have separate ELF load
+segments at their linked high virtual addresses. Entry establishes temporary
+page tables, the proc0 stack and CPU pointer, exception/refill vectors, and
+then replaces the initial RWX image mapping with the permanent pmap's text
+RX, read-only R, and data RW mappings. `make check-kernel-entry` verifies the
+ELF layout and executes this linked kernel in QEMU with 256, 512, and 1024 MiB
+of RAM. It requires correct RAM totals, CPU attachment, and the root-device
+prompt without panic or allocator-boundary warnings. Logs are
+`build/kernel-entry-{256,512,1024}M.log`. Firmware boot and userland remain
+unfinished. The entry mapping currently limits the loaded image and table
+arena to the first 8 MiB, enforced by a linker assertion.
+
+RAM discovery uses QEMU virt's FDT at physical 0x100000 and the release's FDT
+parser. It validates page-aligned, nonoverlapping RAM ranges and excludes low
+boot memory through the kernel/table arena, the FDT reservation map, and
+`/reserved-memory` ranges before calling `uvm_page_physload`. The high RAM
+range is discovered from the tree, preserving the platform's MMIO hole.
+This is the direct-ELF, no-initrd boot path; EFI memory-map handoff and initrd
+support remain unfinished. Reservation handling needs additional fixtures;
+the RAM-size tests use QEMU's generated trees.
+
+The main bus now discovers the FDT's generic ECAM host. Its attachment maps
+configuration space, checks the bus range and coherent-DMA property, builds
+I/O and 32-bit memory allocation extents from the FDT windows, and runs the
+release's MI PCI enumeration. The optional 64-bit allocation window is not
+offered yet. PCI INTx mapping matches the FDT interrupt map using the root-bus
+address and MI-swizzled pin, then establishes shared PCH PIC handlers.
+MSI/MSI-X are now supported on CPU0. `make check-pci` explicitly disables
+virtio MSI-X and requires virtio block at 0:2:0
+to attach through PCH IRQ 18 and expose a 16 MiB `sd0` with 512-byte sectors.
+The release's virtio, vioblk, SCSI, and sd implementations are compiled without
+changes. The port adopts the release's RISC-V disklabel routines for the same
+MBR/GPT partition convention. QMP block statistics verify completed backing
+file reads and no failed reads or writes before root selection (currently two
+reads, 1,024 bytes). The network function at 0:3:0 has no matching child driver
+yet. Tests use a temporary empty disk and an unconnected network frontend.
+Logs are `build/pci-enumeration.log` and `build/pci-blockstats.json`. Root
+mounting is tested separately below; write/readback, sustained I/O, and
+networking remain untested.
+
+`make host-makefs` builds the release's FFS image writer on Linux using a
+build-directory copy and a host-only compatibility header. It does not change
+upstream sources. This initial host build excludes CD9660/MSDOS and disktab
+lookup, writes zero BSD file flags/generation values from Linux stat metadata,
+and uses the host seeded PRNG for the deterministic seed option. Its pledge
+and unveil shims provide no sandbox. This product includes software developed
+for the NetBSD Project by Wasabi Systems, Inc.
+
+`make root-image` creates a 32 MiB FFS fixture containing `/etc/port-status`
+and an OpenBSD disklabel. It supplies the nonzero geometry required by `sd`
+and recomputes the label checksum; the release's rdroot mode otherwise leaves
+the sectors-per-track field zero. `make check-root` uses a disposable copy,
+selects `sd0a`, and requires init lookup followed by exactly the expected
+`panic: no init`. This proves progress through mounting and root lookup, not
+a working userland or a successful complete boot. The fixture has neither
+`/dev/console` nor an init executable. The serial log is `build/root-mount.log`.
+
+The main bus also discovers and initializes QEMU's PCH PIC and EIOINTC.
+The controller code supports 32 level-high inputs routed to CPU0 HWI1,
+with up to four shared handlers per input. The shared CPU input is masked
+at IPL_BIO; callbacks run at their requested IPL (BIO through HIGH), so
+higher-priority external sources may be conservatively delayed. Per-source
+IPL masking, edge-triggered PIC sources, and SMP routing remain unfinished.
+EIOINTC vectors 32–255 now serve PCI MSI/MSI-X messages; these are acknowledged
+before their callbacks so subsequent messages can remain pending. PCI INTx mapping is connected to this controller.
+The component probe generates real UART loopback interrupts through both
+controllers, checks deferred delivery at IPL_BIO, shared callback IPLs,
+continued delivery after removing one sharer, and masking after removing
+the last handler. The kernel initializes the controllers before PCI scanning;
+the MI serial driver is also attached. Interactive release-shell tty I/O and
+virtio TCP transmit/receive now run through the integrated kernel. Discovery
+reads may use the driver's polling path; broader interrupt stress remains pending.
+Root-mount testing exposed a stale interrupt after polling: an unclaimed
+callback must not permanently disable its source. The controller now preserves
+the enabled line, and the UART test covers a consumed but unclaimed event
+followed by successful delivery of another event.
+
+The architecture supplies read-only `machdep.cpucfg0` through
+`machdep.cpucfg6` sysctl nodes; their MI sysctl integration is compile-checked
+only. Kernel identity strings come from the release's `newvers.sh`, with
+host user discovery adapted from `logname` to `id -un` for non-login build
+sessions. Sysctl execution and full device enumeration remain untested.
+
+`boot` now follows the release's shutdown sequence: filesystem sync, clock
+update, interface shutdown, VM shutdown, device powerdown, and halt or reset.
+Crash dumps are explicitly unimplemented. The native ABI fixture now exercises
+the normal poweroff path through a userspace reboot syscall; reset remains
+covered only by the platform probe. The terminal helpers use the QEMU virt GED byte
+registers at fixed platform addresses, requiring mapped kernel mode. Other
+machines will require firmware discovery and platform selection.
+`make check-platform` executes those production helpers in separate QEMU
+probes and requires QMP guest-originated `guest-reset` and `guest-shutdown`
+events plus successful VM exit. Reset uses QEMU's `-no-reboot` option to
+observe the reset request; it does not test a second kernel boot. Logs are
+`build/platform-reset.log` and `build/platform-powerdown.log`.
+
+The architecture now supplies `vmapbuf`/`vunmapbuf` for pinned user buffers
+used by raw device I/O, adapted from the release's RISC-V implementation.
+They preserve the original buffer address and offset, establish kernel page
+mappings, and remove those mappings before freeing the virtual range. A failed
+translation of a pinned page is fatal. Release fsck now reads the raw sd device
+in the running kernel; broader raw-I/O and failure-path coverage remains pending.
+
+`cpu_startup` now supplies the post-UVM initialization path: it validates the
+bootstrap handoff, establishes proc0's saved frame, allocates a wired message
+buffer, creates exec/physio submaps, and initializes the buffer cache. Bootstrap
+must supply proc0's backing pages and the physical-page count before `main` runs.
+This routine now executes with the live UVM allocator in QEMU. Message
+buffer recovery across reboots is not implemented. The uniform user address
+range needs no MMU-hole reservation; the exec teardown hook leaves PGDL active
+because UVM can reuse the current pmap without reactivation.
+
+Block/character switch tables and memory-special-file operations are adapted
+from the release's RISC-V port, retaining its major-number layout. Absent drivers
+retain the standard unavailable-device entries; the firmware-interface slot is
+reserved. `/dev/mem` validates physical bounds and uses device attributes outside
+registered RAM, while startup reserves its serialized temporary mapping window.
+The BRINGUP object builder now includes the release's `swapgeneric.c` for generic
+root/swap state. `diskconf` calls MI root selection with an interactive fallback
+until firmware boot-device hints exist. Root selection now reaches its prompt;
+storage and an FFS root fixture now work, but memory-device I/O remains untested.
+Crash-dump placement is also unfinished.
+
+BRINGUP now includes loopback, virtual Ethernet, and EtherIP, enabling the
+release's Ethernet/ARP and media-interface code. The architecture selects the
+portable `in_cksum` and `in4_cksum` implementations directly from the release.
+QEMU compares both against an independent byte-wise reference over fragmented
+mbuf chains, covering odd lengths, unaligned data, zero-length intermediate
+mbufs, skipped prefixes, and IPv4 pseudo-headers. Only the probe redirects the
+checksum routines' insufficient-data diagnostic to a fatal test guard. No network
+interface has attached or exchanged traffic in a running OpenBSD kernel yet.
+
+The UP CPU idle path rechecks runnable/reschedule/soft-interrupt state with
+interrupts disabled, then enables interrupts and executes `IDLE`. Interrupt
+dispatch recognizes the instruction boundary before `IDLE` and redirects return
+past it, preventing a handled interrupt from leaving the CPU asleep with work
+pending. This follows the
+[architectural wait instruction](https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#_idle)
+and addresses the enable-before-wait race also handled in
+[Linux's LoongArch entry code](https://github.com/torvalds/linux/blob/master/arch/loongarch/kernel/genex.S).
+QEMU tests queued-work bypass, a future one-shot timer wakeup, and a timer forced
+pending before interrupt enable. SMP wakeup/IPI coordination remains unsupported.
+
+`pmap_bootstrap` now constructs and installs a kernel root from explicit,
+page-aligned physical image bounds and a caller-owned RAM arena. It maps text
+RX, read-only data R, and data/BSS RW at `KERNBASE`, reserves table coverage for
+the next 16 MiB of kernel virtual allocations, and returns the end of consumed
+physical table memory. The caller must exclude that memory from UVM's free
+pages. `pmap_virtual_space` exposes the remaining virtual range. QEMU tests this
+routine with a separate three-page image, including actual execution, read/write
+permissions, mapping accounting, and untouched arena space beyond the returned
+boundary. Firmware RAM discovery, the real kernel entry/link layout, and UVM
+physical-memory registration are not yet connected to this path.
+
+The bus-space interface is adapted from the release's RISC-V implementation,
+with LoongArch `DBAR 0` ordering. MMIO handles use the strongly ordered DMW2
+window; explicitly cacheable mappings use DMW1. Machine startup must configure
+both windows before using this interface. Mapping and subregion arithmetic are
+bounded to the physical window, and user mmap results retain the device memory
+attribute. Raw transfers accept unaligned byte buffers; raw-region counts and
+overlapping copies are covered by tests. QEMU verifies 1/2/4/8-byte RAM accesses,
+raw and region transfers, copy overlap, translated bus bases, invalid ranges,
+and actual UART scratch-register accesses through the uncached window. This
+does not attach a tty driver.
+
+An early QEMU virt console now supplies `consinit` and `cn_tab` through OpenBSD's
+`consdev` interface. It establishes the uncached MMIO window, initializes the
+16550 for 115200 baud/8N1 with interrupts disabled, and provides polled transmit
+and receive. QEMU verifies repeated initialization, actual transmit output,
+UART loopback receive, and preservation of the CPU interrupt-enable state.
+This early console has `NODEV`. The FDT-discovered `com` mainbus attachment
+now replaces it through `comcnattach`, attaches the release's unmodified
+16550A driver with its 16-byte FIFO, and establishes PCH interrupt handlers.
+`com0` becomes the console with a real tty device number; the other three
+QEMU UARTs attach as `com1` through `com3`. The QEMU-specific attachment uses
+the emulator's actual 1.8432 MHz UART clock rather than its inconsistent
+100 MHz FDT property. Root tests require console handoff and exercise polled
+input/output through the MI console callbacks. Userland tty open/read/write
+and interrupt-driven line discipline processing remain untested. Console
+selection still uses QEMU virt's first UART; generic firmware selection is
+unfinished.
+
+The configured `mainbus0` and `cpu0` now have attachment implementations.
+`cpu_configure` initializes software interrupts and DMA bookkeeping, requires a
+root-bus attachment, then lowers IPL and enables interrupts. The root attaches
+the already-running primary CPU, whose model string records its CPUCFG processor
+identifier. The primary `cpu_info` starts at high IPL and points at proc0 and the
+kernel pmap; entry code must still establish its current PCB and kernel `tp`.
+These autoconfiguration paths compile and link into the relocatable core but
+have not run. Firmware-driven enumeration, interrupt-controller/PCI attachment,
+boot-device matching, and secondary-CPU startup remain unfinished.
+
+The DMA implementation now compiles against UVM, adapted from the release's
+RISC-V code for the coherent QEMU virt bus. It includes map and memory allocation,
+linear/mbuf/uio/raw loading, segment limits and boundaries, and low-address bounce
+buffers. Raw physical segments use the common buffer loader; bounce-copy sources
+use permanent physical aliases rather than depending on the current process.
+A default 32-bit physical constraint reserves reachable memory for devices that
+have not advertised 64-bit DMA. Noncoherent tags are explicitly unsupported.
+QEMU tests the production synchronization routine with partial ranges spanning
+two fixture segments, both copy directions, mixed direct/bounced segments, and
+operations that require ordering without copies. Allocation, segment construction,
+device integration, and actual device DMA remain runtime-unverified. Startup
+must call `bus_dma_init` after UVM has registered physical memory.
+
+Managed mapping insertion/removal now compiles against UVM: `pmap_enter`
+allocates user table paths without sleeping, tracks physical-to-virtual reverse
+mappings, updates resident/wired counts, and reports allocation failure through
+`PMAP_CANFAIL`. `pmap_remove` skips absent directory spans. Kernel mapping
+replacement/removal also detaches reverse mappings when present. These operations
+are UP-only and runtime-unverified. The freestanding probe has no UVM allocator;
+its managed-removal test guards panic if reached. Reference/modify fault
+fixup, clearing/querying page access state, range/page protection, and unwiring
+also compile against UVM. Fault fixup checks software permissions before setting
+hardware valid/dirty bits; clearing access state invalidates every tracked alias.
+Protection changes only revoke permissions. A QEMU fixture now exercises the
+production protection code using two manually registered PV aliases of one test
+page. Eight hardware faults repair reference/modify state, and three forbidden
+accesses fail after permission revocation. The test also checks alias invalidation,
+idempotent clearing/unwiring, and that protection changes cannot grant access.
+The fixture supplies physical-page lookup only for its registered page; it does
+not test UVM allocation, insertion, or removal. Full VM integration remains
+unfinished.
+Software PTE fields encode allowed access and managed ownership and are stripped
+before TLB CSR writes.
+
+`pmap_proc_iflush` now performs local instruction synchronization with `DBAR 0`
+and `IBAR 0`, following the
+[LoongArch instruction-barrier specification](https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html#_ibar).
+Pmap insertion, fault repair, and activation already include an instruction
+barrier in their TLB synchronization. The new QEMU test modifies previously
+executed PLV3 code through its kernel alias, synchronizes it, and executes both
+the replacement and restored code without changing mappings or address spaces.
+TCG coverage does not establish physical-hardware cache behavior. SMP requires
+remote synchronization and remains explicitly unsupported. `sysarch` operation
+`LOONGARCH_SYNC_ICACHE` (0) accepts a user range or NULL for a full synchronization;
+its copyin, range-validation, and pledge paths are compile-checked only.
+
+The production trap dispatcher now compiles with OpenBSD's MI paths for
+syscalls, page faults, signals, user return, profiling/preemption ASTs, and
+scalar FP-disabled traps. Kernel copy recovery follows attempted VM resolution;
+copy recovery is disabled while UVM itself handles the fault. Reschedule requests
+set the CPU flag and process AST flag. The integrated kernel now runs this
+dispatcher for native userspace and release init/shell. The component probe's
+separate dispatcher remains confined to tests.
+
+Signal delivery and return now compile against the release's MI interfaces.
+`sendsig` builds a bounded, aligned user frame on the regular or alternate stack;
+`sys_sigreturn` checks the trampoline PC and signal cookie, consumes the cookie,
+restores validated scalar state, and excludes unmaskable signals from the restored
+mask. A relocation-free trampoline uses the port's t0 syscall ABI. The context
+helpers have QEMU coverage for integer/FP restoration, invalid-state rejection
+without partial updates, and discarding FP state created by a handler when the
+interrupted context had none. The native libc fixture also exercises signal
+delivery, sigsuspend and sigreturn; the release shell exercises a signal trap.
+Comprehensive signal and alternate-stack regression coverage remains pending.
+Exception return and the fork trampoline now share a PLV3 return hook for
+MI user return and AST handling. It leaves interrupts disabled after checking
+pending work. The probe observes assembly routing through its own test hook;
+the integrated kernel also executes the real MI user-return path.
+
+`make check` builds a freestanding `loongarch64-unknown-openbsd` ELF using
+host LLVM and runs a bounded QEMU smoke test. The serial transcript is saved
+to `build/boot-probe.log`. The probe deliberately remains idle after testing,
+so the harness stops QEMU after ten seconds.
+
+Verified on the development host:
+
+- OpenBSD ELF OSABI on compiler-produced objects and LoongArch ELF machine type.
+- QEMU direct ELF loading at physical address 0x200000.
+- Stack setup, BSS initialization, C execution and a RAM write/read.
+- Polling output through the emulated 16550 UART at 0x1fe001e0.
+- A synchronous `syscall` exception at PLV0 and return using `ertn`.
+- Delivery, acknowledgement and return of a one-shot CPU timer interrupt.
+- Cross-compilation and QEMU execution of the release's unmodified `strlen`,
+  `strcmp`, `strlcpy` and `memcmp`, using the initial LoongArch machine headers
+  and OpenBSD system headers, without Linux target headers or libraries.
+- LP64 type sizes, binary128 long double, endian conversions, and the integer
+  saved-context layout.
+- Kernel `setjmp`/`longjmp` restoration of ra/sp/fp/s0-s8 after register clobbers
+  and a stack-pointer change. This is not the libc jump-buffer ABI.
+- A common exception entry/return path with a 288-byte integer trap frame,
+  preservation of all general registers, and nested synchronous exceptions.
+- PLV3 trap entry on a separate kernel stack, return to PLV3, rejection of a
+  privileged CSR instruction, and a controlled return to PLV0. A probe-only
+  observer verifies that user returns enter the shared return hook while
+  kernel returns bypass it; this does not test the MI AST implementation.
+- OpenBSD's common atomic API for 32-bit, 64-bit and pointer operations,
+  including failed/successful CAS, exchange, wraparound addition and bit updates.
+  The generated object has no unresolved atomic runtime helpers. Barriers use
+  conservative `dbar 0`; concurrency and device-ordering stress remain to do.
+- Process integer-register read/write and PC changes, using the release's
+  actual process and user structures. Tests check rejection of misaligned and
+  out-of-range PCs, the zero register, and preservation of kernel privilege state.
+- `copyin`, `copyout`, `copyin32`, `copyinstr`, `copyoutstr`, and `kcopy`, including
+  user-range overflow checks, zero lengths, alignment, string truncation and
+  byte counts. Tests also exercise seven real ADEM exceptions in QEMU and
+  verify `EFAULT` recovery and restoration of a pre-existing PCB fault handler.
+  Assembly offsets and the user address limit are generated by the target
+  compiler using OpenBSD's `genassym.sh`, not inferred from the Linux host ABI.
+
+- Four-level, 4 KiB TLB refill with paired leaf entries, ASID isolation, global
+  translations, local page/ASID/full invalidation, and read/write/execute
+  permissions. Missing roots and intermediate directories become recoverable
+  page faults. The MMU tests verify ten data faults and one execute-protection
+  fault, including faults from the kernel mapping API checks.
+- Software pmap lookup using the same four-level tables as TLB refill. Checks
+  cover user/kernel address ranges, cached direct-map translation, page offsets,
+  absent roots/directories/leaves, optional output, and physical page zero.
+  Software presence is independent of hardware validity; the refill handler
+  strips software bits before writing TLB entry CSRs. The public `pmap_extract`
+  takes the pmap mutex, but the probe tests the internal lookup on privately
+  owned tables; mutex/concurrent mutation behavior is not runtime-tested.
+- The actual `pmap_kenter_pa`, `pmap_kremove`, and `pmap_update` routines on
+  preallocated kernel tables: mapping after a cached miss, replacement, write
+  protection, sibling preservation, repeated removal, and resident/wired counts.
+  Kernel leaves retain paired global bits, including absent siblings. Updates
+  conservatively flush the local TLB, including old non-global invalid entries.
+  Protection/cache flags are also checked for a device mapping with no access.
+  These mutation routines currently support one CPU only; SMP compilation fails
+  explicitly until remote shootdowns and mutation locking are implemented.
+- Kernel page-table growth with allocation failure partway through a directory
+  path, reuse on retry, leaf-table boundary crossing, and mapping/refill through
+  a newly allocated table. The probe uses a bounded page-pool allocator. The
+  production `pmap_growkernel` wrapper is compile-checked against UVM's early
+  physical-page allocator and normal nonblocking allocator; those UVM paths
+  are not yet exercised at runtime. Kernel table pages remain allocated for
+  the kernel lifetime. Bootstrap must install the root and cached RAM window
+  before calling the growth routine.
+- `pmap_activate`/`pmap_deactivate` with real OpenBSD process/vmspace structures:
+  translated PLV3 code reads distinct physical pages at the same user VA across
+  repeated switches. A non-running child's activation leaves PGDL unchanged.
+  User access to a kernel-only mapping faults; deactivation clears PGDL and
+  causes user instruction fetch to fault. PGDH remains the shared kernel root.
+  The initial UP switching policy reuses ASID zero with a full local flush;
+  ASID allocation/reuse optimization and SMP lifetime tracking remain unfinished.
+  `cpu_switchto` now invokes `pmap_switch` when selecting a process.
+- Scalar floating-point save/restore for all 32 registers, eight condition flags,
+  and FCSR, with first-use zero initialization and per-CPU ownership transfer.
+  Tests use distinct bit patterns, overwrite live hardware state before a
+  transfer, and check debugger reads/writes and reserved-bit rejection. These
+  tests run at PLV0; FP-disabled user faults, arithmetic exceptions, signals,
+  and SMP ownership remain untested/unimplemented.
+  LSX/LASX and LBT stay disabled under this scalar-only policy.
+- `cpu_switchto` across two kernel stacks, including fresh stack entry,
+  repeated continuations, stack-local preservation, and discarding the old
+  stack. The test checks current process/PCB/CPU fields, SONPROC status, page
+  root selection, and eager saving/disabling of outgoing FP state. The assembly
+  switchframe holds ra/fp/s0-s8 and uses a target-generated PCB stack offset.
+  This exercises the switch mechanism; the MI scheduler, fork trampoline,
+  process creation/exit, and interrupt-driven scheduling are not running yet.
+- `cpu_fork` constructs an aligned child trapframe/switchframe within USPACE,
+  materializes live parent FP state before copying, supports optional user
+  stack/TLS overrides, and clears inherited fault-recovery state. Tests verify
+  parent preservation, child privilege state, callback/argument setup, and
+  `cpu_exit` relinquishing live FP ownership. The real `proc_trampoline` calls
+  OpenBSD's `proc_trampoline_mi`, invokes the callback, and returns through the
+  exception return path. That trampoline is compile/link checked only: the
+  freestanding probe cannot run the MI scheduler and has a panic-only test
+  guard if the trampoline is accidentally entered. A real fork syscall and
+  end-to-end child return remain unimplemented/unverified.
+- Exec register setup via `setregs`: clears the old trapframe, sets the entry
+  PC and aligned stack, starts in PLV3 with interrupts enabled and TLS unset,
+  drops old FP ownership, and zeros the saved FP state. Tests check the entire
+  resulting frame, preservation of kernel PCB pointers, and first-use FP state
+  after exec. The initial startup convention places argc/argv/envp on the
+  stack. Static libc startup and TLS pass `check-csu`; initial shared-library
+  execution and TLS pass `check-dynamic`. Static `execve` also passes the
+  release-shell integration test. Complete dynamic ABI coverage remains pending.
+- Syscall result handling for success, errno, `ERESTART`, and `EJUSTRETURN`,
+  checking the entire resulting trapframe in QEMU. The initial LoongArch syscall
+  convention uses t0 for the syscall number/error flag, a0..a7 for arguments,
+  and a0/a1 for results. The kernel dispatcher advances ERA, validates the full
+  syscall number, and uses the real MI syscall and return hooks. `child_return`
+  also uses the MI child-return hook. Those MI paths are compile/link checked;
+  the probe tests only the shared result helper, not actual syscalls. Trap
+  dispatch, syscall pinning's signal-trampoline symbols, libc stubs, and complete
+  end-to-end syscall behavior remain unfinished.
+- `splraise`, `spllower`, `splx`, and software-interrupt posting/delivery. QEMU
+  checks CPU ECFG masks for configured interrupt priorities, non-lowering raises,
+  interrupt-enable preservation, pending-request coalescing, descending software
+  priority, and self-reposting without same-level recursion. The probe uses a
+  recording dispatcher; actual MI queue callbacks remain untested. Local CPU
+  input masks are implemented, but external interrupt-controller source masking,
+  device attachment, and SMP interrupt routing are not.
+- CPU interrupt dispatch using a real QEMU one-shot timer. The test leaves the
+  timer pending at IPL_HIGH, lowers IPL, and verifies one callback, handler IPL,
+  nested-interrupt enable state, source masking, acknowledgement, restored depth,
+  and detachment. The probe routes this interrupt through the production CPU
+  dispatcher with a test timer callback; the production trap/clock drivers are
+  not running. Multiple simultaneous sources and higher-priority nesting have
+  not yet been exercised. Registration currently supports one CPU and a single
+  demultiplexing callback per CPU input.
+- Stable-timer frequency discovery from CPUCFG, timer-width discovery from
+  PRCFG1, bounded nanosecond-to-tick conversion, minimum/maximum deadlines,
+  and `delay(100)` meeting its minimum duration. The CPU interrupt test now uses
+  the production relative-deadline programming routine. `cpu_initclocks` and
+  `cpu_startclock` register a timecounter and connect the timer to MI clockintr;
+  those MI hooks are compile/link checked only. There is no running hardclock,
+  statclock, scheduler timing test, or wall-clock/RTC support yet.
+- Page-table reclamation on an inactive, empty tree: QEMU checks unique
+  releases, root-last ordering, and clearing the retired root. Released test
+  pages are overwritten immediately to expose traversal after release. The
+  production pmap lifecycle now supplies pool initialization, create/reference/
+  destroy, physical table allocation through UVM, active-root detachment, and
+  TLB invalidation before freeing. Those allocator/reference-count paths are
+  compile/link checked only; live mappings must be removed before destruction,
+  and SMP lifetime tracking is not implemented.
+- UVM's `pmap_copy_page` and `pmap_zero_page` through the coherent PLV0 RAM
+  direct window, checking all 4096 bytes and preservation of the source page.
+
+These checks do not validate OpenBSD syscall dispatch, full UVM integration,
+scheduling, an OpenBSD clock driver, or full kernel exception handling.
+The original PLV3 exception test runs in direct-address mode. Separate mapped
+PLV3 tests check root switching and kernel page protection, but do not establish
+complete process isolation or VM fault handling. `bootstrap/trap-check.c` supplies a test dispatcher, not OpenBSD
+process semantics. The reusable entry code is in
+`port/sys/arch/loongarch64/loongarch64/exception.S` and requires KSAVE0 to be
+zero in kernel context or hold the kernel stack top in user context; KSAVE1
+holds the kernel CPU thread pointer. Boot and context switching must maintain
+those invariants. The refill handler additionally reserves KSAVE2/KSAVE3
+and TLBRSAVE, requires at least four SAVE registers, and walks physically
+resident tables containing raw physical directory pointers. Huge pages and
+remote TLB shootdowns are not implemented. Scalar FP ownership helpers are connected to `cpu_switchto`, `cpu_fork`, and
+`cpu_exit`, and the compile-checked production trap dispatcher; vector ownership is not implemented.
+Kernel C compilation disables implicit floating-point/vector
+instructions and automatic vectorization.
+The copy-fault tests temporarily enable mapped mode with a low-address direct
+window and access a noncanonical address outside it. They exercise address
+fault recovery. Separate MMU tests exercise TLB refill and page permissions;
+neither test implements demand paging. The production
+OpenBSD trap dispatcher attempts VM fault resolution before invoking
+`loongarch_copyfault`; that full fault-handling path remains untested.
+The signal context, TLS interface, and virtual address layout remain provisional.
+Scalar floating-point register layout is tested by context round trips, but the
+complete user ABI and signal handling remain unverified. LSX/LASX must remain disabled until extended state handling
+exists. The planned VM layout uses 4 KiB pages, four page-table levels, a
+47-bit user address range, a 32 GiB mapped kernel region, and separate PLV0
+direct windows for cached RAM and uncached MMIO. The probe exercises a high
+kernel mapping, cached RAM window, two translated user address spaces, and
+uncached UART MMIO. GPROF deliberately fails compilation until its
+architecture entry code is implemented.
+Host LLD currently emits System V OSABI on the final executable despite the
+OpenBSD input object OSABI. The smoke test accepts this for QEMU direct boot;
+OpenBSD executable identification and linker integration remain unresolved.
+
+## Work remaining
+
+1. Complete the machine ABI and headers; build the remaining OpenBSD host tools
+   on Linux or provide a reproducible OpenBSD build environment. Host Clang can emit
+   target objects, but a complete OpenBSD sysroot and runtime do not exist.
+2. Broaden ABI and kernel regression coverage beyond the working UP locore,
+   traps, context switching, copyin/out, FPU, signals and syscall paths.
+3. Implement SMP pmap/TLB shootdowns and stress mapping lifetimes, page faults
+   and the working UVM integration.
+4. Implement firmware/EFI handoff and remaining platform devices; validate
+   interrupt controllers, bus_space and bus_dma with additional drivers.
+5. Expand PCI device support and the working getty/login image into a
+   complete installed multi-user system with release rc and services.
+6. Complete libc/crt hardening, ld.so relocations/TLS, libpthread,
+   native compiler build rules, debugger, installer and release sets.
+7. Validate SMP, device interrupts/DMA, networking and storage under load,
+   protections, signals, floating point, regressions and self-hosted builds.
+8. Port and validate Xenocara and the remaining base components. Ports/packages
+   require a separate build and compatibility campaign.
+
+The release includes LLVM LoongArch sources, but its native compiler makefiles
+do not select/build the LoongArch backend. `Makefile.cross` also lacks LoongArch
+in its LP64 list. Neither is solved by merely passing a target name.
+
+## Device acceptance matrix
+
+“Full driver support” must be verified against explicit QEMU devices. No
+unlisted device or physical LoongArch machine is claimed supported.
+
+| Component | Current evidence | Required acceptance |
+| --- | --- | --- |
+| 16550 serial | MI com0 console handoff and input/output, four UART attachments, controller loopback IRQ probe | Userland tty I/O and driver IRQ processing |
+| CPU timer | Deadline programming, delayed delivery, counter frequency and delay checks | hardclock/statclock, timekeeping |
+| CPU interrupt / EIOINTC / PCH PIC | Timer, shared INTx and MSI/MSI-X delivery to CPU0 | Per-source IPL, message-vector stress, SMP IPIs |
+| Firmware / FDT / ACPI / fw_cfg | QEMU direct ELF entry only | Memory map, devices, UEFI boot |
+| PCIe host bridge | Enumeration, 32-bit BAR allocation, INTx/MSI/MSI-X device I/O | 64-bit BAR allocation, vector exhaustion/reuse and SMP |
+| virtio block / SCSI | Release utilities write FFS, persistent contents verified after second boot, clean fsck | Sustained read/write, crash recovery, wider device coverage |
+| virtio network | Release ifconfig/route/ping, IPv4/ARP/ICMP/TCP, verified 256 KiB each direction | DHCP, IPv6, services, offloads, sustained traffic |
+| virtio entropy | Repeated 16-byte transfers and guest completion rearm | Longer runtime and backend failure coverage |
+| virtio balloon | 512 → 256 → 384 → 512 MiB, live-data integrity and returned-page allocation | Repeated pressure cycles, OOM and migration |
+| AHCI | QEMU ich9-ahci root disk, FFS writes and reboot persistence, clean fsck | Sustained load, error recovery |
+| NVMe | QEMU NVMe 1.4 root disk, FFS writes and reboot persistence, clean fsck | Sustained load, error recovery |
+| USB xHCI / mass storage | USB 2 and USB 3 root boot, persistent FFS writes and clean fsck | Storage hotplug and error recovery |
+| USB keyboard / mouse | wscons input before and after detach/reattach | Unplug with open descriptors, layouts, graphical-console integration |
+| RTC / ACPI GED | LS7A boot time and hardware clock writes; GED poweroff after disk sync | RTC alarms, firmware/ACPI integration |
+| Display | None | Console framebuffer, then graphics/Xenocara |
+| SMP | None | Multiple CPUs, scheduler and shootdown stress |
+
+Architecture reference:
+[LoongArch Reference Manual, Volume 1](https://loongson.github.io/LoongArch-Documentation/LoongArch-Vol1-EN.html).
+Register preservation and LP64 type conventions follow the
+[LoongArch ELF ABI](https://loongson.github.io/LoongArch-Documentation/LoongArch-ELF-ABI-EN.html).
+The initial `_types.h`, `cdefs.h`, `endian.h`, and `limits.h` are adapted from
+OpenBSD 8.0 riscv64 headers with their notices preserved. The kernel label
+contains 12 words for LoongArch's ra/sp/fp/s0-s8 instead of RISC-V's 14 words.
+QEMU boot and board addresses were checked against its
+[v11.0.1 boot code](https://github.com/qemu/qemu/blob/v11.0.1/hw/loongarch/boot.c)
+and [board definitions](https://github.com/qemu/qemu/blob/v11.0.1/include/hw/loongarch/virt.h).
+
+The release startup sources retain their original licenses and acknowledgments:
+This product includes software developed by Christopher G. Demetriou for the
+NetBSD Project. This product includes software developed by Paul Kranenburg.
+
+This product includes software developed by the University of California,
+Lawrence Berkeley Laboratory (the adopted IEEE layout header).
+
+`make check-entropy` boots the release init image with QEMU's virtio RNG backed
+by host `/dev/urandom`. BRINGUP configures the release viornd driver with flags
+0x0100 (30-second requests, versus its default 480 seconds). The test requires
+attachment, at least two 16-byte requests and pushes in the QEMU trace, and a
+synced guest shutdown. The second request demonstrates that the guest processed
+the first completion and rearmed the timer. This verifies transport and driver
+progress, not statistical entropy quality. Evidence: `build/entropy-test.log`,
+`build/entropy-trace.log`, and `build/entropy-qmp.json`.
+
+The release `uname` utility is included in init images. `make check-init` checks
+that `uname -sm` reports `OpenBSD loongarch64` from the guest.
+
+`make check-balloon` uses the release viomb driver and QMP to reduce a 512 MiB
+guest to 256 MiB, then restore it through 384 MiB to 512 MiB. Each step requires
+`query-balloon` to report the requested size, which depends on guest queue
+completion and configuration updates. A native test retains and verifies 64 MiB
+of patterned data across the cycle, then faults and checks every page of a new
+320 MiB mapping after deflation. The fixture raises its process data limit to
+512 MiB for that allocation. Attachment, memory checks, and synced guest shutdown
+are required. Evidence is in `build/balloon-test.log` and
+`build/balloon-qmp.json`. This is single-CPU coverage, not an OOM or migration test.
+
+`make check-rtc` verifies the QEMU LS7A time-of-year clock through OpenBSD's
+time-of-day interface. The board-specific `lsrtc0` attachment maps the fixed
+QEMU address because its FDT does not advertise the RTC. Reads validate calendar
+fields and retry across register rollover; writes avoid an invalid intermediate
+leap-day date when changing year. The test boots at 2028-02-29 12:34:56 UTC,
+checks guest time, sets 2030-03-01 01:02:03 UTC, and uses QMP physical register
+reads to verify that the emulated hardware received the new date. It requires
+normal synced shutdown. Logs: `build/rtc-test.log` and `build/rtc-qmp.json`.
+This covers QEMU's clock registers, not physical LS7A timing or RTC alarms.
+Use `-rtc clock=host` (QEMU's default): QEMU 11.0.1 calculates LS7A write offsets
+against host time even when another read clock is selected. Register behavior
+was checked against [QEMU's LS7A model](https://github.com/qemu/qemu/blob/v11.0.1/hw/rtc/ls7a_rtc.c)
+and [RTC time conversion](https://github.com/qemu/qemu/blob/v11.0.1/system/rtc.c).
+A deliberately distant test date can produce OpenBSD's filesystem/RTC date
+mismatch warning; successful guest time and device-register checks are required.
+
+`make check-ahci` repeats the storage audit/write/reboot-read checks with
+QEMU `ich9-ahci` and `ide-hd`, using the release AHCI and ATA-to-SCSI drivers.
+The root disk attaches as `sd0` through `ahci0`, now using MSI (INTx was validated before MSI support). Each boot must
+shut down cleanly; the read phase compares persisted contents and requires a
+clean filesystem check. Logs use the `build/ahci-storage-` prefix, and
+`build/ahci-written.img` holds the validated writable image. This does not
+yet cover hotplug, error injection, or sustained concurrent I/O.
+
+`make check-nvme` runs the same three storage phases with QEMU's NVMe controller
+and the release NVMe driver. The namespace attaches as `sd0`, using the driver's
+MSI-X interrupt path (INTx was validated before MSI support). Evidence uses `build/nvme-storage-` logs and
+`build/nvme-written.img`. The tested namespace has 512-byte sectors; multiple
+namespaces, other sector sizes, and error recovery remain unverified.
+
+`make check-usb-storage` boots the same storage fixture through QEMU `qemu-xhci`
+and `usb-storage`. The release xHCI, hub, and USB mass-storage drivers attach a
+USB 3 device and expose the root as `sd0` using SCSI bulk-only transport. All
+three audit/write/reboot-read phases pass, including content comparisons, clean
+filesystem checks and synced guest poweroff. Logs use `build/usb-storage-`; the
+persisted disk is `build/usb-written.img`. Storage hotplug and transfer-error
+recovery remain separate acceptance work. Keyboard/mouse coverage is below.
+
+`make check-hid` attaches QEMU `usb-kbd` and `usb-mouse` to xHCI and enables the
+release uhidev/ukbd/ums and wscons keyboard/mouse drivers. Its native program
+opens `/dev/wskbd0` and `/dev/wsmouse0`, then requires USB keycode 4 press and
+release, relative X motion of 17, and left-button press and release. QMP injects
+the input only after both device nodes are open. The guest validates wscons
+event types/values and shuts down normally. Evidence is in `build/hid-test.log`
+and `build/hid-qmp.json`. The serial console remains the interactive console;
+this test does not establish framebuffer or X support or layout coverage.
+After the first event round the guest closes both devices, QMP removes them,
+and the test waits for guest detach messages before adding replacements. Once
+both devices reattach, the guest reopens them and repeats all input checks.
+Both QMP deletion events and `HID_HOTPLUG_OK` are required. Unplugging while
+descriptors remain open is not yet covered.
+
+`make check-usb2-storage` repeats all three storage phases with xHCI's
+SuperSpeed ports disabled (`p3=0`). The test requires the mass-storage device
+to report USB revision 2.00 and verifies persisted contents after reboot. Logs
+use `build/usb2-storage-`; the saved disk is `build/usb2-written.img`.
+
+`make check-msi` requires the selected interrupt mode in each device's attach
+message, then tests AHCI with MSI, NVMe with MSI-X (including persisted writes
+and reboot checks), virtio storage forced to INTx, virtio network with per-queue
+MSI-X, and xHCI input/hotplug with MSI-X. The port allocates individual EIOINTC
+vectors 32–255, routes them to CPU0, and uses the release PCI capability/table
+helpers adapted from riscv64. Plain MSI uses one message; grouped multi-message
+MSI remains unsupported. Disestablishment masks the MSI-X entry or disables MSI
+before releasing its handler/vector. Message routing uses QEMU virt's fixed
+PCH MSI doorbell at 0x2ff00000. Larger populations beyond the boundary test below, exhaustion/reuse, PCI
+hotplug, per-source IPL masks, and SMP routing still need validation.
+
+`make check-msi-vectors` boots a virtio root disk and 20 independent virtio
+entropy devices using per-queue MSI-X. Every entropy device must complete at
+least two 16-byte requests, demonstrating interrupt completion and timer rearm
+for each device. QEMU's MSI trace must show EIOINTC delivery above vector 63,
+exercising multiple enable/pending register banks. The tested allocation delivers
+through vector 73. Logs are `build/entropy-many-test.log`,
+`build/entropy-many-trace.log`, and `build/entropy-many-qmp.json`. This test does
+not exercise all 224 message vectors or allocation exhaustion/reuse.
+
+`make check-utils` stages 18 additional release commands: ls, date, sysctl,
+hostname, env, find, sed, head, tail, wc, tee, cut, tr, uniq, basename, dirname,
+touch, and readlink. Its guest script checks kernel identity and hostname
+updates, UTC epoch/leap-day formatting, a cleared environment, multi-program
+pipelines, regular-expression substitution and in-place editing, directory
+traversal with exec, symlinks, timestamps, listing, and cleanup on writable FFS.
+It requires `UTILS_OK` and synced shutdown. Evidence is in `build/utils-test.log`
+and `build/utils-qmp.json`; the interactive fixture is `build/utils-test.img`.
+Together with the libkvm consumers, pax, and compress below, the selected static
+release program count is 58; this is not a complete base-system build.
+`tools/build-base-programs.py` optionally accepts program names to rebuild a
+subset; with no arguments it builds the full selected list.
+
+`make check-kvm` builds the nine release-selected libkvm objects, including the
+new LoongArch dump decoder, and runs release dmesg, ps, fstat, and vmstat.
+The guest checks live process/argv and file-descriptor queries, ELF symbol
+lookup, four-level dump page-table translation, cross-page reads, and cached
+direct-map reads. Synthetic dump fixtures cover missing mappings, RAM holes,
+truncation, and malformed headers. A software-present leaf without the hardware
+valid bit is readable; a hardware-valid leaf without software presence is not.
+The test requires `KVM_OK`, `KVM_UTILS_OK`, and synced powerdown. Evidence is in
+`build/kvm-test.log` and `build/kvm-qmp.json`.
+
+The dump format uses provisional port-local machine ID 162 and CPU header
+version 1. This ID has not been allocated upstream. These are synthetic dump
+reader tests: kernel crash-dump production and savecore integration remain
+unfinished.
+
+`make check-archive` builds unmodified release pax and installs its tar and cpio
+hard-link command interfaces. Native QEMU tests round-trip all seven supported
+archive formats (ustar, pax, cpio, sv4cpio, sv4crc, tar, bcpio), compare binary
+and text contents, and check permissions, symlinks, and hard-link identity.
+They also exercise tar/cpio invocation, pass-through copying, a streaming tar
+pipeline, extraction of an independently host-generated POSIX archive, and
+pax extended headers for a 120-character filename. The fixture requires
+`ARCHIVE_OK` and synced powerdown; evidence is in `build/archive-test.log` and
+`build/archive-qmp.json`. The program count counts pax once, since tar and cpio
+are interfaces to the same executable. The fixture also stages release compress and its gzip, gunzip, gzcat, zcat,
+and uncompress hard-link interfaces, linked with all 15 release libz objects.
+
+The archive test additionally requires `COMPRESSION_OK`: it decompresses a
+host-created gzip stream, validates concatenated members, rejects CRC corruption
+and truncated input, round-trips gzip levels 1/6/9 and LZW, checks in-place
+compression/decompression, and creates/extracts a compressed tar archive through
+the native helper processes. Compress counts as one program regardless of its
+command interfaces. This adds static libz and compression commands; shared libz,
+compression helper scripts, and the complete release-set build remain pending.

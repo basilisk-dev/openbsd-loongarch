@@ -1203,3 +1203,13 @@ covered 770 source entries across 30 Clang/LLD component lists. The native
 The full Clang/LLD build and guest execution checks are still in progress; this
 command does not yet establish a usable native compiler or self-hosted OS build.
 Its current build log is `build/native-toolchain-build.log`.
+
+`make check-toolchain` prepares a compiler test image and runs native C/C++
+compilation checks in a 1 GiB QEMU guest. The image contains Clang, ELF LLD,
+the static bootstrap SDK, and compiler resource headers. The script compiles,
+links, and runs the existing C ABI/stack-protector and C++ exception/thread
+fixtures, and requires malformed C input to fail. The harness requires runtime
+success markers and synced shutdown, with a 1,800-second deadline. This test
+fixture is prepared and syntax-checked; guest execution remains pending the
+first completed native Clang/LLD build. It uses the bootstrap static linker
+script and does not establish a self-hosted base-system build.

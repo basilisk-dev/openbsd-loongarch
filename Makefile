@@ -440,3 +440,9 @@ tablegen-image: native-llvm utils-image
 	python3 tools/build-tablegen-image.py
 check-tablegen: kernel tablegen-image
 	python3 tools/check-user.py $(QEMU) build/tablegen-test.img
+
+.PHONY: toolchain-image check-toolchain
+toolchain-image: native-toolchain utils-image
+	python3 tools/build-toolchain-image.py
+check-toolchain: kernel toolchain-image
+	python3 tools/check-user.py $(QEMU) build/toolchain-test.img

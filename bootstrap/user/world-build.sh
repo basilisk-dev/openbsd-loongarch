@@ -20,6 +20,11 @@ fi
 '
 printf 'WORLD_PREREQUISITES_OK: installed target Perl and Config module\n'
 pwd_mkdb -p /etc/master.passwd
+# The bootstrap root is smaller than an installed release. Populate the same
+# directory hierarchy as etc/Makefile's distrib-dirs before library installs.
+mtree -qdef /usr/src/etc/mtree/4.4BSD.dist -p / -U
+test -d /usr/lib/pkgconfig
+printf 'WORLD_DIRECTORIES_OK: release mtree directory hierarchy prepared\n'
 mkdir -p /usr/obj /var/tmp /var/db /var/run
 dev_mkdb
 case "${1:-fresh}" in

@@ -1,12 +1,25 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Work in progress. **The release userland and full driver support are unfinished.**
-The linked kernel discovers RAM, initializes UVM, attaches serial and virtio
-block devices, and mounts an FFS root in QEMU. Release init runs as PID 1
-and starts an interactive release ksh on the serial console. Static libc,
-compiler-rt, curses, libutil, libm, libkvm, libz, static/shared libc++/libc++abi, libcrypto/libssl/libtls and 71 selected base programs build. Persistent FFS
-writes, bidirectional virtio TCP and normal synced poweroff work; a complete multi-user
-installation and full driver support remain unfinished.
+Work in progress. **This is a booting development port, not an installable
+release. The full base build, compiler self-build, SMP and full driver support
+are unfinished.** Release init runs as PID 1 and starts release ksh on the
+serial console. The kernel and EFI loader have also been built inside OpenBSD
+using the bootstrap compiler; that does not establish compiler self-hosting.
+
+Current milestone summary (2026-12-01):
+
+| Area | Verified state | Remaining gate |
+| --- | --- | --- |
+| Boot | Native-built kernel and EFI loader passed the combined boot/network/storage suite (`build/native-efi-chain-fixed-validation.log`). | Complete installed-system and release-media boot validation. |
+| Storage | Persistent FFS and tested virtio, AHCI, NVMe and USB storage paths work in QEMU. | Full release installation and upgrade coverage. |
+| Networking | IPv4/IPv6 and TCP tests pass; virtio and em DHCP tests include resolvd configuration (`build/dhcp-resolver-{virtio,em}-validation.log`). | DHCP renewal/rebinding and complete multiuser service validation. |
+| Native Perl | Build, installation, selected runtime checks and shared-library export passed (`build/native-perl-export-test.log`). | Full upstream test suite; integration into the completed world build. |
+| Base system | Native release world build is compiling libc after header and startup-object installation (`build/world-pax-fixed-test.log`). | Successful full build/install and a clean rebuild. |
+| Compiler | Native LLVM/Clang/LLD build is in progress (`build/compiler-build-test.log`). | Complete self-build and native C/C++ runtime validation. |
+| Platform | QEMU virt works with one CPU and the tested device configurations. | SMP, remaining drivers and broader platform coverage. |
+
+The detailed sections below retain historical test results and intermediate
+failures. A passing component test does not imply completion of the entire OS.
 
 The target release is [OpenBSD 8.0](https://www.openbsd.org/80.html), released
 October 20, 2026. The initial platform is QEMU 11.0.1 `virt`, `la464`, TCG,

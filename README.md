@@ -1457,8 +1457,15 @@ shared and static threading clients. The shared client checks the loaded
 library path before testing thread creation/join, mutexes, condition variables,
 TLS, errno, FP state, destructors, cancellation and fork. The test uses the
 current native compiler and requires two successful client markers plus synced
-guest shutdown. Its first native build is in progress; native build/runtime
-success is not yet established. Logs use the `build/native-pthread-` prefix.
+guest shutdown. Native normal, profiled and shared library builds completed,
+and both shared and static clients passed. The first run completed guest
+shutdown but an overly broad marker count in its running checker rejected the
+result. The corrected checker passed a second run reusing the saved objects;
+evidence is in `build/native-pthread-validation.log` and
+`build/native-pthread-qmp.json`. The full initial compilation log is preserved
+as `build/native-pthread-initial-test.log`; the revalidated disk is
+`build/native-pthread-revalidated.img`. Profiled archives were built but their
+runtime behavior was not tested here.
 
 `make check-shared-cxx` cross-builds shared libc++, libc++abi/unwind and libm,
 then runs a dynamically linked C++ client in QEMU. The client verifies that

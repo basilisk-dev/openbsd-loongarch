@@ -3175,7 +3175,14 @@ with the saved filesystem in `build/native-kernel-high.img`. The extracted
 High-BAR allocation/disk reads and high-MMIO TCP pass in
 `build/native-high-{allocation,network}-validation.log`. This snapshot
 predates bridge support, the extent overflow fix, and the enlarged entry
-mapping. Its full EFI/storage revalidation is still running.
+mapping. Its full EFI/storage revalidation passed all 22 boots in
+`build/native-high-efi-validation.log`: combined GPT/FFS2 automatic-root
+boot, crypto, IPv4/IPv6 TCP, and FFS audit/write/reboot-read checks for virtio
+block, virtio-SCSI, AHCI, NVMe, USB3, and USB2. Each boot requires entropy
+handoff and clean guest poweroff. This validates the high-MMIO/per-CPU-table
+native snapshot, not the later bridge/RAMDISK source changes. The separate
+high-MMIO allocation and TCP runs above verify actual addresses above 4 GiB;
+the 22-boot suite uses ordinary firmware assignments.
 
 Native kernel updates now accept `--config RAMDISK`; the corresponding
 source disk is `build/ramdisk-kernel-updates.img`. The guest build uses a

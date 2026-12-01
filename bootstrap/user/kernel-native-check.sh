@@ -16,6 +16,11 @@ for name in yacc tsort awk nm mktemp; do
 done
 config -s /usr/src/sys -b /usr/obj/kernel-native /usr/src/sys/arch/loongarch64/conf/BRINGUP
 cd /usr/obj/kernel-native
+# Retained images may have generated files newer than copied source timestamps.
+# Compare content so an old linker script cannot silently omit ELF metadata.
+if ! cmp -s /usr/src/sys/arch/loongarch64/conf/kern.ldscript ld.script; then
+    rm -f ld.script bsd
+fi
 make -j 2 bsd
 make -q bsd
 nm bsd > kernel-symbols

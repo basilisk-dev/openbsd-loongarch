@@ -2579,3 +2579,27 @@ MAKEDEV.md, run the guest check and extract `/MAKEDEV` and `/MAKEDEV.8` from
 the saved image using the host ffs-cat tool. Native source builds use the
 release `etc/Makefile.inc` generation rules. Full machine-specific /etc
 configuration and release distribution integration remain unfinished.
+
+The native kernel including EFI support completed in
+`build/kernel-efi-native-validation.log`, saved as `build/native-kernel-efi.img`.
+Its first EFI boot passed root selection, filesystem and crypto checks but
+correctly failed the entropy requirement: the retained object directory's
+`ld.script` was older in content but newer in timestamp than the updated
+source, so it omitted PT_OPENBSD_RANDOMIZE. That first validation log
+`build/native-efi-chain-validation.log` is not a complete passing EFI check.
+
+The native kernel build script now compares generated and source linker-script
+contents and removes stale output before make. The retained-link updater also
+copies the current script and forces a relink without recompiling objects.
+That repair passed in `build/kernel-efi-relink-validation.log`, saving
+`build/native-kernel-efi-relinked.img`. Extracted `build/bsd.native-efi` has
+SHA256 `9c953a5b933aadcb5f13ced16b4fb80539cedc80392b14c8767004a3a5f02c42`
+and contains the expected OPENBSD_RANDOMIZE program header.
+
+The repaired guest-built kernel with the guest-built EFI loader passed FFS2
+boot, firmware entropy (including the kernel's good-seed report), UID root
+selection, all fsck phases, crypto and synced shutdown in
+`build/native-efi-chain-fixed-test.log`. The wider networking/storage run is
+still active in `build/native-efi-chain-fixed-validation.log`; completion is
+not yet claimed. These are native kernel/loader builds using bootstrap compiler
+tools, not a completed compiler self-build or full OS release.

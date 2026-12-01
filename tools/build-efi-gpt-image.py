@@ -11,6 +11,8 @@ import subprocess
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--loader', type=Path, default=root/'build/efi-loader/BOOTLOONGARCH64.EFI')
+parser.add_argument('--preserve-esp', action='store_true',
+    help='retain the source GPT ESP byte-for-byte, including its installed loader')
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd')
 parser.add_argument('--ffs-version', type=int, choices=(1, 2), default=1)
 parser.add_argument('--gpt-image', type=Path, default=root/'build/gpt-newfs-result.img')
@@ -33,8 +35,13 @@ subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', st
     '--output', str(ffs), '--size-mib', '63', '--ffs-version', str(args.ffs_version)], check=True,
     env=dict(os.environ, OPENBSD_MAKEFS_DEVICE_MANIFEST=str(manifest)))
 image = out/'crypto-test.img'
-subprocess.run(['python3', str(root/'tools/build-efi-kernel-media.py'),
-    '--image', str(args.gpt_image), '--output', str(image), '--kernel', str(args.kernel), '--loader', str(args.loader)], check=True)
+if args.preserve_esp:
+    with image.open('wb') as stream:
+        subprocess.run([str(root/'build/host/ffs-cat'), str(args.gpt_image),
+            '/nested.img'], stdout=stream, check=True)
+else:
+    subprocess.run(['python3', str(root/'tools/build-efi-kernel-media.py'),
+        '--image', str(args.gpt_image), '--output', str(image), '--kernel', str(args.kernel), '--loader', str(args.loader)], check=True)
 with image.open('r+b') as disk:
     sectors = image.stat().st_size // 512
     disk.seek(512 + 72)
@@ -62,5 +69,6 @@ with image.open('r+b') as disk:
     struct.pack_into('<H', label, 136, checksum)
     disk.seek((start + 1) * 512)
     disk.write(label)
-subprocess.run(['mdel', '-i', f'{image}@@{esp*512}', '::/bsd.elf'], check=True)
+if not args.preserve_esp:
+    subprocess.run(['mdel', '-i', f'{image}@@{esp*512}', '::/bsd.elf'], check=True)
 print(image)

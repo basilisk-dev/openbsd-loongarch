@@ -2501,3 +2501,18 @@ Independent host extraction from the saved GPT disk verified that both
 `efi/boot/bootloongarch64.efi` and `efi/openbsd/bootloongarch64.efi` exactly
 match the installed source loader. This validates EFI installation onto an
 existing GPT/ESP, not the complete OS installer or release media.
+
+The GPT boot-fixture builder now accepts `--preserve-esp`. It extracts the
+saved guest `/nested.img` and adds the FFS root without installing a loader
+or changing ESP files. This permits testing the loader actually written by
+`installboot`, rather than replacing it with a host copy before boot.
+
+`build/installboot-result.img` passed this path with FFS2 in
+`build/installboot-boot-validation.log`: EFI loaded `/bsd`, supplied entropy,
+selected the root by UID, completed all five fsck phases, ran static/shared
+crypto and powered off cleanly. Independent comparison verified the complete
+64 MiB ESP was byte-identical before and after adding the FFS root (SHA256
+`c7f830d8c49ee5350b12a07a8f6fc09814a37d7fd5fac974ea278250a90a29c0`).
+This uses the guest-built EFI loader and cross-built kernel #60. The root
+filesystem is still a host-built test fixture; this is not a full fresh OS
+installation test.

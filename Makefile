@@ -674,3 +674,8 @@ futex-image: cross-sdk storage-image
 	python3 tools/build-futex-image.py
 check-futex: kernel futex-image
 	python3 tools/check-user.py $(QEMU) build/futex-test.img
+
+.PHONY: check-installboot
+check-installboot: efi-loader check-gpt-newfs crypto-image host-ffs-cat
+	python3 tools/build-base-programs.py installboot
+	python3 tools/check-installboot.py $(QEMU)

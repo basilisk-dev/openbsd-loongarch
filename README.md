@@ -2516,3 +2516,13 @@ crypto and powered off cleanly. Independent comparison verified the complete
 This uses the guest-built EFI loader and cross-built kernel #60. The root
 filesystem is still a host-built test fixture; this is not a full fresh OS
 installation test.
+
+`make check-installboot` now automates the installation-to-boot checks.
+`tools/check-installboot.py` accepts `--gpt-image`, `--loader` and `--kernel`
+for retained artifacts. It runs guest installboot, extracts the saved disk,
+checks both installed EFI copies independently, preserves and compares the
+entire ESP, then boots the added FFS2 root with entropy, automatic root
+selection, filesystem audit and crypto checks. The complete automated run
+passed in `build/installboot-suite-validation.log` using the guest-built EFI
+loader and cross-built kernel #60. The make target defaults to the cross-built
+loader, so its success alone does not claim native toolchain self-hosting.

@@ -7,5 +7,5 @@ rdroot|ramdiskroot|RAM-disk root FS image:\
 	:oc#0:pc#16384:
 
 miniroot:\
-	:dt=rdroot:se#512:nc#33:nt#16:ns#128:\
-	:oc#0:pc#67584:
+	:dt=rdroot:se#512:nc#64:nt#16:ns#128:\
+	:oc#0:pc#131072:

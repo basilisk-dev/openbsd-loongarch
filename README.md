@@ -3282,3 +3282,28 @@ run uses that retained image and the rebuilt `installer-updates.img`, with
 `--save-image build/native-installer-generators.img --log-prefix
 native-installer-generators`. Both generator runtime checks passed in this
 guest; the complete utility build and link are still running.
+
+LoongArch now has `distrib` entry points, a ramdisk Makefile, and an installer
+list preserving all 61 release utility programs. The list omits firmware
+files not used by the defined QEMU machine. The native build staging tool
+uses this LoongArch list on subsequent runs. BSD make parsed the new files,
+the generated crunchgen configuration exactly matched the original release
+utility configuration, and the upstream overlay baseline check passed.
+
+The proposed `miniroot80.img` layout is 64 MiB with a 16 MiB FAT16 ESP and
+an FFS1 partition containing `/bsd` and `/bsd.rd`. The larger image retains
+room for the current kernel's debug information. The matching disktab entry
+was tested by `tools/build-miniroot-media-image.py`, using the cross-built
+embedded-root kernel and native 32 MiB-capable EFI loader. The guest created
+the GPT, formatted both filesystems, copied the payloads, checked FFS, and
+verified the payloads after reattaching the disk
+(`build/miniroot-media-validation.log`). The extracted `build/miniroot64.img`
+then booted via EFI from FFS1, received entropy, automatically selected rd0,
+ran init/shell and embedded-root write/read checks, and powered off cleanly
+(`build/miniroot64-boot-validation.log`). This validates the disk layout and
+boot path with the small root fixture, not a complete installation.
+
+The distribution Makefile's full native `mr.fs`/`bsd.rd` build remains
+unvalidated while the native utility and kernel builds finish. It uses the
+release runlist and crunchgen machinery and places `bsd.rd` and
+`miniroot80.img` in `RELEASEDIR`; no release has been published.

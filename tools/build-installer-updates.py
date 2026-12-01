@@ -18,9 +18,8 @@ for directory in ('bin', 'sbin', 'usr.bin', 'usr.sbin', 'lib', 'distrib'):
     if overlay.exists():
         shutil.copytree(overlay, source / directory, symlinks=True,
                         dirs_exist_ok=True)
-# Start with the release EFI platform's utility set. Device firmware and
-# filesystem population are separate from this native utility build.
-release_list = root / 'upstream/openbsd-8.0/distrib/riscv64/ramdisk/list'
+# Filesystem population is separate from this native utility build.
+release_list = source / 'distrib/loongarch64/ramdisk/list'
 with (stage / 'instbin.conf').open('w') as config:
     subprocess.run(['awk', '-f', str(source / 'distrib/miniroot/makeconf.awk'),
                     str(release_list)], stdout=config, check=True)

@@ -652,5 +652,5 @@ check-efi-ffs: efi-ffs-image
 .PHONY: efi-gpt-image check-efi-gpt
 efi-gpt-image: efi-loader check-gpt-newfs crypto-image
 	python3 tools/build-efi-gpt-image.py
-check-efi-gpt: efi-gpt-image root-image
+check-efi-gpt: efi-gpt-image
 	python3 tools/check-efi-gpt.py $(QEMU)

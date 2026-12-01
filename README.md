@@ -2338,5 +2338,30 @@ The direct-ELF regression passed in `build/efi-duid-direct-validation.log`.
 `--require-auto-root` removes the harness's root/swap answers and rejects those
 prompts; `--preceding-disk` exercises the reordered virtio fixture. The GPT
 suite now includes that ordering test. The loader still enters single-user
-mode and scans for the first eligible FFS `/bsd`; a full boot-device selector,
+mode; a full boot-device selector,
 boot configuration and installer integration remain unfinished.
+
+The EFI loader now prefers the whole disk matching the loaded EFI executable's
+device path before scanning other FFS disks. Path comparisons follow bounded
+node lengths and stop at the disk path's end. Other disks remain a fallback
+for the separate-ESP development fixture. This avoids selecting another disk's
+`/bsd` merely because firmware connected it first.
+
+A regression disk containing a deliberately invalid `/bsd` is attached before
+the real GPT disk, with earlier firmware boot priority. The previous loader
+selected that decoy and failed its ELF-header check
+(`build/efi-boot-choice-before-test.log`). The new loader selected the intended
+firmware disk, found its UID as sd1, and passed crypto/synced poweroff
+(`build/efi-boot-choice-validation.log`). The separate-ESP FFS fallback also
+passed in `build/efi-boot-choice-fallback-validation.log`. The GPT suite now
+uses that decoy disk for its reordered-disk test.
+
+The further native kernel build completed successfully in
+`build/native-kernel-latest.img` with logs `build/kernel-latest-test.log` and
+`build/kernel-latest-validation.log`. Extracted `build/bsd.native` SHA256 is
+`7cf8ad48e17edcc58d09071124ba910cc4a456700f8b9ad39cad58eb2a6c3fd4`.
+This build includes PTY, BPF, vnode-disk and MFS support but predates the EFI
+handoff changes. Its expanded boot/device validation is running in
+`build/native-latest-boot-validation.log` and
+`build/native-latest-features-validation.log`; final results are still pending.
+The preceding validated kernel is retained as `build/bsd.native-current`.

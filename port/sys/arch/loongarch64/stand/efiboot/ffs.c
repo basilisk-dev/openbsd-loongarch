@@ -125,11 +125,34 @@ out:
 
 static struct devsw device = { .dv_name = "efi", .dv_strategy = strategy };
 
+/* Compare whole-disk and loaded-image device paths at node boundaries. */
+static int
+boot_disk_path(EFI_DEVICE_PATH *disk, EFI_DEVICE_PATH *boot)
+{
+    UINTN used = 0, length, other;
+    while (used <= 4096 - sizeof(*disk)) {
+        length = DevicePathNodeLength(disk);
+        other = DevicePathNodeLength(boot);
+        if (length < sizeof(*disk) || other < sizeof(*boot) ||
+            length > 4096 - used || other > 4096 - used) return 0;
+        if (IsDevicePathEnd(disk)) return used != 0 && length == sizeof(*disk);
+        if (IsDevicePathEnd(boot) || length != other || memcmp(disk, boot, length)) return 0;
+        used += length;
+        disk = NextDevicePathNode(disk);
+        boot = NextDevicePathNode(boot);
+    }
+    return 0;
+}
+
 EFI_STATUS
-efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, VOID **buffer, UINTN *size,
+efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, EFI_HANDLE image, VOID **buffer, UINTN *size,
     UINT8 bootduid[8])
 {
-    EFI_HANDLE *handles;
+    EFI_HANDLE *handles, temporary;
+    EFI_LOADED_IMAGE *loaded;
+    EFI_DEVICE_PATH *bootpath = NULL, *diskpath;
+    EFI_GUID loaded_guid = LOADED_IMAGE_PROTOCOL;
+    EFI_GUID path_guid = DEVICE_PATH_PROTOCOL;
     EFI_STATUS status;
     UINTN count, i;
     UINT64 first, last;
@@ -153,6 +176,24 @@ efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, VOID **buffer, UINTN *size,
     status = system->BootServices->LocateHandleBuffer(ByProtocol, &block_guid,
         NULL, &count, &handles);
     if (EFI_ERROR(status)) return status;
+    /* Prefer /bsd on the disk from which firmware loaded this executable.
+     * Other disks remain a fallback for the separate-ESP development setup. */
+    if (!EFI_ERROR(system->BootServices->HandleProtocol(image, &loaded_guid,
+        (VOID **)&loaded)))
+        if (EFI_ERROR(system->BootServices->HandleProtocol(loaded->DeviceHandle, &path_guid,
+            (VOID **)&bootpath))) bootpath = NULL;
+    if (bootpath) {
+        for (i = 0; i < count; i++) {
+            if (EFI_ERROR(system->BootServices->HandleProtocol(handles[i], &block_guid,
+                (VOID **)&io)) || io->Media->LogicalPartition) continue;
+            if (EFI_ERROR(system->BootServices->HandleProtocol(handles[i], &path_guid,
+                (VOID **)&diskpath)) || !boot_disk_path(diskpath, bootpath)) continue;
+            temporary = handles[0]; handles[0] = handles[i]; handles[i] = temporary;
+            system->ConOut->OutputString(system->ConOut,
+                L"EFI_BOOT_DISK: preferred firmware device\r\n");
+            break;
+        }
+    }
     status = EFI_NOT_FOUND;
     for (i = 0; i < count; i++) {
         if (EFI_ERROR(system->BootServices->HandleProtocol(handles[i], &block_guid,

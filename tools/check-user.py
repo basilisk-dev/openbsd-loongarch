@@ -129,7 +129,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         cmd[-1] += ',vectors=0'
     if args.preceding_disk:
         cmd += ['-drive', f'file={args.preceding_disk.resolve()},format=raw,if=none,id=preceding,readonly=on',
-                '-device', 'virtio-blk-pci,drive=preceding,addr=1']
+                '-device', 'virtio-blk-pci,drive=preceding,addr=1,bootindex=0']
     if args.filesystem_media:
         fat_disk = Path(disk_tmp) / 'fat.img'
         shutil.copyfile(args.filesystem_media / 'fat.img', fat_disk)

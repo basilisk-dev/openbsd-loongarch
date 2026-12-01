@@ -14,8 +14,14 @@ image = root/'build/efi-gpt/crypto-test.img'
 common = ['--require-auto-root', '--efi-boot-root', '--require-efi-entropy', '--require-efi-ffs']
 subprocess.run([sys.executable, str(root/'tools/check-user.py'), args.qemu,
     str(image), *common, '--log-prefix', 'efi-gpt'], check=True)
+decoy_root = root/'build/efi-gpt/decoy-root'
+decoy_root.mkdir(exist_ok=True)
+(decoy_root/'bsd').write_bytes(b'This is deliberately not an ELF kernel.\n' * 4)
+decoy = root/'build/efi-gpt/decoy.img'
+subprocess.run([sys.executable, str(root/'tools/build-root-image.py'),
+    '--source', str(decoy_root), '--output', str(decoy), '--size-mib', '8'], check=True)
 subprocess.run([sys.executable, str(root/'tools/check-user.py'), args.qemu,
-    str(image), *common, '--preceding-disk', str(root/'build/root-test.img'),
+    str(image), *common, '--preceding-disk', str(decoy),
     '--log-prefix', 'efi-gpt-reordered'], check=True)
 with image.open('rb') as stream:
     stream.seek(512 + 72)

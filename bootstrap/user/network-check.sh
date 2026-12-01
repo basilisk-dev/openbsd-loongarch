@@ -4,7 +4,7 @@ PATH=/bin:/sbin:/usr/bin:/usr/sbin
 export PATH
 trap 'status=$?; if test "$status" -ne 0; then printf "NETWORK_FAILED: status %s\n" "$status"; /sbin/halt -p; fi' EXIT
 interface=${3:-vio0}
-case "$interface" in vio0|em0) ;; *) exit 1 ;; esac
+case "$interface" in vio0|em0|re0) ;; *) exit 1 ;; esac
 ifconfig lo0 inet 127.0.0.1 up
 if test "${4:-static}" = dhcp; then
     mount -u -w /

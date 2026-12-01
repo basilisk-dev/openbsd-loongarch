@@ -327,6 +327,11 @@ check-network-em-pcie: kernel network-image
 	python3 tools/check-network.py $(QEMU) --nic-device e1000e --log-prefix em-pcie-ipv4
 	python3 tools/check-network.py $(QEMU) --nic-device e1000e --network-ipv6 --log-prefix em-pcie-ipv6
 
+.PHONY: check-network-re
+check-network-re: kernel network-image
+	python3 tools/check-network.py $(QEMU) --nic-device rtl8139 --log-prefix re-ipv4
+	python3 tools/check-network.py $(QEMU) --nic-device rtl8139 --network-ipv6 --log-prefix re-ipv6
+
 .PHONY: libm math-image check-math
 libm: host-make
 	CLANG=$(CLANG) python3 tools/build-libm.py
@@ -800,3 +805,7 @@ check-dhcp: kernel dhcp-image
 .PHONY: check-dhcp-em-pcie
 check-dhcp-em-pcie: kernel dhcp-image
 	python3 tools/check-network.py $(QEMU) --network-dhcp --nic-device e1000e --log-prefix dhcp-em-pcie
+
+.PHONY: check-dhcp-re
+check-dhcp-re: kernel dhcp-image
+	python3 tools/check-network.py $(QEMU) --network-dhcp --nic-device rtl8139 --log-prefix re-dhcp

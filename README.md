@@ -3522,3 +3522,25 @@ under KVM with the native kernel: shared symbols, PLT calls, constructors, TLS,
 dynamic utilities and RELRO write rejection, followed by synced poweroff.
 The upstream baseline check covers both newly overlaid source files. This
 component check does not establish a completed native base build.
+
+### Realtek RTL8139C+ networking
+
+BRINGUP now includes the upstream `re(4)` and `rl(4)` PCI drivers and `rlphy(4)`.
+QEMU's `rtl8139` model exposes PCI revision 0x20 (RTL8139C+), handled by `re(4)`;
+`rl(4)` handles older variants and is compiled but not functionally tested here.
+No upstream driver source changes were needed.
+
+The cross-built 371-object kernel passed three QEMU KVM boots recorded in
+`build/re-ipv4-validation.log`, `build/re-ipv6-validation.log`, and
+`build/re-dhcp-validation.log`. Each verified the 8139C+ attachment through PCH
+INTx, ping traffic, 256 KiB of TCP data in each direction with independent host
+and guest checks, and synced poweroff. The PHY attached as `rlphy0`; the DHCP
+run also checked release dhcpleased address/default-route assignment and resolvd
+nameserver installation. This does not validate physical Realtek hardware,
+gigabit variants, sustained load, suspend/resume, or a native rebuild of this
+expanded kernel configuration.
+
+Repeat with `make check-network-re` and `make check-dhcp-re` (TCG defaults), or
+invoke `tools/check-network.py qemu-system-loongarch64 --nic-device rtl8139
+--accel kvm` under a session with KVM access, adding `--network-ipv6` or
+`--network-dhcp` as appropriate.

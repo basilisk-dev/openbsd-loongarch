@@ -58,7 +58,7 @@ parser.add_argument('--memory-mib', type=int, help='override QEMU guest RAM in M
 parser.add_argument('--network-ipv6', action='store_true', help='exercise IPv6 TCP on the network fixture')
 parser.add_argument('--network-port', type=int)
 parser.add_argument('--network-dhcp', action='store_true', help='obtain IPv4 configuration with release dhcpleased')
-parser.add_argument('--nic-device', choices=['virtio', 'e1000', 'e1000e'], default='virtio')
+parser.add_argument('--nic-device', choices=['virtio', 'e1000', 'e1000e', 'rtl8139'], default='virtio')
 parser.add_argument('--entropy', action='store_true')
 parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 25))
 parser.add_argument('--require-interrupt', choices=['intx', 'msi', 'msix'])
@@ -66,6 +66,8 @@ parser.add_argument('--virtio-intx', action='store_true')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'vioscsi', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
+network_interface = {'virtio': 'vio0', 'e1000': 'em0', 'e1000e': 'em0',
+                     'rtl8139': 're0'}[args.nic_device]
 if args.accel == 'kvm':
     # Fail before copying a potentially large native-build disk. Do not silently
     # fall back to TCG: callers must know which accelerator they are validating.
@@ -276,7 +278,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             f"/bin/sh /etc/storage-check.sh {args.storage_phase} {root_disk} && /sbin/halt -p\n".encode())
     if args.network_port:
         prompts[-1] = (rb"(?:^|[\r\n])# $",
-            f"/bin/sh /etc/network-check.sh {args.network_port} {'ipv6' if args.network_ipv6 else 'ipv4'} {'vio0' if args.nic_device == 'virtio' else 'em0'} {'dhcp' if args.network_dhcp else 'static'} && /sbin/halt -p\n".encode())
+            f"/bin/sh /etc/network-check.sh {args.network_port} {'ipv6' if args.network_ipv6 else 'ipv4'} {network_interface} {'dhcp' if args.network_dhcp else 'static'} && /sbin/halt -p\n".encode())
     if log_name == 'kernel-native':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/kernel-native-check.sh && /sbin/halt -p\n")
     if log_name == 'kernel-config':
@@ -764,14 +766,14 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             assert b'NETWORK_FAILED:' not in output, output
             marker = b"NETWORK6_OK:" if args.network_ipv6 else b"NETWORK_OK:"
             assert b"\n" + marker + b" TCP 262144 bytes each direction verified\r\n" in output, output
-            assert (b"vio0 at virtio" if args.nic_device == "virtio" else b"em0 at pci0") in output, output
-            if args.nic_device == "e1000":
-                assert re.search(rb"em0 at pci0[^\r\n]*PCH irq", output), output
+            assert (b"vio0 at virtio" if args.nic_device == "virtio" else network_interface.encode() + b" at pci0") in output, output
+            if args.nic_device in ("e1000", "rtl8139"):
+                assert re.search(network_interface.encode() + rb" at pci0[^\r\n]*PCH irq", output), output
             elif args.nic_device == "e1000e":
                 assert re.search(rb"em0 at pci0[^\r\n]*: msi,", output), output
             assert b"3 packets transmitted, 3 packets received, 0.0% packet loss" in output, output
             if args.network_dhcp:
-                interface = b'vio0' if args.nic_device == 'virtio' else b'em0'
+                interface = network_interface.encode()
                 assert b'DHCPACK on ' + interface in output, output
                 assert b'DHCP_RESOLVER_OK: resolvd installed the DHCP nameserver' in output, output
                 assert b'Requesting -> Bound' in output, output

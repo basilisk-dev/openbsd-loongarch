@@ -3371,3 +3371,15 @@ the updated source disk, saving to `build/native-installer-descriptors.img`
 with log prefix `native-installer-descriptors`. The native corrected
 crunchgen build and full multicall link are still pending; the host
 regression alone does not establish their completion.
+
+The native installer-support run has now passed all required checks and
+clean shutdown (`build/installer-support-validation.log`). The retained
+filesystem is `build/native-installer-support.img`. Its extracted archive
+`build/native-installer-support.tar` has SHA256
+`b6fdb1a5dcacc5914657297646f35f4f695c3d36bd3cbce0e9a09d256f5af9d7`.
+All four exported tools are LoongArch ELF64 binaries without a dynamic
+interpreter. Native tic produced the requested terminal entries, native zic
+installed release timezone data, and native makefs/rdsetroot created,
+embedded, extracted, and byte-compared the 8 MiB filesystem. The archive
+contains the tools and timezone database; its pax exporter was cross-built.
+Integrating these into the complete installer filesystem remains pending.

@@ -27,6 +27,12 @@
 #include <sys/srp.h>
 #include <uvm/uvm_percpu.h>
 
+struct cpu_intrhand {
+    void (*func)(void *, struct trapframe *);
+    void *arg;
+    int ipl;
+};
+
 struct cpu_info {
     struct device *ci_dev;
     struct cpu_info *ci_next;
@@ -64,6 +70,7 @@ struct cpu_info {
     struct clockintr ci_gmonclock;
 #endif
     char ci_panicbuf[512];
+    struct cpu_intrhand ci_intrhand[13];
 };
 #define CPUF_PRIMARY 0x01
 #define CPUF_PRESENT 0x02

@@ -3,17 +3,6 @@
 #include <sys/systm.h>
 #include <machine/cpu.h>
 
-#ifdef MULTIPROCESSOR
-#error "CPU interrupt handler registration needs per-CPU SMP setup"
-#endif
-
-struct cpu_intrhand {
-	void (*func)(void *, struct trapframe *);
-	void *arg;
-	int ipl;
-};
-static struct cpu_intrhand handlers[13];
-
 /* Called on the target CPU. A controller sharing an input demultiplexes it
  * in its callback. Registration is static and does not allocate or sleep.
  */
@@ -21,11 +10,13 @@ void
 loongarch_cpu_intr_establish(int irq, int ipl,
     void (*func)(void *, struct trapframe *), void *arg)
 {
+	struct cpu_intrhand *handlers;
 	unsigned long state;
 
 	if (irq < 2 || irq > 12 || ipl <= IPL_NONE || ipl >= NIPL || func == NULL)
 		panic("cpu_intr_establish: invalid input");
 	state = intr_disable();
+	handlers = curcpu()->ci_intrhand;
 	if (handlers[irq].func != NULL)
 		panic("cpu_intr_establish: input already attached");
 	handlers[irq].arg = arg;
@@ -38,11 +29,13 @@ loongarch_cpu_intr_establish(int irq, int ipl,
 void
 loongarch_cpu_intr_disestablish(int irq)
 {
+	struct cpu_intrhand *handlers;
 	unsigned long state;
 
 	if (irq < 2 || irq > 12 || curcpu()->ci_idepth != 0)
 		panic("cpu_intr_disestablish: invalid context");
 	state = intr_disable();
+	handlers = curcpu()->ci_intrhand;
 	loongarch_intr_disable(irq);
 	handlers[irq].func = NULL;
 	handlers[irq].arg = NULL;
@@ -56,6 +49,7 @@ void
 loongarch_cpu_intr(struct trapframe *tf)
 {
 	extern char loongarch_idle_instruction[], loongarch_idle_resume[];
+	struct cpu_intrhand *handlers = curcpu()->ci_intrhand;
 	unsigned long pending;
 	int irq, best, oldipl;
 

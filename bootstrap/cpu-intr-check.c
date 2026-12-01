@@ -7,6 +7,7 @@
 volatile unsigned long probe_cpu_intr_active;
 static volatile unsigned long delivered;
 static volatile int passed;
+static struct cpu_info other_cpu;
 
 static void
 timer_callback(void *arg, struct trapframe *tf)
@@ -40,6 +41,19 @@ probe_cpu_intr(void)
     probe_cpu_intr_active = 1;
     csr_write(LA_CSR_TICLR, LA_TICLR_CLR);
     loongarch_cpu_intr_establish(11, IPL_CLOCK, timer_callback, (void *)&delivered);
+    /* Registration on a distinct CPU context must neither collide with nor
+     * remove this CPU's timer callback. Keep interrupts disabled throughout
+     * the temporary tp change; actual timer delivery below tests the original
+     * callback after removing the other context's registration. */
+    struct cpu_info *original_cpu = curcpu();
+    unsigned long original_ecfg = csr_read(LA_CSR_ECFG);
+    other_cpu.ci_self = &other_cpu;
+    other_cpu.ci_cpl = IPL_HIGH;
+    __asm__ volatile("move $tp, %0" :: "r"(&other_cpu) : "memory");
+    loongarch_cpu_intr_establish(11, IPL_CLOCK, timer_callback, NULL);
+    loongarch_cpu_intr_disestablish(11);
+    __asm__ volatile("move $tp, %0" :: "r"(original_cpu) : "memory");
+    csr_write(LA_CSR_ECFG, original_ecfg);
     splhigh();
     loongarch_timer_rearm(NULL, 1000000);
     intr_enable();

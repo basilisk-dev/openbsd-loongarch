@@ -2978,3 +2978,24 @@ scheduler, process migration, TLB shootdowns, concurrent page-table updates,
 FPU ownership, or EFI secondary startup. OpenBSD kernel SMP remains disabled.
 The next integration step is a secondary kernel entry with per-CPU state and
 IPI exception handling, followed by memory-management and scheduler work.
+
+## Per-CPU local interrupt registrations (2026-12-01)
+
+CPU interrupt callbacks now belong to each `cpu_info` instead of one global
+table. Establish/disestablish selects the current CPU's table with interrupts
+disabled, and dispatch uses that same CPU's table. This permits future CPUs to
+register their own timer/IPI callbacks without overwriting another CPU's state.
+
+The interrupt probe temporarily switches between two CPU contexts with
+interrupts disabled, registers the same timer input in both, removes the second
+registration, then verifies that timer delivery on the original context still
+works. The full bootstrap probe passed in
+`build/percpu-intr-probe-validation.log`, including existing IPL, timer, interrupt
+nesting and idle-wakeup checks. The cross-built kernel also passed crypto,
+MSI-X network/TCP, and virtio SCSI filesystem auditing in
+`build/percpu-intr-{crypto,network,vioscsi}-validation.log`.
+
+These tests establish registration isolation and preserved UP behavior, not
+concurrent interrupt handling. Other SMP guards remain in place. The ongoing
+native kernel build in `build/kernel-storage-native-test.log` uses the earlier
+source snapshot and does not include this interrupt-table change.

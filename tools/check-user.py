@@ -25,7 +25,7 @@ parser.add_argument('--require-efi-ffs-version', type=int, choices=(1, 2), help=
 parser.add_argument('--require-efi-ffs', action='store_true', help='require kernel loading from FFS')
 parser.add_argument('--require-efi-entropy', action='store_true', help='provide virtio RNG to firmware and require seeded kernel boot')
 parser.add_argument('--preceding-disk', type=Path, help='attach a read-only virtio disk before the root to test disk identity')
-parser.add_argument('--ramdisk-root', action='store_true', help='boot an embedded init fixture without any backing disk')
+parser.add_argument('--ramdisk-root', action='store_true', help='boot an embedded init fixture without a separate root disk')
 parser.add_argument('--disk-bridge', action='store_true', help='place the virtio root disk behind a PCIe root port')
 parser.add_argument('--disk-readonly', action='store_true', help='prevent guest and firmware writes to the root fixture')
 parser.add_argument('--efi-boot-root', action='store_true', help='boot EFI from the test root disk itself')
@@ -82,10 +82,10 @@ if args.entropy_devices != 1 and not args.entropy:
 if args.ramdisk_root:
     if (args.image is None or args.image.stem != 'init-test' or
             args.disk_device != 'virtio' or args.disk_bridge or args.preceding_disk or
-            args.efi_boot_root or args.efi_media or args.library_sources or
+            args.efi_boot_root or args.library_sources or
             args.filesystem_media or args.storage_phase or args.save_image or
             args.require_root_fsck or args.require_interrupt or args.virtio_intx):
-        parser.error('--ramdisk-root requires the direct-boot embedded init fixture')
+        parser.error('--ramdisk-root requires the embedded init fixture; EFI may use --efi-media')
     args.require_auto_root = True
 if args.disk_bridge and (args.disk_device != 'virtio' or args.preceding_disk or args.require_high_bars):
     parser.error('--disk-bridge requires a virtio disk without preceding disks or high-BAR assertions')
@@ -472,7 +472,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     assert b"panic:" not in output, output
     assert ("root on "+root_disk+"a").encode() in output, output
     if args.ramdisk_root:
-        assert b"sd0 at" not in output, output
+        if not efi_boot:
+            assert b"sd0 at" not in output, output
         assert b"RAMDISK_WRITE_OK" in output, output
     if args.disk_device == "usb":
         assert b"xhci0 at pci0" in output, output

@@ -417,8 +417,13 @@ and writes and reads a file before clean poweroff. Evidence is in
 `build/ramdisk-{image-validation,validation}.log`; the normal disk-backed
 init regression also passes in `build/ramdisk-normal-regress-validation.log`.
 This embedded userland is a small cross-built fixture, not the install/upgrade
-program or release installation media. EFI ramdisk boot and native RAMDISK
-builds remain unverified.
+program or release installation media. `make check-ramdisk-efi` also passes:
+the loader reads `bsd.elf` (including the embedded filesystem) from a
+read-only ESP, supplies entropy, and boots automatically on `rd0a`. The
+same init/shell and ramdisk write/read checks pass without a separate root
+disk (`build/ramdisk-efi-validation.log`). This uses the cross-built loader
+and RAMDISK kernel. Native RAMDISK builds and actual installer operation
+remain unverified.
 
 
 

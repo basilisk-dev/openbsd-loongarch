@@ -27,7 +27,7 @@ kernel: kernel-objects
 	$(LD_LLD) -m elf64loongarch --no-relax -T port/sys/arch/loongarch64/conf/kern.ldscript build/kernel/BRINGUP/kernel-core.o -o build/kernel/BRINGUP/bsd
 check-kernel-entry: kernel
 	python3 tools/check-kernel-entry.py $(QEMU)
-.PHONY: ramdisk-kernel ramdisk-image check-ramdisk
+.PHONY: ramdisk-kernel ramdisk-image check-ramdisk check-ramdisk-efi
 ramdisk-kernel: host-tools
 	python3 tools/configure-kernel.py --config RAMDISK
 	python3 tools/build-kernel-objects.py --config RAMDISK
@@ -35,6 +35,9 @@ ramdisk-image: ramdisk-kernel init-image
 	python3 tools/build-ramdisk-image.py
 check-ramdisk: ramdisk-image
 	python3 tools/check-user.py $(QEMU) build/init-test.img --kernel build/kernel/RAMDISK/bsd.rd --ramdisk-root
+check-ramdisk-efi: ramdisk-image efi-loader check-gpt-newfs
+	python3 tools/build-efi-kernel-media.py --kernel build/kernel/RAMDISK/bsd.rd --output build/ramdisk-efi-media.img
+	python3 tools/check-user.py $(QEMU) build/init-test.img --ramdisk-root --efi-media build/ramdisk-efi-media.img --require-efi-entropy --log-prefix ramdisk-efi
 
 .PHONY: large-kernel check-large-kernel check-large-kernel-efi
 large-kernel: kernel

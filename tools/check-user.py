@@ -192,7 +192,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
 
     stage = 0
     try:
-        deadline = time.monotonic() + (1800 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
+        # Full native libraries compile normal, profiled and PIC variants under TCG.
+        deadline = time.monotonic() + (7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -312,7 +313,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         if log_name == 'login':
             pass
         elif log_name == 'native-libraries':
-            for marker in (b'NATIVE_LORDER_OK:', b'NATIVE_LIBRARIES_OK:', b'sd1 at scsibus1'):
+            for marker in (b'NATIVE_LORDER_OK:', b'NATIVE_SHARED_LIBRARIES_OK:', b'NATIVE_STATIC_LIBRARIES_OK:', b'NATIVE_LIBRARIES_OK:', b'sd1 at scsibus1'):
                 assert marker in output, output
         elif log_name == 'build-tools':
             for marker in (b'AWK_OK:', b'YACC_OK:', b'LEX_OK:', b'GENERATORS_OK:', b'BUILD_TOOLS_OK:'):

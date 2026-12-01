@@ -4,8 +4,8 @@ PATH=/tmp/native-tools/usr/bin:/bin:/sbin:/usr/bin:/usr/sbin
 export PATH
 export MAKECONF=/etc/toolchain-mk.conf
 ulimit -d 786432
-cp -R /mnt/src/. /usr/src/
-mkdir -p /tmp/native-tools/usr/lib
+cp -Rp /mnt/src/. /usr/src/
+mkdir -p /tmp/native-tools/usr/lib/pkgconfig /tmp/native-tools/usr/include
 for name in nm mktemp sort join lorder; do
     cd /usr/src/usr.bin/$name
     make -j 2 all
@@ -19,11 +19,21 @@ cc -c /tmp/dependency.c -o /tmp/dependency.o
 lorder /tmp/caller.o /tmp/dependency.o > /tmp/dependencies
 awk '$1 == "/tmp/caller.o" && $2 == "/tmp/dependency.o" { found=1 } END { exit !found }' /tmp/dependencies
 printf 'NATIVE_LORDER_OK: dependency extracted from LoongArch ELF symbols\n'
-for name in libl liby; do
+for name in libl liby libz libutil; do
     cd /usr/src/lib/$name
     make -j 2 all
     make DESTDIR=/tmp/native-tools install
+    if test "$name" = libz || test "$name" = libutil; then
+        make DESTDIR=/tmp/native-tools includes
+    fi
 done
+cc -O2 -I/tmp/native-tools/usr/include /mnt/shared-check.c \
+    -L/tmp/native-tools/usr/lib -Wl,-rpath,/tmp/native-tools/usr/lib \
+    -lz -lutil -o /tmp/native-shared-check
+/tmp/native-shared-check
+cc -O2 -static -DSTATIC_CHECK -I/tmp/native-tools/usr/include /mnt/shared-check.c \
+    -L/tmp/native-tools/usr/lib -lz -lutil -o /tmp/native-static-check
+/tmp/native-static-check
 # Use libl's main and yywrap, rather than supplying them in the scanner.
 cat > /tmp/library-scanner.l <<'SCANNER'
 %%

@@ -1379,3 +1379,15 @@ not exercised by this fixture. Evidence is in
 `build/native-libraries-validation.log` and `build/native-libraries-qmp.json`,
 including synced guest shutdown. Remaining base libraries and the complete
 native release build are still unfinished.
+
+The native-library fixture also builds and installs libz and libutil with the
+release library rules, including their normal and profiled archives and shared
+libraries. Native clients passed compression/decompression, CRC32 and scaling
+checks with both shared libraries and static PIE linking. The dynamic client
+verified that the loaded libraries came from the native installation directory.
+This run reused `build/native-libraries.img` and retained its successful result
+as `build/native-shared-libraries.img`; evidence is in
+`build/native-shared-libraries-validation.log` and
+`build/native-shared-libraries-qmp.json`. The guest synced and powered itself off.
+The default `make check-native-libraries` now includes these library checks.
+Source copying preserves timestamps so retained native objects can be reused.

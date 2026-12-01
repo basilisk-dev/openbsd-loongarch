@@ -50,6 +50,15 @@ build/libkern-check.o: bootstrap/libkern-check.c $(wildcard $(MD_INCLUDE)/*.h) |
 	$(CLANG) $(KERN_FLAGS) -c $< -o $@
 build/start.o: bootstrap/start.S | build
 	$(CLANG) $(PROBE_FLAGS) -c $< -o $@
+build/smp-start-entry.o: bootstrap/smp-start.S | build
+	$(CLANG) $(PROBE_FLAGS) -c $< -o $@
+build/smp-start-%.o: bootstrap/smp-start.c | build
+	$(CLANG) $(PROBE_FLAGS) $(C_ONLY_FLAGS) -DPROBE_CPUS=$* -c $< -o $@
+build/smp-start-%.elf: build/smp-start-%.o build/start.o build/smp-start-entry.o bootstrap/link.ld
+	$(LD_LLD) -m elf64loongarch --no-relax -T bootstrap/link.ld build/start.o build/smp-start-entry.o $< -o $@
+.PHONY: check-smp-start
+check-smp-start: build/smp-start-2.elf build/smp-start-4.elf
+	python3 tools/check-smp-start.py $(QEMU)
 build/probe.o: bootstrap/probe.c port/sys/arch/loongarch64/include/loongarchreg.h | build
 	$(CLANG) $(PROBE_FLAGS) $(C_ONLY_FLAGS) -c $< -o $@
 build/exception.o: port/sys/arch/loongarch64/loongarch64/exception.S $(wildcard $(MD_INCLUDE)/*.h) | build

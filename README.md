@@ -2952,3 +2952,29 @@ hotplug or multi-LUN support.
 
 The existing two-controller virtio-block root-selection path also passed with
 the updated checker (`build/vioscsi-virtio-reordered-regress-validation.log`).
+
+## Secondary-CPU startup probe (2026-12-01)
+
+`make check-smp-start` builds a standalone physical-entry probe for QEMU direct
+boot with two and four CPUs. It exercises the mailbox startup protocol described
+by QEMU 11.0.1's [boot ROM](https://github.com/qemu/qemu/blob/v11.0.1/hw/loongarch/boot.c)
+and [IPI device](https://github.com/qemu/qemu/blob/v11.0.1/hw/intc/loongson_ipi_common.c).
+The primary writes each secondary entry address to mailbox 0 and sends the
+startup IPI. Each secondary gets its own stack, checks its CPU ID, acknowledges
+startup in shared memory, receives another IPI and sends a response to CPU0.
+The probe checks pending-bit clearing. Startup retries handle the ROM clearing
+its mailbox before entering its wait loop.
+
+Both configurations passed, including ten repeated runs each (20 boots) in
+`build/smp-start-repeat-validation.log`. The checker requires one acknowledgement
+per secondary CPU and a QMP guest-requested shutdown event. Individual console
+and QMP logs are `build/smp-start-{2,4}.log` and
+`build/smp-start-{2,4}-qmp.json`. Compilation uses the cross compiler with warnings
+as errors; this is not a native kernel build.
+
+This is hardware-protocol evidence only. The probe polls IPI status with global
+interrupts disabled; it does not test kernel IPI exception handlers, the
+scheduler, process migration, TLB shootdowns, concurrent page-table updates,
+FPU ownership, or EFI secondary startup. OpenBSD kernel SMP remains disabled.
+The next integration step is a secondary kernel entry with per-CPU state and
+IPI exception handling, followed by memory-management and scheduler work.

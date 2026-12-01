@@ -3423,3 +3423,28 @@ Its retained filesystem is `build/native-installer-assembly-data.img`, with
 the complete installer kernel extracted to `build/bsd.installer.native`.
 This assembles the actual installer utility set and scripts; booting its
 interactive installer and performing an installation are still pending.
+
+The complete installer now boots to the release's interactive
+`OpenBSD/loongarch64 8.0` installation menu. The new
+`tools/check-installer-boot.py` selects its shell, verifies architecture and
+release identity, checks console/ramdisk nodes and installer-script presence,
+writes and reads the embedded root, and requires clean shutdown. Direct
+boot passed (`build/installer-boot-validation.log`). The harness uses ksh's
+`print` builtin because the reduced installer does not include printf.
+
+A guest-created GPT image containing the complete native installer kernel
+and native EFI loader is available as `build/installer-miniroot80.img`.
+Its payload/filesystem checks passed, followed by the same interactive menu
+and shell checks through EFI, including FFS kernel loading and firmware
+entropy (`build/installer-efi-boot-validation.log`). Reproduce the boot tests:
+
+```
+python3 tools/check-installer-boot.py
+python3 tools/check-installer-boot.py --efi-media build/installer-miniroot80.img \
+  --log-prefix installer-efi-boot
+```
+
+These tests select the installer shell; they do not perform an installation,
+download release sets, or validate an installed multiuser system. The full
+base-system and compiler self-builds remain active, and no release sets or
+packages have been published.

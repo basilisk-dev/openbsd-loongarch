@@ -64,7 +64,7 @@ if args.virtio_intx and args.disk_device != 'virtio':
 if args.usb2 and args.disk_device != 'usb':
     parser.error('--usb2 requires --disk-device usb')
 log_name = 'user' if args.image is None else {
-    'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'vnd-test': 'vnd', 'tcpdump-test': 'tcpdump', 'bpf-test': 'bpf', 'pty-test': 'pty', 'ipc-test': 'ipc', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
+    'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'newfs-test': 'newfs', 'vnd-test': 'vnd', 'tcpdump-test': 'tcpdump', 'bpf-test': 'bpf', 'pty-test': 'pty', 'ipc-test': 'ipc', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
     'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'cxx-shared-test': 'cxx-shared', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain', 'build-tools-test': 'build-tools'
 }.get(args.image.stem, 'libc')
 if args.library_sources:
@@ -84,7 +84,7 @@ if args.network_ipv6:
     log_prefix = 'network6'
 log_prefix = args.log_prefix or log_prefix
 memory_mib = args.memory_mib or (8192 if args.require_native_world or args.require_native_kernel or log_name in ('memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
-interactive = log_name in ('vnd', 'tcpdump', 'bpf', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
+interactive = log_name in ('newfs', 'vnd', 'tcpdump', 'bpf', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         tempfile.TemporaryDirectory(prefix="qemu-disk-", dir=root / "build") as disk_tmp:
     # Keep large guest disks off /tmp, which may be a small RAM-backed filesystem.
@@ -193,6 +193,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/crypto-static && /bin/crypto-shared && /sbin/halt -p\n")
     if log_name == 'filesystems':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/filesystems-check.sh && /sbin/halt -p\n")
+    if log_name == 'newfs':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/newfs-check.sh && /sbin/halt -p\n")
     if log_name == 'vnd':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/vnd-check.sh && /sbin/halt -p\n")
     if log_name == 'tcpdump':
@@ -462,6 +464,10 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         elif log_name == 'filesystems':
             assert b'FILESYSTEMS_OK:' in output, output
             assert b'FILESYSTEMS_FAILED:' not in output, output
+        elif log_name == 'newfs':
+            assert b'NEWFS_FFS1_OK:' in output, output
+            assert b'NEWFS_FFS2_OK:' in output, output
+            assert b'NEWFS_FAILED:' not in output, output
         elif log_name == 'vnd':
             assert b'VND_OK:' in output, output
             assert b'VND_FAILED:' not in output, output
@@ -570,7 +576,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             marker = 'STORAGE_' + args.storage_phase.upper() + '_OK'
             assert ('\n' + marker + '\r\n').encode() in output, output
         assert b"/etc/rc: No such file" not in output, output
-    if args.storage_phase in ('audit', 'read') or log_name == 'vnd':
+    if args.storage_phase in ('audit', 'read') or log_name in ('vnd', 'newfs'):
         for diagnostic in (b" BAD", b" WRONG", b" MISSING", b"SALVAGE?",
                            b"UNEXPECTED INCONSISTENCY", b"CORRECT?", b"FIX?"):
             assert diagnostic not in output, output

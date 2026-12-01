@@ -1999,3 +1999,16 @@ The kernel compiled 356 objects; the complete test passed in
 The saved root is `build/vnd-result.img`. This supplies a device needed by
 release image assembly; it does not yet validate newfs/disklabel, encrypted
 vnode disks, concurrent units, or a complete installer/release build.
+
+The release disklabel and newfs utilities now cross-build. `make check-newfs`
+starts with a blank 32 MiB vnode-disk backing file and uses guest disklabel
+with an allocation template to create an FFS partition. Guest newfs then
+creates FFS1 and FFS2 in successive runs. For each format the test mounts the
+filesystem, writes a 65,553-byte pattern, unmounts, fscks, detaches, reattaches,
+and reads the data back from a fresh read-only mount. All four fsck runs and
+synced shutdown passed. Evidence is in `build/newfs-validation.log`,
+`build/newfs-test.log` and `build/newfs-qmp.json`; the saved root is
+`build/newfs-result.img`. The bootstrap disklabel embeds the release's
+NOMAN-style placeholder for its interactive manual; a full native build must
+supply the actual manual. GPT/EFI layout, boot installation, mount_mfs and
+complete installer operation are not covered by this test.

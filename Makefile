@@ -611,3 +611,9 @@ vnd-image: storage-image
 	python3 tools/build-vnd-image.py
 check-vnd: kernel vnd-image host-ffs-cat
 	python3 tools/check-vnd.py $(QEMU)
+
+.PHONY: newfs-image check-newfs
+newfs-image: vnd-image
+	python3 tools/build-newfs-image.py
+check-newfs: kernel newfs-image
+	python3 tools/check-user.py $(QEMU) build/newfs-test.img

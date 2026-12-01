@@ -3307,3 +3307,28 @@ The distribution Makefile's full native `mr.fs`/`bsd.rd` build remains
 unvalidated while the native utility and kernel builds finish. It uses the
 release runlist and crunchgen machinery and places `bsd.rd` and
 `miniroot80.img` in `RELEASEDIR`; no release has been published.
+
+The native RAMDISK build has now completed: the release config tool, native
+bootstrap compiler, and BSD make linked `/bsd.ramdisk.native`, checked its
+entry/root-image symbols, and shut down cleanly. The saved filesystem is
+`build/native-ramdisk-kernel.img` and its build log is
+`build/ramdisk-kernel-native-test.log`. The extracted unembedded kernel
+`build/bsd.ramdisk.native` has SHA256
+`3c1f03a76b31c426b6ebec767658a64cde77ac0b0aaf752951af2d3c5a5b3d8f`.
+Embedding the existing 8 MiB init/shell root produced
+`build/native-ramdisk/bsd.rd`, SHA256
+`12fefa1b484ae6c143a35597c6835c2f160e2c7533b836796eec4c01668e9ef6`.
+Extraction reproduced the embedded filesystem byte-for-byte, and this kernel
+passed direct boot and root write/read checks
+(`build/native-ramdisk-direct-validation.log`).
+
+A guest-created 64 MiB GPT miniroot now also carries this native kernel and
+`BOOTLOONGARCH64.native32.EFI`. Its partition/filesystem and payload checks
+passed (`build/native-miniroot-media-validation.log`), and the extracted
+`build/native-miniroot64.img` booted the native EFI loader and native kernel
+from FFS1, received firmware entropy, selected rd0 automatically, and passed
+init/shell and root write/read checks with clean shutdown
+(`build/native-miniroot64-boot-validation.log`). The kernel includes the
+bridge, extent-boundary, and expanded entry-mapping changes. Its userland is
+still the small cross-built fixture; this is not the complete installer or
+a self-hosted compiler validation.

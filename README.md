@@ -1826,3 +1826,19 @@ fixture failed lint because its test page omitted OpenBSD date/revision tags;
 the corrected fixture passes. This validates cross-built release manual tools
 running on the target; native compilation of mandoc and installation of the
 complete manual set remain part of the unfinished base build.
+
+BRINGUP now enables the release's SYSVMSG, SYSVSEM, SYSVSHM and FIFO options.
+The resulting cross-built kernel compiled 338 objects and passed `check-ipc`
+in QEMU. The fixture verifies zero-filled shared memory, writes on both pages
+across fork, attachment counts and delayed segment removal, typed message
+transfer, SEM_UNDO restoration at child exit, nonblocking error returns, and
+a 4096-byte named-pipe transfer followed by EOF. It uses the existing writable
+FFS root fixture with its mount utilities, fstab and device nodes.
+
+Evidence is in `build/ipc-kernel-build.log` and
+`build/ipc-writable-validation.log`/`build/ipc-writable-qmp.json`. Earlier image
+attempts lacked writable-root prerequisites and did not execute the IPC tests.
+The successful run completed both IPC markers and synced shutdown. This is
+basic process/IPC integration coverage, not the full release IPC regression
+suite. Native kernel compilation already in progress still uses the earlier
+configuration captured when its image was created.

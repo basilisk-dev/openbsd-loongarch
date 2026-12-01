@@ -568,3 +568,9 @@ check-ffs-cat: host-ffs-cat
 .PHONY: check-network6
 check-network6: kernel network-image
 	python3 tools/check-network.py $(QEMU) --network-ipv6 --require-interrupt msix
+
+.PHONY: ipc-image check-ipc
+ipc-image: cross-sdk storage-image
+	python3 tools/build-ipc-image.py
+check-ipc: kernel ipc-image
+	python3 tools/check-user.py $(QEMU) build/ipc-test.img

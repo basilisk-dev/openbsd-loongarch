@@ -82,6 +82,18 @@ diff /tmp/world-diff-a /tmp/world-diff-b > /dev/null || status=$?
 test "$status" -eq 1
 rm -f /tmp/world-diff-a /tmp/world-diff-b
 printf 'WORLD_DIFF_OK: native configure comparison utility\n'
+# pkg_add formats its manuals before the build reaches Perl's tool install.
+if test ! -x /usr/bin/pod2man; then
+    mkdir -p /tmp/world-pod2man
+    cp /usr/src/gnu/usr.bin/perl/cpan/podlators/scripts/pod2man.PL /tmp/world-pod2man/
+    /usr/bin/perl /tmp/world-pod2man/pod2man.PL
+    install -c -o root -g bin -m 555 /tmp/world-pod2man/pod2man /usr/bin/pod2man
+    rm -rf /tmp/world-pod2man
+fi
+/usr/bin/pod2man --section=3p --official /usr/src/usr.sbin/pkg_add/OpenBSD/Intro.pod /tmp/world-pod2man.3p
+grep '^\.TH ' /tmp/world-pod2man.3p > /dev/null
+rm -f /tmp/world-pod2man.3p
+printf 'WORLD_POD2MAN_OK: native Perl manual generator\n'
 case "${1:-fresh}" in
 fresh) ;;
 --resume-after-clean)

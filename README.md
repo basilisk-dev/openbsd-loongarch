@@ -3576,3 +3576,10 @@ checking identical inputs and the expected status 1 for differing inputs.
 The resumed KVM build (`build/world-diff-test.log`) passed `WORLD_DIFF_OK`
 and NSD accepted `/usr/bin/sed`, then continued its configure probes. Full NSD
 compilation, the complete base build and release sets remain unvalidated.
+
+NSD subsequently compiled successfully. The next missing bootstrap tool was
+`pod2man`, required for pkg_add's base-system manuals. The world bootstrap now
+generates that tool with the installed native Perl and the release's
+`pod2man.PL`, installs it, and checks conversion of the real OpenBSD::Intro
+manual. Shell syntax validation passed; the native retry is pending. This
+builds package-management utilities in base, not third-party packages.

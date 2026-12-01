@@ -3581,5 +3581,7 @@ NSD subsequently compiled successfully. The next missing bootstrap tool was
 `pod2man`, required for pkg_add's base-system manuals. The world bootstrap now
 generates that tool with the installed native Perl and the release's
 `pod2man.PL`, installs it, and checks conversion of the real OpenBSD::Intro
-manual. Shell syntax validation passed; the native retry is pending. This
-builds package-management utilities in base, not third-party packages.
+manual. The KVM retry (`build/world-pod2man-test.log`) passed
+`WORLD_POD2MAN_OK`, completed pkg_add manual generation and continued to
+`usr.sbin/ractl`. This builds package-management utilities in base, not
+third-party packages; the complete world build remains unfinished.

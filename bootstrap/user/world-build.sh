@@ -34,16 +34,19 @@ fi
 /sbin/ldconfig -r > /dev/null
 printf 'WORLD_LINKER_HINTS_OK: runtime linker cache initialized and readable\n'
 dev_mkdb
-# libiberty needs makeinfo before the normal build reaches gnu/usr.bin.
-if ! command -v makeinfo > /dev/null; then
+# GNU libraries need Texinfo tools before the build reaches gnu/usr.bin.
+if ! command -v makeinfo > /dev/null || ! command -v install-info > /dev/null; then
     cd /usr/src/gnu/usr.bin/texinfo
     make -f Makefile.bsd-wrapper obj
     make -f Makefile.bsd-wrapper config.status
     (cd /usr/obj/gnu/usr.bin/texinfo/lib && make)
     (cd /usr/obj/gnu/usr.bin/texinfo/makeinfo && make && make install-binPROGRAMS)
+    (cd /usr/obj/gnu/usr.bin/texinfo/util && make ginstall-info &&
+        install -c -o root -g bin -m 555 ginstall-info /usr/bin/install-info)
 fi
 makeinfo --version
-printf 'WORLD_MAKEINFO_OK: native documentation generator available\n'
+install-info --version
+printf 'WORLD_MAKEINFO_OK: native documentation generator and index installer available\n'
 case "${1:-fresh}" in
 fresh) ;;
 --resume-after-clean)

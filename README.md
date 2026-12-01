@@ -445,7 +445,14 @@ extent exposed unsigned wraparound in the common extent allocator when a
 reserved region ends at `ULONG_MAX`; a baseline-tracked `subr_extent.c`
 fix rejects that overflow before searching for free space. Root-bus low
 allocation, high allocation, and preassigned high-BAR tests pass with this
-fix. Bridge high-memory forwarding, nested bridges, and hotplug remain
+fix. `make check-extent` also runs all 20 release extent regression cases
+against the adapted allocator in OpenBSD userland (`_EXTENT_TESTING`),
+comparing the complete output with upstream `extest.exp`. Additional cases
+verify reserved-tail and alignment overflow return `EAGAIN` and leave free
+space available for a subsequent valid allocation. The unchanged release
+allocator fails the reserved-tail case as expected. All checks pass in
+`build/extent-validation.log`; these are cross-built target binaries, not
+a native compiler test. Bridge high-memory forwarding, nested bridges, and hotplug remain
 unverified. The native kernel build currently running predates bridge enablement.
 
 PCI INTx mapping matches the FDT interrupt map using the root-bus

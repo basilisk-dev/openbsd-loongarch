@@ -95,7 +95,7 @@ if args.preceding_disk:
     root_unit += 1
 root_disk = f'sd{root_unit}'
 log_name = 'user' if args.image is None else {
-    'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'gpt-newfs-test': 'newfs', 'newfs-test': 'newfs', 'vnd-test': 'vnd', 'tcpdump-test': 'tcpdump', 'bpf-test': 'bpf', 'pty-test': 'pty', 'compiler-build-test': 'compiler-build', 'makedev-test': 'makedev', 'installboot-test': 'installboot', 'futex-test': 'futex', 'ipc-test': 'ipc', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
+    'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'gpt-newfs-test': 'newfs', 'newfs-test': 'newfs', 'vnd-test': 'vnd', 'tcpdump-test': 'tcpdump', 'bpf-test': 'bpf', 'pty-test': 'pty', 'compiler-build-test': 'compiler-build', 'makedev-test': 'makedev', 'installboot-test': 'installboot', 'futex-test': 'futex', 'extent-test': 'extent', 'ipc-test': 'ipc', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
     'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'cxx-shared-test': 'cxx-shared', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain', 'build-tools-test': 'build-tools'
 }.get(args.image.stem, 'libc')
 if args.library_sources:
@@ -115,7 +115,7 @@ if args.network_ipv6:
     log_prefix = 'network6'
 log_prefix = args.log_prefix or log_prefix
 memory_mib = args.memory_mib or (8192 if args.require_native_compiler or args.require_native_world or args.require_native_kernel or log_name in ('compiler-build', 'memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
-interactive = log_name in ('compiler-build', 'makedev', 'installboot', 'futex', 'newfs', 'vnd', 'tcpdump', 'bpf', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
+interactive = log_name in ('compiler-build', 'makedev', 'installboot', 'futex', 'extent', 'newfs', 'vnd', 'tcpdump', 'bpf', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         tempfile.TemporaryDirectory(prefix="qemu-disk-", dir=root / "build") as disk_tmp:
     # Keep large guest disks off /tmp, which may be a small RAM-backed filesystem.
@@ -272,6 +272,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/makedev-check.sh\n")
     if log_name == 'installboot':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/installboot-check.sh\n")
+    if log_name == 'extent':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/extent-check.sh\n")
     if log_name == 'futex':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/futex-check.sh\n")
     if log_name == 'ipc':
@@ -365,7 +367,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                     high_bars_checked = True
                 proc.stdin.write(prompts[stage][1])
                 stage += 1
-            elif log_name in ('compiler-build', 'makedev', 'installboot', 'futex', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
+            elif log_name in ('compiler-build', 'makedev', 'installboot', 'futex', 'extent', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
                 raise RuntimeError(f'{log_name} check returned to the shell before successful shutdown; see build/{log_prefix}-test.log')
             if log_name == 'balloon' and not balloon_done and b'\nBALLOON_READY\r\n' in output:
                 assert qmp('query-balloon')['actual'] == 512 * 1024 * 1024
@@ -614,6 +616,15 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         elif log_name == 'installboot':
             assert b'INSTALLBOOT_OK:' in output and b'INSTALLBOOT_ERROR_OK:' in output, output
             assert b'INSTALLBOOT_FAILED:' not in output, output
+        elif log_name == 'extent':
+            normalized = output.replace(b'\r', b'')
+            actual = normalized.split(b'EXTENT_RELEASE_BEGIN\n', 1)[1].split(
+                b'EXTENT_RELEASE_END\n', 1)[0]
+            expected = b'\n'.join((root / 'upstream/openbsd-8.0/regress/sys/kern/extent/extest.exp').read_bytes().splitlines()[4:]) + b'\n'
+            assert actual == expected, (actual, expected)
+            assert b'EXTENT_BOUNDARY_OK:' in output, output
+            assert b'EXTENT_NEGATIVE_CONTROL_OK' in output, output
+            assert b'EXTENT_REGRESS_FAILED:' not in output, output
         elif log_name == 'futex':
             assert b'FUTEX_REGRESS_OK:' in output, output
             assert b'FUTEX_REGRESS_FAILED:' not in output, output

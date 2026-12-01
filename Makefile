@@ -721,6 +721,12 @@ check-native-efi-build: check-native-kernel-build native-efi-updates
 check-native-efi-boot: check-native-efi-build check-gpt-newfs crypto-image host-ffs-cat
 	python3 tools/check-native-efi.py $(QEMU)
 
+.PHONY: extent-image check-extent
+extent-image: cross-sdk storage-image
+	python3 tools/build-extent-image.py
+check-extent: kernel extent-image
+	python3 tools/check-user.py $(QEMU) build/extent-test.img
+
 .PHONY: futex-image check-futex
 futex-image: cross-sdk storage-image
 	python3 tools/build-futex-image.py

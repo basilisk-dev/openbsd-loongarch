@@ -16,7 +16,7 @@ with tempfile.TemporaryFile() as stream:
         stdout=stream, check=True)
     stream.seek(0)
     data = stream.read()
-assert len(data) == 32 * 1024 * 1024
+assert len(data) == 128 * 1024 * 1024
 sectors = len(data) // 512
 assert data[510:512] == b'\x55\xaa'
 assert data[450] == 0xee, 'missing protective MBR'
@@ -56,7 +56,17 @@ for index in range(primary[4]):
 efi = entries['c12a7328-f81f-11d2-ba4b-00a0c93ec93b']
 openbsd = entries['824cc7a0-36a8-11e3-890a-952519ad3f61']
 assert len(entries) == 2
-assert efi[1] - efi[0] + 1 == 8192
+assert efi[1] - efi[0] + 1 == 131072
 assert efi[1] < openbsd[0]
 print('PASS: protective MBR, both GPT header/table CRCs, matching backups, '
       'EFI and OpenBSD partition bounds')
+
+with tempfile.TemporaryDirectory(prefix='esp-check-', dir=root/'build') as tmp:
+    fat = Path(tmp)/'esp.img'
+    fat.write_bytes(data[efi[0]*512:(efi[1]+1)*512])
+    subprocess.run(['fsck.fat', '-n', str(fat)], check=True)
+    payload = Path(tmp)/'port-test.bin'
+    subprocess.run(['mcopy', '-i', str(fat), '::/EFI/BOOT/port-test.bin', str(payload)], check=True)
+    expected = bytes((i * 19 + i // 173) & 255 for i in range(65553))
+    assert payload.read_bytes() == expected
+print('PASS: host FAT consistency check and independent EFI directory payload read')

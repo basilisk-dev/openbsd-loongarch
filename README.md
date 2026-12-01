@@ -2036,7 +2036,30 @@ shutdown passed in `build/gpt-newfs-validation.log`. The saved root is
 `tools/check-gpt-image.py` independently extracts the nested disk and checks
 the protective MBR, primary and backup GPT header CRCs, both partition-table
 CRCs, matching metadata, partition UUID types, bounds and non-overlap. This
-check also passed. The EFI partition is only allocated: formatting it,
-installing an EFI executable and firmware boot remain unfinished. This test
+check also passed. This initial test only allocated the EFI partition; the
+FAT32 formatting test described below extends it. This test
 uses small disposable images and does not establish large-disk/GPT recovery
 coverage or a complete installer.
+
+The GPT fixture now uses a blank 128 MiB disk with a 64 MiB EFI System
+Partition. The release newfs_msdos utility is cross-built and formats that
+partition as FAT32 with one sector per cluster. The guest mounts it, creates
+EFI/BOOT, writes a 65,553-byte marker file (not an EFI executable), unmounts,
+remounts read-only and checks its data before running the FFS/MFS tests.
+
+An independent host check found that the release formatter could clamp its
+internal cluster count to FAT capacity without reducing the BPB's advertised
+data area. At this fixture size the BPB advertised two unaddressable clusters.
+The port overlay now caps the filesystem sector count at the same time,
+consistent with the existing FAT-type limit handling. Upstream sources remain
+unchanged. The first formatter attempt also needed an explicit cluster size
+to meet FAT32's minimum cluster count on this small partition.
+
+The corrected full guest run passed in `build/esp-capacity-validation.log`;
+the saved root is `build/esp-capacity-result.img`. Independent GPT verification,
+read-only host fsck.fat, and mcopy extraction/comparison of the marker all passed
+in `build/esp-capacity-host-validation.log`. Repeat with `make check-gpt-newfs`,
+which saves `build/gpt-newfs-result.img` and runs both GPT and FAT host checks.
+The host checks require fsck.fat and mcopy. FAT12/FAT16 formatter regressions,
+other sector/cluster sizes, installing an EFI loader, and firmware boot remain
+unfinished.

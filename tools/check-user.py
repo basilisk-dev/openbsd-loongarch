@@ -467,6 +467,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         elif log_name == 'newfs':
             if args.image.stem == 'gpt-newfs-test':
                 assert b'GPT_OK:' in output, output
+                assert b'ESP_OK:' in output, output
             assert b'NEWFS_FFS1_OK:' in output, output
             assert b'NEWFS_FFS2_OK:' in output, output
             assert b'MFS_OK:' in output, output

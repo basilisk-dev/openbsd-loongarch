@@ -1,0 +1,44 @@
+#!/usr/bin/env python3
+"""Check firmware-loaded kernel networking and persistent storage on QEMU virt."""
+import argparse
+from pathlib import Path
+import re
+import subprocess
+import sys
+
+root = Path(__file__).resolve().parent.parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
+parser.add_argument('--media', type=Path, default=root/'build/efi-kernel-media.img')
+parser.add_argument('--storage', action='store_true', help='include five storage controller configurations')
+parser.add_argument('--log-prefix', default='efi-platform')
+args = parser.parse_args()
+if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
+    parser.error('--log-prefix must be a filename prefix')
+common = ['--efi-media', str(args.media.resolve()), '--require-efi-entropy']
+
+def check(tool, suffix, *options):
+    subprocess.run([sys.executable, str(root/'tools'/tool), args.qemu,
+        *options, *common, '--log-prefix', args.log_prefix+'-'+suffix], check=True)
+
+check('check-user.py', 'crypto', str(root/'build/crypto-test.img'))
+for family in ('ipv4', 'ipv6'):
+    check('check-network.py', family, '--require-interrupt', 'msix',
+        *(['--network-ipv6'] if family == 'ipv6' else []))
+print('EFI_NETWORK_OK: firmware boot, seeded kernel, crypto, IPv4 and IPv6 TCP', flush=True)
+
+if args.storage:
+    for name, device, interrupt, extra in (
+            ('virtio', 'virtio', 'msix', []),
+            ('ahci', 'ahci', 'msi', []),
+            ('nvme', 'nvme', 'msix', []),
+            ('usb3', 'usb', 'msix', []),
+            ('usb2', 'usb', 'msix', ['--usb2'])):
+        saved = root/'build'/f'{args.log_prefix}-{name}-written.img'
+        for phase in ('audit', 'write', 'read'):
+            disk = saved if phase == 'read' else root/'build/storage-test.img'
+            check('check-user.py', name+'-'+phase, str(disk),
+                '--disk-device', device, '--storage-phase', phase,
+                '--require-interrupt', interrupt, *extra,
+                *(['--save-image', str(saved)] if phase == 'write' else []))
+    print('EFI_STORAGE_OK: five controllers passed FFS audit, write and reboot/read', flush=True)

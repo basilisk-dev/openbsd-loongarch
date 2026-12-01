@@ -2224,3 +2224,15 @@ static/shared crypto and synced poweroff with BRINGUP #59. Evidence:
 EFI_RANDOM_UNAVAILABLE and retains the kernel's entropy warnings; firmware
 RNG failure is never represented as successful seeding. This does not yet
 provide a persistent `/etc/random.seed` boot flow or kernel address randomization.
+
+`make check-efi-devices` now runs the firmware boot path through the existing
+crypto, IPv4/IPv6 network and persistent FFS storage fixtures. Its runner,
+`tools/check-efi-kernel.py`, accepts `--media` and `--log-prefix`; `--storage`
+adds audit/write/reboot/read phases for virtio, AHCI, NVMe, USB 3 and USB 2.
+Each boot requires firmware entropy, EFI handoff, the fixture's runtime checks
+and synced poweroff. Network payloads are independently verified by the host;
+storage read phases use the disk retained by the preceding write boot.
+The initial run is in progress in `build/efi-platform-devices-validation.log`,
+with individual `efi-platform-*` console/QMP logs and retained written disks.
+Its crypto, IPv4 and IPv6 phases have passed; the full firmware device matrix has
+not yet completed. This does not change the earlier direct-boot results.

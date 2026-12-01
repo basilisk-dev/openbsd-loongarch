@@ -271,7 +271,7 @@ pcie_attach(struct device *parent, struct device *self, void *aux)
 	if (len <= 0 || len % 28)
 		panic("pcie: invalid address ranges");
 	/* Keep holes reserved, including the RAM between MMIO windows. */
-	sc->sc_memex = extent_create("pcimem", 0, (u_long)-1,
+	sc->sc_memex = extent_create("pcimem", 0, (1UL << 48) - 1,
 	    M_DEVBUF, NULL, 0, EX_NOWAIT | EX_FILLED);
 	if (!sc->sc_memex)
 		panic("pcie: memory extent allocation failed");

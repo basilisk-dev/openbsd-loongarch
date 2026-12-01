@@ -408,20 +408,31 @@ configuration space, checks the bus range and coherent-DMA property, builds
 I/O and memory allocation extents from the FDT windows, and runs the
 release's MI PCI enumeration. Both low and high memory windows are accepted;
 all gaps remain reserved. Firmware-assigned 64-bit BARs above 4 GiB can now
-be retained and mapped. New BAR allocation still uses the release MI
-allocator's below-4-GiB limit. `make check-pci` records QMP addresses in
+be retained and mapped. A small, baseline-tracked `pci_map.c` adaptation
+uses the architecture's `PCI_MEM64_END` limit to prefer high MMIO for new
+64-bit BARs, falling back to low space when no high window is available.
+32-bit BARs remain below 4 GiB. Bounds use unsigned-long arithmetic, and
+requests larger than their allocation interval are rejected. The host
+extent ends at the 48-bit physical aperture, avoiding unsigned wraparound
+when searching a reserved tail. `make check-pci` records QMP addresses in
 `build/pci-addresses.json` and checks alignment, nonoverlap, and assignment
 of both devices' modern BARs. `make check-pci-high` enables QEMU's optional
 high MMIO window and seeds both modern virtio BARs at `0x700000000000` and
 `0x700000004000` through ECAM before CPU execution. It verifies the kernel
 preserves these assignments and completes disk reads, recording separate
 `build/pci-high-*` evidence. This fixture uses QEMU 11's la464 address layout;
-it does not test allocation of new high BARs, EFI firmware assignments,
-or devices behind PCI bridges. The layout follows
+`make check-pci-high-alloc` leaves the BARs unassigned and verifies the
+kernel allocates them at the same high addresses. EFI firmware assignments
+and devices behind PCI bridges remain untested. The layout follows
 [QEMU 11.0.1 virt_set_highmmio](https://github.com/qemu/qemu/blob/v11.0.1/hw/loongarch/virt.c).
 The pre-fix native kernel panics on this fixture because the high BAR lies
 outside its memory extent; the updated kernel passes both high and low
-address fixtures.
+address fixtures. High-MMIO FFS crypto boot and 256 KiB bidirectional TCP
+checks also pass with MSI-X (`build/pci-high-{crypto,network}-validation.log`).
+The `--require-high-bars` option to `check-user.py` enables the window,
+records QMP PCI state before the fixture command, and requires mapped
+64-bit BARs above 4 GiB. These results use the cross-built kernel; native
+rebuild validation is separate.
 PCI INTx mapping matches the FDT interrupt map using the root-bus
 address and MI-swizzled pin, then establishes shared PCH PIC handlers.
 MSI/MSI-X are now supported on CPU0. `make check-pci` explicitly disables
@@ -879,7 +890,7 @@ unlisted device or physical LoongArch machine is claimed supported.
 | CPU timer | Deadline programming, delayed delivery, counter frequency and delay checks | hardclock/statclock, timekeeping |
 | CPU interrupt / EIOINTC / PCH PIC | Timer, shared INTx and MSI/MSI-X delivery to CPU0 | Per-source IPL, message-vector stress, SMP IPIs |
 | Firmware / FDT / ACPI / fw_cfg | QEMU direct ELF entry only | Memory map, devices, UEFI boot |
-| PCIe host bridge | Enumeration, low BAR allocation, preassigned high BAR disk reads, INTx/MSI/MSI-X device I/O | BAR allocation above 4 GiB, vector exhaustion/reuse and SMP |
+| PCIe host bridge | Enumeration, low/high BAR allocation and device I/O, INTx/MSI/MSI-X | High BARs behind bridges, vector exhaustion/reuse and SMP |
 | virtio block | Release utilities write FFS, persistent contents verified after second boot, clean fsck | Sustained read/write, crash recovery, wider device coverage |
 | virtio SCSI | Release vioscsi driver, MSI-X, root boot, FFS writes and reboot persistence with clean fsck | Sustained load, concurrent multi-disk I/O, hotplug and error recovery |
 | virtio network | DHCP address/default route/resolver configuration, IPv4/IPv6 ping and TCP, verified 256 KiB each direction | Lease renewal, DNS lookups, services, offloads, sustained traffic |

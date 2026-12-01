@@ -12,10 +12,14 @@ import time
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("qemu", nargs="?", default="qemu-system-loongarch64")
 parser.add_argument("--kernel", type=Path, help="override the kernel image")
-parser.add_argument("--high-bars", action="store_true",
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument("--high-bars", action="store_true",
                     help="seed firmware-like BARs in QEMU la464 high MMIO")
+mode.add_argument("--allocate-high", action="store_true",
+                  help="require new modern BAR assignments in high MMIO")
 args = parser.parse_args()
-prefix = "pci-high" if args.high_bars else "pci"
+high = args.high_bars or args.allocate_high
+prefix = "pci-high-alloc" if args.allocate_high else "pci-high" if high else "pci"
 root = Path(__file__).resolve().parent.parent
 with tempfile.TemporaryDirectory(prefix="loong-pci-") as tmp:
     disk = Path(tmp) / "empty.raw"
@@ -23,7 +27,7 @@ with tempfile.TemporaryDirectory(prefix="loong-pci-") as tmp:
     with disk.open("wb") as stream:
         stream.truncate(16 * 1024 * 1024)
     cmd = [args.qemu,
-           "-machine", "virt,highmem-mmio=on" if args.high_bars else "virt",
+           "-machine", "virt,highmem-mmio=on" if high else "virt",
            "-accel", "tcg", "-cpu", "la464", "-m", "512M",
            "-smp", "1", "-display", "none", "-serial", f"file:{serial}",
            "-monitor", "none", "-nic", "none", "-qmp", "stdio",
@@ -94,7 +98,7 @@ with tempfile.TemporaryDirectory(prefix="loong-pci-") as tmp:
                           if region["bar"] == 4)
             assert modern["type"] == "memory" and modern["mem_type_64"], modern
             assert modern["address"] > 0, modern
-            if args.high_bars:
+            if high:
                 expected = 0x700000000000 + (slot - 2) * 0x4000
                 assert modern["address"] == expected, modern
             for region in device["regions"]:
@@ -103,7 +107,7 @@ with tempfile.TemporaryDirectory(prefix="loong-pci-") as tmp:
                 address, size = region["address"], region["size"]
                 assert size > 0 and size & (size - 1) == 0, region
                 assert address > 0 and address % size == 0, region
-                if not args.high_bars or not region.get("mem_type_64"):
+                if not high or not region.get("mem_type_64"):
                     assert address + size <= 1 << 32, region
                 for start, end in allocated:
                     assert address + size <= start or address >= end, region
@@ -129,6 +133,7 @@ for marker in [b"pci0 at pcie0 bus 0", b"virtio0 at pci0 dev 2 function 0",
 assert b"panic:" not in output, output
 print("PASS: PCI INTx mapping, virtio block attachment, sd0 geometry, completed disk reads")
 print("PASS: 64-bit virtio BARs " +
-      ("preserved above 4 GiB" if args.high_bars else "assigned below 4 GiB") +
+      ("assigned above 4 GiB" if args.allocate_high else
+       "preserved above 4 GiB" if args.high_bars else "assigned below 4 GiB") +
       "; mapped memory BARs aligned and disjoint")
-print("No new above-4-GiB BAR allocation, root filesystem, write/readback, sustained I/O, or network driver is tested.")
+print("No root filesystem, write/readback, sustained I/O, or network driver is tested.")

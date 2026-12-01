@@ -134,6 +134,9 @@ int	_pci_intr_map_msix(struct pci_attach_args *, int, pci_intr_handle_t *);
 
 #define __HAVE_PCI_MSIX
 
+/* High BAR allocation is bounded by the physical direct-map aperture. */
+#define PCI_MEM64_END	((1UL << 48) - 1)
+
 int	pci_msix_table_map(pci_chipset_tag_t, pcitag_t,
 	    bus_space_tag_t, bus_space_handle_t *);
 void	pci_msix_table_unmap(pci_chipset_tag_t, pcitag_t,

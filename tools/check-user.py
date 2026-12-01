@@ -29,6 +29,7 @@ parser.add_argument('--disk-readonly', action='store_true', help='prevent guest 
 parser.add_argument('--efi-boot-root', action='store_true', help='boot EFI from the test root disk itself')
 parser.add_argument('--efi-media', type=Path, help='boot loader/kernel from this read-only GPT disk using EDK2')
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd', help='kernel ELF image to boot')
+parser.add_argument('--require-high-bars', action='store_true', help='enable high PCI MMIO and require mapped 64-bit BARs above 4 GiB')
 parser.add_argument('--log-prefix', help='independent console/QMP log filename prefix')
 parser.add_argument('--save-image', type=Path, help='preserve the final disk, including on test failure')
 parser.add_argument('--library-sources', '--source-image', dest='library_sources', type=Path, help='read-only source/update disk for native builds')
@@ -120,7 +121,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     endpoint = str(Path(tmp) / "qmp")
     events = []
     cmd = [args.qemu,
-           "-machine", "virt", "-accel", "tcg", "-cpu", "la464", "-m", f"{memory_mib}M",
+           "-machine", "virt,highmem-mmio=on" if args.require_high_bars else "virt", "-accel", "tcg", "-cpu", "la464", "-m", f"{memory_mib}M",
            "-smp", "1", "-nographic", "-monitor", "none", "-nic", "none",
            "-no-reboot", "-S", "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel", str(args.kernel.resolve()),
            "-drive", f"file={disk},format=raw,if=none,id=disk" + (",readonly=on" if args.disk_readonly else ""),
@@ -331,6 +332,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 assert 'error' not in reply, reply
                 return reply['return']
 
+    high_bars_checked = False
     stage = 0
     console_log = (root / f"build/{log_prefix}-test.log").open("wb", buffering=0)
     try:
@@ -345,6 +347,16 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             output += chunk
             console_log.write(chunk)
             if stage < len(prompts) and re.search(prompts[stage][0], output):
+                if args.require_high_bars and stage == len(prompts) - 1:
+                    pci = qmp('query-pci')
+                    (root / f"build/{log_prefix}-pci.json").write_text(
+                        json.dumps(pci, indent=2) + '\n')
+                    regions = [region for bus in pci for dev in bus['devices']
+                               for region in dev['regions']
+                               if region.get('mem_type_64') and region['address'] >= 0]
+                    assert regions and all(region['address'] >= 1 << 32
+                                           for region in regions), regions
+                    high_bars_checked = True
                 proc.stdin.write(prompts[stage][1])
                 stage += 1
             elif log_name in ('compiler-build', 'makedev', 'installboot', 'futex', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
@@ -430,6 +442,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.require_efi_entropy:
         assert b'EFI_RANDOM_OK:' in output and b'random: good seed from bootblocks' in output, output
         assert b'warning: no entropy supplied' not in output, output
+    if args.require_high_bars:
+        assert high_bars_checked, 'High BAR assignments were not checked'
     if args.require_auto_root:
         assert b"root device:" not in output and b"root device (default" not in output, output
         assert b"swap device" not in output, output

@@ -2060,6 +2060,18 @@ the saved root is `build/esp-capacity-result.img`. Independent GPT verification,
 read-only host fsck.fat, and mcopy extraction/comparison of the marker all passed
 in `build/esp-capacity-host-validation.log`. Repeat with `make check-gpt-newfs`,
 which saves `build/gpt-newfs-result.img` and runs both GPT and FAT host checks.
-The host checks require fsck.fat and mcopy. FAT12/FAT16 formatter regressions,
-other sector/cluster sizes, installing an EFI loader, and firmware boot remain
-unfinished.
+The host checks require fsck.fat and mcopy. Additional sector/cluster sizes,
+installing an EFI loader, and firmware boot remain unfinished.
+
+The GPT test now also covers guest-created FAT12 and FAT16 before leaving the
+EFI partition formatted as FAT32. It uses 512-byte sectors with 64, 4 and 1
+sectors per cluster respectively, verifies the same file through each fresh
+read-only remount, and preserves FAT12/FAT16 copies in the test root. The root
+fixture is now 384 MiB to retain these images; its runtime allowance is three
+minutes for the additional copies. `check-gpt-image.py` extracts and runs
+read-only host fsck.fat on all three formats, then independently reads and
+compares each marker with mcopy. All guest and host checks passed in
+`build/fat-variants-validation.log` and `build/fat-variants-host-validation.log`.
+The saved root is `build/fat-variants-result.img`. This covers the formatter
+capacity change across these three representative layouts, not every FAT
+geometry or firmware compatibility case.

@@ -28,8 +28,14 @@ fdisk -gy -b 131072 vnd0
 fdisk vnd0
 vnconfig -u vnd0
 vnconfig vnd0 /nested.img
-newfs_msdos -F 32 -c 1 /dev/rvnd0i
 mkdir -p /mnt/efi
+for fat_type in 12 16 32; do
+case "$fat_type" in
+12) cluster_sectors=64 ;;
+16) cluster_sectors=4 ;;
+32) cluster_sectors=1 ;;
+esac
+newfs_msdos -F "$fat_type" -c "$cluster_sectors" /dev/rvnd0i
 mount -t msdos /dev/vnd0i /mnt/efi
 mkdir -p /mnt/efi/EFI/BOOT
 cp /expected /mnt/efi/EFI/BOOT/port-test.bin
@@ -37,6 +43,11 @@ umount /mnt/efi
 mount -r -t msdos /dev/vnd0i /mnt/efi
 cmp /expected /mnt/efi/EFI/BOOT/port-test.bin
 umount /mnt/efi
+if test "$fat_type" != 32; then
+    dd if=/dev/rvnd0i of=/fat${fat_type}.img bs=65536
+fi
+printf 'FAT%s_OK: format, writes and remount\\n' "$fat_type"
+done
 vnconfig -u vnd0
 printf 'ESP_OK: FAT32 format, EFI directory writes and remount\\n'
 printf 'GPT_OK: initialized GPT with EFI and OpenBSD partitions\\n'
@@ -51,5 +62,5 @@ if args.gpt:
         entries += f'dev/{device} {kind} 600 {major} 8\n'
     manifest.write_text(entries)
 subprocess.run(['python3', 'tools/build-root-image.py', '--source', str(stage),
-    '--output', str(root/'build'/f'{image_name}-test.img'), '--size-mib', '192' if args.gpt else '96'], check=True,
+    '--output', str(root/'build'/f'{image_name}-test.img'), '--size-mib', '384' if args.gpt else '96'], check=True,
     env=dict(os.environ, OPENBSD_MAKEFS_DEVICE_MANIFEST=str(manifest)))

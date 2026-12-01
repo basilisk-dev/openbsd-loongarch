@@ -70,3 +70,15 @@ with tempfile.TemporaryDirectory(prefix='esp-check-', dir=root/'build') as tmp:
     expected = bytes((i * 19 + i // 173) & 255 for i in range(65553))
     assert payload.read_bytes() == expected
 print('PASS: host FAT consistency check and independent EFI directory payload read')
+
+for fat_type in (12, 16):
+    with tempfile.TemporaryDirectory(prefix=f'fat{fat_type}-check-', dir=root/'build') as tmp:
+        fat = Path(tmp)/'fat.img'
+        with fat.open('wb') as stream:
+            subprocess.run([str(root/'build/host/ffs-cat'), str(args.image),
+                f'/fat{fat_type}.img'], stdout=stream, check=True)
+        subprocess.run(['fsck.fat', '-n', str(fat)], check=True)
+        payload = Path(tmp)/'port-test.bin'
+        subprocess.run(['mcopy', '-i', str(fat), '::/EFI/BOOT/port-test.bin', str(payload)], check=True)
+        assert payload.read_bytes() == expected
+print('PASS: FAT12 and FAT16 host consistency checks and independent payload reads')

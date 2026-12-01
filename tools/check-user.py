@@ -271,7 +271,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     console_log = (root / f"build/{log_prefix}-test.log").open("wb", buffering=0)
     try:
         # Full native libraries compile normal, profiled and PIC variants under TCG.
-        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_world or log_name == 'world-build') else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
+        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_world or log_name == 'world-build') else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 45 if interactive else 15)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -468,6 +468,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             if args.image.stem == 'gpt-newfs-test':
                 assert b'GPT_OK:' in output, output
                 assert b'ESP_OK:' in output, output
+                for fat_type in (12, 16, 32):
+                    assert f'FAT{fat_type}_OK:'.encode() in output, output
             assert b'NEWFS_FFS1_OK:' in output, output
             assert b'NEWFS_FFS2_OK:' in output, output
             assert b'MFS_OK:' in output, output

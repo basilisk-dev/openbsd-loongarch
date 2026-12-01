@@ -853,6 +853,7 @@ unlisted device or physical LoongArch machine is claimed supported.
 | PCIe host bridge | Enumeration, 32-bit BAR allocation, INTx/MSI/MSI-X device I/O | 64-bit BAR allocation, vector exhaustion/reuse and SMP |
 | virtio block / SCSI | Release utilities write FFS, persistent contents verified after second boot, clean fsck | Sustained read/write, crash recovery, wider device coverage |
 | virtio network | Release ifconfig/route/ping, IPv4/ARP/ICMP/TCP, verified 256 KiB each direction | DHCP, IPv6, services, offloads, sustained traffic |
+| Intel e1000 network | Release em driver, PCH INTx, IPv4/IPv6 ping and verified 256 KiB TCP each direction | DHCP, offloads, sustained traffic and error recovery |
 | virtio entropy | Repeated 16-byte transfers and guest completion rearm | Longer runtime and backend failure coverage |
 | virtio balloon | 512 → 256 → 384 → 512 MiB, live-data integrity and returned-page allocation | Repeated pressure cycles, OOM and migration |
 | AHCI | QEMU ich9-ahci root disk, FFS writes and reboot persistence, clean fsck | Sustained load, error recovery |
@@ -2670,3 +2671,18 @@ syntax, Python compilation, and rejection of a missing source disk passed.
 A resumed compiler run has not yet been exercised; the initial build is still
 running. The build script now exports `MAKECONF` so child make processes receive
 the bootstrap build-user configuration.
+
+The bring-up kernel now includes the unmodified release `em` PCI network driver.
+`make check-network-em` exercises QEMU's `e1000` device (8086:100e), selecting
+`em0` in the same release-ifconfig/route/ping fixture used for virtio networking.
+Both IPv4 and IPv6 tests passed, including host verification of the 256 KiB TCP
+request and guest verification of the transformed response, with clean shutdown.
+The driver attached on PCH INTx IRQ 19. The existing virtio/MSI-X network test
+also passed after the fixture change. Evidence is in
+`build/em-ipv4-validation.log`, `build/em-ipv6-validation.log` and
+`build/em-virtio-regress-validation.log`.
+
+These tests used the newly cross-built kernel; the previously validated native
+kernel artifact predates this device addition. They do not establish support for
+other Intel adapters, long-duration traffic, hardware offloads or physical
+LoongArch hardware. Native Perl and compiler builds remain in progress.

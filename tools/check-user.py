@@ -45,6 +45,7 @@ library_checks.add_argument('--require-native-pthread', action='store_true', hel
 parser.add_argument('--memory-mib', type=int, help='override QEMU guest RAM in MiB')
 parser.add_argument('--network-ipv6', action='store_true', help='exercise IPv6 TCP on the network fixture')
 parser.add_argument('--network-port', type=int)
+parser.add_argument('--nic-device', choices=['virtio', 'e1000'], default='virtio')
 parser.add_argument('--entropy', action='store_true')
 parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 25))
 parser.add_argument('--require-interrupt', choices=['intx', 'msi', 'msix'])
@@ -56,6 +57,8 @@ if args.save_fat_image and not args.filesystem_media:
     parser.error('--save-fat-image requires --filesystem-media')
 if args.filesystem_media and (args.library_sources or args.storage_phase or args.network_port or args.entropy or args.disk_device != 'virtio'):
     parser.error('--filesystem-media requires the dedicated virtio filesystem fixture')
+if args.nic_device != 'virtio' and not args.network_port:
+    parser.error('--nic-device requires --network-port')
 if args.network_ipv6 and not args.network_port:
     parser.error('--network-ipv6 requires --network-port')
 if args.log_prefix is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
@@ -164,7 +167,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.network_port:
         netdev = "user,id=net0" + (",ipv4=on,ipv6=on,ipv6-net=fec0::/64,ipv6-host=fec0::2" if args.network_ipv6 else "")
         cmd += ["-netdev", netdev, "-device",
-                "virtio-net-pci,netdev=net0,addr=3"]
+                ("virtio-net-pci" if args.nic_device == "virtio" else "e1000") + ",netdev=net0,addr=3"]
     if args.entropy:
         trace = root / f'build/{log_prefix}-trace.log'
         trace.unlink(missing_ok=True)
@@ -217,7 +220,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             f"/bin/sh /etc/storage-check.sh {args.storage_phase} {root_disk} && /sbin/halt -p\n".encode())
     if args.network_port:
         prompts[-1] = (rb"(?:^|[\r\n])# $",
-            f"/bin/sh /etc/network-check.sh {args.network_port} {'ipv6' if args.network_ipv6 else 'ipv4'} && /sbin/halt -p\n".encode())
+            f"/bin/sh /etc/network-check.sh {args.network_port} {'ipv6' if args.network_ipv6 else 'ipv4'} {'vio0' if args.nic_device == 'virtio' else 'em0'} && /sbin/halt -p\n".encode())
     if log_name == 'kernel-native':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/kernel-native-check.sh && /sbin/halt -p\n")
     if log_name == 'kernel-config':
@@ -438,7 +441,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         controller = {'virtio': 'virtio0', 'ahci': 'ahci0', 'nvme': 'nvme0', 'usb': 'xhci0'}[args.disk_device]
         token = {'intx': 'PCH irq', 'msi': 'msi,', 'msix': 'msix'}[args.require_interrupt]
         assert re.search(controller.encode() + rb'[^\r\n]*: ' + token.encode(), output), output
-        if args.network_port and args.require_interrupt == 'msix':
+        if args.network_port and args.nic_device == 'virtio' and args.require_interrupt == 'msix':
             assert b'virtio1: msix per-VQ' in output, output
         if log_name == 'hid' and args.require_interrupt == 'msix':
             assert re.search(rb'xhci0 at pci0[^\r\n]*: msix,', output), output
@@ -646,7 +649,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         elif args.network_port:
             marker = b"NETWORK6_OK:" if args.network_ipv6 else b"NETWORK_OK:"
             assert b"\n" + marker + b" TCP 262144 bytes each direction verified\r\n" in output, output
-            assert b"vio0 at virtio" in output, output
+            assert (b"vio0 at virtio" if args.nic_device == "virtio" else b"em0 at pci0") in output, output
+            if args.nic_device == "e1000":
+                assert re.search(rb"em0 at pci0[^\r\n]*PCH irq", output), output
             assert b"3 packets transmitted, 3 packets received, 0.0% packet loss" in output, output
             assert b"add net default: gateway 10.0.2.2" in output, output
             if args.network_ipv6:

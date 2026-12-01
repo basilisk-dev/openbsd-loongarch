@@ -28,6 +28,7 @@ pcie0 at mainbus0
 pci* at pcie?
 ahci* at pci?
 nvme* at pci?
+em* at pci?
 
 virtio* at pci?
 vioblk* at virtio?

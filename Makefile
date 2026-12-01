@@ -272,6 +272,11 @@ network-image: init-image
 check-network: kernel network-image
 	python3 tools/check-network.py $(QEMU)
 
+.PHONY: check-network-em
+check-network-em: kernel network-image
+	python3 tools/check-network.py $(QEMU) --nic-device e1000 --log-prefix em-ipv4
+	python3 tools/check-network.py $(QEMU) --nic-device e1000 --network-ipv6 --log-prefix em-ipv6
+
 .PHONY: libm math-image check-math
 libm: host-make
 	CLANG=$(CLANG) python3 tools/build-libm.py

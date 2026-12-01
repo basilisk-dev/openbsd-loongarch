@@ -445,6 +445,14 @@ crypto-image: cross-sdk init-image ldso libcrypto
 check-crypto: kernel crypto-image
 	python3 tools/check-user.py $(QEMU) build/crypto-test.img
 
+.PHONY: tls-libraries tls-image check-tls
+tls-libraries: libcrypto
+	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-tls-libraries.py
+tls-image: cross-sdk init-image ldso tls-libraries
+	LD_LLD=$(LD_LLD) python3 tools/build-tls-image.py
+check-tls: kernel tls-image
+	python3 tools/check-user.py $(QEMU) build/tls-test.img
+
 .PHONY: native-llvm native-llvm-backend native-llvm-libraries native-toolchain tablegen-image check-tablegen
 native-llvm: cross-sdk host-make
 	python3 tools/build-native-llvm.py

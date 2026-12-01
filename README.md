@@ -1514,5 +1514,18 @@ AES-GCM round-trip/authentication-failure, and Ed25519 sign/verify/tampering
 checks in QEMU. The shared client verifies its loaded-library path. Evidence is
 in `build/crypto-validation.log` and `build/crypto-qmp.json`, including synced
 guest shutdown. These are integration checks; native libcrypto builds, the full
-crypto regression suite, libssl/libtls integration and optimized assembly are
-not yet validated.
+crypto regression suite and optimized assembly are not yet validated.
+
+`make check-tls` builds release libssl (61 objects) and libtls (12 objects) as
+static and shared libraries against the ported libcrypto. Both clients passed
+TLS 1.2 and TLS 1.3 handshakes over guest socket pairs, trusted-certificate
+verification, rejection of an unrelated trust anchor and a wrong hostname,
+and 16 KiB encrypted transfers in each direction. The shared client confirms
+libtls, libssl and libcrypto are loaded from the guest library directory.
+The image builder uses host OpenSSL to generate isolated test certificates and
+keys under `build/`; these are not installed as system trust anchors or committed.
+Evidence is in `build/tls-validation.log` and `build/tls-qmp.json`, including
+synced guest shutdown. The TLS test accepts EOF or an error on the server after
+client certificate rejection, since TLS 1.3 can finish the server handshake
+before the client rejects the certificate. Native library builds, the full TLS
+regression suite and network-daemon integration remain unfinished.

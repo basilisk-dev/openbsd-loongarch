@@ -45,7 +45,7 @@ if args.virtio_intx and args.disk_device != 'virtio':
 if args.usb2 and args.disk_device != 'usb':
     parser.error('--usb2 requires --disk-device usb')
 log_name = 'user' if args.image is None else {
-    'crypto-test': 'crypto', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
+    'tls-test': 'tls', 'crypto-test': 'crypto', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
     'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'cxx-shared-test': 'cxx-shared', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain', 'build-tools-test': 'build-tools'
 }.get(args.image.stem, 'libc')
 if args.library_sources:
@@ -60,7 +60,7 @@ if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
 log_prefix = 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
 memory_mib = args.memory_mib or (8192 if log_name == 'memory' else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
-interactive = log_name in ('crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
+interactive = log_name in ('tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     disk = Path(tmp) / "root.img"
     shutil.copyfile(args.image if args.image else root / "build/user-test.img", disk)
@@ -141,6 +141,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     if args.network_port:
         prompts[-1] = (rb"(?:^|[\r\n])# $",
             f"/bin/sh /etc/network-check.sh {args.network_port} && /sbin/halt -p\n".encode())
+    if log_name == 'tls':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/tls-static && /bin/tls-shared && /sbin/halt -p\n")
     if log_name == 'crypto':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/crypto-static && /bin/crypto-shared && /sbin/halt -p\n")
     if log_name == 'memory':
@@ -220,7 +222,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             if stage < len(prompts) and re.search(prompts[stage][0], output):
                 proc.stdin.write(prompts[stage][1])
                 stage += 1
-            elif log_name in ('memory', 'toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
+            elif log_name in ('tls', 'crypto', 'memory', 'toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
                 raise RuntimeError(f'{log_name} check returned to the shell before successful shutdown; see build/{log_prefix}-test.log')
             if log_name == 'balloon' and not balloon_done and b'\nBALLOON_READY\r\n' in output:
                 assert qmp('query-balloon')['actual'] == 512 * 1024 * 1024
@@ -351,6 +353,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         elif log_name == 'build-tools':
             for marker in (b'AWK_OK:', b'YACC_OK:', b'LEX_OK:', b'GENERATORS_OK:', b'BUILD_TOOLS_OK:'):
                 assert marker in output, output
+        elif log_name == 'tls':
+            assert b'TLS_STATIC_OK:' in output, output
+            assert b'TLS_SHARED_OK:' in output, output
         elif log_name == 'crypto':
             assert b'CRYPTO_STATIC_OK:' in output, output
             assert b'CRYPTO_SHARED_OK:' in output, output

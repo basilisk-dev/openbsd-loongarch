@@ -17,14 +17,14 @@ flags = [os.environ.get('CLANG','clang'), '--target=loongarch64-unknown-openbsd'
     '-gdwarf-4', '-nostdinc', '-I'+str(root/'build/user-sysroot/usr/include')]
 make = [str(root/'build/host/make/make'), '-r', '-m', str(release/'share/mk')]
 programs = ['ksh', 'echo', 'cat', 'true', 'false', 'test', 'pwd', 'sleep', 'printf', 'init', 'reboot', 'mount', 'mount_ffs', 'fsck_ffs',
-             'dd', 'cp', 'mv', 'rm', 'mkdir', 'ln', 'chmod', 'sync', 'cmp', 'ifconfig', 'ping', 'route', 'pwd_mkdb', 'id', 'login', 'getty', 'su', 'login_passwd', 'encrypt', 'uname', 'ls', 'date', 'sysctl', 'hostname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'dmesg', 'ps', 'fstat', 'vmstat', 'pax', 'compress', 'make', 'xinstall', 'stat', 'mtree', 'ldconfig', 'openssl', 'nc', 'grep', 'ctags', 'rpcgen', 'expr', 'rmdir', 'arch', 'getent', 'jot', 'df', 'dev_mkdb', 'config', 'comm', 'split', 'logname', 'mandoc', 'mount_msdos', 'mount_cd9660', 'umount', 'tcpdump', 'vnconfig', 'newfs', 'disklabel', 'fdisk', 'newfs_msdos', 'installboot', 'mknod']
+             'dd', 'cp', 'mv', 'rm', 'mkdir', 'ln', 'chmod', 'sync', 'cmp', 'ifconfig', 'ping', 'route', 'pwd_mkdb', 'id', 'login', 'getty', 'su', 'login_passwd', 'encrypt', 'uname', 'ls', 'date', 'sysctl', 'hostname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'dmesg', 'ps', 'fstat', 'vmstat', 'pax', 'compress', 'make', 'xinstall', 'stat', 'mtree', 'ldconfig', 'openssl', 'nc', 'grep', 'ctags', 'rpcgen', 'expr', 'rmdir', 'arch', 'getent', 'jot', 'df', 'dev_mkdb', 'config', 'comm', 'split', 'logname', 'mandoc', 'mount_msdos', 'mount_cd9660', 'umount', 'tcpdump', 'vnconfig', 'newfs', 'disklabel', 'fdisk', 'newfs_msdos', 'installboot', 'mknod', 'dhcpleased']
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('programs', nargs='*', help='build only these selected release programs')
 selected = parser.parse_args().programs or programs
 if set(selected) - set(programs):
     parser.error('unknown program selection')
 for name in selected:
-    if name in ('init', 'reboot', 'mount', 'mount_ffs', 'fsck_ffs', 'ifconfig', 'ping', 'route', 'sysctl', 'dmesg', 'mount_msdos', 'mount_cd9660', 'umount', 'vnconfig', 'newfs', 'disklabel', 'fdisk', 'newfs_msdos', 'mknod'):
+    if name in ('init', 'reboot', 'mount', 'mount_ffs', 'fsck_ffs', 'ifconfig', 'ping', 'route', 'sysctl', 'dmesg', 'mount_msdos', 'mount_cd9660', 'umount', 'vnconfig', 'newfs', 'disklabel', 'fdisk', 'newfs_msdos', 'mknod', 'dhcpleased'):
         directory = 'sbin'
     elif name in ('true', 'false', 'printf', 'cmp', 'id', 'login', 'su', 'encrypt', 'uname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'fstat', 'vmstat', 'compress', 'make', 'xinstall', 'stat', 'openssl', 'nc', 'grep', 'ctags', 'rpcgen', 'arch', 'getent', 'jot', 'comm', 'split', 'logname', 'mandoc'):
         directory = 'usr.bin'
@@ -83,6 +83,12 @@ for name in selected:
             str(source/'scan.l')], check=True)
         sources = [str(Path(filename).with_suffix('.c')) for filename in sources]
         search.insert(0, dest)
+    if name == 'dhcpleased':
+        subprocess.run([str(root/'build/host/yacc/yacc'), '-o', str(dest/'parse.c'),
+            str(source/'parse.y')], check=True)
+        sources = [str(Path(filename).with_suffix('.c')) for filename in sources]
+        search.insert(0, dest)
+        extras += ['-iquote', str(source), '-I'+str(release/'lib/libevent')]
     if name == 'tcpdump':
         search += [release/'sys/net', release/'sbin/pfctl', release/'usr.sbin/hostapd']
         extras += ['-I'+str(release/'lib/libpcap'), '-I'+str(root/'build/tls-include'),
@@ -106,6 +112,8 @@ for name in selected:
         libs += ['build/libz/libz.a']
     if name in ('dmesg', 'ps', 'fstat', 'vmstat', 'config'):
         libs += ['build/libkvm/libkvm.a']
+    if name == 'dhcpleased':
+        libs += ['build/libevent/libevent.a', 'build/libutil/libutil.a']
     if name == 'tcpdump':
         libs += ['build/libpcap/libpcap.a', 'build/libcrypto/libcrypto.a']
     if name == 'jot':

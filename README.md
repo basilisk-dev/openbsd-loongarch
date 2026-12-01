@@ -852,8 +852,8 @@ unlisted device or physical LoongArch machine is claimed supported.
 | Firmware / FDT / ACPI / fw_cfg | QEMU direct ELF entry only | Memory map, devices, UEFI boot |
 | PCIe host bridge | Enumeration, 32-bit BAR allocation, INTx/MSI/MSI-X device I/O | 64-bit BAR allocation, vector exhaustion/reuse and SMP |
 | virtio block / SCSI | Release utilities write FFS, persistent contents verified after second boot, clean fsck | Sustained read/write, crash recovery, wider device coverage |
-| virtio network | Release ifconfig/route/ping, IPv4/ARP/ICMP/TCP, verified 256 KiB each direction | DHCP, IPv6, services, offloads, sustained traffic |
-| Intel e1000 network | Release em driver, PCH INTx, IPv4/IPv6 ping and verified 256 KiB TCP each direction | DHCP, offloads, sustained traffic and error recovery |
+| virtio network | DHCP address/default route, IPv4/IPv6 ping and TCP, verified 256 KiB each direction | Lease renewal, DNS integration, services, offloads, sustained traffic |
+| Intel e1000 network | Release em driver, PCH INTx, DHCP address/default route, IPv4/IPv6 ping and verified 256 KiB TCP each direction | Lease renewal, DNS integration, offloads, sustained traffic and error recovery |
 | virtio entropy | Repeated 16-byte transfers and guest completion rearm | Longer runtime and backend failure coverage |
 | virtio balloon | 512 → 256 → 384 → 512 MiB, live-data integrity and returned-page allocation | Repeated pressure cycles, OOM and migration |
 | AHCI | QEMU ich9-ahci root disk, FFS writes and reboot persistence, clean fsck | Sustained load, error recovery |
@@ -2686,3 +2686,27 @@ These tests used the newly cross-built kernel; the previously validated native
 kernel artifact predates this device addition. They do not establish support for
 other Intel adapters, long-duration traffic, hardware offloads or physical
 LoongArch hardware. Native Perl and compiler builds remain in progress.
+
+`make check-dhcp` now tests automatic IPv4 configuration on both virtio and
+QEMU e1000. The bootstrap tools cross-build the unmodified release libevent
+and dhcpleased sources, including the release yacc-generated configuration
+parser. The dedicated image supplies the release account database, BPF device,
+root mount configuration and lease directory. The daemon runs its normal
+privilege-separated engine/frontend processes. No static address or default
+route is installed by the DHCP test script.
+
+Both final runs passed DHCP discovery/request/acknowledgment, address assignment,
+default-route lookup, three successful pings, the host/guest-verified 256 KiB TCP
+exchange and clean daemon/system shutdown. The verifier requires the DHCPACK,
+Bound state and expected default gateway as well as the data-transfer markers.
+Logs: `build/dhcp-virtio-final-validation.log` and
+`build/dhcp-em-final-validation.log`. Static IPv6/MSI-X networking also passed
+in `build/dhcp-static-regress-validation.log`. Libevent's complete bootstrap
+archive passed a whole-archive shared-link check, and Python/shell syntax checks
+passed. Initial fixture failures due to missing mount tools and fstab were fixed
+before these successful runs.
+
+This establishes initial DHCP lease acquisition in the cross-built development
+kernel, not lease renewal/rebinding, DNS resolver integration, full multi-user
+startup or a native-built distribution. Native Perl and LLVM builds are still
+running independently.

@@ -1,14 +1,33 @@
 #!/bin/sh
 set -eu
-PATH=/bin:/sbin:/usr/bin
+PATH=/bin:/sbin:/usr/bin:/usr/sbin
 export PATH
 trap 'status=$?; if test "$status" -ne 0; then printf "NETWORK_FAILED: status %s\n" "$status"; /sbin/halt -p; fi' EXIT
 interface=${3:-vio0}
 case "$interface" in vio0|em0) ;; *) exit 1 ;; esac
 ifconfig lo0 inet 127.0.0.1 up
-ifconfig "$interface" inet 10.0.2.15 netmask 255.255.255.0 up
+if test "${4:-static}" = dhcp; then
+    mount -u -w /
+    pwd_mkdb -p /etc/master.passwd
+    /sbin/dhcpleased -d -v > /tmp/dhcpleased.log 2>&1 &
+    daemon_pid=$!
+    ifconfig "$interface" inet autoconf up
+    attempts=0
+    until ifconfig "$interface" | grep 'inet 10.0.2.15 netmask 0xffffff00'; do
+        attempts=$((attempts + 1))
+        if test "$attempts" -ge 30; then
+            cat /tmp/dhcpleased.log
+            exit 1
+        fi
+        sleep 1
+    done
+    route -n get default
+    printf 'DHCP_OK: address and default route assigned by release dhcpleased\n'
+else
+    ifconfig "$interface" inet 10.0.2.15 netmask 255.255.255.0 up
+    route -n add default 10.0.2.2
+fi
 ifconfig "$interface"
-route -n add default 10.0.2.2
 route -n get 10.0.2.2
 ping -n -c 3 -w 5 10.0.2.2
 if test "${2:-ipv4}" = ipv6; then
@@ -21,4 +40,10 @@ if test "${2:-ipv4}" = ipv6; then
     /bin/network-check "$1" ipv6
 else
     /bin/network-check "$1"
+fi
+
+if test "${4:-static}" = dhcp; then
+    kill "$daemon_pid"
+    wait "$daemon_pid"
+    cat /tmp/dhcpleased.log
 fi

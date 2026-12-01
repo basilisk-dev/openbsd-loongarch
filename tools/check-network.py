@@ -33,7 +33,7 @@ with socket.socket(socket.AF_INET6 if ipv6 else socket.AF_INET) as listener:
         exchange = pool.submit(serve)
         result = subprocess.run([sys.executable, str(root/'tools/check-user.py'),
             sys.argv[1] if len(sys.argv) > 1 else 'qemu-system-loongarch64',
-            str(root/'build/network-test.img'), '--network-port', str(port), *sys.argv[2:]])
+            str(root/('build/dhcp-test.img' if '--network-dhcp' in sys.argv else 'build/network-test.img')), '--network-port', str(port), *sys.argv[2:]])
         result.check_returncode()
         assert exchange.result() == len(expected)
 print('PASS: host verified TCP payload, guest verified transformed reply')

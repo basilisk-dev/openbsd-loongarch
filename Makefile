@@ -247,7 +247,7 @@ curses: host-make
 	CLANG=$(CLANG) python3 tools/build-curses.py
 libutil: host-make
 	CLANG=$(CLANG) python3 tools/build-libutil.py
-base-programs: libc-objects csu-objects compiler-rt curses libutil libm libkvm libz libpcap tls-libraries
+base-programs: libc-objects csu-objects compiler-rt curses libutil libm libkvm libz libpcap libevent tls-libraries
 	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-base-programs.py
 shell-check-image: base-programs host-makefs
 	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-shell-check.py
@@ -701,3 +701,12 @@ compiler-build-image: world-build-image
 	python3 tools/build-compiler-image.py
 check-compiler-build: kernel compiler-build-image
 	python3 tools/check-user.py $(QEMU) build/compiler-build-test.img --save-image build/native-compiler-result.img
+
+.PHONY: libevent dhcp-image check-dhcp
+libevent: host-make
+	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-libevent.py
+dhcp-image: network-image
+	python3 tools/build-dhcp-image.py
+check-dhcp: kernel dhcp-image
+	python3 tools/check-network.py $(QEMU) --network-dhcp --log-prefix dhcp-virtio
+	python3 tools/check-network.py $(QEMU) --network-dhcp --nic-device e1000 --log-prefix dhcp-em

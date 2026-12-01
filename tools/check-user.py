@@ -45,6 +45,7 @@ library_checks.add_argument('--require-native-pthread', action='store_true', hel
 parser.add_argument('--memory-mib', type=int, help='override QEMU guest RAM in MiB')
 parser.add_argument('--network-ipv6', action='store_true', help='exercise IPv6 TCP on the network fixture')
 parser.add_argument('--network-port', type=int)
+parser.add_argument('--network-dhcp', action='store_true', help='obtain IPv4 configuration with release dhcpleased')
 parser.add_argument('--nic-device', choices=['virtio', 'e1000'], default='virtio')
 parser.add_argument('--entropy', action='store_true')
 parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 25))
@@ -57,6 +58,8 @@ if args.save_fat_image and not args.filesystem_media:
     parser.error('--save-fat-image requires --filesystem-media')
 if args.filesystem_media and (args.library_sources or args.storage_phase or args.network_port or args.entropy or args.disk_device != 'virtio'):
     parser.error('--filesystem-media requires the dedicated virtio filesystem fixture')
+if args.network_dhcp and not args.network_port:
+    parser.error('--network-dhcp requires --network-port')
 if args.nic_device != 'virtio' and not args.network_port:
     parser.error('--nic-device requires --network-port')
 if args.network_ipv6 and not args.network_port:
@@ -220,7 +223,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             f"/bin/sh /etc/storage-check.sh {args.storage_phase} {root_disk} && /sbin/halt -p\n".encode())
     if args.network_port:
         prompts[-1] = (rb"(?:^|[\r\n])# $",
-            f"/bin/sh /etc/network-check.sh {args.network_port} {'ipv6' if args.network_ipv6 else 'ipv4'} {'vio0' if args.nic_device == 'virtio' else 'em0'} && /sbin/halt -p\n".encode())
+            f"/bin/sh /etc/network-check.sh {args.network_port} {'ipv6' if args.network_ipv6 else 'ipv4'} {'vio0' if args.nic_device == 'virtio' else 'em0'} {'dhcp' if args.network_dhcp else 'static'} && /sbin/halt -p\n".encode())
     if log_name == 'kernel-native':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/kernel-native-check.sh && /sbin/halt -p\n")
     if log_name == 'kernel-config':
@@ -326,7 +329,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     console_log = (root / f"build/{log_prefix}-test.log").open("wb", buffering=0)
     try:
         # Full native libraries compile normal, profiled and PIC variants under TCG.
-        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_compiler or args.require_native_world or log_name in ('compiler-build', 'world-build')) else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 45 if interactive else 15) + (60 if efi_boot else 0)
+        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_compiler or args.require_native_world or log_name in ('compiler-build', 'world-build')) else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 90 if args.network_dhcp else 45 if interactive else 15) + (60 if efi_boot else 0)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -647,13 +650,21 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 assert output.count(b'msix per-VQ') == args.entropy_devices + 1, output
             assert b'\nENTROPY_WAIT_OK\r\n' in output, output
         elif args.network_port:
+            assert b'NETWORK_FAILED:' not in output, output
             marker = b"NETWORK6_OK:" if args.network_ipv6 else b"NETWORK_OK:"
             assert b"\n" + marker + b" TCP 262144 bytes each direction verified\r\n" in output, output
             assert (b"vio0 at virtio" if args.nic_device == "virtio" else b"em0 at pci0") in output, output
             if args.nic_device == "e1000":
                 assert re.search(rb"em0 at pci0[^\r\n]*PCH irq", output), output
             assert b"3 packets transmitted, 3 packets received, 0.0% packet loss" in output, output
-            assert b"add net default: gateway 10.0.2.2" in output, output
+            if args.network_dhcp:
+                interface = b'vio0' if args.nic_device == 'virtio' else b'em0'
+                assert b'DHCPACK on ' + interface in output, output
+                assert b'Requesting -> Bound' in output, output
+                assert b'DHCP_OK: address and default route assigned by release dhcpleased' in output, output
+                assert re.search(rb'gateway: 10\.0\.2\.2', output), output
+            else:
+                assert b"add net default: gateway 10.0.2.2" in output, output
             if args.network_ipv6:
                 assert output.count(b"3 packets transmitted, 3 packets received, 0.0% packet loss") == 2, output
         elif log_name in ('dynamic', 'pie'):

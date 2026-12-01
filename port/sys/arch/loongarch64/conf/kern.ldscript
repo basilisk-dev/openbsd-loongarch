@@ -38,7 +38,7 @@ SECTIONS
         __table_end = .;
     } :data
     kernel_entry_pa = kernel_entry - KERNEL_OFFSET;
-    ASSERT(__table_end - KERNEL_OFFSET <= 0x800000,
-        "kernel exceeds temporary 8 MiB entry mapping")
+    ASSERT(__table_end - KERNEL_OFFSET <= 0x2000000,
+        "kernel exceeds temporary 32 MiB entry mapping")
     /DISCARD/ : { *(.comment) *(.eh_frame*) *(.note*) }
 }

@@ -143,8 +143,8 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
         if (ph[i].p_type != PT_LOAD) continue;
         if (ph[i].p_filesz > ph[i].p_memsz || ph[i].p_offset > size ||
             ph[i].p_filesz > size - ph[i].p_offset ||
-            ph[i].p_paddr < 0x200000 || ph[i].p_paddr >= 0x800000 ||
-            ph[i].p_memsz > 0x800000 - ph[i].p_paddr ||
+            ph[i].p_paddr < 0x200000 || ph[i].p_paddr >= 0x2000000 ||
+            ph[i].p_memsz > 0x2000000 - ph[i].p_paddr ||
             ph[i].p_vaddr != 0xffff800000000000ULL + ph[i].p_paddr)
             return fail(L"ELF load segment", EFI_LOAD_ERROR);
         for (j = 0; j < i; j++) {

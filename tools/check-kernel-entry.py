@@ -20,7 +20,7 @@ for i in range(phnum):
     if kind != 1:
         continue
     assert va - pa == 0xffff800000000000
-    assert pa >= 0x200000 and pa + memsz <= 0x800000
+    assert pa >= 0x200000 and pa + memsz <= 0x2000000
     assert filesz <= memsz and off + filesz <= len(data)
     assert flags & 3 != 3, "writable executable load segment"
     loads.append((pa, pa + memsz, flags))

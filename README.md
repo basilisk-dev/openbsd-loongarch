@@ -392,7 +392,18 @@ of RAM. It requires correct RAM totals, CPU attachment, and the root-device
 prompt without panic or allocator-boundary warnings. Logs are
 `build/kernel-entry-{256,512,1024}M.log`. Firmware boot and userland remain
 unfinished. The entry mapping currently limits the loaded image and table
-arena to the first 8 MiB, enforced by a linker assertion.
+arena to the first 32 MiB, enforced by a linker assertion.
+The entry leaf tables and EFI loader segment bounds have been expanded
+together to make room for an installer ramdisk. `make check-large-kernel`
+and `make check-large-kernel-efi` link a kernel with 16 MiB of extra data;
+the tested image ends physically at `0x14db000`, above the former 8 MiB
+limit. Both direct and EFI/FFS2 boot pass crypto and clean-poweroff checks
+(`build/entry-large-{direct,efi}-validation.log`); EFI additionally verifies
+entropy handoff, automatic root selection, and fsck. The ordinary-sized
+kernel also passes (`build/entry32-small-validation.log`). These are
+cross-built test kernels and loader. An embedded installer filesystem and
+the complete installer remain to be implemented and validated.
+
 
 RAM discovery uses QEMU virt's FDT at physical 0x100000 and the release's FDT
 parser. It validates page-aligned, nonoverlapping RAM ranges and excludes low
@@ -2278,7 +2289,7 @@ python3 tools/check-user.py qemu-system-loongarch64 build/crypto-test.img \
 
 `make check-efi-kernel` builds its prerequisite GPT/FAT and crypto fixtures.
 This remains a development loader: it expects a kernel at physical 2 MiB
-with all loaded segments below 8 MiB, reads only `/bsd.elf` on the ESP,
+with all loaded segments below 32 MiB, reads only `/bsd.elf` on the ESP,
 passes `-s`, and uses a separate test root disk. Root selection is answered by
 the test harness. FFS kernel loading, boot configuration,
 installer/upgrade integration and release media remain outstanding. The

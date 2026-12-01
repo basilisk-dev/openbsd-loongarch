@@ -27,6 +27,15 @@ kernel: kernel-objects
 	$(LD_LLD) -m elf64loongarch --no-relax -T port/sys/arch/loongarch64/conf/kern.ldscript build/kernel/BRINGUP/kernel-core.o -o build/kernel/BRINGUP/bsd
 check-kernel-entry: kernel
 	python3 tools/check-kernel-entry.py $(QEMU)
+.PHONY: large-kernel check-large-kernel check-large-kernel-efi
+large-kernel: kernel
+	python3 tools/build-large-kernel.py
+check-large-kernel: large-kernel crypto-image
+	python3 tools/check-user.py $(QEMU) build/crypto-test.img --kernel build/entry-large/bsd --log-prefix entry-large-direct
+check-large-kernel-efi: large-kernel efi-loader check-gpt-newfs crypto-image
+	python3 tools/build-efi-gpt-image.py --ffs-version 2 --kernel build/entry-large/bsd --output-dir build/efi-entry-large
+	python3 tools/check-user.py $(QEMU) build/efi-entry-large/crypto-test.img --efi-boot-root --require-efi-ffs --require-efi-ffs-version 2 --require-auto-root --require-efi-entropy --require-root-fsck --log-prefix entry-large-efi
+
 .PHONY: host-makefs root-image check-root
 host-makefs:
 	python3 tools/build-makefs.py

@@ -26,7 +26,7 @@ kernel_entry:
     la.pcrel $t2, entry_l1
     st.d $t2, $t1, 0
     la.pcrel $t3, entry_leaves
-    ori $t4, $zero, 4
+    ori $t4, $zero, 16 /* Sixteen leaf tables cover 32 MiB. */
 3:
     st.d $t3, $t2, 0
     addi.d $t2, $t2, 8
@@ -36,7 +36,7 @@ kernel_entry:
     bnez $t4, 3b
     la.pcrel $t2, entry_leaves
     ori $t3, $zero, 0x53 /* Valid, dirty, global, cached, PLV0. */
-    li.w $t4, 2048
+    li.w $t4, 8192
 4:
     st.d $t3, $t2, 0
     add.d $t3, $t3, $t5
@@ -83,7 +83,7 @@ kernel_entry:
 entry_root: .space 4096
 entry_l2: .space 4096
 entry_l1: .space 4096
-entry_leaves: .space 4 * 4096
+entry_leaves: .space 16 * 4096
 .globl proc0_uarea
 proc0_uarea: .space USPACE
 proc0_stack_top:

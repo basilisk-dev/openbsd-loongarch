@@ -24,7 +24,7 @@ NORMAL_S=${CC} ${CPPFLAGS} ${CFLAGS} -D_LOCORE -c $< -o $@
 SYSTEM_OBJ=${OBJS} param.o ioconf.o
 SYSTEM_DEP=Makefile ${SYSTEM_OBJ} ld.script
 SYSTEM_LD_HEAD=rm -f $@
-SYSTEM_LD=${LD} -m elf64loongarch --no-relax -T ld.script -o $@ ${SYSTEM_OBJ} vers.o
+SYSTEM_LD=${LD} -m elf64loongarch -nopie --no-relax -T ld.script -o $@ ${SYSTEM_OBJ} vers.o
 SYSTEM_LD_TAIL=${SIZE} $@
 
 %LOAD

@@ -1873,3 +1873,42 @@ attempts used incorrect disk-node minors; those did not establish filesystem
 support. Current coverage uses 512-byte sectors and FAT32; FAT12/16, larger
 sectors, optical-device transport and broad filesystem stress remain untested.
 This does not yet provide EFI boot, an installer or release media.
+
+A complete kernel has now been compiled and linked inside the OpenBSD guest,
+extracted from its saved FFS disk, and boot-tested independently. The first
+native link exposed a difference from the Linux-host linker: OpenBSD's LLD
+defaults to PIE, so the kernel link now explicitly uses `-nopie`, matching the
+release's other kernel makefiles. The native image also needed the size utility.
+The release LLVM size tool is now cross-built against the existing target LLVM
+libraries and included in toolchain/kernel images, with native BSD make rules
+and source traversal entries. Its manual page and full native tool build are
+not yet validated.
+
+`tools/build-kernel-link-updates.py` retried the final link on the retained
+native-build disk using command-line make variables, preserving the completed
+objects. Native linking, make's up-to-date check, entry/main symbol inspection,
+llvm-size and synced shutdown passed. The extracted ELF64 LoongArch kernel then
+passed static/shared libcrypto checks (SHA256, big integers, AES-GCM, Ed25519)
+and independent bidirectional 256 KiB IPv4 TCP checks, with synced shutdown for
+both boots. Its SHA256 is
+`6c808efcf4c2584a57f93281b4ba0ba20155e2997e8a6a994f2f97971a990c55`.
+
+Evidence is `build/native-kernel-relinked-validation.log`,
+`build/native-kernel-boot-validation.log`, and the
+`build/native-kernel-crypto-*`/`build/native-kernel-network-*` logs. The successful
+saved disk is `build/native-kernel-relinked.img`; the extracted executable is
+`build/bsd.native`. The failed initial link logs are preserved under
+`build/kernel-native-before-nopie-*`. To repeat boot validation of this artifact:
+
+```sh
+python3 tools/check-native-kernel-boot.py qemu-system-loongarch64 \
+  --image build/native-kernel-relinked.img \
+  --build-log build/native-kernel-relinked-test.log
+```
+
+`make check-native-kernel-boot` builds a fresh native-kernel image first and
+runs the same extraction and boot checks after the saved build completes.
+The validated artifact predates the IPv6, System V IPC/FIFO and FAT/ISO options;
+those features have cross-built kernel validation but still need a fresh native
+build. This establishes native kernel compilation and boot, not a completed
+native base system, self-built compiler, firmware loader or installer.

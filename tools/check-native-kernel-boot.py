@@ -1,0 +1,38 @@
+#!/usr/bin/env python3
+"""Extract the completed in-guest kernel build and test its boot and networking."""
+import argparse
+from pathlib import Path
+import hashlib
+import struct
+import subprocess
+import sys
+root = Path(__file__).resolve().parent.parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
+parser.add_argument('--image', type=Path, default=root/'build/native-kernel.img')
+parser.add_argument('--build-log', type=Path, default=root/'build/kernel-native-test.log')
+args = parser.parse_args()
+qemu = args.qemu
+console = args.build_log.read_bytes()
+for marker in (b'NATIVE_KERNEL_BUILD_OK:', b'syncing disks... done', b'Attempting to power down...'):
+    if marker not in console:
+        raise SystemExit('native kernel build has not completed successfully: missing ' + marker.decode())
+if b'NATIVE_KERNEL_BUILD_FAILED:' in console or b'panic:' in console:
+    raise SystemExit('native kernel build log contains a failure')
+output = root/'build/bsd.native'
+temporary = output.with_suffix('.native.tmp')
+with temporary.open('wb') as stream:
+    subprocess.run([str(root/'build/host/ffs-cat'), str(args.image),
+        '/bsd.native'], stdout=stream, check=True)
+with temporary.open('rb') as stream:
+    header = stream.read(64)
+    if len(header) != 64 or header[:7] != b'\x7fELF\x02\x01\x01' or struct.unpack_from('<HH', header, 16) != (2, 258):
+        raise SystemExit('native kernel is not a LoongArch ELF64 executable')
+temporary.replace(output)
+print('Native kernel SHA256:', hashlib.sha256(output.read_bytes()).hexdigest(), flush=True)
+subprocess.run([sys.executable, str(root/'tools/check-user.py'), qemu,
+    str(root/'build/crypto-test.img'), '--kernel', str(output),
+    '--log-prefix', 'native-kernel-crypto'], check=True)
+subprocess.run([sys.executable, str(root/'tools/check-network.py'), qemu,
+    '--kernel', str(output), '--log-prefix', 'native-kernel-network'], check=True)
+print('NATIVE_KERNEL_BOOT_OK: extracted guest-built ELF passed crypto and IPv4 TCP checks')

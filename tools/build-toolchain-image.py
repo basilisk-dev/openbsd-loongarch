@@ -7,7 +7,7 @@ import shutil
 import subprocess
 root = Path(__file__).resolve().parent.parent
 os.chdir(root)
-for name in ('clang', 'ld.lld', 'llvm-ar', 'llvm-objcopy'):
+for name in ('clang', 'ld.lld', 'llvm-ar', 'llvm-objcopy', 'llvm-size'):
     binary = root/'build/native-llvm/bin'/name
     if not binary.is_file():
         raise SystemExit(f'Missing native tool: {binary}; run make native-toolchain first')
@@ -17,10 +17,10 @@ if stage.exists():
 shutil.copytree(root/'build/utils-test-root', stage, symlinks=True)
 (stage/'tmp').mkdir(exist_ok=True)
 (stage/'tmp').chmod(0o1777)
-for name in ('clang', 'ld.lld', 'llvm-ar', 'llvm-objcopy'):
+for name in ('clang', 'ld.lld', 'llvm-ar', 'llvm-objcopy', 'llvm-size'):
     subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'usr/bin'/name),
                     str(root/'build/native-llvm/bin'/name)], check=True)
-for alias, target in [('clang++','clang'), ('cc','clang'), ('c++','clang'), ('ld','ld.lld'), ('ar','llvm-ar'), ('ranlib','llvm-ar'), ('strip','llvm-objcopy')]:
+for alias, target in [('clang++','clang'), ('cc','clang'), ('c++','clang'), ('ld','ld.lld'), ('ar','llvm-ar'), ('ranlib','llvm-ar'), ('strip','llvm-objcopy'), ('size','llvm-size')]:
     path = stage/'usr/bin'/alias
     path.unlink(missing_ok=True)
     path.symlink_to(target)

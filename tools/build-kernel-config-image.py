@@ -21,6 +21,10 @@ shutil.copytree(root/'port/sys', stage/'usr/src/sys', dirs_exist_ok=True)
 subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'usr/sbin/config'),
     str(root/'build/base-programs/config/config')], check=True)
 if args.native:
+    subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'usr/bin/llvm-size'),
+        str(root/'build/native-llvm/bin/llvm-size')], check=True)
+    (stage/'usr/bin/size').unlink(missing_ok=True)
+    (stage/'usr/bin/size').symlink_to('llvm-size')
     for tool in ('yacc', 'tsort', 'awk', 'nm', 'mktemp'):
         shutil.copytree(root/'upstream/openbsd-8.0/usr.bin'/tool,
             stage/'usr/src/usr.bin'/tool, ignore=shutil.ignore_patterns('CVS'),

@@ -480,6 +480,7 @@ native-llvm-libraries: cross-sdk host-make
 	python3 tools/build-native-llvm.py --libraries
 native-toolchain: cross-sdk host-make
 	python3 tools/build-native-llvm.py --toolchain
+	python3 tools/build-native-size.py
 tablegen-image: native-llvm utils-image
 	python3 tools/build-tablegen-image.py
 check-tablegen: kernel tablegen-image
@@ -580,3 +581,7 @@ filesystems-image: storage-image
 	python3 tools/build-filesystems-image.py
 check-filesystems: kernel filesystems-image
 	python3 tools/check-filesystems.py $(QEMU)
+
+.PHONY: check-native-kernel-boot
+check-native-kernel-boot: check-native-kernel-build host-ffs-cat crypto-image network-image
+	python3 tools/check-native-kernel-boot.py $(QEMU)

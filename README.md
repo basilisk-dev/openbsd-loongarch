@@ -3544,3 +3544,12 @@ Repeat with `make check-network-re` and `make check-dhcp-re` (TCG defaults), or
 invoke `tools/check-network.py qemu-system-loongarch64 --nic-device rtl8139
 --accel kvm` under a session with KVM access, adding `--network-ipv6` or
 `--network-dhcp` as appropriate.
+
+### Native dynamic-linker build validation
+
+The subsequent native world retry (`build/world-ldso-clean-test.log`) rebuilt
+`ld.so` with `STACK_PROTECTOR` enabled after cleaning its old objects. It passed
+the release relative-relocation check and the upstream `test-ld.so ok` runtime
+check using the newly linked loader and pthread library, then continued through
+`libexec` into `sbin`. This validates the native loader build corrections; the
+complete world build and release installation remain unfinished.

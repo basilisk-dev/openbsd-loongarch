@@ -251,7 +251,7 @@ pcie_attach(struct device *parent, struct device *self, void *aux)
 	struct pcibus_attach_args pba = {0};
 	struct fdt_reg reg;
 	uint32_t *p;
-	int len, i;
+	int len, i, nmem = 0;
 
 	sc->sc_node = ma->ma_node;
 	sc->sc_bst = ma->ma_iot;
@@ -270,6 +270,11 @@ pcie_attach(struct device *parent, struct device *self, void *aux)
 	len = fdt_node_property(ma->ma_node, "ranges", (char **)&p);
 	if (len <= 0 || len % 28)
 		panic("pcie: invalid address ranges");
+	/* Keep holes reserved, including the RAM between MMIO windows. */
+	sc->sc_memex = extent_create("pcimem", 0, (u_long)-1,
+	    M_DEVBUF, NULL, 0, EX_NOWAIT | EX_FILLED);
+	if (!sc->sc_memex)
+		panic("pcie: memory extent allocation failed");
 	for (i = 0; i < len / 4; i += 7) {
 		unsigned int type = (betoh32(p[i]) >> 24) & 3;
 		uint64_t pci = cells64(p + i + 1), cpu = cells64(p + i + 3);
@@ -281,15 +286,15 @@ pcie_attach(struct device *parent, struct device *self, void *aux)
 			sc->sc_io.bus_base = cpu - pci;
 			sc->sc_ioex = extent_create("pciio", pci, pci + size - 1,
 			    M_DEVBUF, NULL, 0, EX_NOWAIT);
-		} else if (type == 2 && sc->sc_memex == NULL) {
+		} else if (type == 2 || type == 3) {
 			if (pci != cpu)
 				panic("pcie: translated memory window not supported");
-			sc->sc_memex = extent_create("pcimem", pci, pci + size - 1,
-			    M_DEVBUF, NULL, 0, EX_NOWAIT);
+			if (extent_free(sc->sc_memex, pci, size, EX_NOWAIT))
+				panic("pcie: invalid memory extent");
+			nmem++;
 		}
-		/* The optional 64-bit window is not offered for allocation yet. */
 	}
-	if (!sc->sc_ioex || !sc->sc_memex)
+	if (!sc->sc_ioex || !nmem)
 		panic("pcie: missing IO or memory window");
 	sc->sc_busex = extent_create("pcibus", sc->sc_first, sc->sc_last,
 	    M_DEVBUF, NULL, 0, EX_NOWAIT);

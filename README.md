@@ -3553,3 +3553,15 @@ the release relative-relocation check and the upstream `test-ld.so ok` runtime
 check using the newly linked loader and pthread library, then continued through
 `libexec` into `sbin`. This validates the native loader build corrections; the
 complete world build and release installation remain unfinished.
+
+### LoongArch gprof build support
+
+The gprof architecture header uses zero entry offset, and its call scanner
+recognizes LoongArch BL instructions. `python3 tools/check-gprof-loongarch.py`
+checks forward, backward and self calls against assembler-generated code,
+rejects non-call instructions, and exercises scan boundaries. The architecture
+source also cross-compiles against the release gprof headers with warnings as
+errors. Native gprof build and profile-report validation are still pending.
+The upstream ELF reader does not currently populate `textspace`, so this decoder
+alone does not enable end-to-end `gprof -c`; indirect calls also require runtime
+profiling arcs. Kernel GPROF remains explicitly unsupported.

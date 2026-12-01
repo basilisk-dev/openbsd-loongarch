@@ -44,6 +44,9 @@ with tempfile.TemporaryDirectory(prefix='efi-probe-', dir=root/'build') as tmp:
         result = subprocess.run(command, input=b'', stdout=stream,
             stderr=subprocess.STDOUT, timeout=90)
     result.check_returncode()
-    assert b'EFI_LOONGARCH64_OK:' in log.read_bytes(), 'firmware probe did not report success'
+    console = log.read_bytes()
+    for marker in (b'EFI_LOONGARCH64_OK:', b'EFI_FILE_OK:', b'EFI_MEMORY_MAP_OK:'):
+        assert marker in console, 'firmware probe did not report ' + marker.decode()
+    assert b'_FAILED' not in console
 print('PASS: QEMU firmware loaded LoongArch EFI probe from GPT/FAT, '
-      'verified relocation/BSS, printed via firmware and powered down')
+      'verified relocation/BSS, read boot-volume data, checked the memory map and powered down')

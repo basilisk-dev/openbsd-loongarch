@@ -2105,3 +2105,14 @@ variables and disk media; firmware code is read-only. The full loader still
 needs disk/kernel loading, firmware memory-map handling, ExitBootServices,
 platform data and the architecture-specific kernel handoff. This result does
 not establish OpenBSD kernel boot through EFI, an installer or release media.
+
+The EFI probe also exercises the loaded-image and simple-filesystem protocols
+on its actual boot volume. It opens the guest-written marker, seeks to check
+its size, reads and compares all 65,553 bytes in chunks, and verifies EOF.
+It queries GetMemoryMap, allocates a pool buffer with descriptor headroom,
+retries a growing map, validates descriptor version/stride/alignment and the
+presence of conventional memory, then frees the buffer. Both checks passed
+through QEMU EDK2 before firmware shutdown, with markers EFI_FILE_OK and
+EFI_MEMORY_MAP_OK in `build/efi-probe-test.log`; the run summary is
+`build/efi-services-validation.log`. ExitBootServices and kernel handoff have
+not been attempted by this probe.

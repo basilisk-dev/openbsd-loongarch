@@ -277,6 +277,11 @@ check-network-em: kernel network-image
 	python3 tools/check-network.py $(QEMU) --nic-device e1000 --log-prefix em-ipv4
 	python3 tools/check-network.py $(QEMU) --nic-device e1000 --network-ipv6 --log-prefix em-ipv6
 
+.PHONY: check-network-em-pcie
+check-network-em-pcie: kernel network-image
+	python3 tools/check-network.py $(QEMU) --nic-device e1000e --log-prefix em-pcie-ipv4
+	python3 tools/check-network.py $(QEMU) --nic-device e1000e --network-ipv6 --log-prefix em-pcie-ipv6
+
 .PHONY: libm math-image check-math
 libm: host-make
 	CLANG=$(CLANG) python3 tools/build-libm.py
@@ -710,3 +715,7 @@ dhcp-image: network-image
 check-dhcp: kernel dhcp-image
 	python3 tools/check-network.py $(QEMU) --network-dhcp --log-prefix dhcp-virtio
 	python3 tools/check-network.py $(QEMU) --network-dhcp --nic-device e1000 --log-prefix dhcp-em
+
+.PHONY: check-dhcp-em-pcie
+check-dhcp-em-pcie: kernel dhcp-image
+	python3 tools/check-network.py $(QEMU) --network-dhcp --nic-device e1000e --log-prefix dhcp-em-pcie

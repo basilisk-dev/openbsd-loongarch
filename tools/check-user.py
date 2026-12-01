@@ -46,7 +46,7 @@ parser.add_argument('--memory-mib', type=int, help='override QEMU guest RAM in M
 parser.add_argument('--network-ipv6', action='store_true', help='exercise IPv6 TCP on the network fixture')
 parser.add_argument('--network-port', type=int)
 parser.add_argument('--network-dhcp', action='store_true', help='obtain IPv4 configuration with release dhcpleased')
-parser.add_argument('--nic-device', choices=['virtio', 'e1000'], default='virtio')
+parser.add_argument('--nic-device', choices=['virtio', 'e1000', 'e1000e'], default='virtio')
 parser.add_argument('--entropy', action='store_true')
 parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 25))
 parser.add_argument('--require-interrupt', choices=['intx', 'msi', 'msix'])
@@ -170,7 +170,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.network_port:
         netdev = "user,id=net0" + (",ipv4=on,ipv6=on,ipv6-net=fec0::/64,ipv6-host=fec0::2" if args.network_ipv6 else "")
         cmd += ["-netdev", netdev, "-device",
-                ("virtio-net-pci" if args.nic_device == "virtio" else "e1000") + ",netdev=net0,addr=3"]
+                ("virtio-net-pci" if args.nic_device == "virtio" else args.nic_device) + ",netdev=net0,addr=3"]
     if args.entropy:
         trace = root / f'build/{log_prefix}-trace.log'
         trace.unlink(missing_ok=True)
@@ -660,6 +660,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             assert (b"vio0 at virtio" if args.nic_device == "virtio" else b"em0 at pci0") in output, output
             if args.nic_device == "e1000":
                 assert re.search(rb"em0 at pci0[^\r\n]*PCH irq", output), output
+            elif args.nic_device == "e1000e":
+                assert re.search(rb"em0 at pci0[^\r\n]*: msi,", output), output
             assert b"3 packets transmitted, 3 packets received, 0.0% packet loss" in output, output
             if args.network_dhcp:
                 interface = b'vio0' if args.nic_device == 'virtio' else b'em0'

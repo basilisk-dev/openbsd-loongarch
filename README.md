@@ -867,6 +867,7 @@ unlisted device or physical LoongArch machine is claimed supported.
 | virtio block / SCSI | Release utilities write FFS, persistent contents verified after second boot, clean fsck | Sustained read/write, crash recovery, wider device coverage |
 | virtio network | DHCP address/default route/resolver configuration, IPv4/IPv6 ping and TCP, verified 256 KiB each direction | Lease renewal, DNS lookups, services, offloads, sustained traffic |
 | Intel e1000 network | Release em driver, PCH INTx, DHCP address/default route/resolver configuration, IPv4/IPv6 ping and verified 256 KiB TCP each direction | Lease renewal, DNS lookups, offloads, sustained traffic and error recovery |
+| Intel e1000e network | Release em driver, MSI, DHCP address/default route/resolver configuration, IPv4/IPv6 ping and verified 256 KiB TCP each direction | Lease renewal, DNS lookups, offloads, sustained traffic and error recovery |
 | virtio entropy | Repeated 16-byte transfers and guest completion rearm | Longer runtime and backend failure coverage |
 | virtio balloon | 512 → 256 → 384 → 512 MiB, live-data integrity and returned-page allocation | Repeated pressure cycles, OOM and migration |
 | AHCI | QEMU ich9-ahci root disk, FFS writes and reboot persistence, clean fsck | Sustained load, error recovery |
@@ -2846,3 +2847,15 @@ build retains its earlier C-only script and checker; it cannot establish this
 new C++ check. A subsequent retained-disk run with current compiler update media
 is required. Shell syntax and Python compilation pass; execution with the
 self-built compiler remains pending completion of that build.
+
+QEMU `e1000e` (8086:10d3) is now covered by the same unmodified release em
+driver. `make check-network-em-pcie` exercises IPv4 and IPv6; the checker
+requires MSI attachment, three successful pings per address family and the
+host-verified 256 KiB TCP exchange in each direction. `make check-dhcp-em-pcie`
+also requires dhcpleased to reach Bound with the expected default gateway and
+resolvd to install the offered nameserver. All three runs passed with clean
+poweroff; evidence is `build/em-pcie-ipv4-validation.log`,
+`build/em-pcie-ipv6-validation.log` and `build/dhcp-em-pcie-validation.log`.
+These use the current cross-built kernel containing em, not the older saved
+native EFI kernel. No physical Intel hardware, offload, renewal/rebinding or
+external DNS lookup validation is claimed.

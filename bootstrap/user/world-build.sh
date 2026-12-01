@@ -47,6 +47,18 @@ fi
 makeinfo --version
 install-info --version
 printf 'WORLD_MAKEINFO_OK: native documentation generator and index installer available\n'
+# disklabel embeds its formatted manual before make build reaches usr.bin.
+if ! command -v gzip > /dev/null || ! command -v hexdump > /dev/null; then
+    for program in compress hexdump; do
+        cd /usr/src/usr.bin/$program
+        make obj
+        make -j 2 NOMAN=yes all
+        make NOMAN=yes install
+    done
+fi
+test "$(printf 'world generator\n' | gzip -9c | gzip -dc)" = 'world generator'
+test "$(printf A | hexdump -ve '1/1 "%02x"')" = 41
+printf 'WORLD_MANUAL_GENERATORS_OK: native gzip and hexdump pipelines\n'
 case "${1:-fresh}" in
 fresh) ;;
 --resume-after-clean)
@@ -54,6 +66,8 @@ fresh) ;;
     # Rebuild the loader with its current TLS/stack-protector configuration.
     (cd /usr/src/libexec/ld.so && make clean)
     printf 'WORLD_LDSO_CLEAN_OK: loader objects invalidated for updated build flags\n'
+    # A failed generator pipeline can leave a truncated manual.c behind.
+    (cd /usr/src/sbin/disklabel && make clean)
     cd /usr/src
     test -d /usr/obj/lib
     for tool in yacc tsort awk m4 lex nm mktemp sort join lorder; do

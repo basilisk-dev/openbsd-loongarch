@@ -11,11 +11,9 @@ out.mkdir(exist_ok=True)
 release = root/'upstream/openbsd-8.0'
 source = release/'gnu/lib/libcompiler_rt'
 builtins = release/'gnu/llvm/compiler-rt/lib/builtins'
-# Evaluate the actual release selection, adding LoongArch's binary128 ABI.
+# Evaluate the same port selection used by the native release build.
 # Disable only bsd.lib.mk's host build recipes; compilation is below.
-makefile = (source/'Makefile').read_text().replace(
-    '.if ${RTARCH} == "sparc64"',
-    '.if ${RTARCH} == "sparc64" || ${RTARCH} == "loongarch64"')
+makefile = (root/'port/gnu/lib/libcompiler_rt/Makefile').read_text()
 makefile = makefile.replace('.include <bsd.lib.mk>', '')
 makefile = 'MACHINE=loongarch64\nMACHINE_ARCH=loongarch64\nCOMPILER_VERSION=clang\nBUILD_CLANG=yes\n' + makefile
 makefile += '\nSELECTED_SRCS:=${SRCS}\n'

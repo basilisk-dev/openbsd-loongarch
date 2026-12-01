@@ -19,6 +19,9 @@ parser.add_argument('image', nargs='?', type=Path)
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
 parser.add_argument('--save-image', type=Path, help='preserve the final disk, including on test failure')
 parser.add_argument('--library-sources', type=Path, help='read-only source disk for native library builds')
+library_checks = parser.add_mutually_exclusive_group()
+library_checks.add_argument('--require-native-csu', action='store_true', help='require native startup-object checks')
+library_checks.add_argument('--require-native-libc', action='store_true', help='require native libc build and runtime checks')
 parser.add_argument('--network-port', type=int)
 parser.add_argument('--entropy', action='store_true')
 parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 25))
@@ -27,6 +30,8 @@ parser.add_argument('--virtio-intx', action='store_true')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
+if (args.require_native_libc or args.require_native_csu) and not args.library_sources:
+    parser.error('native libc/csu checks require --library-sources')
 if args.library_sources and (args.storage_phase or args.network_port or args.entropy or args.disk_device != 'virtio'):
     parser.error('--library-sources requires the dedicated virtio native-library fixture')
 if args.entropy_devices != 1 and not args.entropy:
@@ -49,6 +54,7 @@ if args.network_port:
     log_name = 'network'
 if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
+log_prefix = 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
 interactive = log_name in ('init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     disk = Path(tmp) / "root.img"
@@ -80,7 +86,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         cmd += ["-netdev", "user,id=net0", "-device",
                 "virtio-net-pci,netdev=net0,addr=3"]
     if args.entropy:
-        trace = root / f'build/{log_name}-trace.log'
+        trace = root / f'build/{log_prefix}-trace.log'
         trace.unlink(missing_ok=True)
         trace_events = Path(tmp) / 'trace-events'
         trace_events.write_text('virtio_rng_*\nloongarch_msi_set_irq\n')
@@ -193,7 +199,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     stage = 0
     try:
         # Full native libraries compile normal, profiled and PIC variants under TCG.
-        deadline = time.monotonic() + (7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
+        deadline = time.monotonic() + (14400 if args.require_native_libc else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -201,12 +207,12 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             if not chunk:
                 break
             output += chunk
-            (root / f"build/{log_name}-test.log").write_bytes(output)
+            (root / f"build/{log_prefix}-test.log").write_bytes(output)
             if stage < len(prompts) and re.search(prompts[stage][0], output):
                 proc.stdin.write(prompts[stage][1])
                 stage += 1
             elif log_name in ('toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
-                raise RuntimeError(f'{log_name} check returned to the shell before successful shutdown; see build/{log_name}-test.log')
+                raise RuntimeError(f'{log_name} check returned to the shell before successful shutdown; see build/{log_prefix}-test.log')
             if log_name == 'balloon' and not balloon_done and b'\nBALLOON_READY\r\n' in output:
                 assert qmp('query-balloon')['actual'] == 512 * 1024 * 1024
                 for target_mb in (256, 384, 512):
@@ -267,11 +273,11 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     finally:
         stream.close()
         sock.close()
-        (root / f"build/{log_name}-qmp.json").write_text(json.dumps(events, indent=2))
+        (root / f"build/{log_prefix}-qmp.json").write_text(json.dumps(events, indent=2))
         if proc.poll() is None:
             proc.terminate()
         proc.communicate(timeout=5)
-        (root / f"build/{log_name}-test.log").write_bytes(output)
+        (root / f"build/{log_prefix}-test.log").write_bytes(output)
         if args.save_image:
             shutil.copyfile(disk, args.save_image)
     print(output.decode(errors="replace"), end="")
@@ -313,8 +319,22 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         if log_name == 'login':
             pass
         elif log_name == 'native-libraries':
-            for marker in (b'NATIVE_LORDER_OK:', b'NATIVE_SHARED_LIBRARIES_OK:', b'NATIVE_STATIC_LIBRARIES_OK:', b'NATIVE_LIBRARIES_OK:', b'sd1 at scsibus1'):
-                assert marker in output, output
+            assert b'sd1 at scsibus1' in output, output
+            if args.require_native_csu:
+                assert b'NATIVE_CSU_OK:' in output, output
+                assert output.count(b'SDK_OK:') == 2, output
+                assert output.count(b'SSP_OK:') == 2, output
+                assert output.count(b'STATIC_PIE_OK:') == 2, output
+                addresses = re.findall(rb'(?:^|[\r\n])STATIC_PIE_ADDRESS=(0x[0-9a-f]+)', output)
+                assert len(addresses) == 2 and len(set(addresses)) == 2, output
+            elif args.require_native_libc:
+                for marker in (b'NATIVE_LIBC_OK:', b'NATIVE_LIBC_LOADED_OK:', b'NATIVE_LIBC_STATIC_OK:'):
+                    assert marker in output, output
+                assert output.count(b'SDK_OK:') == 2, output
+                assert output.count(b'SSP_OK:') == 2, output
+            else:
+                for marker in (b'NATIVE_LORDER_OK:', b'NATIVE_SHARED_LIBRARIES_OK:', b'NATIVE_STATIC_LIBRARIES_OK:', b'NATIVE_MATH_OK:', b'NATIVE_LIBRARIES_OK:'):
+                    assert marker in output, output
         elif log_name == 'build-tools':
             for marker in (b'AWK_OK:', b'YACC_OK:', b'LEX_OK:', b'GENERATORS_OK:', b'BUILD_TOOLS_OK:'):
                 assert marker in output, output
@@ -412,4 +432,4 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     assert any(e.get("event") == "SHUTDOWN" and
                e.get("data", {}).get("guest") is True and
                e["data"].get("reason") == "guest-shutdown" for e in events), events
-print(f"PASS: {log_name} fixture: native ELF on FFS root, synced poweroff")
+print(f"PASS: {log_prefix} fixture: native ELF on FFS root, synced poweroff")

@@ -474,3 +474,13 @@ native-library-sources:
 	python3 tools/build-native-library-sources.py
 check-native-libraries: kernel native-library-sources
 	python3 tools/check-user.py $(QEMU) build/native-generators.img --library-sources build/native-library-sources.img --save-image build/native-libraries.img
+
+.PHONY: native-csu-sources check-native-csu native-libc-sources check-native-libc
+native-csu-sources: native-toolchain host-makefs
+	python3 tools/build-native-library-sources.py --with-csu --output build/native-csu-sources.img
+check-native-csu: kernel native-csu-sources
+	python3 tools/check-user.py $(QEMU) build/native-libraries.img --library-sources build/native-csu-sources.img --require-native-csu --save-image build/native-csu.img
+native-libc-sources: native-toolchain host-makefs
+	python3 tools/build-native-library-sources.py --with-libc --output build/native-libc-sources.img
+check-native-libc: kernel native-libc-sources
+	python3 tools/check-user.py $(QEMU) build/native-libraries.img --library-sources build/native-libc-sources.img --require-native-libc --save-image build/native-libc.img

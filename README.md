@@ -1415,3 +1415,28 @@ RELRO, selected base-program builds and clean shutdown all passed. Evidence is
 in `build/native-tls-toolchain-validation.log` and
 `build/native-tls-toolchain-qmp.json`; the resulting working disk is
 `build/native-tls-toolchain.img`. This does not add general-dynamic TLS support.
+
+`make check-native-csu` builds the release startup objects inside QEMU, installs
+them, and replaces the fixture's startup objects before compiling its clients.
+The test passed native builds of crt0, gcrt0, rcrt0, crtbegin/crtend and their
+shared variants, followed by dynamic and static-PIE SDK clients and two
+independently randomized static-PIE runs. Constructors, TLS, stack guards,
+self-relocation and RELRO passed. The guest synced and powered itself off;
+evidence is in `build/native-csu-validation.log` and
+`build/native-csu-qmp.json`, and the retained disk is `build/native-csu.img`.
+The profiled startup object was built but has not yet been run with a complete
+profiled libc. This run used `build/native-shared-libraries.img` as its input;
+the Make target uses the baseline `build/native-libraries.img`.
+
+The native-library source builder also has a separate `--with-libc` mode, used
+by `make check-native-libc`. It stages the current native compiler and machine
+profiling headers, builds ctags and all release libc variants, and installs
+into a development prefix. Its checks cover shared-library identity, syscall
+errno, allocation, signal-preserving longjmp, and shared/static SDK clients.
+The libc run is still in progress after correcting its assembly-profiling
+build failure; this is not a claim that native libc has passed validation.
+The default library fixture now also builds libm and exercises its shared and
+static math clients, including binary128 arithmetic, rounding and exception
+traps. That native libm run is also still in progress. Both fixtures require
+successful runtime markers and guest-originated synced shutdown before passing.
+The separate libc/csu modes use independent log files and retained disk copies.

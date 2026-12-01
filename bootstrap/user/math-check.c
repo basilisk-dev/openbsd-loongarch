@@ -6,6 +6,17 @@
 #include <signal.h>
 #include <stdio.h>
 #include <unistd.h>
+#ifdef NATIVE_SHARED_CHECK
+#include <link.h>
+#include <string.h>
+static int loaded_math(struct dl_phdr_info *info, size_t size, void *arg) {
+	(void)size;
+	if (info->dlpi_name &&
+	    strstr(info->dlpi_name, "/tmp/native-tools/usr/lib/libm.so."))
+		*(int *)arg = 1;
+	return 0;
+}
+#endif
 #define REQUIRE(x) do { if (!(x)) errx(1, "line %d: %s", __LINE__, #x); } while (0)
 static int expected_code;
 static void trapped(int sig, siginfo_t *info, void *context) {
@@ -13,6 +24,11 @@ static void trapped(int sig, siginfo_t *info, void *context) {
 	_exit(sig == SIGFPE && info->si_code == expected_code ? 42 : 43);
 }
 int main(void) {
+#ifdef NATIVE_SHARED_CHECK
+	int native_math_loaded = 0;
+	dl_iterate_phdr(loaded_math, &native_math_loaded);
+	REQUIRE(native_math_loaded);
+#endif
 	fenv_t saved, held;
 	fexcept_t flags;
 	volatile double x = 2.25;

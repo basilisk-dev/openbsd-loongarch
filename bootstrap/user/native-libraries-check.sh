@@ -19,7 +19,7 @@ cc -c /tmp/dependency.c -o /tmp/dependency.o
 lorder /tmp/caller.o /tmp/dependency.o > /tmp/dependencies
 awk '$1 == "/tmp/caller.o" && $2 == "/tmp/dependency.o" { found=1 } END { exit !found }' /tmp/dependencies
 printf 'NATIVE_LORDER_OK: dependency extracted from LoongArch ELF symbols\n'
-for name in libl liby libz libutil; do
+for name in libl liby libz libutil libm; do
     cd /usr/src/lib/$name
     make -j 2 all
     make DESTDIR=/tmp/native-tools install
@@ -34,6 +34,14 @@ cc -O2 -I/tmp/native-tools/usr/include /mnt/shared-check.c \
 cc -O2 -static -DSTATIC_CHECK -I/tmp/native-tools/usr/include /mnt/shared-check.c \
     -L/tmp/native-tools/usr/lib -lz -lutil -o /tmp/native-static-check
 /tmp/native-static-check
+cc -O2 -fno-builtin -DNATIVE_SHARED_CHECK /mnt/math-check.c \
+    -L/tmp/native-tools/usr/lib -Wl,-rpath,/tmp/native-tools/usr/lib \
+    -lm -o /tmp/native-shared-math-check
+/tmp/native-shared-math-check
+cc -O2 -fno-builtin -static /mnt/math-check.c \
+    -L/tmp/native-tools/usr/lib -lm -o /tmp/native-static-math-check
+/tmp/native-static-math-check
+printf 'NATIVE_MATH_OK: native shared and static libm clients passed\n'
 # Use libl's main and yywrap, rather than supplying them in the scanner.
 cat > /tmp/library-scanner.l <<'SCANNER'
 %%

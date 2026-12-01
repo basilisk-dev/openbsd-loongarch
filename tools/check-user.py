@@ -64,7 +64,7 @@ if args.virtio_intx and args.disk_device != 'virtio':
 if args.usb2 and args.disk_device != 'usb':
     parser.error('--usb2 requires --disk-device usb')
 log_name = 'user' if args.image is None else {
-    'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'newfs-test': 'newfs', 'vnd-test': 'vnd', 'tcpdump-test': 'tcpdump', 'bpf-test': 'bpf', 'pty-test': 'pty', 'ipc-test': 'ipc', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
+    'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'gpt-newfs-test': 'newfs', 'newfs-test': 'newfs', 'vnd-test': 'vnd', 'tcpdump-test': 'tcpdump', 'bpf-test': 'bpf', 'pty-test': 'pty', 'ipc-test': 'ipc', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
     'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'cxx-shared-test': 'cxx-shared', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain', 'build-tools-test': 'build-tools'
 }.get(args.image.stem, 'libc')
 if args.library_sources:
@@ -465,6 +465,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             assert b'FILESYSTEMS_OK:' in output, output
             assert b'FILESYSTEMS_FAILED:' not in output, output
         elif log_name == 'newfs':
+            if args.image.stem == 'gpt-newfs-test':
+                assert b'GPT_OK:' in output, output
             assert b'NEWFS_FFS1_OK:' in output, output
             assert b'NEWFS_FFS2_OK:' in output, output
             assert b'MFS_OK:' in output, output

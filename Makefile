@@ -617,3 +617,10 @@ newfs-image: vnd-image
 	python3 tools/build-newfs-image.py
 check-newfs: kernel newfs-image
 	python3 tools/check-user.py $(QEMU) build/newfs-test.img
+
+.PHONY: gpt-newfs-image check-gpt-newfs
+gpt-newfs-image: vnd-image
+	python3 tools/build-newfs-image.py --gpt
+check-gpt-newfs: kernel gpt-newfs-image host-ffs-cat
+	python3 tools/check-user.py $(QEMU) build/gpt-newfs-test.img --log-prefix gpt-newfs --save-image build/gpt-newfs-result.img
+	python3 tools/check-gpt-image.py

@@ -2023,3 +2023,20 @@ passed in `build/mfs-validation.log` and the matching console/QMP logs.
 The kernel compiled 358 objects. This validates basic MFS lifecycle and data
 operations; non-root noperm semantics and a complete release staging build
 remain untested.
+
+The release fdisk now cross-builds, using the same NOMAN bootstrap manual
+payload as disklabel. `make check-gpt-newfs` starts with a blank 32 MiB file,
+creates GPT with a 4 MiB EFI System Partition and an OpenBSD partition, then
+reattaches it so the kernel discovers the partition layout. Guest disklabel
+and newfs successfully create and check FFS1 and FFS2 inside that OpenBSD
+partition; write/readback, all fsck checks, MFS regression checks and synced
+shutdown passed in `build/gpt-newfs-validation.log`. The saved root is
+`build/gpt-newfs-result.img`.
+
+`tools/check-gpt-image.py` independently extracts the nested disk and checks
+the protective MBR, primary and backup GPT header CRCs, both partition-table
+CRCs, matching metadata, partition UUID types, bounds and non-overlap. This
+check also passed. The EFI partition is only allocated: formatting it,
+installing an EFI executable and firmware boot remain unfinished. This test
+uses small disposable images and does not establish large-disk/GPT recovery
+coverage or a complete installer.

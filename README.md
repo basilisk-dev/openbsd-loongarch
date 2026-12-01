@@ -10,12 +10,12 @@ Current milestone summary (2026-12-01):
 
 | Area | Verified state | Remaining gate |
 | --- | --- | --- |
-| Boot | Native-built kernel and EFI loader passed the combined boot/network/storage suite (`build/native-efi-chain-fixed-validation.log`). | Complete installed-system and release-media boot validation. |
+| Boot | Native-built kernel and EFI loader passed the expanded six-controller boot/network/storage suite (`build/native-storage-efi-validation.log`). | Complete installed-system and release-media boot validation. |
 | Storage | Persistent FFS and tested virtio, AHCI, NVMe and USB storage paths work in QEMU. | Full release installation and upgrade coverage. |
 | Networking | IPv4/IPv6 and TCP tests pass; virtio and em DHCP tests include resolvd configuration (`build/dhcp-resolver-{virtio,em}-validation.log`). | DHCP renewal/rebinding and complete multiuser service validation. |
 | Native Perl | Build, installation, selected runtime checks and shared-library export passed (`build/native-perl-export-test.log`). | Full upstream test suite; integration into the completed world build. |
-| Base system | Native release world build is compiling libc after header and startup-object installation (`build/world-pax-fixed-test.log`). | Successful full build/install and a clean rebuild. |
-| Compiler | Native LLVM/Clang/LLD recovery run is in progress after an empty-archive bootstrap failure (`build/compiler-archive-tools-test.log`). | Complete self-build and native C/C++ runtime validation. |
+| Base system | Native world build completed standard/profiled/shared libc and advanced to libcbor (`build/world-pax-fixed-test.log`). | Successful full build/install and a clean rebuild. |
+| Compiler | Native compiler recovery built full llvm-tblgen and is generating LLVM headers (`build/compiler-archive-tools-test.log`). | Complete self-build and native C/C++ runtime validation. |
 | Platform | QEMU virt works with one CPU and the tested device configurations. | SMP, remaining drivers and broader platform coverage. |
 
 The detailed sections below retain historical test results and intermediate
@@ -3014,3 +3014,18 @@ results remain pending until the suite completes.
 The compiler recovery also completed the full `llvm-tblgen` link and advanced
 to LLVM header generation in `build/compiler-archive-tools-test.log`. The
 complete compiler build and its final C/C++ checks remain unfinished.
+
+The updated native kernel and native-built EFI loader passed the complete
+22-boot suite in `build/native-storage-efi-validation.log`: combined GPT/FFS2
+root boot with automatic disk identity and clean fsck; crypto; IPv4/IPv6 TCP;
+and audit/write/reboot-read for virtio block, virtio SCSI, AHCI, NVMe, USB 3 and
+USB 2. EFI entropy and synced guest poweroff were required. The six direct-boot
+Intel network checks also passed in `build/native-em-validation.log`: e1000 and
+e1000e each passed IPv4, IPv6, and DHCP/default-route/resolvd checks with
+host-verified TCP payloads. Their consoles use `build/native-{e1000,e1000e}-*`.
+These results cover the saved native driver kernel snapshot, which predates
+`010a00b`; the latter's UP regressions are recorded separately above.
+
+The world build completed libc's standard, profiled, shared and shared-relink
+archives and advanced into libcbor in `build/world-pax-fixed-test.log`. This is
+progress within the full build, not a completed base-system build/install.

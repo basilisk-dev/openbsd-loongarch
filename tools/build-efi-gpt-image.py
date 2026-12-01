@@ -10,6 +10,7 @@ import struct
 import subprocess
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--loader', type=Path, default=root/'build/efi-loader/BOOTLOONGARCH64.EFI')
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd')
 parser.add_argument('--ffs-version', type=int, choices=(1, 2), default=1)
 parser.add_argument('--gpt-image', type=Path, default=root/'build/gpt-newfs-result.img')
@@ -33,7 +34,7 @@ subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', st
     env=dict(os.environ, OPENBSD_MAKEFS_DEVICE_MANIFEST=str(manifest)))
 image = out/'crypto-test.img'
 subprocess.run(['python3', str(root/'tools/build-efi-kernel-media.py'),
-    '--image', str(args.gpt_image), '--output', str(image), '--kernel', str(args.kernel)], check=True)
+    '--image', str(args.gpt_image), '--output', str(image), '--kernel', str(args.kernel), '--loader', str(args.loader)], check=True)
 with image.open('r+b') as disk:
     sectors = image.stat().st_size // 512
     disk.seek(512 + 72)

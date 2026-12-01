@@ -13,8 +13,7 @@ TAGS=	${.CURDIR}/tags
 NOPROG=
 NOMAN=
 NOOBJ=
-# Firmware stand/boot support has not been implemented yet.
-SUBDIR=
+SUBDIR=stand
 .if !defined(KEEPKERNELS) || !(make(clean) || make(cleandir))
 SUBDIR+=compile
 .endif

@@ -2415,3 +2415,26 @@ permit, and saves to `build/native-kernel-efi.img`. It is compiling in
 `build/kernel-efi-native-test.log`; completion and boot validation are pending.
 The GPT fixture builder accepts `--kernel` so the eventual guest-built ELF can
 be tested through EFI without substituting the cross-built artifact.
+
+The EFI loader now builds and installs through native BSD make under
+`sys/arch/loongarch64/stand`, producing `/usr/mdec/BOOTLOONGARCH64.EFI`.
+`make check-native-efi-build` supplies the port sources and bootstrap objcopy
+and checks the link, undefined symbols, installation and synced shutdown.
+`make check-native-efi-boot` extracts that installed binary, validates its PE
+headers and boots it from the combined GPT/FFS2 fixture.
+
+The native link/install passed in `build/native-efi-checked-validation.log`;
+the incremental build and repeated symbol audit passed in
+`build/native-efi-final-validation.log`, saving `build/native-efi-final.img`.
+Both installed binaries have SHA256
+`4c8ca6fc0be773de5974dff1771e9fbfb9998a9c2fb4c3f068498f611c6326e2`.
+The initial `native-efi-test.log` is insufficient symbol-audit evidence: an
+unset NM variable was corrected, and command failures now stop the build.
+
+The extracted native loader passed FFS2 loading, firmware entropy, automatic
+root selection, all five fsck phases, static/shared crypto and clean poweroff
+in `build/native-efi-boot-validation.log`. This test used cross-built kernel
+BRINGUP #60; the native kernel including EFI support is still building.
+The compiler and objcopy used inside the guest are bootstrap tools; this is
+not yet a complete compiler self-build or a finished OS release. Package
+builds and public mirror deployment remain deferred until the OS is ready.

@@ -34,6 +34,7 @@ parser.add_argument('--save-image', type=Path, help='preserve the final disk, in
 parser.add_argument('--library-sources', '--source-image', dest='library_sources', type=Path, help='read-only source/update disk for native builds')
 parser.add_argument('--require-perl-export', action='store_true', help='also require a packaged native Perl runtime')
 library_checks = parser.add_mutually_exclusive_group()
+library_checks.add_argument('--require-native-efi', action='store_true', help='require native EFI loader build and installation')
 library_checks.add_argument('--require-native-kernel', action='store_true', help='require a completed native kernel link from a retained disk')
 library_checks.add_argument('--require-native-world', action='store_true', help='require full release build checks from a retained disk')
 library_checks.add_argument('--require-native-perl', action='store_true', help='require native Perl build and runtime checks from a retained disk')
@@ -60,7 +61,7 @@ if args.log_prefix is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*
     parser.error('--log-prefix must be a filename prefix without directory separators')
 if args.memory_mib is not None and args.memory_mib < 128:
     parser.error('--memory-mib must be at least 128')
-if (args.require_native_libc or args.require_native_csu or args.require_native_pthread or args.require_native_perl or args.require_native_world or args.require_native_kernel) and not args.library_sources:
+if (args.require_native_libc or args.require_native_csu or args.require_native_pthread or args.require_native_perl or args.require_native_world or args.require_native_kernel or args.require_native_efi) and not args.library_sources:
     parser.error('native build checks require --source-image/--library-sources')
 if args.require_perl_export and not args.require_native_perl:
     parser.error('--require-perl-export requires --require-native-perl')
@@ -98,7 +99,7 @@ if args.network_port:
     log_name = 'network'
 if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
-log_prefix = 'native-kernel-relinked' if args.require_native_kernel else 'world-resumed' if args.require_native_world else 'native-perl' if args.require_native_perl else 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
+log_prefix = 'native-efi' if args.require_native_efi else 'native-kernel-relinked' if args.require_native_kernel else 'world-resumed' if args.require_native_world else 'native-perl' if args.require_native_perl else 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
 if args.network_ipv6:
     log_prefix = 'network6'
 log_prefix = args.log_prefix or log_prefix
@@ -464,6 +465,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             elif args.require_native_kernel:
                 assert b'NATIVE_KERNEL_BUILD_OK:' in output, output
                 assert b'NATIVE_KERNEL_BUILD_FAILED:' not in output, output
+            elif args.require_native_efi:
+                assert b'NATIVE_EFI_BUILD_OK:' in output and b'NATIVE_EFI_SYMBOLS_OK:' in output, output
+                assert b'NATIVE_EFI_FAILED:' not in output, output
             elif args.require_native_world:
                 for marker in (b'WORLD_PREREQUISITES_OK:', b'WORLD_GENERATORS_OK:',
                                b'WORLD_OBJECTS_OK:', b'WORLD_BUILD_OK:'):

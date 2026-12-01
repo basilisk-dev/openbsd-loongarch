@@ -1,12 +1,12 @@
 /* ISC license; Copyright (c) 2026 OpenBSD LoongArch port contributors. */
-/* Development loader for the fixed QEMU virt platform; reads /bsd.elf on ESP. */
+/* Development loader for the fixed QEMU virt platform; reads FFS /bsd with an ESP /bsd.elf fallback. */
 #include <sys/param.h>
 #include <sys/systm.h>
 #define ELFSIZE 64
 #include <sys/exec_elf.h>
 #include <machine/bootinfo.h>
 #include <efi.h>
-#include "fdt.h"
+#include <dev/ofw/fdt.h>
 
 static EFI_SYSTEM_TABLE *st;
 static EFI_GUID loaded_guid = LOADED_IMAGE_PROTOCOL;

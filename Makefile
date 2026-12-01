@@ -660,3 +660,11 @@ efi-gpt2-image: efi-loader check-gpt-newfs crypto-image
 	python3 tools/build-efi-gpt-image.py --ffs-version 2
 check-efi-gpt2: efi-gpt2-image
 	python3 tools/check-user.py $(QEMU) build/efi-gpt2/crypto-test.img --efi-boot-root --require-efi-ffs --require-efi-ffs-version 2 --require-auto-root --require-efi-entropy --require-root-fsck --log-prefix efi-ffs2
+
+.PHONY: native-efi-updates check-native-efi-build check-native-efi-boot
+native-efi-updates:
+	python3 tools/build-native-efi-updates.py
+check-native-efi-build: check-native-kernel-build native-efi-updates
+	python3 tools/check-user.py $(QEMU) build/native-kernel.img --source-image build/native-efi-updates.img --require-native-efi --memory-mib 8192 --save-image build/native-efi.img
+check-native-efi-boot: check-native-efi-build check-gpt-newfs crypto-image host-ffs-cat
+	python3 tools/check-native-efi.py $(QEMU)

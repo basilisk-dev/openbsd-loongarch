@@ -67,6 +67,21 @@ if ! command -v xargs > /dev/null; then
 fi
 test "$(printf 'world generator\n' | xargs printf '%s:%s')" = 'world:generator'
 printf 'WORLD_XARGS_OK: native argument-list generator\n'
+# Autoconf's sed selection uses diff before the final usr.bin install.
+if ! command -v diff > /dev/null; then
+    cd /usr/src/usr.bin/diff
+    make obj
+    make -j 2 NOMAN=yes all
+    make NOMAN=yes install
+fi
+printf 'world configure\n' > /tmp/world-diff-a
+printf 'world changed\n' > /tmp/world-diff-b
+diff /tmp/world-diff-a /tmp/world-diff-a
+status=0
+diff /tmp/world-diff-a /tmp/world-diff-b > /dev/null || status=$?
+test "$status" -eq 1
+rm -f /tmp/world-diff-a /tmp/world-diff-b
+printf 'WORLD_DIFF_OK: native configure comparison utility\n'
 case "${1:-fresh}" in
 fresh) ;;
 --resume-after-clean)

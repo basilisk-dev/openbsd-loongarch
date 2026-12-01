@@ -3565,3 +3565,13 @@ errors. Native gprof build and profile-report validation are still pending.
 The upstream ELF reader does not currently populate `textspace`, so this decoder
 alone does not enable end-to-end `gprof -c`; indirect calls also require runtime
 profiling arcs. Kernel GPROF remains explicitly unsupported.
+
+### Native world configure prerequisites
+
+The native world build passed `usr.bin` (including gprof, OpenSSH and tmux)
+and reached NSD in `usr.sbin`. NSD's configure script rejected its sed probe
+because that probe also invokes `diff`, absent from the bootstrap root.
+The world bootstrap now builds and installs native diff before configuration,
+checking identical inputs and the expected status 1 for differing inputs.
+The resumed build is pending validation; this does not establish a complete
+base build or release sets.

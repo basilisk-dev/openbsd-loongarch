@@ -550,7 +550,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             assert b'PTY_IO_OK:' in output, output
             assert b'PTY_SHELL_OK:' in output, output
         elif log_name == 'installboot':
-            assert b'INSTALLBOOT_OK:' in output, output
+            assert b'INSTALLBOOT_OK:' in output and b'INSTALLBOOT_ERROR_OK:' in output, output
             assert b'INSTALLBOOT_FAILED:' not in output, output
         elif log_name == 'futex':
             assert b'FUTEX_REGRESS_OK:' in output, output

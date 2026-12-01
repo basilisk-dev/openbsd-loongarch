@@ -109,13 +109,15 @@ md_prepareboot(int devfd, char *dev)
 
 	part = findgptefisys(devfd, &dl, NULL, NULL);
 	if (part != -1) {
-		create_filesystem(&dl, (char)part);
+		if (create_filesystem(&dl, (char)part) == -1)
+			errx(1, "unable to create EFI System filesystem");
 		return;
 	}
 
 	part = findmbrfat(devfd, &dl);
 	if (part != -1) {
-		create_filesystem(&dl, (char)part);
+		if (create_filesystem(&dl, (char)part) == -1)
+			errx(1, "unable to create EFI System filesystem");
 		return;
 	}
 }
@@ -183,10 +185,13 @@ create_filesystem(struct disklabel *dl, char part)
 		    (nowrite ? "would newfs" : "newfsing"), args.fspec);
 	if (!nowrite) {
 		rslt = system(cmd);
-		if (rslt == -1) {
-			warn("system('%s') failed", cmd);
+		if (rslt != 0) {
+			if (rslt == -1)
+				warn("system('%s') failed", cmd);
+			else
+				warnx("newfs failed (status %d)", rslt);
 			free(args.fspec);
-			return rslt;
+			return -1;
 		}
 	}
 

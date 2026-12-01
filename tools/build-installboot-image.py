@@ -37,6 +37,14 @@ mkdir -p /mnt/efi
 mount -t msdos /dev/vnd0i /mnt/efi
 cp /usr/mdec/BOOTLOONGARCH64.EFI /mnt/efi/before-format
 umount /mnt/efi
+# A failed formatter must be visible to installer callers.
+mv /dev/diskmap /dev/diskmap.saved
+if installboot -p -v vnd0; then
+    printf 'INSTALLBOOT_FAILED: preparation hid a formatter failure\\n'
+    exit 1
+fi
+mv /dev/diskmap.saved /dev/diskmap
+printf 'INSTALLBOOT_ERROR_OK: formatter failure returned nonzero\\n'
 installboot -p -v vnd0
 installboot -v vnd0
 mkdir -p /mnt/efi

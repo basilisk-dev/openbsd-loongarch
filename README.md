@@ -2541,3 +2541,17 @@ The corrected run in `build/installboot-prepare-fixed-validation.log` passed
 UID-based newfs, sentinel removal, loader installation, host comparison and
 FFS2 boot/filesystem/crypto checks. Full installer and native world completion
 remain pending.
+
+The EFI installboot adaptation now propagates formatter failure: a nonzero
+`system(newfs)` status returns failure from `create_filesystem`, and both GPT
+and MBR preparation paths exit unsuccessfully when formatting fails. Previously
+the release code only checked whether system itself failed to start and ignored
+the formatter's exit status; its preparation caller also discarded errors.
+
+The automated fixture temporarily hides diskmap to force the observed UID
+failure and requires a nonzero preparation result, then restores diskmap and
+requires successful preparation, sentinel removal, installation and boot.
+This passed with INSTALLBOOT_ERROR_OK and INSTALLBOOT_BOOT_OK in
+`build/installboot-errors-validation.log`. The change is limited to filesystem
+creation error propagation; it does not claim a complete audit of every error
+path in the upstream installer.

@@ -2999,3 +2999,18 @@ These tests establish registration isolation and preserved UP behavior, not
 concurrent interrupt handling. Other SMP guards remain in place. The ongoing
 native kernel build in `build/kernel-storage-native-test.log` uses the earlier
 source snapshot and does not include this interrupt-table change.
+
+The native kernel rebuild completed successfully in
+`build/kernel-storage-native-validation.log` and saved
+`build/native-kernel-storage.img`. It includes em and vioscsi, but predates
+commit `010a00b`'s per-CPU interrupt-table change. The extracted
+`build/bsd.native-efi` SHA256 is
+`b923f43e6b68bb218c10403ab7e71e7728d7d8b668b7e768639bf28be2abc844`.
+Validation of this kernel with the native-built EFI loader is now running in
+`build/native-storage-efi-validation.log`: the combined GPT/FFS2 boot followed
+by crypto, IPv4/IPv6 and the expanded six-controller storage suite. Those boot
+results remain pending until the suite completes.
+
+The compiler recovery also completed the full `llvm-tblgen` link and advanced
+to LLVM header generation in `build/compiler-archive-tools-test.log`. The
+complete compiler build and its final C/C++ checks remain unfinished.

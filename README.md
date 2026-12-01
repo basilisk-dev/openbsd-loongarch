@@ -3233,3 +3233,16 @@ must reproduce the input filesystem exactly. A copy of the existing cross
 RAMDISK kernel passed this path and the guest root read/write checks
 (`build/ramdisk-copy-boot-validation.log`); this does not yet validate the
 running native RAMDISK build.
+
+The 32 MiB-capable EFI loader has now also been rebuilt inside OpenBSD with
+native BSD make and the bootstrap compiler, audited for undefined symbols,
+and installed successfully (`build/native-efi32-validation.log`, retained
+filesystem `build/native-efi32.img`). Its extracted artifact is kept separate
+as `build/BOOTLOONGARCH64.native32.EFI`, SHA256
+`c6f6112e7e5b6e13ec7b716c719125bb33a113c66c2e44c4773b288d73c900b7`.
+This native loader booted the deliberately enlarged cross-built kernel whose
+physical load range ends above 16 MiB, with EFI entropy, the crypto userland
+checks, and clean guest poweroff (`build/native-efi32-large-validation.log`).
+The older native loader and its completed device-suite artifacts are retained.
+This run validates the larger load limit; it is not a native RAMDISK boot or
+a repeat of the full storage-controller suite.

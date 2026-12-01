@@ -467,6 +467,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         elif log_name == 'newfs':
             assert b'NEWFS_FFS1_OK:' in output, output
             assert b'NEWFS_FFS2_OK:' in output, output
+            assert b'MFS_OK:' in output, output
             assert b'NEWFS_FAILED:' not in output, output
         elif log_name == 'vnd':
             assert b'VND_OK:' in output, output

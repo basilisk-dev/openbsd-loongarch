@@ -2012,3 +2012,14 @@ synced shutdown passed. Evidence is in `build/newfs-validation.log`,
 NOMAN-style placeholder for its interactive manual; a full native build must
 supply the actual manual. GPT/EFI layout, boot installation, mount_mfs and
 complete installer operation are not covered by this test.
+
+BRINGUP now also enables MFS, and the newfs fixture stages the release's
+mount_mfs alias. `make check-newfs` additionally mounts an 8 MiB memory
+filesystem with the release-staging `noperm` option, writes and compares data,
+creates a hard link, renames a file, and unmounts it. A second fresh mount is
+checked for absence of the old files and accepts new writes. The MFS test,
+FFS1/FFS2 creation regressions, all filesystem checks and synced shutdown
+passed in `build/mfs-validation.log` and the matching console/QMP logs.
+The kernel compiled 358 objects. This validates basic MFS lifecycle and data
+operations; non-root noperm semantics and a complete release staging build
+remain untested.

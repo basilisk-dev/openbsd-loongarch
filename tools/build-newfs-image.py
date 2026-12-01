@@ -15,6 +15,7 @@ with (stage/'nested.img').open('wb') as stream:
 for name in ('disklabel', 'newfs'):
     subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'sbin'/name),
         str(root/'build/base-programs'/name/name)], check=True)
+(stage/'sbin/mount_mfs').symlink_to('newfs')
 shutil.copy2(root/'bootstrap/user/newfs-check.sh', stage/'etc/newfs-check.sh')
 subprocess.run(['python3', 'tools/build-root-image.py', '--source', str(stage),
     '--output', 'build/newfs-test.img', '--size-mib', '96'], check=True,

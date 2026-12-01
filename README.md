@@ -2811,3 +2811,16 @@ pax. A continuation from the saved disk is now running with
 `build/world-pax-updates.img`; logs are `build/world-pax-test.log` and
 `build/world-pax-validation.log`, with final save `build/world-pax-result.img`.
 The resumed header-copy stage and complete base build are not yet validated.
+
+The first pax continuation could not mount its update disk because the harness
+tried compiling a device-node helper after the interrupted include installation
+had removed system headers. Native-build startup now reuses an existing
+`/dev/sd1a` block node and compiles that helper only if the node is absent.
+The generated shell command and Python syntax were checked.
+
+The retry from the original cleanly saved `build/world-perl-result.img` mounted
+its update disk, passed Perl preflight, reused the completed clean stage and
+passed the previously failing pax header-copy command. It is now installing C++
+headers. Logs: `build/world-pax-fixed-test.log` and
+`build/world-pax-fixed-validation.log`; intended final save:
+`build/world-pax-fixed-result.img`. The full base build remains in progress.

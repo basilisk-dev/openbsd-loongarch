@@ -292,7 +292,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if log_name == 'tablegen':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/tablegen-check.sh && /sbin/halt -p\n")
     if log_name == 'native-libraries':
-        prompts[-1] = (rb"(?:^|[\r\n])# $", b'ulimit -d 786432 && mount -u -w / && printf \'#include <sys/types.h>\\n#include <sys/stat.h>\\n#include <sys/disklabel.h>\\n#include <errno.h>\\nint main(void) { return mknod("/dev/sd1a", S_IFBLK|0600, makedev(4,DISKMINOR(1,0))) && errno != EEXIST; }\\n\' > /tmp/source-device.c && cc /tmp/source-device.c -o /tmp/source-device && /tmp/source-device && mkdir -p /mnt && mount -r /dev/sd1a /mnt && /bin/sh /mnt/check.sh && /sbin/halt -p\n')
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b'ulimit -d 786432 && mount -u -w / && (test -b /dev/sd1a || (printf \'#include <sys/types.h>\\n#include <sys/stat.h>\\n#include <sys/disklabel.h>\\n#include <errno.h>\\nint main(void) { return mknod("/dev/sd1a", S_IFBLK|0600, makedev(4,DISKMINOR(1,0))) && errno != EEXIST; }\\n\' > /tmp/source-device.c && cc /tmp/source-device.c -o /tmp/source-device && /tmp/source-device)) && mkdir -p /mnt && mount -r /dev/sd1a /mnt && /bin/sh /mnt/check.sh && /sbin/halt -p\n')
     if log_name == 'build-tools':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/build-tools-check.sh && /sbin/halt -p\n")
     if log_name == 'vector':

@@ -21,6 +21,8 @@ parser.add_argument('--save-fat-image', type=Path, help='preserve the filesystem
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
 parser.add_argument('--require-efi-ffs', action='store_true', help='require kernel loading from FFS')
 parser.add_argument('--require-efi-entropy', action='store_true', help='provide virtio RNG to firmware and require seeded kernel boot')
+parser.add_argument('--disk-readonly', action='store_true', help='prevent guest and firmware writes to the root fixture')
+parser.add_argument('--efi-boot-root', action='store_true', help='boot EFI from the test root disk itself')
 parser.add_argument('--efi-media', type=Path, help='boot loader/kernel from this read-only GPT disk using EDK2')
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd', help='kernel ELF image to boot')
 parser.add_argument('--log-prefix', help='independent console/QMP log filename prefix')
@@ -66,6 +68,9 @@ if args.virtio_intx and args.disk_device != 'virtio':
     parser.error('--virtio-intx requires --disk-device virtio')
 if args.usb2 and args.disk_device != 'usb':
     parser.error('--usb2 requires --disk-device usb')
+if args.efi_boot_root and args.efi_media:
+    parser.error('--efi-boot-root and --efi-media are mutually exclusive')
+efi_boot = bool(args.efi_media or args.efi_boot_root)
 root_unit = 1 if args.efi_media and args.disk_device == 'usb' else 0
 root_disk = f'sd{root_unit}'
 log_name = 'user' if args.image is None else {
@@ -101,7 +106,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
            "-machine", "virt", "-accel", "tcg", "-cpu", "la464", "-m", f"{memory_mib}M",
            "-smp", "1", "-nographic", "-monitor", "none", "-nic", "none",
            "-no-reboot", "-S", "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel", str(args.kernel.resolve()),
-           "-drive", f"file={disk},format=raw,if=none,id=disk",
+           "-drive", f"file={disk},format=raw,if=none,id=disk" + (",readonly=on" if args.disk_readonly else ""),
            "-device", "virtio-blk-pci,drive=disk,addr=2"]
     if args.disk_device == 'ahci':
         cmd[-2:] = ['-device', 'ich9-ahci,id=ahci,addr=2',
@@ -111,6 +116,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.disk_device == 'usb':
         cmd[-2:] = ['-device', 'qemu-xhci,id=xhci,addr=2' + (',p3=0' if args.usb2 else ''),
                      '-device', 'usb-storage,drive=disk,bus=xhci.0']
+    if args.efi_boot_root:
+        cmd[-1] += ',bootindex=1'
     if args.virtio_intx:
         cmd[-1] += ',vectors=0'
     if args.filesystem_media:
@@ -123,21 +130,22 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.library_sources:
         cmd += ['-drive', f'file={args.library_sources.resolve()},format=raw,if=none,id=sources,readonly=on',
                 '-device', 'virtio-blk-pci,drive=sources,addr=3']
-    if args.efi_media:
+    if efi_boot:
         # USB attaches after the EFI disk; root_unit accounts for this ordering.
         index = cmd.index('-kernel')
         del cmd[index:index+2]
         variables = Path(disk_tmp)/'vars.fd'
         shutil.copyfile('/usr/share/qemu/edk2-loongarch64-vars.fd', variables)
         cmd += ['-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/qemu/edk2-loongarch64-code.fd',
-                '-drive', f'if=pflash,format=raw,file={variables}',
-                '-drive', f'if=none,id=efi,format=raw,readonly=on,file={args.efi_media.resolve()}',
+                '-drive', f'if=pflash,format=raw,file={variables}']
+        if args.efi_media:
+            cmd += ['-drive', f'if=none,id=efi,format=raw,readonly=on,file={args.efi_media.resolve()}',
                 '-device', 'virtio-blk-pci,drive=efi,addr=0x1f,bootindex=1']
     if args.require_efi_entropy:
-        assert args.efi_media, '--require-efi-entropy requires --efi-media'
+        assert efi_boot, '--require-efi-entropy requires EFI boot'
         cmd += ['-object', 'rng-random,id=efirng,filename=/dev/urandom',
                 '-device', 'virtio-rng-pci,rng=efirng,addr=0x1e']
-    if interactive and log_name != 'login' and not args.efi_media:
+    if interactive and log_name != 'login' and not efi_boot:
         cmd += ["-append", "-s"]
     if args.network_port:
         netdev = "user,id=net0" + (",ipv4=on,ipv6=on,ipv6-net=fec0::/64,ipv6-host=fec0::2" if args.network_ipv6 else "")
@@ -290,7 +298,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     console_log = (root / f"build/{log_prefix}-test.log").open("wb", buffering=0)
     try:
         # Full native libraries compile normal, profiled and PIC variants under TCG.
-        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_world or log_name == 'world-build') else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 45 if interactive else 15) + (60 if args.efi_media else 0)
+        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_world or log_name == 'world-build') else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 45 if interactive else 15) + (60 if efi_boot else 0)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -374,12 +382,12 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         if args.save_fat_image:
             shutil.copyfile(fat_disk, args.save_fat_image)
     print(output.decode(errors="replace"), end="")
-    if args.efi_media:
+    if efi_boot:
         assert b'EFI_KERNEL_LOADED:' in output, output
         assert b'EFI memory handoff accepted' in output, output
         assert b'EFI_LOADER_FAILED:' not in output, output
     if args.require_efi_ffs:
-        assert args.efi_media and b'EFI_FFS_KERNEL:' in output, output
+        assert efi_boot and b'EFI_FFS_KERNEL:' in output, output
     if args.require_efi_entropy:
         assert b'EFI_RANDOM_OK:' in output and b'random: good seed from bootblocks' in output, output
         assert b'warning: no entropy supplied' not in output, output

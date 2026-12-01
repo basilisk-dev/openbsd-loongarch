@@ -2292,3 +2292,32 @@ runtime validation now includes a Compress::Raw::Zlib compression round trip.
 The native Perl build/install/export has not yet completed, so the full world
 build is still waiting for it. The source/archive remains a bootstrap dependency;
 this fix does not claim a completed native base-system rebuild.
+
+The EFI FFS adapter now locates an OpenBSD partition in a primary GPT. It
+validates the header revision/size, header CRC, entry geometry and bounds,
+partition-array CRC, the unique OpenBSD partition and overlap with other
+partitions. It then reads the contained disklabel and checks partition a
+against its GPT container. Disklabel partition offsets remain absolute disk
+sectors, as required by the release format. The existing whole-disk-label
+path is retained. This implementation currently uses 512-byte sectors and
+requires a valid primary GPT; it does not implement backup-GPT recovery or
+legacy MBR partition discovery.
+
+`make check-efi-gpt` builds a single virtio disk containing the EFI loader in
+the FAT ESP and `/bsd` plus the crypto userland on the OpenBSD FFS1 partition.
+There is no kernel file on the ESP. The fixture derives its GPT/ESP from the
+guest-created test disk and places a host-built FFS image at the OpenBSD
+partition offset with an adjusted disklabel checksum. It is a boot fixture,
+not installation/release media. `--efi-boot-root` boots that same root disk
+through private EDK2 firmware variables without a separate EFI disk or QEMU
+`-kernel`. Normal boot still needs the test harness to answer root selection.
+The single-disk boot passed firmware entropy, FFS kernel loading, root mount,
+static/shared crypto and synced QMP-confirmed poweroff. The suite also passed
+negative tests for damaged primary-header and partition-array CRCs, requiring
+EFI_GPT_REJECTED and no kernel entry. These negative roots are read-only and
+use a separate intact loader-only EFI disk: EDK2 otherwise repairs GPT from
+its backup, or refuses to start the loader when that repair cannot be written.
+Evidence is `build/efi-gpt-suite-validation.log` (EFI_GPT_OK), the `efi-gpt`
+console/QMP logs, and the `efi-gpt-header-crc`/`efi-gpt-array-crc` logs.
+The whole-disk-label regression also passed in
+`build/efi-gpt-raw-validation.log`.

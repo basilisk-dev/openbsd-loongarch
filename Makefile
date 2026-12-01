@@ -648,3 +648,9 @@ efi-ffs-image: efi-loader check-gpt-newfs crypto-image
 	python3 tools/build-efi-ffs-image.py
 check-efi-ffs: efi-ffs-image
 	python3 tools/check-user.py $(QEMU) build/efi-ffs/crypto-test.img --efi-media build/efi-ffs/efi-media.img --require-efi-entropy --require-efi-ffs --log-prefix efi-ffs
+
+.PHONY: efi-gpt-image check-efi-gpt
+efi-gpt-image: efi-loader check-gpt-newfs crypto-image
+	python3 tools/build-efi-gpt-image.py
+check-efi-gpt: efi-gpt-image
+	python3 tools/check-efi-gpt.py $(QEMU)

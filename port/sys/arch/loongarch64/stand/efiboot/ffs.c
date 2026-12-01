@@ -1,5 +1,5 @@
 /* ISC license; Copyright (c) 2026 OpenBSD LoongArch port contributors. */
-/* Initial EFI block adapter for whole-disk OpenBSD labels (512-byte sectors). */
+/* EFI block adapter for whole-disk and GPT-contained OpenBSD labels (512-byte sectors). */
 #include <sys/param.h>
 #include <sys/stat.h>
 #include <sys/disklabel.h>
@@ -61,6 +61,68 @@ strategy(void *data, int rw, daddr_t block, size_t size, void *buf, size_t *done
     return EFI_ERROR(status) ? EIO : 0;
 }
 
+/* Locate the containing OpenBSD partition; disklabel offsets remain absolute. */
+static int
+label_container(struct disk *disk, UINT64 *first, UINT64 *last)
+{
+    UINT8 sector[512], *table;
+    struct gpt_header gh;
+    struct gpt_partition gp;
+    UINT32 checksum, saved;
+    UINT64 bytes, rounded, i;
+    size_t done;
+    int found = 0, error = EINVAL;
+    static const UINT8 openbsd[16] = {
+        0xa0, 0xc7, 0x4c, 0x82, 0xa8, 0x36, 0xe3, 0x11,
+        0x89, 0x0a, 0x95, 0x25, 0x19, 0xad, 0x3f, 0x61
+    };
+    *first = 0; *last = disk->sectors - 1;
+    if (strategy(disk, F_READ, 1, sizeof(sector), sector, &done)) return EIO;
+    memcpy(&gh, sector, sizeof(gh));
+    if (gh.gh_sig != GPTSIGNATURE) return 0; /* whole-disk label */
+    if (gh.gh_rev != GPTREVISION || gh.gh_size < GPTMINHDRSIZE ||
+        gh.gh_size > sizeof(sector) || gh.gh_rsvd || gh.gh_lba_self != 1 ||
+        gh.gh_lba_alt != disk->sectors - 1 ||
+        gh.gh_lba_start > gh.gh_lba_end || gh.gh_lba_end >= gh.gh_lba_alt ||
+        gh.gh_part_num == 0 || gh.gh_part_num > 4096 ||
+        gh.gh_part_size < sizeof(gp) || gh.gh_part_size > 4096 ||
+        (gh.gh_part_size & (gh.gh_part_size - 1))) return EINVAL;
+    saved = gh.gh_csum;
+    memset(sector + __builtin_offsetof(struct gpt_header, gh_csum), 0, sizeof(saved));
+    if (EFI_ERROR(system_table->BootServices->CalculateCrc32(sector, gh.gh_size,
+        &checksum)) || checksum != saved) return EINVAL;
+    bytes = (UINT64)gh.gh_part_num * gh.gh_part_size;
+    rounded = (bytes + 511) & ~511ULL;
+    if (bytes > 1024 * 1024 || gh.gh_part_lba < 2 ||
+        gh.gh_part_lba >= gh.gh_lba_start ||
+        rounded / 512 > gh.gh_lba_start - gh.gh_part_lba) return EINVAL;
+    table = alloc(rounded);
+    if (strategy(disk, F_READ, gh.gh_part_lba, rounded, table, &done)) goto out;
+    if (EFI_ERROR(system_table->BootServices->CalculateCrc32(table, bytes,
+        &checksum)) || checksum != gh.gh_part_csum) goto out;
+    for (i = 0; i < gh.gh_part_num; i++) {
+        memcpy(&gp, table + i * gh.gh_part_size, sizeof(gp));
+        if (memcmp(&gp.gp_type, openbsd, sizeof(openbsd))) continue;
+        if (found++ || gp.gp_lba_start < gh.gh_lba_start ||
+            gp.gp_lba_end > gh.gh_lba_end || gp.gp_lba_start >= gp.gp_lba_end) goto out;
+        *first = gp.gp_lba_start; *last = gp.gp_lba_end;
+    }
+    if (!found) goto out;
+    for (i = 0; i < gh.gh_part_num; i++) {
+        static const UINT8 empty[16];
+        memcpy(&gp, table + i * gh.gh_part_size, sizeof(gp));
+        if (!memcmp(&gp.gp_type, empty, sizeof(empty)) ||
+            !memcmp(&gp.gp_type, openbsd, sizeof(openbsd))) continue;
+        if (gp.gp_lba_start > gp.gp_lba_end || gp.gp_lba_start < gh.gh_lba_start ||
+            gp.gp_lba_end > gh.gh_lba_end ||
+            (gp.gp_lba_start <= *last && gp.gp_lba_end >= *first)) goto out;
+    }
+    error = 0;
+out:
+    free(table, rounded);
+    return error;
+}
+
 static struct devsw device = { .dv_name = "efi", .dv_strategy = strategy };
 
 EFI_STATUS
@@ -69,6 +131,7 @@ efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, VOID **buffer, UINTN *size)
     EFI_HANDLE *handles;
     EFI_STATUS status;
     UINTN count, i;
+    UINT64 first, last;
     EFI_BLOCK_IO *io;
     struct disk disk;
     struct disklabel label;
@@ -96,7 +159,14 @@ efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, VOID **buffer, UINTN *size)
             io->Media->BlockSize != 512 || io->Media->IoAlign > 4096 ||
             io->Media->LastBlock == (UINT64)-1) continue;
         disk.io = io; disk.start = 0; disk.sectors = io->Media->LastBlock + 1;
-        if (strategy(&disk, F_READ, LABELSECTOR, sizeof(sector), sector, &done)) continue;
+        error = label_container(&disk, &first, &last);
+        if (error) {
+            if (error == EINVAL)
+                system->ConOut->OutputString(system->ConOut,
+                    L"EFI_GPT_REJECTED: invalid partition metadata\r\n");
+            continue;
+        }
+        if (strategy(&disk, F_READ, first + LABELSECTOR, sizeof(sector), sector, &done)) continue;
         memset(&label, 0, sizeof(label));
         memcpy(&label, sector + LABELOFFSET, sizeof(sector) - LABELOFFSET);
         if (label.d_magic != DISKMAGIC || label.d_magic2 != DISKMAGIC ||
@@ -104,8 +174,8 @@ efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, VOID **buffer, UINTN *size)
             label.d_secsize != 512 || dkcksum(&label) ||
             label.d_partitions[0].p_fstype != FS_BSDFFS) continue;
         disk.start = DL_GETPOFFSET(&label.d_partitions[0]);
-        if (disk.start >= disk.sectors ||
-            DL_GETPSIZE(&label.d_partitions[0]) > disk.sectors - disk.start) continue;
+        if (disk.start < first || disk.start > last ||
+            DL_GETPSIZE(&label.d_partitions[0]) > last - disk.start + 1) continue;
         disk.sectors = DL_GETPSIZE(&label.d_partitions[0]);
         memset(&file, 0, sizeof(file));
         file.f_flags = F_READ; file.f_dev = &device; file.f_devdata = &disk;

@@ -15,7 +15,7 @@ Current milestone summary (2026-12-01):
 | Networking | IPv4/IPv6 and TCP tests pass; virtio and em DHCP tests include resolvd configuration (`build/dhcp-resolver-{virtio,em}-validation.log`). | DHCP renewal/rebinding and complete multiuser service validation. |
 | Native Perl | Build, installation, selected runtime checks and shared-library export passed (`build/native-perl-export-test.log`). | Full upstream test suite; integration into the completed world build. |
 | Base system | Native release world build is compiling libc after header and startup-object installation (`build/world-pax-fixed-test.log`). | Successful full build/install and a clean rebuild. |
-| Compiler | Native LLVM/Clang/LLD build is in progress (`build/compiler-build-test.log`). | Complete self-build and native C/C++ runtime validation. |
+| Compiler | Native LLVM/Clang/LLD recovery run is in progress after an empty-archive bootstrap failure (`build/compiler-archive-tools-test.log`). | Complete self-build and native C/C++ runtime validation. |
 | Platform | QEMU virt works with one CPU and the tested device configurations. | SMP, remaining drivers and broader platform coverage. |
 
 The detailed sections below retain historical test results and intermediate
@@ -2678,7 +2678,8 @@ python3 tools/check-user.py qemu-system-loongarch64 build/native-compiler-result
     --require-native-compiler --save-image build/native-compiler-next.img
 ```
 
-The resumed run requires all four completion/runtime markers, 8 GiB RAM and
+The resumed run requires the archive-tool prerequisite marker and all four
+completion/runtime markers, 8 GiB RAM and
 24-hour deadline as the initial build. Choose distinct saved-image and update-media
 paths when retaining older results or while media is mounted. Update-image
 construction, extraction comparisons for the script and adapted driver, shell
@@ -2859,3 +2860,22 @@ poweroff; evidence is `build/em-pcie-ipv4-validation.log`,
 These use the current cross-built kernel containing em, not the older saved
 native EFI kernel. No physical Intel hardware, offload, renewal/rebinding or
 external DNS lookup validation is claimed.
+
+The first compiler self-build stopped at the `llvm-min-tblgen` link.
+`build/compiler-build-test.log` shows missing `lorder` and `tsort` during creation
+of libLLVMSupport.a and libLLVMTableGen.a, followed by unresolved LLVM symbols.
+The BSD library rule's command substitution allowed empty archives to be
+created despite those missing tools; this was not a C++ compilation failure.
+The compiler build script now first builds/installs release tsort, nm, mktemp,
+sort, join and lorder, checks their availability, and discards only empty LLVM
+archives before resuming. Existing object files remain intact. The verifier
+requires `COMPILER_ARCHIVE_TOOLS_OK:` before accepting completion.
+`build/compiler-archive-tools-updates.img` contains the fix and the new C++
+runtime validation. Shell/Python checks and an extracted-image script comparison
+passed. The completed `build/native-compiler-result.img` save was inspected:
+both affected archives were eight bytes with zero members. The recovery run
+has been launched from that disk with the new update image and current checker;
+logs are `build/compiler-archive-tools-test.log` and
+`build/compiler-archive-tools-validation.log`, with final save
+`build/native-compiler-tools-result.img`. It is still preparing/running, so
+successful archive reconstruction and the full self-build remain unverified.

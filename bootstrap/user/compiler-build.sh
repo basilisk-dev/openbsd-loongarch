@@ -8,8 +8,30 @@ ulimit -d 6291456
 pwd_mkdb -p /etc/master.passwd
 mkdir -p /usr/obj /var/run
 dev_mkdb
+# bsd.lib.mk invokes these inside command substitution; missing tools can
+# otherwise produce an empty archive without failing the library make.
+for name in tsort nm mktemp sort join lorder; do
+    cd /usr/src/usr.bin/$name
+    make obj
+    make -j 2 NOMAN=yes all
+    make NOMAN=yes install
+done
+for name in tsort nm mktemp sort join lorder sed ar ranlib; do
+    command -v "$name" > /dev/null
+done
+printf 'COMPILER_ARCHIVE_TOOLS_OK: native archive-ordering prerequisites installed\n'
 cd /usr/src/gnu/usr.bin/clang
 make -j 2 obj
+# Recover only empty archives left by an earlier missing-tool failure, keeping
+# all compiled objects and valid archives for the resumed build.
+for archive in /usr/src/gnu/usr.bin/clang/lib*/obj/lib*.a; do
+    test -f "$archive" || continue
+    ar t "$archive" > /tmp/compiler-archive-members
+    if test ! -s /tmp/compiler-archive-members; then
+        printf 'COMPILER_EMPTY_ARCHIVE: rebuilding %s\n' "$archive"
+        rm "$archive"
+    fi
+done
 make -j 2 all
 printf 'COMPILER_BUILD_OBJECTS_OK: release compiler subtree built in OpenBSD\n'
 compiler_obj=$(cd clang && make -V .OBJDIR)

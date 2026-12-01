@@ -484,7 +484,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 assert b'NATIVE_EFI_BUILD_OK:' in output and b'NATIVE_EFI_SYMBOLS_OK:' in output, output
                 assert b'NATIVE_EFI_FAILED:' not in output, output
             elif args.require_native_compiler:
-                for marker in (b'COMPILER_BUILD_OBJECTS_OK:', b'COMPILER_PROGRAM_OK:', b'COMPILER_CXX_PROGRAM_OK:', b'COMPILER_BUILD_OK:'):
+                for marker in (b'COMPILER_ARCHIVE_TOOLS_OK:', b'COMPILER_BUILD_OBJECTS_OK:', b'COMPILER_PROGRAM_OK:', b'COMPILER_CXX_PROGRAM_OK:', b'COMPILER_BUILD_OK:'):
                     assert marker in output, output
                 assert b'COMPILER_BUILD_FAILED:' not in output, output
             elif args.require_native_world:
@@ -569,7 +569,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             assert b'PTY_IO_OK:' in output, output
             assert b'PTY_SHELL_OK:' in output, output
         elif log_name == 'compiler-build':
-            for marker in (b'COMPILER_BUILD_OBJECTS_OK:', b'COMPILER_PROGRAM_OK:', b'COMPILER_CXX_PROGRAM_OK:', b'COMPILER_BUILD_OK:'):
+            for marker in (b'COMPILER_ARCHIVE_TOOLS_OK:', b'COMPILER_BUILD_OBJECTS_OK:', b'COMPILER_PROGRAM_OK:', b'COMPILER_CXX_PROGRAM_OK:', b'COMPILER_BUILD_OK:'):
                 assert marker in output, output
             assert b'COMPILER_BUILD_FAILED:' not in output, output
         elif log_name == 'makedev':

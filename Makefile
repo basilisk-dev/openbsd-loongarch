@@ -552,3 +552,9 @@ kernel-config-image: bootstrap-tools-image
 	python3 tools/build-kernel-config-image.py
 check-kernel-config: kernel kernel-config-image
 	python3 tools/check-user.py $(QEMU) build/kernel-config-test.img
+
+.PHONY: native-kernel-image check-native-kernel-build
+native-kernel-image: bootstrap-tools-image
+	python3 tools/build-kernel-config-image.py --native
+check-native-kernel-build: kernel native-kernel-image
+	python3 tools/check-user.py $(QEMU) build/kernel-native-test.img --save-image build/native-kernel.img

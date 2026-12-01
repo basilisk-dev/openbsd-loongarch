@@ -50,7 +50,7 @@ if args.virtio_intx and args.disk_device != 'virtio':
 if args.usb2 and args.disk_device != 'usb':
     parser.error('--usb2 requires --disk-device usb')
 log_name = 'user' if args.image is None else {
-    'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
+    'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
     'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'cxx-shared-test': 'cxx-shared', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain', 'build-tools-test': 'build-tools'
 }.get(args.image.stem, 'libc')
 if args.library_sources:
@@ -65,8 +65,8 @@ if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
 log_prefix = 'native-perl' if args.require_native_perl else 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
 log_prefix = args.log_prefix or log_prefix
-memory_mib = args.memory_mib or (8192 if log_name in ('memory', 'world-build', 'perl') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
-interactive = log_name in ('kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
+memory_mib = args.memory_mib or (8192 if log_name in ('memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
+interactive = log_name in ('kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         tempfile.TemporaryDirectory(prefix="qemu-disk-", dir=root / "build") as disk_tmp:
     # Keep large guest disks off /tmp, which may be a small RAM-backed filesystem.
@@ -149,6 +149,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.network_port:
         prompts[-1] = (rb"(?:^|[\r\n])# $",
             f"/bin/sh /etc/network-check.sh {args.network_port} && /sbin/halt -p\n".encode())
+    if log_name == 'kernel-native':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/kernel-native-check.sh && /sbin/halt -p\n")
     if log_name == 'kernel-config':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/kernel-config-check.sh && /sbin/halt -p\n")
     if log_name == 'perl':
@@ -229,7 +231,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     console_log = (root / f"build/{log_prefix}-test.log").open("wb", buffering=0)
     try:
         # Full native libraries compile normal, profiled and PIC variants under TCG.
-        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name == 'perl' else 86400 if log_name == 'world-build' else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
+        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if log_name == 'world-build' else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -241,7 +243,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             if stage < len(prompts) and re.search(prompts[stage][0], output):
                 proc.stdin.write(prompts[stage][1])
                 stage += 1
-            elif log_name in ('kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
+            elif log_name in ('kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
                 raise RuntimeError(f'{log_name} check returned to the shell before successful shutdown; see build/{log_prefix}-test.log')
             if log_name == 'balloon' and not balloon_done and b'\nBALLOON_READY\r\n' in output:
                 assert qmp('query-balloon')['actual'] == 512 * 1024 * 1024
@@ -376,6 +378,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         elif log_name == 'build-tools':
             for marker in (b'AWK_OK:', b'YACC_OK:', b'LEX_OK:', b'GENERATORS_OK:', b'BUILD_TOOLS_OK:'):
                 assert marker in output, output
+        elif log_name == 'kernel-native':
+            assert b'NATIVE_KERNEL_BUILD_OK:' in output, output
+            assert b'NATIVE_KERNEL_BUILD_FAILED:' not in output, output
         elif log_name == 'kernel-config':
             assert b'NATIVE_KERNEL_CONFIG_OK:' in output, output
         elif log_name == 'perl':

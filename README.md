@@ -1695,3 +1695,15 @@ The resumed guest has booted with the update disk; the complete Perl build
 remains unvalidated. Logs are `build/native-perl-test.log` and
 `build/native-perl-validation.log`. Preserve the original failed-build image
 until the resumed output passes the checks.
+
+`make check-native-kernel-build` stages the full kernel sources and native
+compiler on a 4 GiB disk, then builds yacc/tsort/awk/nm/mktemp, runs release
+config and invokes the BSD make rules inside an 8 GiB OpenBSD guest. Release
+logname is included for newvers.sh. The check requires a linked kernel with
+entry/main symbols and a current make target, retains it as `/bsd.native`,
+and requires synced shutdown. The first guest has booted and started its
+prerequisite compilation; the full native build is not yet validated. Evidence
+is being recorded in `build/kernel-native-test.log` and
+`build/kernel-native-validation.log`; the root image will be retained as
+`build/native-kernel.img`, including on failure. A successful build check
+alone does not prove that the resulting native-built kernel boots.

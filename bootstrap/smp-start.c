@@ -3,6 +3,11 @@
 #if PROBE_CPUS < 2 || PROBE_CPUS > 4
 #error "The startup probe has stacks for two to four CPUs"
 #endif
+#ifdef PROBE_IRQ
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <machine/cpu.h>
+#endif
 typedef unsigned long u64;
 static volatile unsigned int ready[4], done[4];
 extern void probe_secondary_entry(void);
@@ -45,11 +50,113 @@ send(unsigned int cpu, unsigned int bit)
     iowrite(0x1040, 0x80000000U | cpu << 16 | bit);
 }
 
+#ifdef PROBE_IRQ
+static struct cpu_info cpus[4];
+static volatile unsigned int replies[4], irq_passed[4];
+static volatile unsigned int irq_errors[4];
+extern void loongarch_exception(void);
+
+static void
+hex(unsigned int value)
+{
+    char text[10];
+    for (unsigned int i = 0; i < 8; i++)
+        text[i] = "0123456789abcdef"[(value >> (28 - 4*i)) & 15];
+    text[8] = ' ';
+    text[9] = 0;
+    puts(text);
+}
+
+__attribute__((noreturn)) void
+panic(const char *fmt, ...)
+{
+    intr_disable();
+    puts("SMP_START_FAILED: panic: ");
+    puts(fmt);
+    puts("\n");
+    barrier();
+    *(volatile unsigned char *)0x100e001cUL = 0x34;
+    for (;;)
+        __asm__ volatile("idle 0");
+}
+void softintr_dispatch(int si) { panic("unexpected soft interrupt"); }
+void loongarch_user_return(struct trapframe *tf) { panic("unexpected user return"); }
+
+void
+loongarch_trap(struct trapframe *tf)
+{
+    if ((tf->tf_estat & LA_ESTAT_ECODE_MASK << LA_ESTAT_ECODE_SHIFT) != 0)
+        panic("unexpected exception");
+    curcpu()->ci_idepth++;
+    loongarch_cpu_intr(tf);
+    curcpu()->ci_idepth--;
+}
+
+static void
+ipi_callback(void *arg, struct trapframe *tf)
+{
+    unsigned int cpu = curcpu()->ci_cpuid;
+    unsigned int pending = ioread(0x1000);
+    unsigned int expected = cpu ? 1U << 5 : (1U << PROBE_CPUS) - 2;
+    unsigned int errors = (arg != &cpus[cpu]) |
+        (curcpu()->ci_idepth != 1) << 1 |
+        (curcpu()->ci_cpl != IPL_IPI) << 2 |
+        ((csr_read(LA_CSR_CRMD) & LA_CRMD_IE) == 0) << 3 |
+        ((csr_read(LA_CSR_ECFG) & (1UL << 12)) != 0) << 4 |
+        ((tf->tf_estat & (1UL << 12)) == 0) << 5 |
+        ((pending & ~(expected | 1U)) != 0) << 6;
+    irq_errors[cpu] |= errors;
+    irq_passed[cpu] &= errors == 0;
+    iowrite(0x100c, pending);
+    /* A startup retry can assert bit 0 while the ROM's all-bits enable mask
+     * is still installed. Changing the enable mask need not lower that IRQ.
+     * Acknowledge the stale wakeup without inventing a request/reply. */
+    if (!(pending & expected))
+        return;
+    if (cpu) {
+        done[cpu]++;
+        barrier();
+        send(0, cpu);
+    } else {
+        for (unsigned int i = 1; i < PROBE_CPUS; i++)
+            if (pending & (1U << i))
+                replies[i]++;
+    }
+}
+
+static void
+irq_setup(unsigned int cpu)
+{
+    struct cpu_info *ci = &cpus[cpu];
+    intr_disable();
+    ci->ci_self = ci;
+    ci->ci_cpuid = cpu;
+    ci->ci_cpl = IPL_NONE;
+    irq_passed[cpu] = 1;
+    __asm__ volatile("move $tp, %0" :: "r"(ci) : "memory");
+    csr_write(LA_CSR_KSAVE0, 0);
+    csr_write(LA_CSR_KSAVE1, (u64)ci);
+    csr_write(LA_CSR_EENTRY, (u64)loongarch_exception);
+    csr_write(LA_CSR_ECFG, 0);
+    iowrite(0x100c, ~0U);
+    iowrite(0x1004, cpu ? 1U << 5 : (1U << PROBE_CPUS) - 2);
+    loongarch_cpu_intr_establish(12, IPL_IPI, ipi_callback, ci);
+    intr_enable();
+}
+#endif
+
 void
 probe_secondary(unsigned int cpu)
 {
     if (cpu == 0 || cpu >= PROBE_CPUS)
         return;
+#ifdef PROBE_IRQ
+    irq_setup(cpu);
+    barrier();
+    ready[cpu] = cpu;
+    for (;;)
+        __asm__ volatile("idle 0" ::: "memory");
+#else
     iowrite(0x100c, ~0U);
     iowrite(0x1004, 1U << 5);
     u64 mask = 1UL << 12;
@@ -66,14 +173,19 @@ probe_secondary(unsigned int cpu)
     done[cpu] = cpu;
     barrier();
     send(0, 6);
+#endif
 }
 
 void
 probe_main(void)
 {
     u64 entry = (u64)probe_secondary_entry;
+#ifdef PROBE_IRQ
+    irq_setup(0);
+#else
     iowrite(0x100c, ~0U);
     iowrite(0x1004, 1U << 6);
+#endif
     for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
         /* Retry until the ROM has cleared its mailbox and entered its wait.
          * High word precedes the low word observed by the ROM wait loop. */
@@ -89,6 +201,7 @@ probe_main(void)
             puts("SMP_START_FAILED: secondary mailbox timeout\n");
             return;
         }
+#ifndef PROBE_IRQ
         barrier();
         send(cpu, 5);
         unsigned int retry;
@@ -105,7 +218,33 @@ probe_main(void)
             return;
         }
         puts("SMP_CPU_OK: mailbox entry and bidirectional IPI\n");
+#endif
     }
+#ifdef PROBE_IRQ
+    for (unsigned int round = 1; round <= 128; round++) {
+        for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
+            send(cpu, 5);
+        for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
+            unsigned int retry;
+            for (retry = 0; retry < 10000000 && replies[cpu] < round; retry++)
+                CPU_BUSY_CYCLE();
+            barrier();
+            if (retry == 10000000 || replies[cpu] != round ||
+                done[cpu] != round || !irq_passed[cpu] || !irq_passed[0]) {
+                intr_disable();
+                puts("IPI_DETAIL: cpu round replies done retry errors-local errors-primary: ");
+                hex(cpu); hex(round); hex(replies[cpu]); hex(done[cpu]);
+                hex(retry); hex(irq_errors[cpu]); hex(irq_errors[0]); puts("\n");
+                panic("IPI dispatch count or context");
+            }
+        }
+    }
+    intr_disable();
+    if (curcpu()->ci_idepth != 0 || curcpu()->ci_cpl != IPL_NONE)
+        panic("IPI return context");
+    for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
+        puts("SMP_IRQ_CPU_OK: 128 IPI request/reply rounds through exception dispatch\n");
+#endif
     puts("SMP_START_OK: hardware startup probe only\n");
     barrier();
     *(volatile unsigned char *)0x100e001cUL = 0x34;

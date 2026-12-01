@@ -3029,3 +3029,33 @@ These results cover the saved native driver kernel snapshot, which predates
 The world build completed libc's standard, profiled, shared and shared-relink
 archives and advanced into libcbor in `build/world-pax-fixed-test.log`. This is
 progress within the full build, not a completed base-system build/install.
+
+## Concurrent IPI exception-dispatch probe (2026-12-01)
+
+`make check-smp-irq` extends the standalone startup probe with the port's
+production `exception.S`, `cpu_intr.c`, `intr.c`, and idle-return labels.
+Each CPU has its own `cpu_info`, stack, KSAVE state, and IPI callback. The primary
+sends requests to all secondary CPUs in each of 128 rounds; callbacks acknowledge
+the request and send a distinct response bit back. Checks cover exact counts,
+callback arguments, interrupt nesting depth, IPL_IPI masking, enabled interrupts
+inside callbacks, saved interrupt cause, and return to the primary's original
+IPL/depth. The probe's small trap shim replaces the full kernel trap dispatcher.
+
+Repeated testing exposed a startup race: a mailbox retry can leave startup bit
+0 pending while the ROM's all-bits enable mask is still installed. Replacing the
+mask does not necessarily deassert that IRQ. The first test callback incorrectly
+counted this stale wakeup as a request and emitted an extra response. It now
+acknowledges the stale bit without counting or replying. Invalid unrelated bits
+and context mismatches still fail the test; failures print count/context details
+and power off so the harness rejects them promptly.
+
+After the correction, both polling and interrupt modes passed in
+`build/smp-irq-fixed-validation.log`. Fifty repetitions of the two- and four-CPU
+interrupt configurations passed in `build/smp-irq-repeat-validation.log`: 100
+boots and 25,600 request/reply rounds, each requiring QMP guest-requested poweroff.
+Individual interrupt-mode logs are `build/smp-irq-{2,4}.log` and their QMP JSON.
+
+This exercises the local interrupt code concurrently in a freestanding probe.
+It does not enable kernel MULTIPROCESSOR, execute the scheduler, install kernel
+page tables on secondary CPUs, test TLB shootdowns, or validate EFI secondary
+startup. Those remain necessary before claiming OpenBSD SMP support.

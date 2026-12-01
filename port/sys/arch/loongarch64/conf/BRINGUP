@@ -18,6 +18,7 @@ mainbus0 at root
 cpu0 at mainbus0
 pseudo-device loop 1
 pseudo-device bpfilter 1
+pseudo-device vnd 4
 pseudo-device pty 16
 pseudo-device vether 1
 pseudo-device etherip 1

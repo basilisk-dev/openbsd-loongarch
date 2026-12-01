@@ -1986,3 +1986,16 @@ file and verified both records. Synced shutdown passed. Evidence is in
 `build/base-programs/tcpdump`. This is static cross-built tool validation;
 native libpcap/tcpdump builds, Ethernet capture and broad dissector regressions
 remain to be validated by subsequent OS work.
+
+BRINGUP now configures four vnode disks, and the release vnconfig utility
+cross-builds against target libutil. `make check-vnd` configures a nested FFS
+image, mounts it, writes and renames files, checks that a mounted disk cannot
+be detached, then unmounts, fscks, detaches and reattaches it. A fresh read-only
+mount verifies persisted data and rejects writes. After final shutdown, the
+host extracts the nested image and independently checks both written files
+against the expected 65,553-byte pattern, plus the absence of the old name and rejected-write file.
+The kernel compiled 356 objects; the complete test passed in
+`build/vnd-persistence-validation.log` and corresponding console/QMP logs.
+The saved root is `build/vnd-result.img`. This supplies a device needed by
+release image assembly; it does not yet validate newfs/disklabel, encrypted
+vnode disks, concurrent units, or a complete installer/release build.

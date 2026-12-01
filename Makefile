@@ -605,3 +605,9 @@ tcpdump-image: bpf-image
 	python3 tools/build-tcpdump-image.py
 check-tcpdump: kernel tcpdump-image
 	python3 tools/check-user.py $(QEMU) build/tcpdump-test.img
+
+.PHONY: vnd-image check-vnd
+vnd-image: storage-image
+	python3 tools/build-vnd-image.py
+check-vnd: kernel vnd-image host-ffs-cat
+	python3 tools/check-vnd.py $(QEMU)

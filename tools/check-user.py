@@ -20,6 +20,7 @@ parser.add_argument('--filesystem-media', type=Path, help='directory containing 
 parser.add_argument('--save-fat-image', type=Path, help='preserve the filesystem fixture FAT disk')
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
 parser.add_argument('--require-installer-md', action='store_true', help='require LoongArch installer disk setup hook checks')
+parser.add_argument('--require-crunchgen', action='store_true', help='require the init fixture multicall utility checks')
 parser.add_argument('--require-root-fsck', action='store_true', help='audit the crypto fixture root filesystem before running clients')
 parser.add_argument('--require-auto-root', action='store_true', help='require boot without root/swap selection prompts')
 parser.add_argument('--require-efi-ffs-version', type=int, choices=(1, 2), help='require the loader to read the specified FFS format')
@@ -59,6 +60,8 @@ parser.add_argument('--virtio-intx', action='store_true')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'vioscsi', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
+if args.require_crunchgen and (args.image is None or args.image.stem != 'init-test'):
+    parser.error('--require-crunchgen requires the init fixture')
 if args.save_fat_image and not args.filesystem_media:
     parser.error('--save-fat-image requires --filesystem-media')
 if args.filesystem_media and (args.library_sources or args.storage_phase or args.network_port or args.entropy or args.disk_device != 'virtio'):
@@ -760,6 +763,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             assert b'\nMATH_OK: libm, binary128, rounding, flags and five SIGFPE traps\r\n' in output, output
         elif not args.storage_phase:
             assert b"\nRELEASE_INIT_OK\r\n" in output, output
+            if args.require_crunchgen:
+                assert b"\nCRUNCHGEN_DISPATCH_OK\r\n" in output, output
         else:
             marker = 'STORAGE_' + args.storage_phase.upper() + '_OK'
             assert ('\n' + marker + '\r\n').encode() in output, output

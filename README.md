@@ -3195,3 +3195,24 @@ planned for `build/native-ramdisk-kernel.img` and log prefix
 `ramdisk-kernel-native`. It has entered native compilation but has not yet
 linked or passed a boot test. This builds the kernel only; embedding the
 filesystem and validating it are separate steps.
+
+The Linux-host build of release `crunchgen` now supports LoongArch ELF64
+objects through a small compatibility header; upstream sources remain
+unchanged. `python3 tools/build-crunchgen-image.py` generates a dispatcher,
+executes its generated stub rules, hides each utility's private symbols,
+and links release `echo`, `true`, and `false` into one static binary. The
+fixture replaces those commands with links to the combined binary.
+Validate it with:
+
+```
+python3 tools/check-user.py qemu-system-loongarch64 \
+  build/crunchgen-test/init-test.img --kernel build/bsd.native-high \
+  --require-crunchgen --log-prefix crunchgen
+```
+
+The guest passed shell checks, command-name and explicit dispatcher calls,
+argument handling, false/unknown-command exit status checks, and clean
+poweroff (`build/crunchgen-validation.log`). This is a three-utility static
+link test, not the complete installer utility set or a native crunchgen
+build. Existing base utility objects, the cross SDK, host make, and the
+init fixture are prerequisites.

@@ -8,7 +8,7 @@ clang --version
 ld.lld --version
 test "$(clang -dumpmachine)" = loongarch64-unknown-openbsd8.0
 # Static ABI configuration using the native linker's default section layout.
-flags='-march=loongarch64 -mabi=lp64d -mno-lsx -mno-lasx -mno-relax -fno-emulated-tls -fno-pie'
+flags='-march=loongarch64 -mabi=lp64d -mno-lsx -mno-lasx -mno-relax -fno-pie'
 link='-static -nopie --ld-path=/usr/bin/ld.lld'
 clang $flags -fPIE -O2 -fstack-protector-all -fno-builtin-sqrt -c /etc/sdk-check.c -o /tmp/sdk-check.o
 clang $flags $link /tmp/sdk-check.o -lm -o /tmp/sdk-check
@@ -34,7 +34,7 @@ clang $flags $link /tmp/libsdk-check.a -lm -o /tmp/archive-check
 /tmp/archive-check
 printf 'NATIVE_ARCHIVE_OK: archive creation, indexing, linking and execution\n'
 # Build shared objects and a default-PIE executable with native Clang/LLD.
-clang $flags -fPIC -ftls-model=initial-exec -shared /etc/dynamic-lib.c -Wl,-soname,libport.so.1.0 -o /usr/lib/libport.so.1.0
+clang $flags -fPIC -shared /etc/dynamic-lib.c -Wl,-soname,libport.so.1.0 -o /usr/lib/libport.so.1.0
 ln -s libport.so.1.0 /usr/lib/libport.so
 clang $flags -fPIC -shared /etc/dynamic-late.c -Wl,-soname,liblate.so.1.0 -o /usr/lib/liblate.so.1.0
 clang $flags -fPIE -DPIE_CHECK -rdynamic /etc/dynamic-check.c -lport -o /tmp/dynamic-check

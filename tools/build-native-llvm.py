@@ -152,13 +152,38 @@ for component in components:
             component_flags += shlex.split(line.split('=', 1)[1])
     if any('$' in flag for flag in component_flags):
         raise SystemExit(f'unresolved compiler flags for {component}: {component_flags}')
+    # The release defaults all OpenBSD targets to emulated TLS, which the
+    # LoongArch backend rejects. Use the native static TLS ABI supported by
+    # this port's loader; explicit user TLS-model options still take priority.
+    clang_driver_override = None
+    if component == 'libclangDriver':
+        original = clang/'lib/Driver/ToolChains/Clang.cpp'
+        contents = original.read_text()
+        old = 'Triple.hasDefaultEmulatedTLS()))'
+        new = ('Triple.hasDefaultEmulatedTLS() &&\n'
+               '                   !(Triple.isOSOpenBSD() && Triple.isLoongArch64())))')
+        assert contents.count(old) == 1
+        contents = contents.replace(old, new)
+        old = '  Args.AddLastArg(CmdArgs, options::OPT_ftlsmodel_EQ);'
+        new = ('  if (Triple.isOSOpenBSD() && Triple.isLoongArch64() &&\n'
+               '      !Args.hasArg(options::OPT_ftlsmodel_EQ))\n'
+               '    CmdArgs.push_back("-ftls-model=initial-exec");\n' + old)
+        assert contents.count(old) == 1
+        contents = contents.replace(old, new)
+        clang_driver_override = dest/'Clang.cpp'
+        if not clang_driver_override.exists() or clang_driver_override.read_text() != contents:
+            clang_driver_override.write_text(contents)
     aliases = dict(re.findall(r'^(\w+\.cpp):\n\s+ln -s (\S+) \$@',expanded,re.M))
     def compile(name):
         path = Path(aliases[name]) if name in aliases else next(p/name for p in [dest,*paths] if (p/name).exists())
         obj = dest/(Path(name).stem+'.o')
         lang = ['-std=c++17'] if name.endswith('.cpp') else ['-x','c']
         deps = obj.with_suffix('.d')
-        cmd = flags+component_flags+lang+['-MMD','-MF',str(deps),'-c',str(path),'-o',str(obj)]
+        local_flags = []
+        if clang_driver_override is not None and name == 'Clang.cpp':
+            path = clang_driver_override
+            local_flags = ['-iquote'+str(clang/'lib/Driver/ToolChains')]
+        cmd = flags+component_flags+local_flags+lang+['-MMD','-MF',str(deps),'-c',str(path),'-o',str(obj)]
         # Reuse only objects whose complete command and source are unchanged.
         stamp = obj.with_suffix('.cmd')
         signature = repr(cmd)

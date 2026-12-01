@@ -1402,3 +1402,16 @@ preservation and disabled-profiling behavior, with synced QEMU shutdown.
 Evidence: `build/assembly-profile-validation.log` and `build/libc-qmp.json`.
 The la464 run exercises LASX saves; scalar-only and LSX-only profiling paths
 have not been separately run. Kernel profiling remains unsupported.
+
+The native Clang driver now defaults OpenBSD/LoongArch64 to native initial-exec
+TLS. The release's general OpenBSD default selected emulated TLS, which this
+LLVM LoongArch backend rejects. The adaptation is generated in `build/` while
+upstream sources remain unchanged, and explicit TLS-model options retain
+priority. Other target triples retain their release defaults.
+The native toolchain fixture passed after removing its explicit
+`-fno-emulated-tls` and shared-library `-ftls-model=initial-exec` workarounds:
+C/C++ execution, threads and TLS destructors, shared-library TLS, static PIE,
+RELRO, selected base-program builds and clean shutdown all passed. Evidence is
+in `build/native-tls-toolchain-validation.log` and
+`build/native-tls-toolchain-qmp.json`; the resulting working disk is
+`build/native-tls-toolchain.img`. This does not add general-dynamic TLS support.

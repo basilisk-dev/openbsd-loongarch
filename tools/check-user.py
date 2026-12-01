@@ -19,7 +19,9 @@ parser.add_argument('image', nargs='?', type=Path)
 parser.add_argument('--filesystem-media', type=Path, help='directory containing FAT and ISO fixture disks')
 parser.add_argument('--save-fat-image', type=Path, help='preserve the filesystem fixture FAT disk')
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
+parser.add_argument('--require-root-fsck', action='store_true', help='audit the crypto fixture root filesystem before running clients')
 parser.add_argument('--require-auto-root', action='store_true', help='require boot without root/swap selection prompts')
+parser.add_argument('--require-efi-ffs-version', type=int, choices=(1, 2), help='require the loader to read the specified FFS format')
 parser.add_argument('--require-efi-ffs', action='store_true', help='require kernel loading from FFS')
 parser.add_argument('--require-efi-entropy', action='store_true', help='provide virtio RNG to firmware and require seeded kernel boot')
 parser.add_argument('--preceding-disk', type=Path, help='attach a read-only virtio disk before the root to test disk identity')
@@ -229,7 +231,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if log_name == 'tls':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/tls-static && /bin/tls-shared && /sbin/halt -p\n")
     if log_name == 'crypto':
-        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/crypto-static && /bin/crypto-shared && /sbin/halt -p\n")
+        audit = f"/sbin/fsck_ffs -fn /dev/r{root_disk}a && " if args.require_root_fsck else ""
+        prompts[-1] = (rb"(?:^|[\r\n])# $", (audit + "/bin/crypto-static && /bin/crypto-shared && /sbin/halt -p\n").encode())
     if log_name == 'filesystems':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/filesystems-check.sh && /sbin/halt -p\n")
     if log_name == 'newfs':
@@ -398,6 +401,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         assert b'EFI_KERNEL_LOADED:' in output, output
         assert b'EFI memory handoff accepted' in output, output
         assert b'EFI_LOADER_FAILED:' not in output, output
+    if args.require_efi_ffs_version:
+        assert efi_boot and f"EFI_FFS_FORMAT: FFS{args.require_efi_ffs_version}".encode() in output, output
     if args.require_efi_ffs:
         assert efi_boot and b'EFI_FFS_KERNEL:' in output, output
     if args.require_efi_entropy:
@@ -633,7 +638,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             marker = 'STORAGE_' + args.storage_phase.upper() + '_OK'
             assert ('\n' + marker + '\r\n').encode() in output, output
         assert b"/etc/rc: No such file" not in output, output
-    if args.storage_phase in ('audit', 'read') or log_name in ('vnd', 'newfs'):
+    if args.require_root_fsck or args.storage_phase in ('audit', 'read') or log_name in ('vnd', 'newfs'):
         for diagnostic in (b" BAD", b" WRONG", b" MISSING", b"SALVAGE?",
                            b"UNEXPECTED INCONSISTENCY", b"CORRECT?", b"FIX?"):
             assert diagnostic not in output, output

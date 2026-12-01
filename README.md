@@ -2361,7 +2361,33 @@ The further native kernel build completed successfully in
 `build/kernel-latest-validation.log`. Extracted `build/bsd.native` SHA256 is
 `7cf8ad48e17edcc58d09071124ba910cc4a456700f8b9ad39cad58eb2a6c3fd4`.
 This build includes PTY, BPF, vnode-disk and MFS support but predates the EFI
-handoff changes. Its expanded boot/device validation is running in
+handoff changes. Its expanded boot/device validation completed in
 `build/native-latest-boot-validation.log` and
-`build/native-latest-features-validation.log`; final results are still pending.
+`build/native-latest-features-validation.log`. All 25 boots passed: crypto,
+IPv4, 15 persistent-storage phases, PTY, BPF, tcpdump, IPC, newfs/MFS, vnode
+disk, FAT/ISO and IPv6, including the independent host checks.
 The preceding validated kernel is retained as `build/bsd.native-current`.
+
+`make check-efi-gpt2` now exercises EFI loading of `/bsd` and the root filesystem
+from FFS2 on the combined GPT disk. The fixture builders accept `--ffs-version`
+(1 remains the default), and the loader reports the reader that actually
+succeeded with EFI_FFS_FORMAT. The check requires FFS2, automatic UID-based
+root selection, firmware entropy, a complete guest `fsck_ffs -fn` audit,
+static/shared crypto and synced poweroff.
+
+The host makefs adaptation now uses the standard 64 KiB FFS2 superblock location
+and reserves the corresponding space. It also initializes format metadata
+shared by FFS1/FFS2 as release newfs does: cylinders per group, rotational-table
+format, positions, sectors per fragment and inode format. Unmodified makefs's
+compact FFS2 layout was unreadable by the release standalone reader; subsequent
+fsck checks exposed the missing metadata. The adaptation asserts its source
+matches and leaves downloaded upstream files pristine.
+
+The corrected FFS2 boot and all five fsck phases passed in
+`build/efi-ffs2-final-validation.log`. Earlier incomplete image attempts are
+recorded in `efi-ffs2`, `efi-ffs2-corrected` and `efi-ffs2-audited` logs and are
+not successful filesystem-audit evidence. Both raw and block device nodes are
+included because release fsck needs both. FFS2 is still a development boot
+fixture; installer and release integration remain incomplete.
+The final FFS1 regression also passed a complete fsck audit, crypto and poweroff
+in `build/efi-ffs1-final-validation.log` after the makefs changes.

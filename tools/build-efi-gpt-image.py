@@ -10,18 +10,26 @@ import struct
 import subprocess
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--ffs-version', type=int, choices=(1, 2), default=1)
 parser.add_argument('--gpt-image', type=Path, default=root/'build/gpt-newfs-result.img')
 args = parser.parse_args()
-out = root/'build/efi-gpt'
+out = root/'build'/('efi-gpt2' if args.ffs_version == 2 else 'efi-gpt')
 out.mkdir(exist_ok=True)
 stage = out/'root'
 if stage.exists(): shutil.rmtree(stage)
 shutil.copytree(root/'build/crypto-test-root', stage, symlinks=True)
 shutil.copy2(root/'build/kernel/BRINGUP/bsd', stage/'bsd')
+subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'sbin/fsck_ffs'),
+    str(root/'build/base-programs/fsck_ffs/fsck_ffs')], check=True)
+manifest = out/'devices.txt'
+manifest.write_text((root/'build/init-devices.txt').read_text() +
+    'dev/rsd0a c 600 13 0\ndev/rsd1a c 600 13 64\n'
+    'dev/sd0a b 600 4 0\ndev/sd1a b 600 4 64\n')
+for name in ('rsd0a', 'rsd1a', 'sd0a', 'sd1a'): (stage/'dev'/name).touch()
 ffs = out/'root.ffs'
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),
-    '--output', str(ffs), '--size-mib', '63'], check=True,
-    env=dict(os.environ, OPENBSD_MAKEFS_DEVICE_MANIFEST=str(root/'build/init-devices.txt')))
+    '--output', str(ffs), '--size-mib', '63', '--ffs-version', str(args.ffs_version)], check=True,
+    env=dict(os.environ, OPENBSD_MAKEFS_DEVICE_MANIFEST=str(manifest)))
 image = out/'crypto-test.img'
 subprocess.run(['python3', str(root/'tools/build-efi-kernel-media.py'),
     '--image', str(args.gpt_image), '--output', str(image)], check=True)

@@ -232,6 +232,8 @@ efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, EFI_HANDLE image, VOID **buffer, U
             error = ffs2 ? ufs2_read(&file, *buffer, *size, &residual) :
                 ufs_read(&file, *buffer, *size, &residual);
             if (!error && residual == 0) {
+                system->ConOut->OutputString(system->ConOut, ffs2 ?
+                    L"EFI_FFS_FORMAT: FFS2\r\n" : L"EFI_FFS_FORMAT: FFS1\r\n");
                 memcpy(bootduid, label.d_uid, sizeof(label.d_uid));
                 status = EFI_SUCCESS;
             }

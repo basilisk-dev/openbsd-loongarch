@@ -26,6 +26,8 @@ pseudo-device etherip 1
 
 pcie0 at mainbus0
 pci* at pcie?
+ppb* at pci?
+pci* at ppb?
 ahci* at pci?
 nvme* at pci?
 em* at pci?

@@ -25,6 +25,7 @@ parser.add_argument('--require-efi-ffs-version', type=int, choices=(1, 2), help=
 parser.add_argument('--require-efi-ffs', action='store_true', help='require kernel loading from FFS')
 parser.add_argument('--require-efi-entropy', action='store_true', help='provide virtio RNG to firmware and require seeded kernel boot')
 parser.add_argument('--preceding-disk', type=Path, help='attach a read-only virtio disk before the root to test disk identity')
+parser.add_argument('--disk-bridge', action='store_true', help='place the virtio root disk behind a PCIe root port')
 parser.add_argument('--disk-readonly', action='store_true', help='prevent guest and firmware writes to the root fixture')
 parser.add_argument('--efi-boot-root', action='store_true', help='boot EFI from the test root disk itself')
 parser.add_argument('--efi-media', type=Path, help='boot loader/kernel from this read-only GPT disk using EDK2')
@@ -77,6 +78,8 @@ if args.library_sources and (args.storage_phase or args.network_port or args.ent
     parser.error('--library-sources requires the dedicated virtio native-library fixture')
 if args.entropy_devices != 1 and not args.entropy:
     parser.error('--entropy-devices requires --entropy')
+if args.disk_bridge and (args.disk_device != 'virtio' or args.preceding_disk or args.efi_boot_root or args.efi_media or args.require_high_bars):
+    parser.error('--disk-bridge requires a direct-boot virtio disk without preceding disks or high-BAR assertions')
 if args.virtio_intx and args.disk_device != 'virtio':
     parser.error('--virtio-intx requires --disk-device virtio')
 if args.usb2 and args.disk_device != 'usb':
@@ -126,6 +129,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
            "-no-reboot", "-S", "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel", str(args.kernel.resolve()),
            "-drive", f"file={disk},format=raw,if=none,id=disk" + (",readonly=on" if args.disk_readonly else ""),
            "-device", "virtio-blk-pci,drive=disk,addr=2"]
+    if args.disk_bridge:
+        cmd[-2:] = ['-device', 'pcie-root-port,id=bridge,addr=1,chassis=1',
+                     '-device', 'virtio-blk-pci,drive=disk,bus=bridge,addr=0']
     if args.disk_device == 'vioscsi':
         cmd[-2:] = ['-device', 'virtio-scsi-pci,id=scsi,addr=2',
                      '-device', 'scsi-hd,drive=disk,bus=scsi.0,scsi-id=' +
@@ -464,6 +470,10 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.disk_device in ("ahci", "nvme"):
         assert (args.disk_device + "0 at pci0").encode() in output, output
         assert ("scsibus0 at " + args.disk_device + "0").encode() in output, output
+    if args.disk_bridge:
+        for marker in (b'ppb0 at pci0 dev 1 function 0', b'pci1 at ppb0 bus 1',
+                       b'virtio0 at pci1 dev 0 function 0'):
+            assert marker in output, output
     assert b"syncing disks... done" in output, output
     assert b"Attempting to power down..." in output, output
     if args.require_interrupt:

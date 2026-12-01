@@ -433,6 +433,21 @@ The `--require-high-bars` option to `check-user.py` enables the window,
 records QMP PCI state before the fixture command, and requires mapped
 64-bit BARs above 4 GiB. These results use the cross-built kernel; native
 rebuild validation is separate.
+The unmodified release `ppb` driver is enabled for PCI bridges. ECAM tags
+explicitly carry no Open Firmware node handle, so bridge bus numbers come
+from the host's bus extent. `make check-pci-bridge` puts the disk behind a
+QEMU PCIe root port, verifies bus 1 enumeration, checks the BAR against the
+bridge forwarding window, and requires disk reads through PCH IRQ 17.
+`check-user.py --disk-bridge` also passes FFS crypto boot with MSI-X and FFS
+boot with INTx while the root-bus NIC exchanges a 256 KiB TCP payload
+(`build/pci-bridge-{crypto,intx}-validation.log`). The bridge's own memory
+extent exposed unsigned wraparound in the common extent allocator when a
+reserved region ends at `ULONG_MAX`; a baseline-tracked `subr_extent.c`
+fix rejects that overflow before searching for free space. Root-bus low
+allocation, high allocation, and preassigned high-BAR tests pass with this
+fix. Bridge high-memory forwarding, nested bridges, and hotplug remain
+unverified. The native kernel build currently running predates bridge enablement.
+
 PCI INTx mapping matches the FDT interrupt map using the root-bus
 address and MI-swizzled pin, then establishes shared PCH PIC handlers.
 MSI/MSI-X are now supported on CPU0. `make check-pci` explicitly disables

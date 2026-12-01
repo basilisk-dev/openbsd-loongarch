@@ -34,13 +34,15 @@ root-image: host-makefs
 	python3 tools/build-root-image.py
 check-root: kernel root-image
 	python3 tools/check-root.py $(QEMU)
-.PHONY: check-pci check-pci-high check-pci-high-alloc
+.PHONY: check-pci check-pci-high check-pci-high-alloc check-pci-bridge
 check-pci: kernel
 	python3 tools/check-pci.py $(QEMU)
 check-pci-high: kernel
 	python3 tools/check-pci.py $(QEMU) --high-bars
 check-pci-high-alloc: kernel
 	python3 tools/check-pci.py $(QEMU) --allocate-high
+check-pci-bridge: kernel
+	python3 tools/check-pci.py $(QEMU) --bridge
 probe: build/boot-probe.elf
 build:
 	mkdir -p build

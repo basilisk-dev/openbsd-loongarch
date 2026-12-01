@@ -29,7 +29,8 @@
 typedef struct machine_pci_chipset *pci_chipset_tag_t;
 typedef uint64_t pcitag_t;
 
-#define PCITAG_NODE(x)		((x) >> 32)
+/* ECAM tags encode only BDF, with no Open Firmware node handle. */
+#define PCITAG_NODE(x)		0
 #define PCITAG_OFFSET(x)	((x) & 0xffffffff)
 
 /* Supported interrupt types. */

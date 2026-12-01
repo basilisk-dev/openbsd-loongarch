@@ -17,9 +17,11 @@ mode.add_argument("--high-bars", action="store_true",
                     help="seed firmware-like BARs in QEMU la464 high MMIO")
 mode.add_argument("--allocate-high", action="store_true",
                   help="require new modern BAR assignments in high MMIO")
+mode.add_argument("--bridge", action="store_true",
+                  help="attach the disk behind a PCIe root port")
 args = parser.parse_args()
 high = args.high_bars or args.allocate_high
-prefix = "pci-high-alloc" if args.allocate_high else "pci-high" if high else "pci"
+prefix = "pci-bridge" if args.bridge else "pci-high-alloc" if args.allocate_high else "pci-high" if high else "pci"
 root = Path(__file__).resolve().parent.parent
 with tempfile.TemporaryDirectory(prefix="loong-pci-") as tmp:
     disk = Path(tmp) / "empty.raw"
@@ -32,9 +34,13 @@ with tempfile.TemporaryDirectory(prefix="loong-pci-") as tmp:
            "-smp", "1", "-display", "none", "-serial", f"file:{serial}",
            "-monitor", "none", "-nic", "none", "-qmp", "stdio",
            "-no-reboot", "-kernel", str(args.kernel or root / "build/kernel/BRINGUP/bsd"),
-           "-drive", f"file={disk},format=raw,if=none,id=disk",
-           "-device", "virtio-blk-pci,drive=disk,addr=2,vectors=0",
-           "-device", "virtio-net-pci,addr=3"]
+           "-drive", f"file={disk},format=raw,if=none,id=disk"]
+    if args.bridge:
+        cmd += ["-device", "pcie-root-port,id=bridge,addr=1,chassis=1",
+                "-device", "virtio-blk-pci,drive=disk,bus=bridge,addr=0,vectors=0"]
+    else:
+        cmd += ["-device", "virtio-blk-pci,drive=disk,addr=2,vectors=0"]
+    cmd += ["-device", "virtio-net-pci,addr=3"]
     if args.high_bars:
         cmd += ["-S", "-qtest", f"unix:{tmp}/qtest,server=on,wait=off",
                 "-qtest-log", "/dev/null"]
@@ -91,9 +97,15 @@ with tempfile.TemporaryDirectory(prefix="loong-pci-") as tmp:
         (root / f"build/{prefix}-addresses.json").write_text(json.dumps(pci, indent=2) + "\n")
         devices = next(bus["devices"] for bus in pci if bus["bus"] == 0)
         allocated = []
-        for slot in (2, 3):
-            device = next(dev for dev in devices
-                          if dev["slot"] == slot and dev["function"] == 0)
+        endpoints = []
+        if args.bridge:
+            bridge = next(dev for dev in devices if dev["slot"] == 1)
+            endpoints.append(bridge["pci_bridge"]["devices"][0])
+            assert endpoints[0]["bus"] == 1 and endpoints[0]["slot"] == 0, bridge
+        else:
+            endpoints.append(next(dev for dev in devices if dev["slot"] == 2))
+        endpoints.append(next(dev for dev in devices if dev["slot"] == 3))
+        for slot, device in zip((2, 3), endpoints):
             modern = next(region for region in device["regions"]
                           if region["bar"] == 4)
             assert modern["type"] == "memory" and modern["mem_type_64"], modern
@@ -107,6 +119,10 @@ with tempfile.TemporaryDirectory(prefix="loong-pci-") as tmp:
                 address, size = region["address"], region["size"]
                 assert size > 0 and size & (size - 1) == 0, region
                 assert address > 0 and address % size == 0, region
+                if args.bridge and device is endpoints[0]:
+                    window = bridge["pci_bridge"]["bus"]["memory_range"]
+                    assert window["base"] <= address, (window, region)
+                    assert address + size - 1 <= window["limit"], (window, region)
                 if not high or not region.get("mem_type_64"):
                     assert address + size <= 1 << 32, region
                 for start, end in allocated:
@@ -125,8 +141,13 @@ with tempfile.TemporaryDirectory(prefix="loong-pci-") as tmp:
         output = serial.read_bytes() if serial.exists() else b""
         (root / f"build/{prefix}-enumeration.log").write_bytes(output)
 assert b"pcie0 at mainbus0: ECAM, buses 0-127" in output, output
-for marker in [b"pci0 at pcie0 bus 0", b"virtio0 at pci0 dev 2 function 0",
-               b"virtio0: PCH irq 18", b"vioblk0 at virtio0",
+disk_attach = b"virtio0 at pci1 dev 0 function 0" if args.bridge else b"virtio0 at pci0 dev 2 function 0"
+disk_irq = b"virtio0: PCH irq 17" if args.bridge else b"virtio0: PCH irq 18"
+if args.bridge:
+    assert b"ppb0 at pci0 dev 1 function 0" in output, output
+    assert b"pci1 at ppb0 bus 1" in output, output
+for marker in [b"pci0 at pcie0 bus 0", disk_attach,
+               disk_irq, b"vioblk0 at virtio0",
                b"sd0: 16MB, 512 bytes/sector, 32768 sectors",
                b"virtio1 at pci0 dev 3 function 0", b"root device: "]:
     assert marker in output, (marker, output)

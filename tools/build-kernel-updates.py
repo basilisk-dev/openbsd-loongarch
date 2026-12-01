@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """Apply current port overlays and rebuild a retained native kernel tree."""
+import argparse
 from pathlib import Path
 import shutil
 import subprocess
 root = Path(__file__).resolve().parent.parent
-stage = root/'build/kernel-updates'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--config', choices=('BRINGUP', 'RAMDISK'), default='BRINGUP')
+args = parser.parse_args()
+name = 'kernel-updates' if args.config == 'BRINGUP' else 'ramdisk-kernel-updates'
+stage = root/'build'/name
 if stage.exists(): shutil.rmtree(stage)
 stage.mkdir()
 shutil.copytree(root/'port/sys', stage/'sys')
 shutil.copy2(root/'bootstrap/user/kernel-native-check.sh', stage/'kernel-check.sh')
-(stage/'check.sh').write_text('''#!/bin/sh
+(stage/'check.sh').write_text(f'''#!/bin/sh
 set -eu
 cp -Rp /mnt/sys/. /usr/src/sys/
-exec /bin/sh /mnt/kernel-check.sh
+exec /bin/sh /mnt/kernel-check.sh {args.config}
 ''')
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),
-    '--output', str(root/'build/kernel-updates.img'), '--size-mib', '32'], check=True)
+    '--output', str(root/'build'/f'{name}.img'), '--size-mib', '32'], check=True)

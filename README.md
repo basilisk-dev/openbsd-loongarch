@@ -3166,3 +3166,25 @@ loader byte-for-byte. It passes in `build/installer-md-validation.log`.
 Manual partition editing, non-root disk setup, disklabel autolayout, and the
 complete install/upgrade flow remain unverified. These hooks are not yet
 included in a complete installer ramdisk.
+
+The native kernel rebuild containing high-MMIO allocation and CPU-local
+interrupt tables completed successfully (`build/kernel-high-native-test.log`),
+with the saved filesystem in `build/native-kernel-high.img`. The extracted
+`build/bsd.native-high` has SHA256
+`68216b8fd47055bdbc565dd673cba6c1877a4e40bd52bd9c35cf038501393c89`.
+High-BAR allocation/disk reads and high-MMIO TCP pass in
+`build/native-high-{allocation,network}-validation.log`. This snapshot
+predates bridge support, the extent overflow fix, and the enlarged entry
+mapping. Its full EFI/storage revalidation is still running.
+
+Native kernel updates now accept `--config RAMDISK`; the corresponding
+source disk is `build/ramdisk-kernel-updates.img`. The guest build uses a
+separate `/usr/obj/kernel-RAMDISK` directory, checks the ramdisk symbols,
+and saves `/bsd.ramdisk.native`. `check-user.py --require-native-kernel
+--native-kernel-config RAMDISK` additionally requires an explicit RAMDISK
+completion marker. A build with the latest bridge, extent, and entry-mapping
+changes is running from the retained native kernel filesystem, with output
+planned for `build/native-ramdisk-kernel.img` and log prefix
+`ramdisk-kernel-native`. It has entered native compilation but has not yet
+linked or passed a boot test. This builds the kernel only; embedding the
+filesystem and validating it are separate steps.

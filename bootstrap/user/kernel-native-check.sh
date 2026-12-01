@@ -2,11 +2,17 @@
 set -eu
 PATH=/bin:/sbin:/usr/bin:/usr/sbin
 export PATH MAKECONF=/etc/kernel-mk.conf
+kernel_config=${1:-BRINGUP}
+case $kernel_config in
+BRINGUP) kernel_obj=/usr/obj/kernel-native; kernel_output=/bsd.native ;;
+RAMDISK) kernel_obj=/usr/obj/kernel-RAMDISK; kernel_output=/bsd.ramdisk.native ;;
+*) echo "Unknown kernel configuration: $kernel_config" >&2; exit 1 ;;
+esac
 mount -u -w /
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "NATIVE_KERNEL_BUILD_FAILED: status %s\n" "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 3145728
 pwd_mkdb -p /etc/master.passwd
-mkdir -p /var/run /usr/obj/kernel-native
+mkdir -p /var/run "$kernel_obj"
 dev_mkdb
 for name in yacc tsort awk nm mktemp; do
     cd /usr/src/usr.bin/$name
@@ -14,8 +20,8 @@ for name in yacc tsort awk nm mktemp; do
     make -j 2 NOMAN=yes all
     make NOMAN=yes install
 done
-config -s /usr/src/sys -b /usr/obj/kernel-native /usr/src/sys/arch/loongarch64/conf/BRINGUP
-cd /usr/obj/kernel-native
+config -s /usr/src/sys -b "$kernel_obj" /usr/src/sys/arch/loongarch64/conf/"$kernel_config"
+cd "$kernel_obj"
 # Retained images may have generated files newer than copied source timestamps.
 # Compare content so an old linker script cannot silently omit ELF metadata.
 if ! cmp -s /usr/src/sys/arch/loongarch64/conf/kern.ldscript ld.script; then
@@ -27,6 +33,11 @@ nm bsd > kernel-symbols
 grep ' kernel_entry_pa$' kernel-symbols
 grep ' main$' kernel-symbols
 test -s bsd
-cp bsd /bsd.native
+if test "$kernel_config" = RAMDISK; then
+    grep ' rd_root_image$' kernel-symbols
+    grep ' rd_root_size$' kernel-symbols
+fi
+cp bsd "$kernel_output"
+printf 'NATIVE_KERNEL_CONFIG_OK: %s\n' "$kernel_config"
 sync
-printf 'NATIVE_KERNEL_BUILD_OK: release config, native compiler and BSD make linked /bsd.native\n'
+printf 'NATIVE_KERNEL_BUILD_OK: release config, native compiler and BSD make linked %s\n' "$kernel_output"

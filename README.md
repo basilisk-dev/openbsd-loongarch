@@ -2407,3 +2407,11 @@ This passed with NATIVE_LIBC_TAGS_OK and synced shutdown in
 `build/native-libc-complete.img`. Fresh native-libc source media and its build
 script now supply grep/egrep as well. This validates native libc, not the
 still-incomplete full native world or self-hosted compiler build.
+
+`tools/build-kernel-updates.py` now prepares port overlays and the native kernel
+build script for a retained guest tree. The current run applies them to
+`build/native-kernel-latest.img`, retaining compiled objects where dependencies
+permit, and saves to `build/native-kernel-efi.img`. It is compiling in
+`build/kernel-efi-native-test.log`; completion and boot validation are pending.
+The GPT fixture builder accepts `--kernel` so the eventual guest-built ELF can
+be tested through EFI without substituting the cross-built artifact.

@@ -26,6 +26,10 @@ clang $flags -fPIE -static /tmp/sdk-check.o -lm -o /tmp/sdk-pie-check
 clang++ $flags -fPIE -static /tmp/cxx-check.o -o /tmp/cxx-pie-check
 /tmp/cxx-pie-check
 printf 'NATIVE_PIE_LIBRARIES_OK: static PIE C/libm and C++/pthread runtimes\n'
+# Exercise the default native C++ driver with installed shared runtimes.
+clang++ -std=c++23 -O2 -pthread -DSHARED_CXX_CHECK /etc/cxx-check.cpp -o /tmp/cxx-shared-check
+/tmp/cxx-shared-check
+printf 'NATIVE_SHARED_CXX_OK: default native C++ driver and shared runtimes\n'
 # Exercise the native archive tools and link through an archive index.
 ar rc /tmp/libsdk-check.a /tmp/sdk-check.o
 ranlib /tmp/libsdk-check.a

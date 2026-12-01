@@ -4,7 +4,7 @@ Work in progress. **The release userland and full driver support are unfinished.
 The linked kernel discovers RAM, initializes UVM, attaches serial and virtio
 block devices, and mounts an FFS root in QEMU. Release init runs as PID 1
 and starts an interactive release ksh on the serial console. Static libc,
-compiler-rt, curses, libutil, libm, libkvm, libz, static libc++/libc++abi and 61 selected base programs build. Persistent FFS
+compiler-rt, curses, libutil, libm, libkvm, libz, static/shared libc++/libc++abi and 63 selected base programs build. Persistent FFS
 writes, bidirectional virtio TCP and normal synced poweroff work; a complete multi-user
 installation and full driver support remain unfinished.
 
@@ -985,7 +985,7 @@ traversal with exec, symlinks, timestamps, listing, and cleanup on writable FFS.
 It requires `UTILS_OK` and synced shutdown. Evidence is in `build/utils-test.log`
 and `build/utils-qmp.json`; the interactive fixture is `build/utils-test.img`.
 Together with the libkvm consumers, archive tools, make, install, and stat below,
-the selected static release program count is 61; this is not a complete base-system build.
+the selected static release program count is 63; this is not a complete base-system build.
 `tools/build-base-programs.py` optionally accepts program names to rebuild a
 subset; with no arguments it builds the full selected list.
 
@@ -1477,3 +1477,16 @@ The bootstrap dynamic/shared linker scripts now expose `PT_GNU_EH_FRAME`
 for runtime unwind-table discovery. The shared runtime uses initial-exec TLS;
 loading these runtimes late with dlopen and a full native C++ runtime build
 remain unvalidated. This test does not replace the separate static C++ checks.
+
+The bootstrap utility image now includes the release mtree and ldconfig.
+`make check-utils` passed mtree specification creation, verification and
+rejection of a changed file size, plus shared-library hints-cache creation,
+listing and rescanning. Evidence is in `build/build-support-validation.log`
+and `build/utils-qmp.json`, including synced guest shutdown. These utilities
+are prerequisites for progressing toward the release's full base-build rules.
+
+The native compiler image now installs shared libc++, libc++abi, pthread and
+libm alongside the static archives. Its toolchain test compiles a shared-runtime
+C++ client with a normal native clang++ invocation and checks loaded-library
+identity and threading/exception behavior. The expanded native toolchain suite
+is currently running; its result is not yet claimed as passed.

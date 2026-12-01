@@ -11,11 +11,17 @@ if stage.exists():
     shutil.rmtree(stage)
 shutil.copytree(root/'build/storage-test-root', stage, symlinks=True)
 for directory, names in [('bin', ['ls', 'date', 'hostname']),
-    ('sbin', ['sysctl']), ('usr/bin', ['env', 'find', 'sed', 'head', 'tail',
+    ('sbin', ['sysctl', 'ldconfig']), ('usr/sbin', ['mtree']), ('usr/bin', ['env', 'find', 'sed', 'head', 'tail',
     'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink'])]:
+    (stage/directory).mkdir(parents=True, exist_ok=True)
     for name in names:
         subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/directory/name),
             str(root/'build/base-programs'/name/name)], check=True)
+(stage/'usr/lib').mkdir(parents=True, exist_ok=True)
+libraries = list((root/'build/libc-pic').glob('libc.so.*'))
+if len(libraries) != 1:
+    raise SystemExit('expected exactly one shared libc for the hints-cache check')
+shutil.copy2(libraries[0], stage/'usr/lib'/libraries[0].name)
 shutil.copy2(root/'bootstrap/user/utils-check.sh', stage/'etc/utils-check.sh')
 subprocess.run(['python3', 'tools/build-root-image.py', '--source', str(stage),
     '--output', 'build/utils-test.img'], check=True,

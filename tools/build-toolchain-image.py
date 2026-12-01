@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Stage the native compiler, static SDK, and in-guest compilation checks."""
+"""Stage the native compiler, static/shared SDK, and in-guest compilation checks."""
 import os
 import re
 from pathlib import Path
@@ -72,6 +72,15 @@ version = dict(re.findall(r'^(major|minor)=(\d+)',
 soname = 'libc.so.'+version['major']+'.'+version['minor']
 shutil.copy2(root/'build/libc-pic'/soname, stage/'usr/lib'/soname)
 (stage/'usr/lib/libc.so').symlink_to(soname)
+for directory, name in (('libcxx-pic', 'c++'), ('libcxxabi-pic', 'c++abi'),
+                        ('pthread', 'pthread'), ('libm-pic', 'm')):
+    matches = list((root/'build'/directory).glob('lib'+name+'.so.*'))
+    if len(matches) != 1:
+        raise SystemExit(f'expected one shared {name} library in {directory}')
+    shutil.copy2(matches[0], stage/'usr/lib'/matches[0].name)
+    link = stage/'usr/lib'/('lib'+name+'.so')
+    link.unlink(missing_ok=True)
+    link.symlink_to(matches[0].name)
 (stage/'usr/libexec').mkdir(parents=True, exist_ok=True)
 shutil.copy2(root/'build/ldso/ld.so', stage/'usr/libexec/ld.so')
 resource = stage/'usr/lib/clang/22/include'

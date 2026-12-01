@@ -1,6 +1,6 @@
 #!/bin/sh
 set -eu
-PATH=/bin:/sbin:/usr/bin
+PATH=/bin:/sbin:/usr/bin:/usr/sbin
 export PATH
 mount -u -w /
 mkdir /work
@@ -38,6 +38,23 @@ link
 source
 stamped'
 ls -ln stamped
+mkdir tree
+printf 'tree contents\n' > tree/file
+mtree -c -k type,mode,size -p tree > /work/tree.spec
+mtree -f /work/tree.spec -p tree
+printf 'changed contents\n' > tree/file
+if mtree -f /work/tree.spec -p tree > /work/tree-mismatch; then
+    echo 'mtree accepted changed file size'
+    exit 1
+fi
+mkdir -p /var/run
+ldconfig -s /usr/lib
+case "$(ldconfig -r)" in
+    *-lc.*) ;;
+    *) echo 'ldconfig did not record shared libc'; exit 1 ;;
+esac
+ldconfig -R
+printf 'BUILD_SUPPORT_OK: mtree specification checks and ldconfig hints cache\n'
 cd /
 rm -r /work
 sync

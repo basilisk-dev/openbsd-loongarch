@@ -374,7 +374,7 @@ check-msi-vectors: kernel init-image
 	python3 tools/check-user.py $(QEMU) build/init-test.img --entropy --entropy-devices 20 --require-interrupt msix
 
 .PHONY: utils-image check-utils
-utils-image: storage-image
+utils-image: storage-image shared-libc
 	python3 tools/build-utils-image.py
 check-utils: kernel utils-image
 	python3 tools/check-user.py $(QEMU) build/utils-test.img
@@ -452,7 +452,7 @@ check-tablegen: kernel tablegen-image
 	python3 tools/check-user.py $(QEMU) build/tablegen-test.img
 
 .PHONY: toolchain-image check-toolchain
-toolchain-image: native-toolchain utils-image ldso shared-libc libc-pie curses libkvm
+toolchain-image: native-toolchain utils-image ldso shared-cxx-runtime libc-pie curses libkvm
 	python3 tools/build-toolchain-image.py
 check-toolchain: kernel toolchain-image
 	python3 tools/check-user.py $(QEMU) build/toolchain-test.img

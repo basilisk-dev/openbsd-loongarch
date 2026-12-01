@@ -16,7 +16,7 @@ flags = [os.environ.get('CLANG','clang'), '--target=loongarch64-unknown-openbsd'
     '-gdwarf-4', '-nostdinc', '-I'+str(root/'build/user-sysroot/usr/include')]
 make = [str(root/'build/host/make/make'), '-r', '-m', str(release/'share/mk')]
 programs = ['ksh', 'echo', 'cat', 'true', 'false', 'test', 'pwd', 'sleep', 'printf', 'init', 'reboot', 'mount', 'mount_ffs', 'fsck_ffs',
-             'dd', 'cp', 'mv', 'rm', 'mkdir', 'ln', 'chmod', 'sync', 'cmp', 'ifconfig', 'ping', 'route', 'pwd_mkdb', 'id', 'login', 'getty', 'su', 'login_passwd', 'encrypt', 'uname', 'ls', 'date', 'sysctl', 'hostname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'dmesg', 'ps', 'fstat', 'vmstat', 'pax', 'compress', 'make', 'xinstall', 'stat']
+             'dd', 'cp', 'mv', 'rm', 'mkdir', 'ln', 'chmod', 'sync', 'cmp', 'ifconfig', 'ping', 'route', 'pwd_mkdb', 'id', 'login', 'getty', 'su', 'login_passwd', 'encrypt', 'uname', 'ls', 'date', 'sysctl', 'hostname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'dmesg', 'ps', 'fstat', 'vmstat', 'pax', 'compress', 'make', 'xinstall', 'stat', 'mtree', 'ldconfig']
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('programs', nargs='*', help='build only these selected release programs')
 selected = parser.parse_args().programs or programs
@@ -27,13 +27,15 @@ for name in selected:
         directory = 'sbin'
     elif name in ('true', 'false', 'printf', 'cmp', 'id', 'login', 'su', 'encrypt', 'uname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'fstat', 'vmstat', 'compress', 'make', 'xinstall', 'stat'):
         directory = 'usr.bin'
-    elif name == 'pwd_mkdb':
+    elif name in ('pwd_mkdb', 'mtree'):
         directory = 'usr.sbin'
     elif name in ('getty', 'login_passwd'):
         directory = 'libexec'
     else:
         directory = 'bin'
     source = release/directory/name
+    if name == 'ldconfig':
+        source = release/'libexec/ld.so/ldconfig'
     dest = out/name
     dest.mkdir(exist_ok=True)
     body = (source/'Makefile').read_text().replace('.include <bsd.prog.mk>', '')
@@ -43,6 +45,8 @@ for name in selected:
     if name == 'vmstat':
         extras += ['-D_LIBKVM']
     search = [source]
+    if name == 'ldconfig':
+        search += [source.parent]
     if name == 'make':
         search += [source/'lst.lib']
         extras += ['-iquote', str(source), '-DMAKE_BSIZE=256', '-DDEFMAXJOBS=4',

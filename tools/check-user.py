@@ -354,7 +354,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         elif log_name == 'vector':
             assert b'VECTOR_OK:' in output, output
         elif log_name == 'toolchain':
-            for marker in (b'NATIVE_C_OK:', b'STATIC_PIE_OK:', b'NATIVE_CXX_OK:', b'NATIVE_ARCHIVE_OK:', b'NATIVE_DYNAMIC_OK:', b'NATIVE_PIE_LIBRARIES_OK:', b'DYNAMIC_OK:', b'RELRO_OK:', b'NATIVE_BASE_BUILD_OK:', b'NATIVE_ELF_OK: static PIE /tmp/base-install/bin/echo', b'NATIVE_ELF_OK: static PIE /tmp/base-install/bin/pwd', b'NATIVE_ELF_OK: dynamic PIE /tmp/base-install/usr/bin/uname', b'SSP_OK:', b'SDK_OK:', b'CXX_THREADS_OK:', b'CXX_OK:', b'TOOLCHAIN_OK:'):
+            for marker in (b'NATIVE_C_OK:', b'STATIC_PIE_OK:', b'NATIVE_CXX_OK:', b'NATIVE_SHARED_CXX_OK:', b'CXX_SHARED_OK:', b'NATIVE_ARCHIVE_OK:', b'NATIVE_DYNAMIC_OK:', b'NATIVE_PIE_LIBRARIES_OK:', b'DYNAMIC_OK:', b'RELRO_OK:', b'NATIVE_BASE_BUILD_OK:', b'NATIVE_ELF_OK: static PIE /tmp/base-install/bin/echo', b'NATIVE_ELF_OK: static PIE /tmp/base-install/bin/pwd', b'NATIVE_ELF_OK: dynamic PIE /tmp/base-install/usr/bin/uname', b'SSP_OK:', b'SDK_OK:', b'CXX_THREADS_OK:', b'CXX_OK:', b'TOOLCHAIN_OK:'):
                 assert marker in output, output
             addresses = re.findall(rb'(?:^|[\r\n])PIE_ADDRESS=(0x[0-9a-f]+)', output)
             assert len(addresses) == 2 and addresses[0] != addresses[1], addresses
@@ -381,6 +381,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             assert b'\nKVM_OK: live process/argv, dump page walk, direct map and invalid-input rejection\r\n' in output, output
             assert b'\nKVM_UTILS_OK: release dmesg, ps, fstat and vmstat\r\n' in output, output
         elif log_name == 'utils':
+            assert b'BUILD_SUPPORT_OK:' in output, output
             assert b'\nUTILS_OK: release inspection, pipelines, traversal and file mutation\r\n' in output, output
         elif log_name == 'hid':
             assert hid_round == 2 and hid_removed and hid_added and hid_reopened

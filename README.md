@@ -2710,3 +2710,23 @@ This establishes initial DHCP lease acquisition in the cross-built development
 kernel, not lease renewal/rebinding, DNS resolver integration, full multi-user
 startup or a native-built distribution. Native Perl and LLVM builds are still
 running independently.
+
+The Perl zlib retry stopped later in Encode, before installation or runtime
+validation. Its nested Byte Makefile regenerated with `PERL=../../miniperl`
+instead of the required `../../../miniperl`, then failed to run the interpreter.
+The completed checker retained `build/native-perl-zlib.img`; the failure is in
+`build/native-perl-zlib-test.log`. This run is not a successful Perl build.
+
+`tools/build-perl-updates.py --resume-build` now produces `build/perl-resume.img`.
+The resume script skips Configure and generator bootstrap, removes only the
+retained Encode hierarchy's generated Makefiles, and continues the build while
+preserving core and other extension objects. The normal configure path removes
+all generated extension Makefiles after Configure so nested retries cannot reuse
+stale relative interpreter arguments. The pristine release's cpan/dist/ext trees
+were checked to contain no files named Makefile; source Makefile.PL files remain
+untouched. Shell/Python syntax and update-image construction passed.
+
+A resume from the saved disk is active with logs
+`build/native-perl-encode-test.log` and `build/native-perl-encode-validation.log`,
+and will save `build/native-perl-encode.img`. It has reached extension processing;
+the Encode repair and complete Perl runtime/export are not yet validated.

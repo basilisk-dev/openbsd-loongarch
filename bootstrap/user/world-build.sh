@@ -26,6 +26,13 @@ mtree -qdef /usr/src/etc/mtree/4.4BSD.dist -p / -U
 test -d /usr/lib/pkgconfig
 printf 'WORLD_DIRECTORIES_OK: release mtree directory hierarchy prepared\n'
 mkdir -p /usr/obj /var/tmp /var/db /var/run
+# Single-user bootstrap boots do not run rc's initial cache creation. The
+# release build later uses ldconfig -R, which requires an existing hints file.
+if test ! -f /var/run/ld.so.hints; then
+    /sbin/ldconfig
+fi
+/sbin/ldconfig -r > /dev/null
+printf 'WORLD_LINKER_HINTS_OK: runtime linker cache initialized and readable\n'
 dev_mkdb
 case "${1:-fresh}" in
 fresh) ;;

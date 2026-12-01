@@ -36,6 +36,18 @@ def install(stage, *, seed_generators=True):
         shutil.copy2(ROOT/'upstream/openbsd-8.0/lib/libcrypto'/name, stage/'etc/ssl'/name)
     (stage/'etc/world-mk.conf').write_text('BUILDUSER=root\nWOBJGROUP=wheel\n')
     shutil.copy2(ROOT/'bootstrap/user/world-build.sh', stage/'etc/world-build.sh')
+    # The bundled Texinfo predates LoongArch. Adapt its CPU whitelist without
+    # modifying the authenticated release tree.
+    texinfo = Path('gnu/usr.bin/texinfo')
+    config_sub = (ROOT/'upstream/openbsd-8.0'/texinfo/'config.sub').read_text()
+    for old, new in (('| m32r |', '| loongarch64 | m32r |'),
+                     ('| m32r-* |', '| loongarch64-* | m32r-* |')):
+        if config_sub.count(old) != 1:
+            raise ValueError('unexpected Texinfo config.sub CPU whitelist')
+        config_sub = config_sub.replace(old, new)
+    target = stage/'usr/src'/texinfo/'config.sub'
+    target.parent.mkdir(parents=True, exist_ok=True)
+    target.write_text(config_sub)
 
 
 def install_perl(stage, archive):

@@ -55,6 +55,27 @@ with tempfile.TemporaryDirectory(prefix="loong-pci-") as tmp:
             if proc.poll() is not None or time.monotonic() > deadline:
                 raise RuntimeError(f"Kernel did not reach root selection: {output!r}")
             time.sleep(0.05)
+        pci = command("query-pci")
+        (root / "build/pci-addresses.json").write_text(json.dumps(pci, indent=2) + "\n")
+        devices = next(bus["devices"] for bus in pci if bus["bus"] == 0)
+        allocated = []
+        for slot in (2, 3):
+            device = next(dev for dev in devices
+                          if dev["slot"] == slot and dev["function"] == 0)
+            modern = next(region for region in device["regions"]
+                          if region["bar"] == 4)
+            assert modern["type"] == "memory" and modern["mem_type_64"], modern
+            assert modern["address"] > 0, modern
+            for region in device["regions"]:
+                if region["type"] != "memory" or region["address"] < 0:
+                    continue  # Unmapped legacy BARs and ROMs are permitted.
+                address, size = region["address"], region["size"]
+                assert size > 0 and size & (size - 1) == 0, region
+                assert address > 0 and address % size == 0, region
+                assert address + size <= 1 << 32, region
+                for start, end in allocated:
+                    assert address + size <= start or address >= end, region
+                allocated.append((address, address + size))
         stats = command("query-blockstats")
         (root / "build/pci-blockstats.json").write_text(json.dumps(stats, indent=2) + "\n")
         block = next(item for item in stats if item.get("device") == "disk")
@@ -75,4 +96,5 @@ for marker in [b"pci0 at pcie0 bus 0", b"virtio0 at pci0 dev 2 function 0",
     assert marker in output, (marker, output)
 assert b"panic:" not in output, output
 print("PASS: PCI INTx mapping, virtio block attachment, sd0 geometry, completed disk reads")
-print("No root filesystem, write/readback, sustained I/O, or network driver is tested.")
+print("PASS: 64-bit virtio BARs assigned below 4 GiB; mapped memory BARs aligned and disjoint")
+print("No above-4-GiB BAR allocation, root filesystem, write/readback, sustained I/O, or network driver is tested.")

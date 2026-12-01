@@ -406,8 +406,10 @@ the RAM-size tests use QEMU's generated trees.
 The main bus now discovers the FDT's generic ECAM host. Its attachment maps
 configuration space, checks the bus range and coherent-DMA property, builds
 I/O and 32-bit memory allocation extents from the FDT windows, and runs the
-release's MI PCI enumeration. The optional 64-bit allocation window is not
-offered yet. PCI INTx mapping matches the FDT interrupt map using the root-bus
+release's MI PCI enumeration. The optional above-4-GiB allocation window is not
+offered yet. The 64-bit virtio BARs currently receive addresses below 4 GiB;
+`make check-pci` records QMP addresses in `build/pci-addresses.json` and
+checks alignment, nonoverlap, and assignment of both devices' modern BARs. PCI INTx mapping matches the FDT interrupt map using the root-bus
 address and MI-swizzled pin, then establishes shared PCH PIC handlers.
 MSI/MSI-X are now supported on CPU0. `make check-pci` explicitly disables
 virtio MSI-X and requires virtio block at 0:2:0
@@ -864,7 +866,7 @@ unlisted device or physical LoongArch machine is claimed supported.
 | CPU timer | Deadline programming, delayed delivery, counter frequency and delay checks | hardclock/statclock, timekeeping |
 | CPU interrupt / EIOINTC / PCH PIC | Timer, shared INTx and MSI/MSI-X delivery to CPU0 | Per-source IPL, message-vector stress, SMP IPIs |
 | Firmware / FDT / ACPI / fw_cfg | QEMU direct ELF entry only | Memory map, devices, UEFI boot |
-| PCIe host bridge | Enumeration, 32-bit BAR allocation, INTx/MSI/MSI-X device I/O | 64-bit BAR allocation, vector exhaustion/reuse and SMP |
+| PCIe host bridge | Enumeration, 32-bit BAR allocation, INTx/MSI/MSI-X device I/O | BAR allocation above 4 GiB, vector exhaustion/reuse and SMP |
 | virtio block | Release utilities write FFS, persistent contents verified after second boot, clean fsck | Sustained read/write, crash recovery, wider device coverage |
 | virtio SCSI | Release vioscsi driver, MSI-X, root boot, FFS writes and reboot persistence with clean fsck | Sustained load, concurrent multi-disk I/O, hotplug and error recovery |
 | virtio network | DHCP address/default route/resolver configuration, IPv4/IPv6 ping and TCP, verified 256 KiB each direction | Lease renewal, DNS lookups, services, offloads, sustained traffic |

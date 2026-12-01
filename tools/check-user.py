@@ -66,6 +66,8 @@ if args.virtio_intx and args.disk_device != 'virtio':
     parser.error('--virtio-intx requires --disk-device virtio')
 if args.usb2 and args.disk_device != 'usb':
     parser.error('--usb2 requires --disk-device usb')
+root_unit = 1 if args.efi_media and args.disk_device == 'usb' else 0
+root_disk = f'sd{root_unit}'
 log_name = 'user' if args.image is None else {
     'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'gpt-newfs-test': 'newfs', 'newfs-test': 'newfs', 'vnd-test': 'vnd', 'tcpdump-test': 'tcpdump', 'bpf-test': 'bpf', 'pty-test': 'pty', 'ipc-test': 'ipc', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
     'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'cxx-shared-test': 'cxx-shared', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain', 'build-tools-test': 'build-tools'
@@ -122,7 +124,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         cmd += ['-drive', f'file={args.library_sources.resolve()},format=raw,if=none,id=sources,readonly=on',
                 '-device', 'virtio-blk-pci,drive=sources,addr=3']
     if args.efi_media:
-        # The test root remains sd0; firmware boots the separate ESP disk first.
+        # USB attaches after the EFI disk; root_unit accounts for this ordering.
         index = cmd.index('-kernel')
         del cmd[index:index+2]
         variables = Path(disk_tmp)/'vars.fd'
@@ -178,7 +180,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     assert "return" in json.loads(stream.readline())
     sock.sendall(b'{"execute":"cont"}\n')
     output = b""
-    prompts = [(rb"root device[^\r\n]*: $", b"sd0a\n"),
+    prompts = [(rb"root device[^\r\n]*: $", (root_disk+"a\n").encode()),
                (rb"swap device[^\r\n]*: $", b"\n")]
     if interactive:
         prompts += [(rb"Enter pathname of shell or RETURN for sh: $", b"\n"),
@@ -188,7 +190,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"test \"$PPID\" -eq 1 && /usr/bin/uname -sm && /bin/sh /etc/shell-check.sh && /usr/bin/printf 'RELEASE_INIT_OK\\n' && /sbin/halt -p\n")
     if args.storage_phase:
         prompts[-1] = (rb"(?:^|[\r\n])# $",
-            f"/bin/sh /etc/storage-check.sh {args.storage_phase} && /sbin/halt -p\n".encode())
+            f"/bin/sh /etc/storage-check.sh {args.storage_phase} {root_disk} && /sbin/halt -p\n".encode())
     if args.network_port:
         prompts[-1] = (rb"(?:^|[\r\n])# $",
             f"/bin/sh /etc/network-check.sh {args.network_port} {'ipv6' if args.network_ipv6 else 'ipv4'} && /sbin/halt -p\n".encode())
@@ -382,11 +384,11 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         assert b'EFI_RANDOM_OK:' in output and b'random: good seed from bootblocks' in output, output
         assert b'warning: no entropy supplied' not in output, output
     assert b"panic:" not in output, output
-    assert b"root on sd0a" in output, output
+    assert ("root on "+root_disk+"a").encode() in output, output
     if args.disk_device == "usb":
         assert b"xhci0 at pci0" in output, output
         assert b"umass0 at uhub" in output, output
-        assert b"scsibus0 at umass0" in output, output
+        assert (f"scsibus{root_unit} at umass0").encode() in output, output
         if args.usb2:
             assert re.search(rb'umass0 at uhub[^\r\n]*rev 2.00/', output), output
     if args.disk_device in ("ahci", "nvme"):

@@ -2,13 +2,15 @@
 set -eu
 PATH=/bin:/sbin:/usr/bin
 export PATH
+disk=${2:-sd0}
+case "$disk" in sd0|sd1) ;; *) exit 2 ;; esac
 case "$1" in
 audit)
-    fsck_ffs -fn /dev/rsd0a
+    fsck_ffs -fn /dev/r${disk}a
     printf 'STORAGE_AUDIT_OK\n'
     ;;
 write)
-    mount -u -w /
+    mount -u -w /dev/${disk}a /
     mkdir /persist
     cp /bin/ksh /persist/original
     ln /persist/original /persist/hard
@@ -30,7 +32,7 @@ write)
     printf 'STORAGE_WRITE_OK\n'
     ;;
 read)
-    fsck_ffs -fn /dev/rsd0a
+    fsck_ffs -fn /dev/r${disk}a
     cmp /bin/ksh /persist/renamed
     cmp /bin/ksh /persist/symbolic
     dd if=/bin/ksh bs=4096 count=32 2>/dev/null | cmp - /persist/prefix

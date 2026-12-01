@@ -2265,3 +2265,12 @@ The new loader also passed its ESP fallback regression in
 `/bsd` (`build/efi-ffs-ahci-test.log`); firmware-side AHCI file loading is not
 validated. This is separate from the completed kernel AHCI I/O checks after
 loading the kernel from the virtio ESP.
+The EFI USB harness now selects sd1 and uses matching block/raw device nodes
+with the release's 64-minor disk-unit stride. The storage script accepts its
+root disk explicitly for fsck and read-write remounts. The corrected USB3 audit
+and write phases have passed, including all five fsck phases; USB3 read and the
+USB2 cycle are still running in `build/efi-usb-persistence-validation.log`.
+A direct-boot sd0 write/reboot/read regression also passed in
+`build/storage-root-selection-validation.log` and
+`build/storage-root-selection-read-validation.log`. These checks require the
+actual fsck completion output, not just the script's success marker.

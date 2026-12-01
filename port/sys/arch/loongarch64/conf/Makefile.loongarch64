@@ -1,34 +1,69 @@
-# GNU make bootstrap object compilation on the Linux development host.
-# The top-level kernel target supplies the early entry image's final link.
-# Native release kernel build integration is still required.
-.DEFAULT_GOAL := objects
-CC = clang
-CPPFLAGS = -D_KERNEL -nostdinc -I. -Imachine -I$S -I$S/arch ${IDENT} ${PARAM}
-CFLAGS = --target=loongarch64-unknown-openbsd -march=loongarch64 -mabi=lp64d \
-    -ffreestanding -fno-stack-protector -fno-pic -fno-pie -mno-relax \
-    -O2 -gdwarf-4 -Wall -Werror -Wno-pointer-sign -Wno-unused-but-set-variable \
+# Native BSD make rules for the direct-ELF LoongArch kernel.
+# Firmware loading, install/relink integration and kernel randomization remain
+# separate from this initial native build path.
+.include <bsd.own.mk>
+.MAIN: all
+
+CC?=cc
+LD?=ld
+SIZE?=size
+INCLUDES=-nostdinc -I. -Imachine -I$S -I$S/arch
+CPPFLAGS=${INCLUDES} ${IDENT} ${PARAM} -D_KERNEL -MD -MP
+CFLAGS=-march=loongarch64 -mabi=lp64d -mno-relax -ffreestanding \
+    -fno-stack-protector -fno-pic -fno-pie -O2 -gdwarf-4 \
+    -Wall -Werror -Wno-pointer-sign -Wno-unused-but-set-variable \
     -Wno-constant-conversion -Wno-address-of-packed-member
-C_ONLY_FLAGS = -Xclang -no-implicit-float -fno-vectorize -fno-slp-vectorize
-NORMAL_C = ${CC} ${CPPFLAGS} ${CFLAGS} ${C_ONLY_FLAGS} -c $< -o $@
-NORMAL_S = ${CC} ${CPPFLAGS} ${CFLAGS} -D_LOCORE -c $< -o $@
+C_ONLY_FLAGS=-Xclang -no-implicit-float -fno-vectorize -fno-slp-vectorize
+NORMAL_C=${CC} ${CPPFLAGS} ${CFLAGS} ${C_ONLY_FLAGS} -c $< -o $@
+NORMAL_S=${CC} ${CPPFLAGS} ${CFLAGS} -D_LOCORE -c $< -o $@
 
 %OBJS
 %CFILES
 %SFILES
 
-.PHONY: objects
-objects: ${OBJS}
- %.o:
-	$(if $(filter %.c,$<),$(NORMAL_C),$(NORMAL_S))
+SYSTEM_OBJ=${OBJS} param.o ioconf.o
+SYSTEM_DEP=Makefile ${SYSTEM_OBJ} ld.script
+SYSTEM_LD_HEAD=rm -f $@
+SYSTEM_LD=${LD} -m elf64loongarch --no-relax -T ld.script -o $@ ${SYSTEM_OBJ} vers.o
+SYSTEM_LD_TAIL=${SIZE} $@
 
-%RULES
-assym.h: $S/arch/loongarch64/loongarch64/genassym.cf $(wildcard machine/*.h)
-	sh $S/kern/genassym.sh ${CC} ${CPPFLAGS} ${CFLAGS} -fno-integrated-as < $< > $@.tmp
+%LOAD
+
+.SUFFIXES: .c .S .o
+.c.o:
+	${NORMAL_C}
+.S.o:
+	${NORMAL_S}
+
+MD_HEADERS!=find $S/arch/loongarch64/include -name "*.h"
+assym.h: $S/arch/loongarch64/loongarch64/genassym.cf Makefile ${MD_HEADERS}
+	sh $S/kern/genassym.sh ${CC} ${CPPFLAGS} ${CFLAGS} -fno-integrated-as < $S/arch/loongarch64/loongarch64/genassym.cf > $@.tmp
 	mv $@.tmp $@
 copy.o switch_asm.o sigcode.o: assym.h
+
 ioconf.o: ioconf.c
+	${NORMAL_C}
 param.o: $S/conf/param.c
-swapgeneric.o: $S/conf/swapgeneric.c
-vers.o: vers.c
-# Keep the generated source as the first prerequisite used by $<.
-${OBJS} ioconf.o param.o swapgeneric.o vers.o: $(wildcard machine/*.h) Makefile
+	${NORMAL_C}
+ld.script: $S/arch/loongarch64/conf/kern.ldscript
+	cp $S/arch/loongarch64/conf/kern.ldscript $@
+vers.o: ${SYSTEM_DEP}
+	sh $S/conf/newvers.sh
+	${CC} ${CPPFLAGS} ${CFLAGS} ${C_ONLY_FLAGS} -c vers.c -o $@
+
+clean:
+	rm -f bsd *.o *.d assym.h assym.h.tmp ld.script vers.c
+cleandir: clean
+	rm -f Makefile *.h ioconf.c machine loongarch64
+obj depend:
+
+${SYSTEM_OBJ} swapgeneric.o: Makefile
+.if !make(clean) && !make(cleandir)
+.for o in ${SYSTEM_OBJ} swapgeneric.o
+.if exists(${o:R}.d)
+.include "${o:R}.d"
+.endif
+.endfor
+.endif
+
+%RULES

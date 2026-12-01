@@ -17,6 +17,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 parser.add_argument('image', nargs='?', type=Path)
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
+parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd', help='kernel ELF image to boot')
 parser.add_argument('--log-prefix', help='independent console/QMP log filename prefix')
 parser.add_argument('--save-image', type=Path, help='preserve the final disk, including on test failure')
 parser.add_argument('--library-sources', type=Path, help='read-only source disk for native library builds')
@@ -75,7 +76,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     cmd = [args.qemu,
            "-machine", "virt", "-accel", "tcg", "-cpu", "la464", "-m", f"{memory_mib}M",
            "-smp", "1", "-nographic", "-monitor", "none", "-nic", "none",
-           "-no-reboot", "-S", "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel", str(root / "build/kernel/BRINGUP/bsd"),
+           "-no-reboot", "-S", "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel", str(args.kernel.resolve()),
            "-drive", f"file={disk},format=raw,if=none,id=disk",
            "-device", "virtio-blk-pci,drive=disk,addr=2"]
     if args.disk_device == 'ahci':

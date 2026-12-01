@@ -1652,5 +1652,20 @@ compiler and powered off cleanly. Evidence is in
 `build/kernel-config-native-validation.log` and
 `build/kernel-config-native-qmp.json`. New world images include this executable.
 This verifies kernel configuration generation, not a complete native kernel
-build or UKC editing. The architecture Makefile still uses the host GNU make
-bootstrap rules and needs native BSD make integration.
+build or UKC editing. This check originally used the host GNU make bootstrap template; the native
+BSD make rules are described below.
+
+The architecture now has BSD make kernel rules for object compilation,
+assembly offsets, release version generation and direct-ELF linking. The GNU
+make bootstrap template lives in `tools/host/kernel/`; configure-kernel.py
+selects it only for the Linux host overlay. That host path still compiled all
+312 kernel objects. The BSD make path also cross-compiled and linked a kernel
+using release make/config plus host Clang/LLD (`build/kernel-bsdmake-validation.log`).
+This is not yet a build performed entirely inside OpenBSD. Firmware boot,
+installation/relink integration and kernel randomization remain unfinished.
+The QEMU checker accepts `--kernel` so independently built kernels can be
+validated without replacing the main bring-up image.
+The resulting BSD-make-linked kernel booted the crypto test image, mounted
+its FFS root, passed static/shared crypto checks and completed synced shutdown.
+Evidence is in `build/kernel-bsdmake-crypto-validation.log` and
+`build/kernel-bsdmake-crypto-qmp.json`.

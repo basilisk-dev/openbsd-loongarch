@@ -27,7 +27,21 @@ for path in source.iterdir():
         link(path, overlay / path.name)
 for path in (source / "arch").iterdir():
     link(path, overlay / "arch" / path.name)
-link(root / "port/sys/arch/loongarch64", overlay / "arch/loongarch64")
+# Keep the GNU make bootstrap template out of the native source overlay.
+arch = overlay / "arch/loongarch64"
+port_arch = root / "port/sys/arch/loongarch64"
+if arch.is_symlink():
+    if arch.resolve() != port_arch.resolve():
+        raise SystemExit(f"Unexpected architecture overlay: {arch}")
+    arch.unlink()
+arch.mkdir(exist_ok=True)
+for path in port_arch.iterdir():
+    if path.name != "conf":
+        link(path, arch / path.name)
+(arch / "conf").mkdir(exist_ok=True)
+for path in (port_arch / "conf").iterdir():
+    target = root / "tools/host/kernel/Makefile.loongarch64" if path.name == "Makefile.loongarch64" else path
+    link(target, arch / "conf" / path.name)
 subprocess.run([str(root / "build/host/config/config"), "-s", str(overlay),
                 "-b", str(out),
                 str(overlay / "arch/loongarch64/conf/BRINGUP")], check=True)

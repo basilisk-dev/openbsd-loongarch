@@ -2879,3 +2879,12 @@ logs are `build/compiler-archive-tools-test.log` and
 `build/compiler-archive-tools-validation.log`, with final save
 `build/native-compiler-tools-result.img`. It is still preparing/running, so
 successful archive reconstruction and the full self-build remain unverified.
+
+The compiler recovery has now passed its failed stage. In
+`build/compiler-archive-tools-test.log`, `COMPILER_ARCHIVE_TOOLS_OK:` confirms
+native installation of the prerequisites; two `COMPILER_EMPTY_ARCHIVE:` lines
+identify the discarded Support/TableGen archives. Both libraries were rebuilt,
+`llvm-min-tblgen` linked and executed to generate LLVM headers, and compilation
+advanced into the full `llvm-tblgen` tool. The retained object files avoided
+repeating the initial Support/TableGen compilation. The full compiler build and
+its final C/C++ runtime checks remain in progress.

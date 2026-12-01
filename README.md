@@ -1548,8 +1548,8 @@ compiler. It uses a 16 GiB disk and an 8 GiB QEMU guest, then runs the release's
 the disposable guest, retains documentation/build components, and syncs and
 powers off on a build-rule failure so the result disk can be examined. Only
 completion of both release targets and clean shutdown counts as success.
-The first attempt is traversing object directories; a full base-system build
-has not passed. Logs use `build/world-build-`, and the final disk is saved as
+The first attempt completed object-directory traversal and entered the release
+`make build` cleanup stage; a full base-system build has not passed. Logs use `build/world-build-`, and the final disk is saved as
 `build/world-build-result.img`, including on failure. This does not include
 Xenocara or establish firmware boot, installer or complete driver support.
 
@@ -1583,11 +1583,20 @@ The next world-build image now seeds m4/lex and builds/installs native yacc,
 tsort, awk, m4, lex, nm, mktemp, sort, join and lorder before the full tree pass.
 Manuals are omitted only for these bootstrap installs; the subsequent release
 `make build` keeps its default components. The individual generator/library
-workflows passed earlier, but this combined world bootstrap has not yet run.
-`build/world-next-image-build.log` records the newly prepared image while the
-first world traversal continues from its independent temporary disk.
+workflows passed earlier. The combined world bootstrap has now booted and
+built/installed yacc and tsort, and is compiling awk; it has not yet completed.
+`build/world-next-image-build.log` records the prepared image and
+`build/world-bootstrap-test.log` records this independent run.
 
 The QEMU checker now appends console chunks directly to its log rather than
 rewriting the accumulated transcript on each read. A complete static/shared
 crypto guest check passed with this logging path and synced shutdown; evidence
 is in `build/crypto-append-log-validation.log` and `build/crypto-qmp.json`.
+
+The checker keeps temporary guest disks under `build/`, while short QMP socket
+paths remain under `/tmp`. This fixes a host disk-quota failure when concurrent
+16 GiB world images exceeded the RAM-backed `/tmp` capacity. `--log-prefix`
+allows independent runs of the same fixture to retain separate console and QMP
+logs. The updated world guest booted with this layout; a complete static/shared
+crypto check also passed and powered off cleanly. Evidence is in
+`build/crypto-workspace-validation.log` and `build/crypto-workspace-qmp.json`.

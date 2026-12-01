@@ -17,6 +17,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 parser.add_argument('image', nargs='?', type=Path)
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
+parser.add_argument('--log-prefix', help='independent console/QMP log filename prefix')
 parser.add_argument('--save-image', type=Path, help='preserve the final disk, including on test failure')
 parser.add_argument('--library-sources', type=Path, help='read-only source disk for native library builds')
 library_checks = parser.add_mutually_exclusive_group()
@@ -32,6 +33,8 @@ parser.add_argument('--virtio-intx', action='store_true')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
+if args.log_prefix is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
+    parser.error('--log-prefix must be a filename prefix without directory separators')
 if args.memory_mib is not None and args.memory_mib < 128:
     parser.error('--memory-mib must be at least 128')
 if (args.require_native_libc or args.require_native_csu or args.require_native_pthread) and not args.library_sources:
@@ -59,10 +62,13 @@ if args.network_port:
 if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
 log_prefix = 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
+log_prefix = args.log_prefix or log_prefix
 memory_mib = args.memory_mib or (8192 if log_name in ('memory', 'world-build') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
 interactive = log_name in ('bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
-with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
-    disk = Path(tmp) / "root.img"
+with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
+        tempfile.TemporaryDirectory(prefix="qemu-disk-", dir=root / "build") as disk_tmp:
+    # Keep large guest disks off /tmp, which may be a small RAM-backed filesystem.
+    disk = Path(disk_tmp) / "root.img"
     shutil.copyfile(args.image if args.image else root / "build/user-test.img", disk)
     endpoint = str(Path(tmp) / "qmp")
     events = []

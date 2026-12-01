@@ -7,7 +7,8 @@ mount -u -w /
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "WORLD_BUILD_FAILED: status %s\n" "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 6291456
 pwd_mkdb -p /etc/master.passwd
-mkdir -p /usr/obj /var/tmp /var/db
+mkdir -p /usr/obj /var/tmp /var/db /var/run
+dev_mkdb
 # Close the source-generator bootstrap cycle before the complete build.
 # NOMAN applies only to these seed installs; make build below keeps defaults.
 for name in yacc tsort awk m4 lex nm mktemp sort join lorder; do

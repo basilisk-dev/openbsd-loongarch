@@ -1548,8 +1548,9 @@ compiler. It uses a 16 GiB disk and an 8 GiB QEMU guest, then runs the release's
 the disposable guest, retains documentation/build components, and syncs and
 powers off on a build-rule failure so the result disk can be examined. Only
 completion of both release targets and clean shutdown counts as success.
-The first attempt completed object-directory traversal and entered the release
-`make build` cleanup stage; a full base-system build has not passed. Logs use `build/world-build-`, and the final disk is saved as
+The first attempt completed object-directory and cleanup traversal, then failed
+in `make includes` because su could not access `/var/run/dev.db`. A full
+base-system build has not passed. Logs use `build/world-build-`, and the final disk is saved as
 `build/world-build-result.img`, including on failure. This does not include
 Xenocara or establish firmware boot, installer or complete driver support.
 
@@ -1609,3 +1610,13 @@ jot sequences, followed by the existing native RPC generation/runtime checks
 and synced shutdown. Evidence is in `build/bootstrap-lookups-validation.log`
 and `build/bootstrap-lookups-qmp.json`. These utilities do not resolve the
 remaining full-build prerequisites (including Perl).
+
+The next world image includes release df and dev_mkdb; its startup script
+creates `/var/run` and generates the device database before invoking make.
+A QEMU bootstrap check passed device-database generation, `su root -c 'id -u'`,
+and df block/inode reporting, followed by the existing source-generation
+checks and synced shutdown (`build/bootstrap-devdb-validation.log` and
+`build/bootstrap-devdb-qmp.json`). The earlier df test used an unsupported
+combination of -P and -i; the corrected test checks those formats separately.
+The first failed world disk is retained as `build/world-build-result.img`;
+its failure is recorded in `build/world-build-test.log`.

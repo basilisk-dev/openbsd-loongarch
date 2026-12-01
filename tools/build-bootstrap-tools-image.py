@@ -10,8 +10,12 @@ stage = root/'build/bootstrap-tools-test-root'
 if stage.exists():
     shutil.rmtree(stage)
 shutil.copytree(root/'build/toolchain-test-root', stage, symlinks=True)
-for name in ('grep', 'ctags', 'rpcgen', 'arch', 'expr', 'rmdir', 'getent', 'jot'):
-    subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/('bin' if name in ('expr', 'rmdir') else 'usr/bin')/name),
+for name in ('grep', 'ctags', 'rpcgen', 'arch', 'expr', 'rmdir', 'getent', 'jot', 'df'):
+    subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/('bin' if name in ('expr', 'rmdir', 'df') else 'usr/bin')/name),
+        str(root/'build/base-programs'/name/name)], check=True)
+for directory, name in (('usr/sbin', 'dev_mkdb'), ('usr/bin', 'su'), ('usr/bin', 'id')):
+    (stage/directory).mkdir(parents=True, exist_ok=True)
+    subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/directory/name),
         str(root/'build/base-programs'/name/name)], check=True)
 for name, target in (('cpp', 'clang'), ('egrep', 'grep'), ('fgrep', 'grep')):
     link = stage/'usr/bin'/name

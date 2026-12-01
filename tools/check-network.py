@@ -8,8 +8,9 @@ import sys
 
 root = Path(__file__).resolve().parent.parent
 expected = bytes((i * 37 + i // 251) & 255 for i in range(256 * 1024))
-with socket.socket() as listener:
-    listener.bind(('127.0.0.1', 0))
+ipv6 = '--network-ipv6' in sys.argv
+with socket.socket(socket.AF_INET6 if ipv6 else socket.AF_INET) as listener:
+    listener.bind(('::1' if ipv6 else '127.0.0.1', 0))
     listener.listen(1)
     listener.settimeout(60)
     port = listener.getsockname()[1]

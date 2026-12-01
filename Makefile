@@ -564,3 +564,7 @@ host-ffs-cat: host-makefs
 	python3 tools/build-ffs-cat.py
 check-ffs-cat: host-ffs-cat
 	python3 tools/check-ffs-cat.py
+
+.PHONY: check-network6
+check-network6: kernel network-image
+	python3 tools/check-network.py $(QEMU) --network-ipv6 --require-interrupt msix

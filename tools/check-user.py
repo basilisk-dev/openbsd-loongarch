@@ -29,6 +29,7 @@ library_checks.add_argument('--require-native-csu', action='store_true', help='r
 library_checks.add_argument('--require-native-libc', action='store_true', help='require native libc build and runtime checks')
 library_checks.add_argument('--require-native-pthread', action='store_true', help='require native pthread build and runtime checks')
 parser.add_argument('--memory-mib', type=int, help='override QEMU guest RAM in MiB')
+parser.add_argument('--network-ipv6', action='store_true', help='exercise IPv6 TCP on the network fixture')
 parser.add_argument('--network-port', type=int)
 parser.add_argument('--entropy', action='store_true')
 parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 25))
@@ -37,6 +38,8 @@ parser.add_argument('--virtio-intx', action='store_true')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
+if args.network_ipv6 and not args.network_port:
+    parser.error('--network-ipv6 requires --network-port')
 if args.log_prefix is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
     parser.error('--log-prefix must be a filename prefix without directory separators')
 if args.memory_mib is not None and args.memory_mib < 128:
@@ -68,6 +71,8 @@ if args.network_port:
 if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
 log_prefix = 'world-resumed' if args.require_native_world else 'native-perl' if args.require_native_perl else 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
+if args.network_ipv6:
+    log_prefix = 'network6'
 log_prefix = args.log_prefix or log_prefix
 memory_mib = args.memory_mib or (8192 if args.require_native_world or log_name in ('memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
 interactive = log_name in ('kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
@@ -100,7 +105,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if interactive and log_name != 'login':
         cmd += ["-append", "-s"]
     if args.network_port:
-        cmd += ["-netdev", "user,id=net0", "-device",
+        netdev = "user,id=net0" + (",ipv4=on,ipv6=on,ipv6-net=fec0::/64,ipv6-host=fec0::2" if args.network_ipv6 else "")
+        cmd += ["-netdev", netdev, "-device",
                 "virtio-net-pci,netdev=net0,addr=3"]
     if args.entropy:
         trace = root / f'build/{log_prefix}-trace.log'
@@ -152,7 +158,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             f"/bin/sh /etc/storage-check.sh {args.storage_phase} && /sbin/halt -p\n".encode())
     if args.network_port:
         prompts[-1] = (rb"(?:^|[\r\n])# $",
-            f"/bin/sh /etc/network-check.sh {args.network_port} && /sbin/halt -p\n".encode())
+            f"/bin/sh /etc/network-check.sh {args.network_port} {'ipv6' if args.network_ipv6 else 'ipv4'} && /sbin/halt -p\n".encode())
     if log_name == 'kernel-native':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/kernel-native-check.sh && /sbin/halt -p\n")
     if log_name == 'kernel-config':
@@ -487,10 +493,13 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 assert output.count(b'msix per-VQ') == args.entropy_devices + 1, output
             assert b'\nENTROPY_WAIT_OK\r\n' in output, output
         elif args.network_port:
-            assert b"\nNETWORK_OK: TCP 262144 bytes each direction verified\r\n" in output, output
+            marker = b"NETWORK6_OK:" if args.network_ipv6 else b"NETWORK_OK:"
+            assert b"\n" + marker + b" TCP 262144 bytes each direction verified\r\n" in output, output
             assert b"vio0 at virtio" in output, output
             assert b"3 packets transmitted, 3 packets received, 0.0% packet loss" in output, output
             assert b"add net default: gateway 10.0.2.2" in output, output
+            if args.network_ipv6:
+                assert output.count(b"3 packets transmitted, 3 packets received, 0.0% packet loss") == 2, output
         elif log_name in ('dynamic', 'pie'):
             assert b'\nDYNAMIC_OK: release ld.so, shared symbol, PLT, constructor and TLS\r\n' in output, output
             assert b'\nDYNAMIC_UTILITIES_OK\r\n' in output, output

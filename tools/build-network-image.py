@@ -27,6 +27,7 @@ shutil.copy2(out/'network-check', stage/'bin/network-check')
 for name in ('ifconfig', 'ping', 'route'):
     subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'sbin'/name),
         str(root/'build/base-programs'/name/name)], check=True)
+(stage/'sbin/ping6').symlink_to('ping')
 shutil.copy2(root/'bootstrap/user/network-check.sh', stage/'etc/network-check.sh')
 subprocess.run(['python3', 'tools/build-root-image.py', '--source', str(stage),
     '--output', 'build/network-test.img'], check=True,

@@ -1791,3 +1791,26 @@ before the validation-only command is useful. Shell/Python syntax and export
 media contents have been checked; native Perl completion and end-to-end runtime
 transfer have not yet been validated. Use separate update-media filenames while
 existing guests have their disks mounted.
+
+The BRINGUP kernel now enables INET6 alongside INET. The cross build compiled
+333 kernel objects and linked successfully. `make check-network6` configures
+IPv4 plus a static IPv6 address on vionet, checks three IPv4 and three IPv6
+ICMP replies, and verifies 256 KiB of IPv6 TCP data in each direction against
+an independent host listener. The check requires per-VQ MSI-X and synced
+shutdown. The host validates every transmitted byte and the guest validates
+the transformed reply and EOF. The existing IPv4 TCP test also passed with
+the IPv6-enabled kernel.
+
+Evidence is in `build/ipv6-kernel-build.log`,
+`build/ipv4-network-revalidation.log`, and
+`build/ipv6-network-msix-validation.log`/`build/network6-msix-qmp.json`.
+The IPv6 fixture explicitly enables both QEMU user-network protocols and sets
+its IPv6 prefix/host address, as described by the
+[QEMU network options](https://www.qemu.org/docs/master/system/invocation.html).
+It uses a /128 loopback address and waits for duplicate-address detection
+before sending traffic. Earlier fixture attempts had incorrect launcher/address
+settings; they do not represent passing tests. This validates static IPv6,
+neighbor discovery, ICMPv6 and TCP on QEMU vionet; it does not establish SLAAC,
+DHCPv6, IPv6 forwarding or comprehensive network regression coverage.
+The native kernel build already running before this change still uses its
+previous INET-only configuration.

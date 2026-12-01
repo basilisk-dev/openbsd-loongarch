@@ -19,21 +19,29 @@ int
 main(int argc, char **argv)
 {
 	struct sockaddr_in peer = { .sin_len = sizeof(peer), .sin_family = AF_INET };
+	struct sockaddr_in6 peer6 = { .sin6_len = sizeof(peer6), .sin6_family = AF_INET6 };
+	struct sockaddr *address;
+	socklen_t address_len;
+	int ipv6 = argc == 3 && strcmp(argv[2], "ipv6") == 0;
 	const char *error;
 	int fd;
 	size_t offset;
 	ssize_t n;
 
-	if (argc != 2)
-		errx(1, "usage: network-check port");
+	if (argc != 2 && !ipv6)
+		errx(1, "usage: network-check port [ipv6]");
 	peer.sin_port = htons(strtonum(argv[1], 1, 65535, &error));
 	if (error)
 		errx(1, "port: %s", error);
+	peer6.sin6_port = peer.sin_port;
+	address = ipv6 ? (struct sockaddr *)&peer6 : (struct sockaddr *)&peer;
+	address_len = ipv6 ? sizeof(peer6) : sizeof(peer);
 	alarm(25);
-	if ((fd = socket(AF_INET, SOCK_STREAM, 0)) == -1)
+	if ((fd = socket(ipv6 ? AF_INET6 : AF_INET, SOCK_STREAM, 0)) == -1)
 		err(1, "socket");
 	inet_pton(AF_INET, "10.0.2.2", &peer.sin_addr);
-	if (connect(fd, (struct sockaddr *)&peer, sizeof(peer)) == -1)
+	inet_pton(AF_INET6, "fec0::2", &peer6.sin6_addr);
+	if (connect(fd, address, address_len) == -1)
 		err(1, "connect");
 	for (offset = 0; offset < LENGTH; offset++)
 		sent[offset] = (offset * 37 + offset / 251) & 255;
@@ -55,6 +63,7 @@ main(int argc, char **argv)
 	if (read(fd, received, 1) != 0)
 		errx(1, "expected EOF");
 	close(fd);
-	puts("NETWORK_OK: TCP 262144 bytes each direction verified");
+	puts(ipv6 ? "NETWORK6_OK: TCP 262144 bytes each direction verified" :
+	    "NETWORK_OK: TCP 262144 bytes each direction verified");
 	return 0;
 }

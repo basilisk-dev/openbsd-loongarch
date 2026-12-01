@@ -1957,3 +1957,16 @@ Add `--storage` to the native-kernel boot-check command above to repeat these
 checks. `make check-native-kernel-boot` now includes them by default. This
 validates the existing guest-built kernel's storage paths, not all devices,
 SMP, the newer filesystem options, or a complete native OS build.
+
+BPF is now enabled in BRINGUP. `make check-bpf` opens `/dev/bpf`, attaches
+it to lo0, verifies the filter ABI and DLT_LOOP, rejects an invalid program,
+and captures and checks a UDP payload using a destination-port filter. It
+then flushes the capture buffer, sends traffic to a different UDP port, and
+checks that BPF observed but did not capture that packet. The fixture uses
+OpenBSD's zero-length return for an empty nonblocking BPF read; its initial
+EAGAIN expectation was incorrect. The corrected fixture passed, including
+synced shutdown, in `build/bpf-filter-validation.log` and the corresponding
+console/QMP logs. The kernel compiled 354 objects. IPv4/IPv6 ICMP and IPv6 TCP
+with MSI-X also passed after BPF was enabled, with host-verified TCP data in
+`build/bpf-network6-validation.log`. Ethernet capture, packet injection,
+libpcap/tcpdump and DHCP integration still need validation.

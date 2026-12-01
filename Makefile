@@ -591,3 +591,9 @@ pty-image: cross-sdk storage-image
 	python3 tools/build-pty-image.py
 check-pty: kernel pty-image
 	python3 tools/check-user.py $(QEMU) build/pty-test.img
+
+.PHONY: bpf-image check-bpf
+bpf-image: cross-sdk storage-image
+	python3 tools/build-bpf-image.py
+check-bpf: kernel bpf-image
+	python3 tools/check-user.py $(QEMU) build/bpf-test.img

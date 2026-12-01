@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Execute the native ABI fixture and require a guest-originated poweroff."""
 import argparse
+import fcntl
 from collections import Counter
 import json
 import socket
@@ -16,6 +17,8 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 parser.add_argument('image', nargs='?', type=Path)
+parser.add_argument('--accel', choices=('tcg', 'kvm'), default='tcg',
+                    help='QEMU accelerator; KVM uses the host CPU and requires /dev/kvm access')
 parser.add_argument('--filesystem-media', type=Path, help='directory containing FAT and ISO fixture disks')
 parser.add_argument('--save-fat-image', type=Path, help='preserve the filesystem fixture FAT disk')
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
@@ -63,6 +66,19 @@ parser.add_argument('--virtio-intx', action='store_true')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'vioscsi', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
+if args.accel == 'kvm':
+    # Fail before copying a potentially large native-build disk. Do not silently
+    # fall back to TCG: callers must know which accelerator they are validating.
+    try:
+        fd = os.open('/dev/kvm', os.O_RDWR | os.O_CLOEXEC)
+        try:
+            version = fcntl.ioctl(fd, 0xAE00, 0)  # KVM_GET_API_VERSION
+        finally:
+            os.close(fd)
+    except OSError as error:
+        parser.error(f'KVM unavailable: {error}')
+    if version != 12:
+        parser.error(f'unsupported KVM API version: {version}')
 if args.require_crunchgen and (args.image is None or args.image.stem != 'init-test'):
     parser.error('--require-crunchgen requires the init fixture')
 if args.save_fat_image and not args.filesystem_media:
@@ -144,7 +160,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     endpoint = str(Path(tmp) / "qmp")
     events = []
     cmd = [args.qemu,
-           "-machine", "virt,highmem-mmio=on" if args.require_high_bars else "virt", "-accel", "tcg", "-cpu", "la464", "-m", f"{memory_mib}M",
+           "-machine", "virt,highmem-mmio=on" if args.require_high_bars else "virt", "-accel", args.accel, "-cpu", "host" if args.accel == 'kvm' else "la464", "-m", f"{memory_mib}M",
            "-smp", "1", "-nographic", "-monitor", "none", "-nic", "none",
            "-no-reboot", "-S", "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel", str(args.kernel.resolve()),
            "-drive", f"file={disk},format=raw,if=none,id=disk" + (",readonly=on" if args.disk_readonly else ""),

@@ -3486,3 +3486,24 @@ checks also pass (`build/installer-network-validation.log`).
 This tests the reduced installer's DHCP, ftp/TLS, and hashing utilities
 together; it does not contact an external mirror, use DNS, or download real
 release sets. The temporary certificate/key are removed after the test.
+
+### KVM acceleration on a LoongArch Linux host
+
+`tools/check-user.py --accel kvm` selects KVM with the host CPU. The default
+remains TCG with `la464`. KVM requests fail before copying the fixture disk
+if `/dev/kvm` cannot be opened or its API version is unsupported; there is
+no automatic fallback to TCG. The process must have access to `/dev/kvm`.
+After adding an account to the `kvm` group, a new login or `sg kvm` can apply
+the membership to the test process.
+
+The following passed on the LoongArch host with the native-built kernel:
+
+```
+sg kvm -c 'python3 tools/check-user.py qemu-system-loongarch64 build/crypto-test.img --kernel build/bsd.native-high --accel kvm --log-prefix native-kvm-crypto'
+```
+
+Evidence in `build/native-kvm-crypto-validation.log` includes static and
+shared libcrypto checks (SHA256, big integers, AES-GCM, Ed25519), FFS root
+disk access through virtio, and synced guest poweroff. This establishes a
+basic KVM boot and userland test, not full KVM device or native-build coverage.
+Already-running TCG builds cannot change accelerators in place.

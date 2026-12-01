@@ -21,6 +21,7 @@ parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bs
 parser.add_argument('--log-prefix', help='independent console/QMP log filename prefix')
 parser.add_argument('--save-image', type=Path, help='preserve the final disk, including on test failure')
 parser.add_argument('--library-sources', '--source-image', dest='library_sources', type=Path, help='read-only source/update disk for native builds')
+parser.add_argument('--require-perl-export', action='store_true', help='also require a packaged native Perl runtime')
 library_checks = parser.add_mutually_exclusive_group()
 library_checks.add_argument('--require-native-world', action='store_true', help='require full release build checks from a retained disk')
 library_checks.add_argument('--require-native-perl', action='store_true', help='require native Perl build and runtime checks from a retained disk')
@@ -42,6 +43,8 @@ if args.memory_mib is not None and args.memory_mib < 128:
     parser.error('--memory-mib must be at least 128')
 if (args.require_native_libc or args.require_native_csu or args.require_native_pthread or args.require_native_perl or args.require_native_world) and not args.library_sources:
     parser.error('native build checks require --source-image/--library-sources')
+if args.require_perl_export and not args.require_native_perl:
+    parser.error('--require-perl-export requires --require-native-perl')
 if args.library_sources and (args.storage_phase or args.network_port or args.entropy or args.disk_device != 'virtio'):
     parser.error('--library-sources requires the dedicated virtio native-library fixture')
 if args.entropy_devices != 1 and not args.entropy:
@@ -372,6 +375,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 assert b'NATIVE_PERL_OK:' in output, output
                 assert b'PERL_SYSCALL_GENERATOR_OK:' in output, output
                 assert b'PERL_BUILD_FAILED:' not in output, output
+                if args.require_perl_export:
+                    assert b'PERL_EXPORT_OK:' in output, output
             elif args.require_native_libc:
                 for marker in (b'NATIVE_LIBC_OK:', b'NATIVE_LIBC_LOADED_OK:', b'NATIVE_LIBC_STATIC_OK:'):
                     assert marker in output, output

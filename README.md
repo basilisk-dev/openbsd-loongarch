@@ -1766,3 +1766,28 @@ It reruns the release build; it does not resume at an arbitrary make instruction
 Media creation and Python syntax checks have passed. The full resumed build
 has not passed; native Perl and other base-build prerequisites remain work in
 progress. Do not rebuild update media while a guest has it mounted.
+
+Native Perl validation now also packages `/usr/bin/perl` and the installed
+`/usr/libdata/perl5` tree as `/native-perl.tar`. The runtime and syscall-generator
+checks run before packaging. For a retained disk whose Perl installation has
+already completed, the validation-only update disk avoids recompiling it:
+
+```sh
+python3 tools/build-perl-updates.py --validate-only
+python3 tools/check-user.py qemu-system-loongarch64 build/native-perl-resumed.img \
+  --source-image build/perl-export.img --require-native-perl --require-perl-export \
+  --memory-mib 8192 --save-image build/native-perl-exported.img
+build/host/ffs-cat build/native-perl-exported.img /native-perl.tar > build/native-perl.tar
+python3 tools/build-world-updates.py --perl-archive build/native-perl.tar \
+  --output build/world-perl-updates.img
+```
+
+The fresh world-image builder accepts the same `--perl-archive` option. Archive
+imports are restricted to the interpreter/module paths and use Python's data
+extraction filter. This transfers the installed runtime, including its CORE
+shared library, rather than only the interpreter executable. The currently
+running Perl build predates this packaging change; it must finish successfully
+before the validation-only command is useful. Shell/Python syntax and export
+media contents have been checked; native Perl completion and end-to-end runtime
+transfer have not yet been validated. Use separate update-media filenames while
+existing guests have their disks mounted.

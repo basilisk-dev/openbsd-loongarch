@@ -2,6 +2,7 @@
 from pathlib import Path
 import shutil
 import subprocess
+import tarfile
 
 ROOT = Path(__file__).resolve().parent.parent
 PROGRAMS = (
@@ -32,3 +33,17 @@ def install(stage, *, seed_generators=True):
         shutil.copy2(ROOT/'upstream/openbsd-8.0/lib/libcrypto'/name, stage/'etc/ssl'/name)
     (stage/'etc/world-mk.conf').write_text('BUILDUSER=root\nWOBJGROUP=wheel\n')
     shutil.copy2(ROOT/'bootstrap/user/world-build.sh', stage/'etc/world-build.sh')
+
+
+def install_perl(stage, archive):
+    """Import the runtime archive emitted by perl-validate.sh."""
+    with tarfile.open(archive) as tar:
+        members = tar.getmembers()
+        names = {member.name.rstrip('/') for member in members}
+        for member in members:
+            name = member.name.rstrip('/')
+            if name != 'usr/bin/perl' and name != 'usr/libdata/perl5' and not name.startswith('usr/libdata/perl5/'):
+                raise ValueError(f'unexpected Perl archive member: {member.name}')
+        if 'usr/bin/perl' not in names or not any(name.endswith('/Config.pm') for name in names):
+            raise ValueError('Perl archive must contain the interpreter and Config module')
+        tar.extractall(stage, members=members, filter='data')

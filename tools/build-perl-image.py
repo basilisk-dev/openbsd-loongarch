@@ -31,7 +31,8 @@ with (source/'syscall_emulator.c').open('w') as output:
     subprocess.run(['perl', str(generator), str(stage/'usr/include')],
         stdout=output, check=True)
 (stage/'etc/perl-mk.conf').write_text('BUILDUSER=root\nWOBJGROUP=wheel\n')
-shutil.copy2(root/'bootstrap/user/perl-check.sh', stage/'etc/perl-check.sh')
+for script in ('perl-check.sh', 'perl-validate.sh'):
+    shutil.copy2(root/'bootstrap/user'/script, stage/'etc'/script)
 subprocess.run(['python3', 'tools/build-root-image.py', '--source', str(stage),
     '--output', 'build/perl-test.img', '--size-mib', '4096'], check=True,
     env=dict(os.environ, OPENBSD_MAKEFS_DEVICE_MANIFEST=str(root/'build/storage-devices.txt')))

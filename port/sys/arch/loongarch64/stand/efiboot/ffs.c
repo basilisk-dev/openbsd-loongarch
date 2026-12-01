@@ -97,7 +97,8 @@ efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, VOID **buffer, UINTN *size)
             io->Media->LastBlock == (UINT64)-1) continue;
         disk.io = io; disk.start = 0; disk.sectors = io->Media->LastBlock + 1;
         if (strategy(&disk, F_READ, LABELSECTOR, sizeof(sector), sector, &done)) continue;
-        memcpy(&label, sector + LABELOFFSET, sizeof(label));
+        memset(&label, 0, sizeof(label));
+        memcpy(&label, sector + LABELOFFSET, sizeof(sector) - LABELOFFSET);
         if (label.d_magic != DISKMAGIC || label.d_magic2 != DISKMAGIC ||
             label.d_npartitions == 0 || label.d_npartitions > MAXPARTITIONS ||
             label.d_secsize != 512 || dkcksum(&label) ||

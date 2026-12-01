@@ -35,9 +35,17 @@ cd /usr/src/gnu/usr.bin/perl
 /usr/bin/perl gen_syscall_emulator.pl > syscall_emulator.native.c
 cmp syscall_emulator.c syscall_emulator.native.c
 printf 'PERL_SYSCALL_GENERATOR_OK: native output matches target-header bootstrap\n'
-# Keep the installed interpreter and modules together for bootstrap reuse.
+# Keep the interpreter, shared runtime and modules together for bootstrap reuse.
 cd /
-pax -w -x ustar -f /native-perl.tar usr/bin/perl usr/libdata/perl5
+library=$(/usr/bin/perl -MConfig -e '
+    die "expected shared Perl runtime" unless $Config{useshrplib} eq "true";
+    die "unexpected library directory" unless $Config{glibpth} eq "/usr/lib";
+    die "unexpected library name" unless $Config{libperl} =~ /\Alibperl\.so\.[0-9]+\.[0-9]+\z/;
+    print "usr/lib/$Config{libperl}";
+')
+test -f "$library"
+pax -w -x ustar -f /native-perl.tar usr/bin/perl usr/libdata/perl5 "$library"
 test -s /native-perl.tar
 sync
+printf 'PERL_SHARED_LIBRARY_EXPORT_OK: %s\n' "$library"
 printf 'PERL_EXPORT_OK: /native-perl.tar contains the installed runtime and modules\n'

@@ -498,6 +498,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 assert b'PERL_BUILD_FAILED:' not in output, output
                 if args.require_perl_export:
                     assert b'PERL_EXPORT_OK:' in output, output
+                    assert b'PERL_SHARED_LIBRARY_EXPORT_OK:' in output, output
             elif args.require_native_libc:
                 for marker in (b'NATIVE_LIBC_OK:', b'NATIVE_LIBC_LOADED_OK:', b'NATIVE_LIBC_STATIC_OK:'):
                     assert marker in output, output

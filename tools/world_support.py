@@ -1,5 +1,6 @@
 """Common bootstrap tools and configuration for full native release builds."""
 from pathlib import Path
+import re
 import shutil
 import subprocess
 import tarfile
@@ -44,8 +45,15 @@ def install_perl(stage, archive):
         names = {member.name.rstrip('/') for member in members}
         for member in members:
             name = member.name.rstrip('/')
+            if re.fullmatch(r'usr/lib/libperl\.so\.[0-9]+\.[0-9]+', name):
+                if not member.isfile():
+                    raise ValueError('Perl shared runtime must be a regular file')
+                continue
             if name != 'usr/bin/perl' and name != 'usr/libdata/perl5' and not name.startswith('usr/libdata/perl5/'):
                 raise ValueError(f'unexpected Perl archive member: {member.name}')
         if 'usr/bin/perl' not in names or not any(name.endswith('/Config.pm') for name in names):
             raise ValueError('Perl archive must contain the interpreter and Config module')
+        libraries = [name for name in names if re.fullmatch(r'usr/lib/libperl\.so\.[0-9]+\.[0-9]+', name)]
+        if len(libraries) != 1:
+            raise ValueError('Perl archive must contain exactly one shared libperl runtime')
         tar.extractall(stage, members=members, filter='data')

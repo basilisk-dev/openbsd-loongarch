@@ -2746,3 +2746,20 @@ Evidence: `build/dhcp-resolver-virtio-validation.log` and
 Python/shell syntax checks passed. This proves automatic resolver configuration,
 not an external DNS lookup, DNS failure recovery, lease renewal, or complete
 multi-user service startup. Native Perl and LLVM builds remain in progress.
+
+The Perl runtime export now includes its shared library from `/usr/lib`.
+Inspection of the retained target configuration showed `useshrplib=true`,
+`glibpth=/usr/lib` and `libperl=libperl.so.27.1`; the release installer places
+that library outside the module tree. Omitting it would leave the imported
+interpreter unusable in the world-build guest. The export script validates the
+configured path, archives the library and emits `PERL_SHARED_LIBRARY_EXPORT_OK`.
+The importer rejects archives without exactly one regular shared libperl file.
+Synthetic archive checks passed for a complete runtime and rejected missing or
+multiple runtimes and unrelated paths; shell/Python syntax checks passed.
+
+The active Perl resume still has the earlier validation script on its mounted
+update media. After it finishes successfully, use the newly staged
+`build/perl-export.img` (`tools/build-perl-updates.py --validate-only`) against
+its saved disk to rerun runtime checks and produce the complete export before
+resuming world. The new checker requires the shared-library export marker.
+No complete runtime archive has been validated yet.

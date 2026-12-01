@@ -30,6 +30,7 @@ generator.write_text(body)
 with (source/'syscall_emulator.c').open('w') as output:
     subprocess.run(['perl', str(generator), str(stage/'usr/include')],
         stdout=output, check=True)
+(stage/'etc/perl-mk.conf').write_text('BUILDUSER=root\nWOBJGROUP=wheel\n')
 shutil.copy2(root/'bootstrap/user/perl-check.sh', stage/'etc/perl-check.sh')
 subprocess.run(['python3', 'tools/build-root-image.py', '--source', str(stage),
     '--output', 'build/perl-test.img', '--size-mib', '4096'], check=True,

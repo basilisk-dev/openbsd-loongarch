@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 PATH=/bin:/sbin:/usr/bin:/usr/sbin
-export PATH MAKECONF=/etc/toolchain-mk.conf
+export PATH MAKECONF=/etc/perl-mk.conf
 mount -u -w /
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "PERL_BUILD_FAILED: status %s\n" "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 3145728

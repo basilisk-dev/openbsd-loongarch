@@ -1633,3 +1633,12 @@ cross-compiled successfully (`build/perl-syscall-emulator-build.log`). The image
 has been prepared and the native build launched, but Perl is not yet validated.
 Logs are `build/perl-test.log`, `build/perl-validation.log` and
 `build/perl-qmp.json`; `build/native-perl.img` is retained even on failure.
+
+The first Perl guest stopped during prerequisite object-directory creation:
+the inherited compiler fixture configuration selected the unprivileged build
+account, which could not create directories under `/usr/obj`. The Perl image
+now has its own `BUILDUSER=root`/`WOBJGROUP=wheel` configuration, matching the
+disposable world bootstrap. The corrected guest created the yacc object
+directory and started compilation (`build/perl-bootstrap-test.log`); the
+complete Perl build remains in progress. The original failure is preserved
+in `build/perl-test.log`.

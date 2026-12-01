@@ -8,12 +8,15 @@ cp /mnt/pax /bin/pax
 cd /
 /bin/pax -r -pe -f /mnt/support.tar
 ln -sf /usr/obj/installer/instbin /sbin/mknod
+ln -sf /usr/obj/installer/instbin /bin/tar
 cd /usr/src/usr.sbin/mtree
 make obj
 make -j 2 NOMAN=yes LDSTATIC=-static all
 make NOMAN=yes LDSTATIC=-static install
 cp /mnt/disktab /etc/disktab
 cp -Rp /mnt/loongarch64 /usr/src/distrib/
+mkdir -p /usr/src/share
+cp -Rp /mnt/termtypes /usr/src/share/
 export DESTDIR=/usr/obj/installer-dest
 mkdir -p "$DESTDIR/dev" "$DESTDIR/etc/ssl" "$DESTDIR/etc/signify" \
     "$DESTDIR/usr/share"
@@ -36,7 +39,8 @@ test -s mr.fs.d/etc/signify/openbsd-80-base.pub
 test -s mr.fs.d/etc/ssl/cert.pem
 test -s mr.fs.d/usr/share/misc/termcap
 test -s mr.fs.d/var/tzlist
-./instbin chroot "$PWD/mr.fs.d" /bin/ksh -c 'test "$(arch -s)" = loongarch64; /bin/ksh -n /install.sub; /bin/ksh -n /install.md; /bin/ksh -n /.profile'
+grep '^America/New_York$' mr.fs.d/var/tzlist
+./instbin chroot "$PWD/mr.fs.d" /bin/ksh -c 'set -e; test "$(arch -s)" = loongarch64; /bin/ksh -n /install.sub; /bin/ksh -n /install.md; /bin/ksh -n /.profile'
 printf 'INSTALLER_ASSEMBLY_ROOT_OK: release runlist, devices, data and chroot shell\n'
 rdsetroot -x bsd.rd extracted-installer.fs
 cmp mr.fs extracted-installer.fs

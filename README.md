@@ -3409,3 +3409,17 @@ that saved image, `--source-image build/installer-assembly-updates.img
 --log-prefix installer-assembly-tools`. Assembly and booting the complete
 installer remain unvalidated. Do not replace the mounted source disk while
 this run is active.
+
+Native installer filesystem assembly has now passed. The resumed attempt
+first exposed missing terminal source data and a missing bootstrap tar
+command; the source image now supplies the release termtypes tree, and the
+guest uses the native instbin tar alias. The validation additionally checks
+for a real timezone entry and makes every chroot shell assertion fatal.
+The final run (`build/installer-assembly-data-validation.log`) completed
+the LoongArch Makefile's `bsd.rd` target, populated nodes and release data,
+passed chroot architecture and installer-script syntax checks, and verified
+the extracted embedded filesystem byte-for-byte before clean shutdown.
+Its retained filesystem is `build/native-installer-assembly-data.img`, with
+the complete installer kernel extracted to `build/bsd.installer.native`.
+This assembles the actual installer utility set and scripts; booting its
+interactive installer and performing an installation are still pending.

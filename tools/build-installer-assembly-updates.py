@@ -13,6 +13,8 @@ shutil.copy2(root / 'build/native-installer-support.tar', stage / 'support.tar')
 shutil.copy2(root / 'build/bsd.ramdisk.native', stage / 'bsd.ramdisk')
 shutil.copy2(root / 'build/base-programs/pax/pax', stage / 'pax')
 shutil.copytree(root / 'port/distrib/loongarch64', stage / 'loongarch64')
+shutil.copytree(root / 'upstream/openbsd-8.0/share/termtypes', stage / 'termtypes',
+                ignore=shutil.ignore_patterns('CVS'))
 shutil.copy2(root / 'port/etc/etc.loongarch64/disktab', stage / 'disktab')
 shutil.copy2(root / 'upstream/openbsd-8.0/lib/libcrypto/cert.pem', stage / 'cert.pem')
 shutil.copy2(root / 'upstream/openbsd-8.0/etc/signify/openbsd-80-base.pub', stage / 'openbsd-80-base.pub')

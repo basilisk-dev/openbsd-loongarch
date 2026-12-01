@@ -2728,8 +2728,10 @@ untouched. Shell/Python syntax and update-image construction passed.
 
 A resume from the saved disk is active with logs
 `build/native-perl-encode-test.log` and `build/native-perl-encode-validation.log`,
-and will save `build/native-perl-encode.img`. It has reached extension processing;
-the Encode repair and complete Perl runtime/export are not yet validated.
+and will save `build/native-perl-encode.img`. It has passed the previous Encode failure point: the Byte subdirectory now
+invokes `../../../miniperl`, generates its encoding tables and compiles
+`byte_t.c` and `Byte.c`. This validates the nested interpreter-path repair;
+the complete Perl build, installation and runtime/export are still pending.
 
 The DHCP fixture now starts the unmodified release `resolvd` alongside
 `dhcpleased`. Both virtio and e1000 runs confirmed that the routing-socket DNS

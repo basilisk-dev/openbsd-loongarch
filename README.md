@@ -3383,3 +3383,29 @@ installed release timezone data, and native makefs/rdsetroot created,
 embedded, extracted, and byte-compared the 8 MiB filesystem. The archive
 contains the tools and timezone database; its pax exporter was cross-built.
 Integrating these into the complete installer filesystem remains pending.
+
+The corrected native crunchgen run has completed the full 61-program link
+and architecture/shell dispatch checks, with clean shutdown
+(`build/native-installer-descriptors-validation.log`). The retained image is
+`build/native-installer-descriptors.img`. Its exported `build/instbin.native`
+is 3,234,720 bytes, SHA256
+`60929b8e17a9619abd7f247dcd47fcebfdb8950c70d052860cf91723d022aabc`.
+It uses native special-utility objects and the stated bootstrap libraries;
+the successful dispatch checks do not test every utility's behavior.
+
+`tools/build-installer-assembly-updates.py` now stages the native support
+archive and RAMDISK kernel, current LoongArch distribution rules, release
+certificate data and signing public key, and MAKEDEV inputs. The guest
+imports the static image tools, generates MAKEDEV, and invokes the native
+ramdisk Makefile's `bsd.rd` target with the retained instbin objects. It then
+requires device/data checks, a chroot shell and script-syntax check, and an
+embedded-filesystem byte comparison before exporting `/bsd.installer.native`.
+
+The first attempt stopped at missing mtree in the bootstrap filesystem and
+saved `build/native-installer-assembly.img`. The script now builds native
+mtree and provides mknod through the completed instbin. A resumed run uses
+that saved image, `--source-image build/installer-assembly-updates.img
+--require-installer-assembly --save-image build/native-installer-assembly-tools.img
+--log-prefix installer-assembly-tools`. Assembly and booting the complete
+installer remain unvalidated. Do not replace the mounted source disk while
+this run is active.

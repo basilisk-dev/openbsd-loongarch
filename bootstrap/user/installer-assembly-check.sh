@@ -1,0 +1,45 @@
+#!/bin/sh
+set -eu
+PATH=/bin:/sbin:/usr/bin:/usr/sbin
+export PATH MAKECONF=/etc/kernel-mk.conf
+trap 'status=$?; sync; if test "$status" -ne 0; then printf "INSTALLER_ASSEMBLY_FAILED: %s\n" "$status"; /sbin/halt -p; fi' EXIT
+ulimit -d 3145728
+cp /mnt/pax /bin/pax
+cd /
+/bin/pax -r -pe -f /mnt/support.tar
+ln -sf /usr/obj/installer/instbin /sbin/mknod
+cd /usr/src/usr.sbin/mtree
+make obj
+make -j 2 NOMAN=yes LDSTATIC=-static all
+make NOMAN=yes LDSTATIC=-static install
+cp /mnt/disktab /etc/disktab
+cp -Rp /mnt/loongarch64 /usr/src/distrib/
+export DESTDIR=/usr/obj/installer-dest
+mkdir -p "$DESTDIR/dev" "$DESTDIR/etc/ssl" "$DESTDIR/etc/signify" \
+    "$DESTDIR/usr/share"
+cp /mnt/cert.pem "$DESTDIR/etc/ssl/"
+cp /mnt/openbsd-80-base.pub "$DESTDIR/etc/signify/"
+test -e "$DESTDIR/usr/share/zoneinfo" || ln -s /usr/share/zoneinfo "$DESTDIR/usr/share/zoneinfo"
+cd /mnt/makedev
+m4 -I. MAKEDEV.mi > "$DESTDIR/dev/MAKEDEV"
+sh -n "$DESTDIR/dev/MAKEDEV"
+cp /mnt/bsd.ramdisk /usr/obj/installer/bsd
+cd /usr/src/distrib/loongarch64/ramdisk
+test -e obj || ln -s /usr/obj/installer obj
+# Reuse the completed native instbin and its generated makefile/cache, while
+# exercising the release runlist and the architecture's mr.fs/bsd.rd rules.
+make OSrev=80 bsd.rd
+cd /usr/obj/installer
+test -c mr.fs.d/dev/console
+test -b mr.fs.d/dev/rd0a
+test -s mr.fs.d/etc/signify/openbsd-80-base.pub
+test -s mr.fs.d/etc/ssl/cert.pem
+test -s mr.fs.d/usr/share/misc/termcap
+test -s mr.fs.d/var/tzlist
+./instbin chroot "$PWD/mr.fs.d" /bin/ksh -c 'test "$(arch -s)" = loongarch64; /bin/ksh -n /install.sub; /bin/ksh -n /install.md; /bin/ksh -n /.profile'
+printf 'INSTALLER_ASSEMBLY_ROOT_OK: release runlist, devices, data and chroot shell\n'
+rdsetroot -x bsd.rd extracted-installer.fs
+cmp mr.fs extracted-installer.fs
+cp bsd.rd /bsd.installer.native
+sync
+printf 'INSTALLER_ASSEMBLY_BUILD_OK: native tools embedded complete installer root\n'

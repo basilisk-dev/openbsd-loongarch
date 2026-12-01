@@ -3593,4 +3593,7 @@ The native world build completed `usr.sbin`, including Unbound, and reached
 The world bootstrap now installs native mklocale, tic and zic as needed before
 shared-data generation. It checks generation of the release UTF-8 locale,
 selected release terminal descriptions and a UTC timezone fixture. Shell
-syntax validation passed; the KVM retry and full shared-data build are pending.
+syntax validation passed. The KVM retry (`build/world-share-test.log`) passed
+`WORLD_SHARE_GENERATORS_OK`, completed the `share` build traversal and advanced
+into `games`. Shared-data installation and complete world/release validation
+remain pending.

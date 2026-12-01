@@ -2617,3 +2617,18 @@ been validated as part of a complete multi-user installation. The disktab
 ramdisk/miniroot definitions are source defaults, not evidence that matching
 installer media have been built. GENERIC/release integration and complete
 installation/upgrade tests remain pending.
+
+The repaired native EFI chain's expanded validation is now complete:
+`build/native-efi-chain-fixed-validation.log` ended successfully with
+EFI_NETWORK_OK, EFI_STORAGE_OK and NATIVE_EFI_CHAIN_OK. All 19 boots passed:
+combined GPT/FFS2 boot and full filesystem audit, crypto, IPv4/IPv6 TCP with
+host payload verification, and audit/write/reboot-read phases for virtio,
+AHCI, NVMe, USB 3 and USB 2. Firmware entropy and synced shutdown were required.
+
+The validated pair is `build/bsd.native-efi` (SHA256
+`9c953a5b933aadcb5f13ced16b4fb80539cedc80392b14c8767004a3a5f02c42`) and
+`build/BOOTLOONGARCH64.native.EFI` (SHA256
+`4c8ca6fc0be773de5974dff1771e9fbfb9998a9c2fb4c3f068498f611c6326e2`).
+Both were built in OpenBSD using bootstrap compiler tools. Full base-system
+and compiler self-builds, SMP, remaining device support, complete multi-user
+installation and release media are still unfinished.

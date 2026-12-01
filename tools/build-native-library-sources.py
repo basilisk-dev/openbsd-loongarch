@@ -12,6 +12,7 @@ parser.add_argument('--output', type=Path, default=Path('build/native-library-so
 components = parser.add_mutually_exclusive_group()
 components.add_argument('--with-csu', action='store_true', help='build native startup objects')
 components.add_argument('--with-libc', action='store_true', help='build native libc with the current compiler and architecture headers')
+components.add_argument('--with-pthread', action='store_true', help='build native pthread library')
 args = parser.parse_args()
 stage = root/'build/native-library-sources'
 if stage.exists():
@@ -19,21 +20,28 @@ if stage.exists():
 stage.mkdir()
 directories = ('usr.bin/nm', 'usr.bin/mktemp', 'usr.bin/sort', 'usr.bin/join',
                   'usr.bin/lorder', 'lib/libl', 'lib/liby', 'lib/libz', 'lib/libutil', 'lib/libm')
-if args.with_libc:
+if args.with_pthread:
+    directories = ('lib/librthread', 'lib/libpthread', 'lib/libc')
+elif args.with_libc:
     directories = ('usr.bin/ctags', 'lib/libc', 'lib/csu')
 elif args.with_csu:
     directories = ('lib/csu', 'libexec/ld.so')
 for directory in directories:
     shutil.copytree(root/'upstream/openbsd-8.0'/directory, stage/'src'/directory,
         ignore=shutil.ignore_patterns('CVS'))
-if args.with_libc or args.with_csu:
+if args.with_libc or args.with_csu or args.with_pthread:
     headers = stage/'include/machine'
     headers.mkdir(parents=True)
     for name in ('asm.h', 'profile.h'):
         shutil.copy2(root/'port/sys/arch/loongarch64/include'/name, headers/name)
     subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'clang'),
         str(root/'build/native-llvm/bin/clang')], check=True)
-if args.with_libc:
+if args.with_pthread:
+    shutil.copytree(root/'port/lib/libc', stage/'src/lib/libc', dirs_exist_ok=True)
+    shutil.copy2(root/'bootstrap/user/native-pthread-check.sh', stage/'check.sh')
+    for name in ('pthread-check.c', 'dynamic-lib.c'):
+        shutil.copy2(root/'bootstrap/user'/name, stage/name)
+elif args.with_libc:
     shutil.copytree(root/'port/lib/libc', stage/'src/lib/libc', dirs_exist_ok=True)
     shutil.copy2(root/'bootstrap/user/native-libc-check.sh', stage/'check.sh')
     shutil.copy2(root/'bootstrap/user/native-libc-loaded.c', stage/'libc-loaded.c')
@@ -50,4 +58,4 @@ else:
     shutil.copy2(root/'bootstrap/user/native-libraries-check.sh', stage/'check.sh')
     shutil.copy2(root/'bootstrap/user/native-shared-libraries-check.c', stage/'shared-check.c')
 subprocess.run(['python3', 'tools/build-root-image.py', '--source', str(stage),
-    '--size-mib', '256' if args.with_libc or args.with_csu else '32', '--output', str(args.output)], check=True)
+    '--size-mib', '256' if args.with_libc or args.with_csu or args.with_pthread else '32', '--output', str(args.output)], check=True)

@@ -1450,3 +1450,12 @@ shutdown; evidence is in `build/memory-validation.log`, `build/memory-test.log`
 and `build/memory-qmp.json`. This is a page-boundary and fork test, not an
 exhaustive memory-pattern test or a swap-pressure test. The harness also accepts
 `--memory-mib` to override guest RAM; this fixture requires at least 8192 MiB.
+
+`make check-native-pthread` stages the release librthread sources and their
+libc headers, builds and installs all library variants in the guest, and runs
+shared and static threading clients. The shared client checks the loaded
+library path before testing thread creation/join, mutexes, condition variables,
+TLS, errno, FP state, destructors, cancellation and fork. The test uses the
+current native compiler and requires two successful client markers plus synced
+guest shutdown. Its first native build is in progress; native build/runtime
+success is not yet established. Logs use the `build/native-pthread-` prefix.

@@ -9,6 +9,19 @@
 #include <stdlib.h>
 #include <sched.h>
 #include <err.h>
+#ifdef NATIVE_SHARED_CHECK
+#include <link.h>
+#include <string.h>
+static int
+loaded(struct dl_phdr_info *info, size_t size, void *arg)
+{
+    (void)size;
+    if (info->dlpi_name &&
+        strstr(info->dlpi_name, "/tmp/native-tools/usr/lib/libpthread.so."))
+        *(int *)arg = 1;
+    return 0;
+}
+#endif
 #define REQUIRE(x) do { if (!(x)) errx(1, "line %d: %s", __LINE__, #x); } while (0)
 #define THREADS 4
 #define ITERATIONS 1000
@@ -82,6 +95,12 @@ static void *after_fork(void *arg)
 int
 main(void)
 {
+#ifdef NATIVE_SHARED_CHECK
+    int found = 0;
+    dl_iterate_phdr(loaded, &found);
+    REQUIRE(found);
+    puts("NATIVE_PTHREAD_LOADED_OK: native shared pthread library");
+#endif
     pthread_t threads[THREADS];
     fpsetround(FP_RN);
     REQUIRE(pthread_key_create(&key, cleanup) == 0);

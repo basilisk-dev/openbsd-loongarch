@@ -22,6 +22,7 @@ parser.add_argument('--library-sources', type=Path, help='read-only source disk 
 library_checks = parser.add_mutually_exclusive_group()
 library_checks.add_argument('--require-native-csu', action='store_true', help='require native startup-object checks')
 library_checks.add_argument('--require-native-libc', action='store_true', help='require native libc build and runtime checks')
+library_checks.add_argument('--require-native-pthread', action='store_true', help='require native pthread build and runtime checks')
 parser.add_argument('--memory-mib', type=int, help='override QEMU guest RAM in MiB')
 parser.add_argument('--network-port', type=int)
 parser.add_argument('--entropy', action='store_true')
@@ -33,8 +34,8 @@ parser.add_argument('--disk-device', choices=['virtio', 'ahci', 'nvme', 'usb'], 
 args = parser.parse_args()
 if args.memory_mib is not None and args.memory_mib < 128:
     parser.error('--memory-mib must be at least 128')
-if (args.require_native_libc or args.require_native_csu) and not args.library_sources:
-    parser.error('native libc/csu checks require --library-sources')
+if (args.require_native_libc or args.require_native_csu or args.require_native_pthread) and not args.library_sources:
+    parser.error('native library checks require --library-sources')
 if args.library_sources and (args.storage_phase or args.network_port or args.entropy or args.disk_device != 'virtio'):
     parser.error('--library-sources requires the dedicated virtio native-library fixture')
 if args.entropy_devices != 1 and not args.entropy:
@@ -57,7 +58,7 @@ if args.network_port:
     log_name = 'network'
 if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
-log_prefix = 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
+log_prefix = 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
 memory_mib = args.memory_mib or (8192 if log_name == 'memory' else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
 interactive = log_name in ('memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
@@ -326,7 +327,11 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             pass
         elif log_name == 'native-libraries':
             assert b'sd1 at scsibus1' in output, output
-            if args.require_native_csu:
+            if args.require_native_pthread:
+                assert b'NATIVE_PTHREAD_OK:' in output, output
+                assert b'NATIVE_PTHREAD_LOADED_OK:' in output, output
+                assert len(re.findall(rb'(?:^|[\r\n])PTHREAD_OK:', output)) == 2, output
+            elif args.require_native_csu:
                 assert b'NATIVE_CSU_OK:' in output, output
                 assert output.count(b'SDK_OK:') == 2, output
                 assert output.count(b'SSP_OK:') == 2, output

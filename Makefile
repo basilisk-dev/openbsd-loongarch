@@ -490,3 +490,9 @@ native-libc-sources: native-toolchain host-makefs
 	python3 tools/build-native-library-sources.py --with-libc --output build/native-libc-sources.img
 check-native-libc: kernel native-libc-sources
 	python3 tools/check-user.py $(QEMU) build/native-libraries.img --library-sources build/native-libc-sources.img --require-native-libc --save-image build/native-libc.img
+
+.PHONY: native-pthread-sources check-native-pthread
+native-pthread-sources: native-toolchain host-makefs
+	python3 tools/build-native-library-sources.py --with-pthread --output build/native-pthread-sources.img
+check-native-pthread: kernel native-pthread-sources
+	python3 tools/check-user.py $(QEMU) build/native-libraries.img --library-sources build/native-pthread-sources.img --require-native-pthread --save-image build/native-pthread.img

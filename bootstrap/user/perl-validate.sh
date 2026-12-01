@@ -5,10 +5,24 @@ export PATH
 mount -u -w /
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "PERL_BUILD_FAILED: status %s\n" "$status"; /sbin/halt -p; fi' EXIT
 cd /usr/src/gnu/usr.bin/perl
-/usr/bin/perl -MConfig -MPOSIX -MFcntl -e '
+/usr/bin/perl -MConfig -MPOSIX -MFcntl -MCompress::Raw::Zlib -e '
     die "wrong OS" unless $^O eq "openbsd";
     die "wrong arch" unless $Config{archname} =~ /^loongarch64-openbsd/;
     die "integer width" unless $Config{ivsize} == 8;
+    my ($deflate, $status) = Compress::Raw::Zlib::Deflate->new();
+    die "deflate init" unless $status == Compress::Raw::Zlib::Z_OK();
+    my $plain = "LoongArch native Perl zlib test " x 1024;
+    my $packed = "";
+    $deflate->deflate($plain, $packed) == Compress::Raw::Zlib::Z_OK() or die "deflate";
+    my $tail = "";
+    $deflate->flush($tail) == Compress::Raw::Zlib::Z_OK() or die "flush";
+    $packed .= $tail;
+    my ($inflate, $inflstatus) = Compress::Raw::Zlib::Inflate->new();
+    die "inflate init" unless $inflstatus == Compress::Raw::Zlib::Z_OK();
+    my $unpacked = "";
+    $inflate->inflate($packed, $unpacked) == Compress::Raw::Zlib::Z_STREAM_END() or die "inflate";
+    die "compression round trip" unless $unpacked eq $plain;
+    print "PERL_ZLIB_OK: shared XS extension compression round trip\n";
     my @values = map { $_ * $_ } 1..100;
     die "arithmetic" unless $values[-1] == 10000;
     my $pid = fork(); defined $pid or die "fork: $!";

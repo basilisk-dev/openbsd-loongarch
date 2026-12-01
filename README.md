@@ -2274,3 +2274,21 @@ A direct-boot sd0 write/reboot/read regression also passed in
 `build/storage-root-selection-validation.log` and
 `build/storage-root-selection-read-validation.log`. These checks require the
 actual fsck completion output, not just the script's success marker.
+
+The corrected USB EFI persistence run completed: USB3 and USB2 both passed
+FFS audit, write, reboot/read, all fsck phases, MSI-X checks and synced poweroff.
+`build/efi-usb-persistence-validation.log` ends with EFI_USB_PERSISTENCE_OK.
+Together with the earlier firmware runs, all five tested storage controller
+configurations now have persistent-I/O evidence for the ESP-loaded kernel.
+
+The retained native Perl build stopped while linking Compress::Raw::Zlib:
+the bootstrap libz archive was compiled as PIE, which produced relocations
+unsuitable for that shared extension. `tools/build-libz.py` now builds PIC
+objects and checks a shared link of every archive member. The rebuilt archive
+also passed a separate shared-extension link check. Update media installs this
+archive before resuming Perl from `build/native-perl-resumed.img`; the new run
+uses `native-perl-zlib` logs and saves to `build/native-perl-zlib.img`. Its target
+runtime validation now includes a Compress::Raw::Zlib compression round trip.
+The native Perl build/install/export has not yet completed, so the full world
+build is still waiting for it. The source/archive remains a bootstrap dependency;
+this fix does not claim a completed native base-system rebuild.

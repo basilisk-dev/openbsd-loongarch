@@ -16,11 +16,13 @@ if stage.exists():
 stage.mkdir()
 for program in ('comm', 'split'):
     shutil.copy2(root/'build/base-programs'/program/program, stage/program)
+shutil.copy2(root/'build/libz/libz.a', stage/'libz.a')
 for script in ('perl-check.sh', 'perl-validate.sh'):
     shutil.copy2(root/'bootstrap/user'/script, stage/script)
 (stage/'check.sh').write_text('''#!/bin/sh
 set -eu
 cp -p /mnt/comm /mnt/split /usr/bin/
+cp -p /mnt/libz.a /usr/lib/libz.a
 cp /mnt/perl-check.sh /mnt/perl-validate.sh /etc/
 printf 'BUILDUSER=root\\nWOBJGROUP=wheel\\n' > /etc/perl-mk.conf
 exec /bin/sh /etc/SCRIPT

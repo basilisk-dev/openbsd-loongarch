@@ -2075,3 +2075,33 @@ compares each marker with mcopy. All guest and host checks passed in
 The saved root is `build/fat-variants-result.img`. This covers the formatter
 capacity change across these three representative layouts, not every FAT
 geometry or firmware compatibility case.
+
+An EFI entry path is now implemented and firmware-tested. The port has
+LoongArch EFI type bindings, a PE32+ header/startup assembly, a linker script,
+and relative ELF relocation support adapted from the release's EFI loaders.
+The build rejects unresolved symbols and relocation types the startup cannot
+handle. It checks the generated executable's LoongArch machine type and EFI
+application subsystem. The filename and machine type follow
+[UEFI 2.11 table 3.2](https://uefi.org/specs/UEFI/2.11/03_Boot_Manager.html).
+The installed LLVM cannot directly emit a LoongArch UEFI object, so this path
+links ELF and extracts the PE-header-bearing loadable sections.
+
+`make check-efi-probe` builds a **firmware ABI probe, not an OS loader**, and
+boots it using QEMU's installed EDK2 firmware. The checker extracts the disk
+created by the GPT/FAT test, installs the probe at
+EFI/BOOT/BOOTLOONGARCH64.EFI on a temporary copy, and starts QEMU without
+`-kernel`. Firmware loads the application, which checks zeroed BSS and a
+relocated global pointer, prints through firmware console services and calls
+firmware shutdown. This passed with the existing guest-created disk:
+
+```sh
+python3 tools/build-efi-probe.py
+python3 tools/check-efi-probe.py --image build/fat-variants-result.img
+```
+
+Evidence is `build/efi-probe-build.log`, `build/efi-probe-validation.log` and
+`build/efi-probe-test.log`. The checker uses private copies of writable firmware
+variables and disk media; firmware code is read-only. The full loader still
+needs disk/kernel loading, firmware memory-map handling, ExitBootServices,
+platform data and the architecture-specific kernel handoff. This result does
+not establish OpenBSD kernel boot through EFI, an installer or release media.

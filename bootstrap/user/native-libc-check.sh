@@ -3,6 +3,8 @@ set -eu
 PATH=/tmp/native-tools/usr/bin:/bin:/sbin:/usr/bin:/usr/sbin
 export PATH MAKECONF=/etc/toolchain-mk.conf
 ulimit -d 786432
+cp -p /mnt/grep /usr/bin/grep
+ln -sf grep /usr/bin/egrep
 cp -p /mnt/clang /usr/bin/clang
 cp -p /mnt/include/machine/*.h /usr/include/machine/
 cp -Rp /mnt/src/. /usr/src/

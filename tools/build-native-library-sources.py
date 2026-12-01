@@ -42,6 +42,7 @@ if args.with_pthread:
     for name in ('pthread-check.c', 'dynamic-lib.c'):
         shutil.copy2(root/'bootstrap/user'/name, stage/name)
 elif args.with_libc:
+    shutil.copy2(root/'build/base-programs/grep/grep', stage/'grep')
     shutil.copytree(root/'port/lib/libc', stage/'src/lib/libc', dirs_exist_ok=True)
     shutil.copy2(root/'bootstrap/user/native-libc-check.sh', stage/'check.sh')
     shutil.copy2(root/'bootstrap/user/native-libc-loaded.c', stage/'libc-loaded.c')

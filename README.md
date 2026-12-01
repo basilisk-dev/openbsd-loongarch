@@ -2391,3 +2391,19 @@ included because release fsck needs both. FFS2 is still a development boot
 fixture; installer and release integration remain incomplete.
 The final FFS1 regression also passed a complete fsck audit, crypto and poweroff
 in `build/efi-ffs1-final-validation.log` after the makefs changes.
+
+The complete native libc build finished and its normal, profiled, shared and
+relink archives were installed in the guest. Shared/static clients passed
+allocation, errno, signal-preserving longjmp, native TLS, binary128 and stack
+protector checks (`build/native-libc-validation.log`, saved
+`build/native-libc.img`). The initial tag-generation pipeline lacked egrep,
+so its success marker alone did not establish complete installed tags.
+
+`tools/build-libc-tag-updates.py` installs the missing grep/egrep dependency,
+regenerates and reinstalls tags in that retained build, and verifies assembly
+entries for setjmp and sigsetjmp before rerunning all four libc clients.
+This passed with NATIVE_LIBC_TAGS_OK and synced shutdown in
+`build/native-libc-tags-validation.log`; the corrected saved image is
+`build/native-libc-complete.img`. Fresh native-libc source media and its build
+script now supply grep/egrep as well. This validates native libc, not the
+still-incomplete full native world or self-hosted compiler build.

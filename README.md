@@ -2921,3 +2921,18 @@ FFS2, and the kernel selected the disklabel root UID automatically. The checker
 required EFI entropy, MSI-X, clean five-phase fsck, static/shared crypto clients
 and clean poweroff. Evidence is `build/vioscsi-efi-gpt-validation.log` and its
 console; `make check-vioscsi-efi-gpt` repeats this configuration.
+
+The standard EFI and native-kernel storage suites now include virtio SCSI as
+well as virtio block, AHCI, NVMe, USB 3 and USB 2. The expanded EFI suite passed
+all 21 boots in `build/efi-six-storage-validation.log`: crypto, IPv4 and IPv6
+TCP, and audit/write/reboot-read for each of the six storage configurations.
+Each boot required EFI entropy and clean poweroff; storage checks required
+MSI for AHCI and MSI-X for the other controllers. This run used the native-built
+EFI loader and current cross-built kernel in `build/vioscsi-efi-media.img`.
+
+An updated native kernel build is running from
+`build/native-kernel-efi-relinked.img` with `build/kernel-updates.img`, including
+both Intel em and virtio SCSI configuration changes. Its console is
+`build/kernel-storage-native-test.log`; the requested completed disk save is
+`build/native-kernel-storage.img`. This build and the expanded suite against
+its output remain unverified until the run and subsequent tests finish.

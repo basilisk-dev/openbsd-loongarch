@@ -10,7 +10,7 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 parser.add_argument('--media', type=Path, default=root/'build/efi-kernel-media.img')
-parser.add_argument('--storage', action='store_true', help='include five storage controller configurations')
+parser.add_argument('--storage', action='store_true', help='include six storage controller configurations')
 parser.add_argument('--log-prefix', default='efi-platform')
 args = parser.parse_args()
 if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
@@ -30,6 +30,7 @@ print('EFI_NETWORK_OK: firmware boot, seeded kernel, crypto, IPv4 and IPv6 TCP',
 if args.storage:
     for name, device, interrupt, extra in (
             ('virtio', 'virtio', 'msix', []),
+            ('vioscsi', 'vioscsi', 'msix', []),
             ('ahci', 'ahci', 'msi', []),
             ('nvme', 'nvme', 'msix', []),
             ('usb3', 'usb', 'msix', []),
@@ -41,4 +42,4 @@ if args.storage:
                 '--disk-device', device, '--storage-phase', phase,
                 '--require-interrupt', interrupt, *extra,
                 *(['--save-image', str(saved)] if phase == 'write' else []))
-    print('EFI_STORAGE_OK: five controllers passed FFS audit, write and reboot/read', flush=True)
+    print('EFI_STORAGE_OK: six controllers passed FFS audit, write and reboot/read', flush=True)

@@ -18,7 +18,7 @@ kernels.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/b
 kernels.add_argument('--kernel-image', type=Path, help='extract /bsd.native from a completed native kernel build')
 parser.add_argument('--kernel-build-log', type=Path, help='successful build log for --kernel-image')
 parser.add_argument('--log-prefix', default='native-efi-boot')
-parser.add_argument('--storage', action='store_true', help='also validate EFI networking and five storage controllers')
+parser.add_argument('--storage', action='store_true', help='also validate EFI networking and six storage controllers')
 args = parser.parse_args()
 if bool(args.kernel_image) != bool(args.kernel_build_log):
     parser.error('--kernel-image and --kernel-build-log must be supplied together')

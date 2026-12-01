@@ -13,7 +13,7 @@ parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 parser.add_argument('--image', type=Path, default=root/'build/native-kernel.img')
 parser.add_argument('--build-log', type=Path, default=root/'build/kernel-native-test.log')
 parser.add_argument('--storage', action='store_true',
-    help='also check persistent FFS on virtio, AHCI, NVMe, USB 3 and USB 2')
+    help='also check persistent FFS on virtio block/SCSI, AHCI, NVMe, USB 3 and USB 2')
 parser.add_argument('--log-prefix', default='native-kernel', help='prefix for independent boot-check logs and saved disks')
 args = parser.parse_args()
 if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
@@ -47,6 +47,7 @@ print('NATIVE_KERNEL_BOOT_OK: extracted guest-built ELF passed crypto and IPv4 T
 if args.storage:
     for name, device, interrupt, extra in (
             ('virtio', 'virtio', 'msix', []),
+            ('vioscsi', 'vioscsi', 'msix', []),
             ('ahci', 'ahci', 'msi', []),
             ('nvme', 'nvme', 'msix', []),
             ('usb3', 'usb', 'msix', []),
@@ -61,5 +62,5 @@ if args.storage:
             if phase == 'write':
                 command += ['--save-image', str(saved)]
             subprocess.run(command, check=True)
-    print('NATIVE_KERNEL_STORAGE_OK: virtio, AHCI, NVMe, USB 3 and USB 2 '
+    print('NATIVE_KERNEL_STORAGE_OK: virtio block/SCSI, AHCI, NVMe, USB 3 and USB 2 '
           'passed FFS audit, write, reboot, read and filesystem checks')

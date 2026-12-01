@@ -6,6 +6,7 @@
   },
   "files": {
     "Makefile.cross": "db970648cefad5ca77b9e2cce3575641932ee0c70b6b04441d9884bb38fab73c",
+    "distrib/special/installboot/Makefile": "6cedfedb67474cedb0da2a1311cb5fc00371ac8703a2cd77f8735978a82566c6",
     "gnu/usr.bin/clang/Makefile": "6fd3e95783adeaabc09546ad9bd68cf31591422009515ce19a22ef6c9baa5053",
     "gnu/usr.bin/clang/Makefile.arch": "1166f07bf8229da5038fc348ed46452f6bf4a4117105fcc03da5e56e6e0786ff",
     "lib/libm/Makefile": "40468eb5e6cc005e4166f3fd2007053284867a2f43b23f5b10d3078593090fba",

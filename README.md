@@ -3216,3 +3216,20 @@ poweroff (`build/crunchgen-validation.log`). This is a three-utility static
 link test, not the complete installer utility set or a native crunchgen
 build. Existing base utility objects, the cross SDK, host make, and the
 init fixture are prerequisites.
+
+The reduced installer `distrib/special/installboot` Makefile also selects
+the LoongArch EFI implementation now, instead of the unsupported-platform
+stubs. Its selected sources were compiled with the installer size flags
+and linked against the target SDK, then tested with the installer MD hooks
+on a disposable GPT disk. Formatter failure propagation, ESP formatting,
+and byte-for-byte loader installation passed
+(`build/special-installboot-validation.log`). The complete special utility
+build and multicall link remain pending.
+
+`build-ramdisk-image.py --kernel FILE --output-dir DIRECTORY` can package a
+previously linked RAMDISK kernel without modifying the input. The supplied
+kernel is copied before embedding, and extracting its embedded filesystem
+must reproduce the input filesystem exactly. A copy of the existing cross
+RAMDISK kernel passed this path and the guest root read/write checks
+(`build/ramdisk-copy-boot-validation.log`); this does not yet validate the
+running native RAMDISK build.

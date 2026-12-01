@@ -1,21 +1,33 @@
 #!/usr/bin/env python3
 """Embed a minimal release init/shell filesystem using release rdsetroot."""
+import argparse
 import os
 from pathlib import Path
 import subprocess
 import shutil
 
 root = Path(__file__).resolve().parent.parent
-out = root / 'build/kernel/RAMDISK'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--kernel', type=Path, help='copy and embed an already linked RAMDISK kernel')
+parser.add_argument('--output-dir', type=Path, help='independent output directory')
+args = parser.parse_args()
+out = (args.output_dir or root / 'build/kernel/RAMDISK').resolve()
+out.mkdir(parents=True, exist_ok=True)
+kernel = out / 'bsd.rd'
+if args.kernel and args.kernel.resolve() == kernel:
+    parser.error('--kernel must differ from the output bsd.rd')
 host = root / 'build/host/rdsetroot'
 subprocess.run(['cc', '-O2', '-DELF_SYMTAB=".symtab"',
                 '-DELF_STRTAB=".strtab"', '-include', str(root / 'tools/host/compat.h'),
                 str(root / 'upstream/openbsd-8.0/usr.sbin/rdsetroot/rdsetroot.c'),
                 '-lelf', '-lbsd', '-o', str(host)], check=True)
-kernel = out / 'bsd.rd'
-subprocess.run(['ld.lld', '-m', 'elf64loongarch', '--no-relax', '-T',
-                str(root / 'port/sys/arch/loongarch64/conf/kern.ldscript'),
-                str(out / 'kernel-core.o'), '-o', str(kernel)], check=True)
+if args.kernel:
+    shutil.copyfile(args.kernel, kernel)
+else:
+    subprocess.run(['ld.lld', '-m', 'elf64loongarch', '--no-relax', '-T',
+                    str(root / 'port/sys/arch/loongarch64/conf/kern.ldscript'),
+                    str(root / 'build/kernel/RAMDISK/kernel-core.o'),
+                    '-o', str(kernel)], check=True)
 stage = out / 'root'
 if stage.exists():
     shutil.rmtree(stage)

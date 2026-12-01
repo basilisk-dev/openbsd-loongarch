@@ -31,7 +31,7 @@ paths += [root/'upstream/openbsd-8.0/sys/lib/libsa'/name for name in
     ('memcmp.c', 'memcpy.c', 'memmove.c', 'memset.c', 'strchr.c', 'strcmp.c', 'strncmp.c')]
 paths += [root/'upstream/openbsd-8.0/sys/lib/libkern/strlen.c']
 if args.loader:
-    paths.append(source/'enter.S')
+    paths += [source/'enter.S', source/'efirng.c']
 for path in paths:
     obj = out/(path.stem+'.o')
     subprocess.run([*flags, '-c', str(path), '-o', str(obj)], check=True)

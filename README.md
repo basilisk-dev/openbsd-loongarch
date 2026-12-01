@@ -2202,6 +2202,25 @@ python3 tools/check-user.py qemu-system-loongarch64 build/crypto-test.img \
 This remains a development loader: it expects a kernel at physical 2 MiB
 with all loaded segments below 8 MiB, reads only `/bsd.elf` on the ESP,
 passes `-s`, and uses a separate test root disk. Root selection is answered by
-the test harness. FFS kernel loading, loader entropy, boot configuration,
+the test harness. FFS kernel loading, boot configuration,
 installer/upgrade integration and release media remain outstanding. The
 validated native kernel artifacts above do not yet include this EFI handoff.
+
+EFI boot now seeds the kernel's `.openbsd.randomdata` using the firmware RNG
+protocol, following the release's `PT_OPENBSD_RANDOMIZE` convention. The
+linker emits a separate randomization program header; the loader bounds it
+inside a non-executable loaded segment and calls GetRNG before entering the
+kernel. The version-2 handoff sets `RB_GOODRANDOM` only after that call succeeds.
+The EFI RNG binding is adapted from the release RISC-V loader. No random
+bytes are printed or saved by the test harness.
+
+`--require-efi-entropy` supplies QEMU's virtio RNG backed by host `/dev/urandom`
+and requires both EFI_RANDOM_OK and the kernel's good-seed acknowledgment,
+with no missing-loader-entropy warning. This is enabled by `make check-efi-kernel`.
+The RNG-present boot, RNG-absent boot and direct-ELF regression all passed
+static/shared crypto and synced poweroff with BRINGUP #59. Evidence:
+`build/efi-rng-validation.log`, `build/efi-rng-absent-validation.log` and
+`build/efi-rng-direct-validation.log`. The absent-device run explicitly reports
+EFI_RANDOM_UNAVAILABLE and retains the kernel's entropy warnings; firmware
+RNG failure is never represented as successful seeding. This does not yet
+provide a persistent `/etc/random.seed` boot flow or kernel address randomization.

@@ -1,7 +1,7 @@
-/* Direct ELF entry for QEMU virt. Firmware boot loader integration is pending. */
+/* QEMU virt kernel layout for direct ELF and EFI loader entry. */
 OUTPUT_ARCH(loongarch)
 ENTRY(kernel_entry_pa)
-PHDRS { text PT_LOAD FLAGS(5); rodata PT_LOAD FLAGS(4); data PT_LOAD FLAGS(6); }
+PHDRS { text PT_LOAD FLAGS(5); rodata PT_LOAD FLAGS(4); data PT_LOAD FLAGS(6); randomize PT_OPENBSD_RANDOMIZE; }
 KERNEL_OFFSET = 0xffff800000000000;
 SECTIONS
 {
@@ -20,9 +20,11 @@ SECTIONS
     .data : AT(ADDR(.data) - KERNEL_OFFSET) {
         *(.data .data.*) *(.sdata .sdata.*)
         *(.got .got.*)
-        *(.openbsd.randomdata)
         edata = .;
     } :data
+    .openbsd.randomdata : AT(ADDR(.openbsd.randomdata) - KERNEL_OFFSET) {
+        *(.openbsd.randomdata)
+    } :data :randomize
     .bss (NOLOAD) : AT(ADDR(.bss) - KERNEL_OFFSET) {
         . = ALIGN(16);
         __bss_start = .;

@@ -109,6 +109,8 @@ initloongarch(register_t boot_protocol, paddr_t cmdline_pa)
 		    bootinfo.size != sizeof(bootinfo) ||
 		    bootinfo.cmdline[sizeof(bootinfo.cmdline) - 1] != 0)
 			panic("boot: unsupported EFI handoff");
+		if (bootinfo.random_seeded == 1)
+			boothowto |= RB_GOODRANDOM;
 		strlcpy(direct_args, bootinfo.cmdline, sizeof(direct_args));
 		loongarch_acpi_rsdp = bootinfo.acpi_rsdp;
 		loongarch_memory_init_efi(bi.table_end, &bootinfo);

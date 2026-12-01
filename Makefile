@@ -637,4 +637,4 @@ efi-loader:
 efi-kernel-media: efi-loader check-gpt-newfs
 	python3 tools/build-efi-kernel-media.py
 check-efi-kernel: efi-kernel-media crypto-image
-	python3 tools/check-user.py $(QEMU) build/crypto-test.img --efi-media build/efi-kernel-media.img --log-prefix efi-kernel-crypto
+	python3 tools/check-user.py $(QEMU) build/crypto-test.img --efi-media build/efi-kernel-media.img --require-efi-entropy --log-prefix efi-kernel-crypto

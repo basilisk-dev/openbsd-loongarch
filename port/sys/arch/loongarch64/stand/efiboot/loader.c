@@ -12,6 +12,7 @@ static EFI_SYSTEM_TABLE *st;
 static EFI_GUID loaded_guid = LOADED_IMAGE_PROTOCOL;
 static EFI_GUID filesystem_guid = SIMPLE_FILE_SYSTEM_PROTOCOL;
 static EFI_GUID acpi_guid = ACPI_20_TABLE_GUID;
+extern EFI_STATUS efi_rng_fill(EFI_SYSTEM_TABLE *, VOID *, UINTN);
 extern void efi_enter_kernel(UINT64, struct loongarch_bootinfo *);
 
 static EFI_STATUS
@@ -117,7 +118,7 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     Elf64_Ehdr *eh;
     Elf64_Phdr *ph;
     UINT64 first = (UINT64)-1, end = 0, entry;
-    int executable_entry = 0;
+    int executable_entry = 0, random_seeded = 0, random_segments = 0;
     struct loongarch_bootinfo *info;
     st = system;
     st->BootServices->SetWatchdogTimer(0, 0, 0, 0);
@@ -161,6 +162,27 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     for (i = 0; i < eh->e_phnum; i++)
         if (ph[i].p_type == PT_LOAD)
             memcpy((VOID *)(UINTN)ph[i].p_paddr, (UINT8 *)file + ph[i].p_offset, ph[i].p_filesz);
+    for (i = 0; i < eh->e_phnum; i++) {
+        if (ph[i].p_type != PT_OPENBSD_RANDOMIZE) continue;
+        if (++random_segments > 1 || ph[i].p_filesz == 0 || ph[i].p_filesz > 1024 * 1024)
+            return fail(L"ELF random segment", EFI_LOAD_ERROR);
+        for (j = 0; j < eh->e_phnum; j++)
+            if (ph[j].p_type == PT_LOAD && !(ph[j].p_flags & PF_X) &&
+                ph[i].p_paddr >= ph[j].p_paddr &&
+                ph[i].p_paddr - ph[j].p_paddr <= ph[j].p_memsz &&
+                ph[i].p_filesz <= ph[j].p_memsz - (ph[i].p_paddr - ph[j].p_paddr))
+                break;
+        if (j == eh->e_phnum)
+            return fail(L"ELF random segment bounds", EFI_LOAD_ERROR);
+        status = efi_rng_fill(st, (VOID *)(UINTN)ph[i].p_paddr, ph[i].p_filesz);
+        if (!EFI_ERROR(status)) {
+            random_seeded = 1;
+            st->ConOut->OutputString(st->ConOut, L"EFI_RANDOM_OK: kernel random data seeded\r\n");
+        } else {
+            memset((VOID *)(UINTN)ph[i].p_paddr, 0, ph[i].p_filesz);
+            st->ConOut->OutputString(st->ConOut, L"EFI_RANDOM_UNAVAILABLE\r\n");
+        }
+    }
     st->BootServices->FreePool(file);
     address = 0;
     status = st->BootServices->AllocatePages(AllocateAnyPages, EfiLoaderData, 1, &address);
@@ -171,6 +193,7 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     info->version = LOONGARCH_BOOTINFO_VERSION;
     info->size = sizeof(*info);
     info->system_table = (UINTN)system;
+    info->random_seeded = random_seeded;
     info->cmdline[0] = '-'; info->cmdline[1] = 's';
     for (i = 0; i < st->NumberOfTableEntries; i++)
         if (!memcmp(&st->ConfigurationTable[i].VendorGuid, &acpi_guid, sizeof(acpi_guid)))

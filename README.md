@@ -2460,3 +2460,17 @@ python3 tools/check-native-efi.py \
 
 The validator rejects incomplete kernel logs before extraction. The complete
 native loader/kernel chain is not yet validated; its kernel build is pending.
+
+`make check-futex` builds and runs the unmodified release
+`regress/sys/kern/futex/futex.c` and its release helper header. It checks
+invalid operations/pointers, mismatched values, timeouts, signal interruption,
+thread wakeups, file-backed and anonymous shared futexes across fork, and
+private-futex isolation. Assertions remain enabled. The fixture requires the
+success marker and synced shutdown, and treats an assertion/command failure
+as a failed run.
+
+The cross-built static regression executable passed on the guest-built kernel
+`build/bsd.native` (SHA256 `7cf8ad48e17edcc58d09071124ba910cc4a456700f8b9ad39cad58eb2a6c3fd4`)
+in `build/native-futex-validation.log`. This is one upstream regression on
+the current uniprocessor port, not evidence of SMP correctness or completion
+of the full upstream regression suite.

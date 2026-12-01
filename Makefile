@@ -668,3 +668,9 @@ check-native-efi-build: check-native-kernel-build native-efi-updates
 	python3 tools/check-user.py $(QEMU) build/native-kernel.img --source-image build/native-efi-updates.img --require-native-efi --memory-mib 8192 --save-image build/native-efi.img
 check-native-efi-boot: check-native-efi-build check-gpt-newfs crypto-image host-ffs-cat
 	python3 tools/check-native-efi.py $(QEMU)
+
+.PHONY: futex-image check-futex
+futex-image: cross-sdk storage-image
+	python3 tools/build-futex-image.py
+check-futex: kernel futex-image
+	python3 tools/check-user.py $(QEMU) build/futex-test.img

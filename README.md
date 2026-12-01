@@ -866,7 +866,7 @@ unlisted device or physical LoongArch machine is claimed supported.
 | Firmware / FDT / ACPI / fw_cfg | QEMU direct ELF entry only | Memory map, devices, UEFI boot |
 | PCIe host bridge | Enumeration, 32-bit BAR allocation, INTx/MSI/MSI-X device I/O | 64-bit BAR allocation, vector exhaustion/reuse and SMP |
 | virtio block | Release utilities write FFS, persistent contents verified after second boot, clean fsck | Sustained read/write, crash recovery, wider device coverage |
-| virtio SCSI | Release vioscsi driver, MSI-X, root boot, FFS writes and reboot persistence with clean fsck | Sustained load, multiple disks, hotplug and error recovery |
+| virtio SCSI | Release vioscsi driver, MSI-X, root boot, FFS writes and reboot persistence with clean fsck | Sustained load, concurrent multi-disk I/O, hotplug and error recovery |
 | virtio network | DHCP address/default route/resolver configuration, IPv4/IPv6 ping and TCP, verified 256 KiB each direction | Lease renewal, DNS lookups, services, offloads, sustained traffic |
 | Intel e1000 network | Release em driver, PCH INTx, DHCP address/default route/resolver configuration, IPv4/IPv6 ping and verified 256 KiB TCP each direction | Lease renewal, DNS lookups, offloads, sustained traffic and error recovery |
 | Intel e1000e network | Release em driver, MSI, DHCP address/default route/resolver configuration, IPv4/IPv6 ping and verified 256 KiB TCP each direction | Lease renewal, DNS lookups, offloads, sustained traffic and error recovery |
@@ -2912,7 +2912,7 @@ logs. The loader/kernel were on a separate virtio-block ESP; the root filesystem
 was on virtio SCSI. `make check-vioscsi-efi` provides the corresponding repeatable test
 using freshly built EFI media. The saved native kernel predates this driver
 configuration and must be rebuilt before claiming native-kernel coverage.
-Multiple disks, hotplug, sustained load and error recovery remain unverified.
+Concurrent multi-disk I/O, hotplug, sustained load and error recovery remain unverified.
 
 A subsequent single-disk GPT/FFS2 check also passed with the native-built EFI
 loader and cross-built kernel. QEMU firmware loaded the EFI program from the
@@ -2936,3 +2936,19 @@ both Intel em and virtio SCSI configuration changes. Its console is
 `build/kernel-storage-native-test.log`; the requested completed disk save is
 `build/native-kernel-storage.img`. This build and the expanded suite against
 its output remain unverified until the run and subsequent tests finish.
+
+## Root selection with two virtio SCSI disks (2026-12-01)
+
+`make check-vioscsi-root` attaches two disks to one virtio SCSI controller:
+a read-only FFS decoy with an invalid `/bsd` at target 0 and the combined
+EFI/GPT/FFS2 system at target 1. The checker requires both target attachments
+and automatic root selection on `sd1a`, then runs five-phase fsck and the
+static/shared crypto clients before synced poweroff. This passed in
+`build/vioscsi-efi-reordered-validation.log`; the console also records
+`EFI_BOOT_DISK: preferred firmware device` and MSI-X per-queue interrupts.
+The fixture uses the native-built loader and cross-built kernel. It establishes
+two-disk enumeration and boot identity, not concurrent I/O to both disks,
+hotplug or multi-LUN support.
+
+The existing two-controller virtio-block root-selection path also passed with
+the updated checker (`build/vioscsi-virtio-reordered-regress-validation.log`).

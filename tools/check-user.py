@@ -80,9 +80,9 @@ if args.virtio_intx and args.disk_device != 'virtio':
     parser.error('--virtio-intx requires --disk-device virtio')
 if args.usb2 and args.disk_device != 'usb':
     parser.error('--usb2 requires --disk-device usb')
-if args.preceding_disk and (args.disk_device != 'virtio' or args.library_sources or args.entropy or
+if args.preceding_disk and (args.disk_device not in ('virtio', 'vioscsi') or args.library_sources or args.entropy or
         args.storage_phase or args.filesystem_media or args.network_port or args.require_interrupt):
-    parser.error('--preceding-disk currently supports only virtio root-selection fixtures')
+    parser.error('--preceding-disk supports only virtio block/SCSI root-selection fixtures')
 if args.efi_boot_root and args.efi_media:
     parser.error('--efi-boot-root and --efi-media are mutually exclusive')
 efi_boot = bool(args.efi_media or args.efi_boot_root)
@@ -127,7 +127,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
            "-device", "virtio-blk-pci,drive=disk,addr=2"]
     if args.disk_device == 'vioscsi':
         cmd[-2:] = ['-device', 'virtio-scsi-pci,id=scsi,addr=2',
-                     '-device', 'scsi-hd,drive=disk,bus=scsi.0']
+                     '-device', 'scsi-hd,drive=disk,bus=scsi.0,scsi-id=' +
+                     ('1' if args.preceding_disk else '0')]
     if args.disk_device == 'ahci':
         cmd[-2:] = ['-device', 'ich9-ahci,id=ahci,addr=2',
                      '-device', 'ide-hd,drive=disk,bus=ahci.0']
@@ -142,7 +143,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         cmd[-1] += ',vectors=0'
     if args.preceding_disk:
         cmd += ['-drive', f'file={args.preceding_disk.resolve()},format=raw,if=none,id=preceding,readonly=on',
-                '-device', 'virtio-blk-pci,drive=preceding,addr=1,bootindex=0']
+                '-device', ('scsi-hd,drive=preceding,bus=scsi.0,scsi-id=0,bootindex=0'
+                    if args.disk_device == 'vioscsi' else
+                    'virtio-blk-pci,drive=preceding,addr=1,bootindex=0')]
     if args.filesystem_media:
         fat_disk = Path(disk_tmp) / 'fat.img'
         shutil.copyfile(args.filesystem_media / 'fat.img', fat_disk)
@@ -441,6 +444,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.disk_device == "vioscsi":
         assert b"vioscsi0 at virtio0" in output, output
         assert b"scsibus0 at vioscsi0" in output, output
+        if args.preceding_disk:
+            assert b"sd0 at scsibus0 targ 0 lun 0" in output, output
+            assert b"sd1 at scsibus0 targ 1 lun 0" in output, output
     if args.disk_device in ("ahci", "nvme"):
         assert (args.disk_device + "0 at pci0").encode() in output, output
         assert ("scsibus0 at " + args.disk_device + "0").encode() in output, output

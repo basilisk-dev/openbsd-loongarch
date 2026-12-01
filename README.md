@@ -3507,3 +3507,18 @@ shared libcrypto checks (SHA256, big integers, AES-GCM, Ed25519), FFS root
 disk access through virtio, and synced guest poweroff. This establishes a
 basic KVM boot and userland test, not full KVM device or native-build coverage.
 Already-running TCG builds cannot change accelerators in place.
+
+### Shared native and cross dynamic-linker sources
+
+The `libexec/ld.so` source overlays now carry the LoongArch TLS symbol lookup
+and eager PLT binding used by both native and cross builds. Previously these
+changes existed only in `tools/build-ldso.py`, leaving a native rebuild without
+the tested behavior. Other architectures retain the release behavior; LoongArch
+still has no lazy-binding trampoline. The relocation symbol owner is const to
+match the release lookup API and native `-Werror` compilation.
+
+The rebuilt overlay loader passed `build/ldso-overlay-dynamic-validation.log`
+under KVM with the native kernel: shared symbols, PLT calls, constructors, TLS,
+dynamic utilities and RELRO write rejection, followed by synced poweroff.
+The upstream baseline check covers both newly overlaid source files. This
+component check does not establish a completed native base build.

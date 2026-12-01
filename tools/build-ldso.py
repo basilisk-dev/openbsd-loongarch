@@ -34,17 +34,9 @@ flags = [os.environ.get('CLANG','clang'), '--target=loongarch64-unknown-openbsd'
     '-I'+str(root/'port/lib/libc/arch/loongarch64'),
     '-DDO_CLEAN_BOOT', '-DDEF_WEAK(x)=', '-DDEF_STRONG(x)=', '-DDEF_BUILTIN(x)=',
     '-Dstrsep=_dl_strsep', '-Dstrlcat=_dl_strlcat', '-Dstrlen=_dl_strlen']
-# Enable the release's existing TLS lookup case in the build copy.
-resolve = (source/'resolve.c').read_text()
-needle = '#if 0\n\t\t/* FALLTHROUGH */\n\tcase STT_TLS:\n#endif'
-assert resolve.count(needle) == 1
-(out/'resolve.c').write_text(resolve.replace(needle, '\t\t/* FALLTHROUGH */\n\tcase STT_TLS:'))
-# This architecture currently resolves every PLT eagerly; disable kbind too.
-loader = (source/'loader.c').read_text()
-needle = '_dl_bindnow = _dl_getenv("LD_BIND_NOW", envp) != NULL;'
-assert loader.count(needle) == 1
-(out/'loader.c').write_text(loader.replace(needle, '_dl_bindnow = 1;'))
-search = [arch, out, source, root/'upstream/openbsd-8.0/lib/libc/string']
+# Use the same TLS/eager-binding source overlays as the native build.
+search = [arch, root/'port/libexec/ld.so', out, source,
+    root/'upstream/openbsd-8.0/lib/libc/string']
 def compile(name):
     src = next(p/name for p in search if (p/name).exists())
     obj = out/(Path(name).stem+'.o')

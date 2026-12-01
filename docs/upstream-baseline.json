@@ -12,6 +12,8 @@
     "gnu/usr.bin/clang/Makefile": "6fd3e95783adeaabc09546ad9bd68cf31591422009515ce19a22ef6c9baa5053",
     "gnu/usr.bin/clang/Makefile.arch": "1166f07bf8229da5038fc348ed46452f6bf4a4117105fcc03da5e56e6e0786ff",
     "lib/libm/Makefile": "40468eb5e6cc005e4166f3fd2007053284867a2f43b23f5b10d3078593090fba",
+    "libexec/ld.so/loader.c": "78420c4de379342d393f58d8c78fe5a762720245cd7820977244e13e5363f2a0",
+    "libexec/ld.so/resolve.c": "cfc03107874c0db9c51b93adf733f2ccfebe82ac49fe4f1658c11886286259aa",
     "sbin/newfs_msdos/newfs_msdos.c": "159e12ce69b3b9f7afeccf603cfcc26aa7418576e90030bb9ae1f420d132e4bd",
     "share/mk/bsd.own.mk": "4135e6fe830e6aa28b4a568e339f3afc2c38fb60909eaa98982530675e85db52",
     "sys/Makefile": "1005f2c396555cdef768a4f96a003c5a9048349056412f71f64d342fe96d1d88",

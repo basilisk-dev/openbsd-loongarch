@@ -2787,3 +2787,27 @@ validated native EFI-capable kernel. Logs are `build/world-perl-test.log` and
 `build/world-perl-result.img`. This new run is in progress, not a completed
 base build or installable distribution. The separate compiler self-build also
 remains in progress.
+
+The first world run with native Perl completed source generators, object setup
+and the release clean stage. It reached includes, where the imported interpreter
+successfully generated libcrypto's object header and rpcgen generated RPC headers.
+It then stopped because the world bootstrap lacked pax for header copying.
+Evidence: `build/world-perl-test.log`; completed failure save:
+`build/world-perl-result.img`. The world bootstrap now supplies release pax.
+
+`tools/build-world-updates.py --resume-after-clean BUILD_LOG` can continue this
+retained stage without repeating generator builds, object traversal and the
+already completed clean. It requires generator/object success markers and the
+subsequent `exec make includes` in the prior log. A guarded adaptation of the
+staged top-level Makefile replaces only the clean invocation; the remaining
+release build/install steps are retained. Fresh updates restore the original
+release Makefile. Use this only with the corresponding retained disk and a fix
+that does not require cleaning objects again; a final clean build is still
+required for release validation.
+
+Shell/Python checks passed, incomplete prior logs were rejected, and the staged
+Makefile was verified to differ only at that clean rule. The update image contains
+pax. A continuation from the saved disk is now running with
+`build/world-pax-updates.img`; logs are `build/world-pax-test.log` and
+`build/world-pax-validation.log`, with final save `build/world-pax-result.img`.
+The resumed header-copy stage and complete base build are not yet validated.

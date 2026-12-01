@@ -22,6 +22,22 @@ printf 'WORLD_PREREQUISITES_OK: installed target Perl and Config module\n'
 pwd_mkdb -p /etc/master.passwd
 mkdir -p /usr/obj /var/tmp /var/db /var/run
 dev_mkdb
+case "${1:-fresh}" in
+fresh) ;;
+--resume-after-clean)
+    cd /usr/src
+    test -d /usr/obj/lib
+    for tool in yacc tsort awk m4 lex nm mktemp sort join lorder; do
+        command -v "$tool" > /dev/null
+    done
+    printf 'WORLD_RESUME_PREPARED_OK: reuse prior generator and object setup\n'
+    make build
+    printf 'WORLD_BUILD_OK: resumed release make build completed\n'
+    sync
+    exit 0
+    ;;
+*) exit 1 ;;
+esac
 # Close the source-generator bootstrap cycle before the complete build.
 # NOMAN applies only to these seed installs; make build below keeps defaults.
 for name in yacc tsort awk m4 lex nm mktemp sort join lorder; do

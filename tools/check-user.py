@@ -488,9 +488,12 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                     assert marker in output, output
                 assert b'COMPILER_BUILD_FAILED:' not in output, output
             elif args.require_native_world:
-                for marker in (b'WORLD_PREREQUISITES_OK:', b'WORLD_GENERATORS_OK:',
-                               b'WORLD_OBJECTS_OK:', b'WORLD_BUILD_OK:'):
+                for marker in (b'WORLD_PREREQUISITES_OK:', b'WORLD_BUILD_OK:'):
                     assert marker in output, output
+                if b'WORLD_RESUME_PREPARED_OK:' in output:
+                    assert b'WORLD_REUSE_CLEAN:' in output, output
+                else:
+                    assert b'WORLD_GENERATORS_OK:' in output and b'WORLD_OBJECTS_OK:' in output, output
                 assert b'WORLD_BUILD_FAILED:' not in output, output
             elif args.require_native_perl:
                 assert b'NATIVE_PERL_OK:' in output, output

@@ -9,7 +9,7 @@ ROOT = Path(__file__).resolve().parent.parent
 PROGRAMS = (
     ('usr/bin', ('id', 'su', 'openssl', 'nc', 'grep', 'ctags', 'rpcgen', 'arch',
                  'getent', 'jot', 'comm', 'split', 'logname', 'mandoc')),
-    ('bin', ('expr', 'rmdir', 'df')),
+    ('bin', ('expr', 'rmdir', 'df', 'pax')),
     ('usr/sbin', ('mtree', 'dev_mkdb', 'config')),
     ('sbin', ('ldconfig', 'ifconfig', 'route', 'mount_msdos', 'mount_cd9660', 'umount')),
 )

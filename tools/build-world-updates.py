@@ -8,9 +8,17 @@ from world_support import install, install_perl
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--perl-archive', type=Path, help='validated native Perl runtime archive')
+parser.add_argument('--resume-after-clean', type=Path, metavar='BUILD_LOG',
+    help='reuse a retained build after its log proves generator/object setup and clean completed')
 parser.add_argument('--output', type=Path, default=root/'build/world-updates.img',
     help='output image; choose a different path while prior media is mounted')
 args = parser.parse_args()
+if args.resume_after_clean:
+    previous = args.resume_after_clean.read_text(errors='replace')
+    for marker in ('WORLD_GENERATORS_OK:', 'WORLD_OBJECTS_OK:', 'exec make includes'):
+        if marker not in previous:
+            parser.error(f'resume log lacks completed stage: {marker}')
+
 stage = root/'build/world-updates'
 if stage.exists():
     shutil.rmtree(stage)
@@ -24,11 +32,20 @@ shutil.copytree(root/'port', payload/'usr/src', dirs_exist_ok=True)
 driver = payload/'usr/src/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp'
 driver.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(root/'build/native-llvm/libclangDriver/Clang.cpp', driver)
+# Restore the release Makefile for fresh runs; only skip the clean already
+# completed by this retained image for an explicitly evidenced continuation.
+makefile = (root/'upstream/openbsd-8.0/Makefile').read_text()
+if args.resume_after_clean:
+    needle = '\texec ${MAKE} cleandir\n'
+    if makefile.count(needle) != 1:
+        raise SystemExit('unexpected release do-build clean rule')
+    makefile = makefile.replace(needle, '\t@echo WORLD_REUSE_CLEAN: prior clean stage retained\n')
+(payload/'usr/src/Makefile').write_text(makefile)
 (stage/'check.sh').write_text('''#!/bin/sh
 set -eu
 cp -Rp /mnt/root/. /
-exec /bin/sh /etc/world-build.sh
-''')
+exec /bin/sh /etc/world-build.sh MODE
+'''.replace('MODE', '--resume-after-clean' if args.resume_after_clean else ''))
 size = sum(p.stat().st_size for p in stage.rglob('*') if p.is_file() and not p.is_symlink())
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),
     '--output', str(args.output), '--size-mib', str(max(64, (size*2+(1<<20)-1)//(1<<20)))], check=True)

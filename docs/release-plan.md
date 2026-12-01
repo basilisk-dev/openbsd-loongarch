@@ -14,6 +14,29 @@ A guest-built kernel has booted and passed crypto and IPv4 checks. A complete
 native base build, installable release, and full driver support remain unfinished.
 Individual bootstrap images and passing component tests are not release sets.
 
+## Driver compatibility scope
+
+The requested port includes as broad a range of upstream OpenBSD drivers as
+practical on LoongArch: GPUs, Ethernet adapters, Wi-Fi adapters, USB host
+controllers and peripherals, and storage controllers. QEMU virt validation
+is the initial platform milestone, not the final limit of driver coverage.
+
+Audit shared driver dependencies on bus_space, bus_dma, interrupt routing,
+MSI/MSI-X, cache coherency, memory ordering, firmware loading, and platform
+discovery. Enable compatible machine-independent drivers and fix architecture
+integration issues rather than maintaining a permanently minimal device list.
+GPU support also requires the relevant DRM, console, and Xenocara integration;
+Wi-Fi requires firmware and functional association/data-path testing where
+applicable. Existing upstream device limitations still apply.
+
+Maintain a device support matrix separating compilation, attachment, functional
+I/O, and sustained/reboot testing. Record exact models and test environments.
+Use QEMU for devices it emulates and physical hardware for capabilities it
+cannot establish. Never report untested hardware as working based only on a
+successful build or a related emulated device. Physical hardware validation
+will require access to representative devices; emulation alone cannot prove
+broad GPU, Ethernet, Wi-Fi, and USB hardware compatibility.
+
 ## Maintainability and 8.1
 
 The port must be maintainable across upstream releases, including 8.1.

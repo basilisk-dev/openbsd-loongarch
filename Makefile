@@ -540,3 +540,9 @@ native-pthread-sources: native-toolchain host-makefs
 	python3 tools/build-native-library-sources.py --with-pthread --output build/native-pthread-sources.img
 check-native-pthread: kernel native-pthread-sources
 	python3 tools/check-user.py $(QEMU) build/native-libraries.img --library-sources build/native-pthread-sources.img --require-native-pthread --save-image build/native-pthread.img
+
+.PHONY: perl-image check-perl
+perl-image: bootstrap-tools-image
+	python3 tools/build-perl-image.py
+check-perl: kernel perl-image
+	python3 tools/check-user.py $(QEMU) build/perl-test.img --save-image build/native-perl.img

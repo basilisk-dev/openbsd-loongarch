@@ -1584,8 +1584,9 @@ The next world-build image now seeds m4/lex and builds/installs native yacc,
 tsort, awk, m4, lex, nm, mktemp, sort, join and lorder before the full tree pass.
 Manuals are omitted only for these bootstrap installs; the subsequent release
 `make build` keeps its default components. The individual generator/library
-workflows passed earlier. The combined world bootstrap has now booted and
-built/installed yacc and tsort, and is compiling awk; it has not yet completed.
+workflows passed earlier. The combined world bootstrap completed all ten
+generator/tool builds and installs and entered full-tree object traversal.
+This does not establish that the subsequent release make build passes.
 `build/world-next-image-build.log` records the prepared image and
 `build/world-bootstrap-test.log` records this independent run.
 
@@ -1620,3 +1621,15 @@ checks and synced shutdown (`build/bootstrap-devdb-validation.log` and
 combination of -P and -i; the corrected test checks those formats separately.
 The first failed world disk is retained as `build/world-build-result.img`;
 its failure is recorded in `build/world-build-test.log`.
+
+`make check-perl` prepares a 4 GiB disk with release Perl and the native compiler,
+then builds the required yacc/tsort/awk/sort/nm utilities and runs Perl Configure,
+make and install.perl in an 8 GiB guest. It checks target architecture, installed
+modules, arithmetic and fork/wait, then regenerates the syscall adapter with
+the new interpreter and compares it with the bootstrap output. The initial
+adapter uses host Perl with the target include tree; only a staged copy of the
+generator's hard-coded include path is changed. That generated C file has
+cross-compiled successfully (`build/perl-syscall-emulator-build.log`). The image
+has been prepared and the native build launched, but Perl is not yet validated.
+Logs are `build/perl-test.log`, `build/perl-validation.log` and
+`build/perl-qmp.json`; `build/native-perl.img` is retained even on failure.

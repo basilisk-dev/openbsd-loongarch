@@ -2474,3 +2474,30 @@ The cross-built static regression executable passed on the guest-built kernel
 in `build/native-futex-validation.log`. This is one upstream regression on
 the current uniprocessor port, not evidence of SMP correctness or completion
 of the full upstream regression suite.
+
+The native-built EFI loader completed the expanded device run in
+`build/native-efi-devices-validation.log`: combined GPT/FFS2 boot and fsck,
+crypto, IPv4/IPv6 TCP, and all 15 persistent-storage phases across virtio,
+AHCI, NVMe, USB 3 and USB 2. This still uses cross-built kernel BRINGUP #60;
+the native EFI kernel build remains pending.
+
+The release `usr.sbin/installboot` now selects its existing EFI implementation
+for LoongArch rather than the unimplemented stub. The small source adaptation
+sets `BOOTLOONGARCH64.EFI` and `bootloongarch64.efi`; the release GPT discovery,
+FAT mounting, loader copying and startup.nsh handling are retained. These
+files retain their upstream revision identifiers for comparison at upgrades.
+Softraid and EFI NVRAM boot-manager support are not enabled by this change.
+
+`python3 tools/build-base-programs.py installboot` cross-builds the adapted
+program. `tools/build-installboot-image.py` accepts `--gpt-image` (a saved
+GPT-formatting guest image containing `/nested.img`) and `--loader` (the EFI
+binary), stages a disposable disk and checks installation and remounted file
+contents. Run it with `tools/check-user.py ... build/installboot-test.img`.
+The current run used `--gpt-image build/fat-variants-result.img` and the
+previously boot-validated native EFI loader. It passed in
+`build/installboot-fixed-validation.log`, saving `build/installboot-result.img`.
+The initial fixture lacked `/tmp` and failed explicitly; it is corrected.
+Independent host extraction from the saved GPT disk verified that both
+`efi/boot/bootloongarch64.efi` and `efi/openbsd/bootloongarch64.efi` exactly
+match the installed source loader. This validates EFI installation onto an
+existing GPT/ESP, not the complete OS installer or release media.

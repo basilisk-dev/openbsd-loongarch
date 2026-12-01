@@ -1495,4 +1495,8 @@ The native compiler image now installs shared libc++, libc++abi, pthread and
 libm alongside the static archives. Its toolchain test compiles a shared-runtime
 C++ client with a normal native clang++ invocation and checks loaded-library
 identity and threading/exception behavior. The expanded native toolchain suite
-is currently running; its result is not yet claimed as passed.
+passed, including static/static-PIE clients, dynamic loading and RELRO,
+archives, selected native base-program builds and synced guest shutdown.
+Evidence is in `build/native-shared-cxx-toolchain-validation.log` and
+`build/native-shared-cxx-toolchain-qmp.json`; its retained disk is
+`build/native-shared-cxx-toolchain.img`.

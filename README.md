@@ -2632,3 +2632,21 @@ The validated pair is `build/bsd.native-efi` (SHA256
 Both were built in OpenBSD using bootstrap compiler tools. Full base-system
 and compiler self-builds, SMP, remaining device support, complete multi-user
 installation and release media are still unfinished.
+
+`make check-compiler-build` now stages a separate 64 GiB native compiler-build
+image from the full source/bootstrap tree. Its script runs the release
+`gnu/usr.bin/clang` object traversal and build, including TableGen and the
+selected target tools, then requires the resulting Clang and LLD to compile,
+link and run a C program. It checks the compiler's target triple and saves the
+guest disk after shutdown. This is independent of the Perl prerequisite for
+the top-level world build and does not replace that full build.
+
+The first attempt is in progress: image staging is logged in
+`build/compiler-image-build.log`, with the subsequent guest run directed to
+`build/compiler-build-validation.log` and `build/compiler-build-test.log`.
+It uses the validated `build/bsd.native-efi` kernel and an 8 GiB guest memory
+limit. Script syntax and host Python checks passed; no successful compiler
+self-build is claimed yet. The fixture has a 24-hour runtime deadline and
+preserves its final disk as `build/native-compiler-result.img` for investigation
+or continuation after a failed build. It does not install over the bootstrap
+compiler before validation.

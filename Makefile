@@ -690,3 +690,9 @@ makedev-image: cross-sdk storage-image bootstrap-generators
 	python3 tools/build-makedev-image.py
 check-makedev: kernel makedev-image
 	python3 tools/check-user.py $(QEMU) build/makedev-test.img --save-image build/makedev-result.img
+
+.PHONY: compiler-build-image check-compiler-build
+compiler-build-image: world-build-image
+	python3 tools/build-compiler-image.py
+check-compiler-build: kernel compiler-build-image
+	python3 tools/check-user.py $(QEMU) build/compiler-build-test.img --save-image build/native-compiler-result.img

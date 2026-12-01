@@ -65,6 +65,7 @@ make check-cxx
 make check-tablegen
 make check-toolchain
 make check-storage
+make check-vioscsi
 make check-ahci
 make check-nvme
 make check-usb-storage
@@ -864,7 +865,8 @@ unlisted device or physical LoongArch machine is claimed supported.
 | CPU interrupt / EIOINTC / PCH PIC | Timer, shared INTx and MSI/MSI-X delivery to CPU0 | Per-source IPL, message-vector stress, SMP IPIs |
 | Firmware / FDT / ACPI / fw_cfg | QEMU direct ELF entry only | Memory map, devices, UEFI boot |
 | PCIe host bridge | Enumeration, 32-bit BAR allocation, INTx/MSI/MSI-X device I/O | 64-bit BAR allocation, vector exhaustion/reuse and SMP |
-| virtio block / SCSI | Release utilities write FFS, persistent contents verified after second boot, clean fsck | Sustained read/write, crash recovery, wider device coverage |
+| virtio block | Release utilities write FFS, persistent contents verified after second boot, clean fsck | Sustained read/write, crash recovery, wider device coverage |
+| virtio SCSI | Release vioscsi driver, MSI-X, root boot, FFS writes and reboot persistence with clean fsck | Sustained load, multiple disks, hotplug and error recovery |
 | virtio network | DHCP address/default route/resolver configuration, IPv4/IPv6 ping and TCP, verified 256 KiB each direction | Lease renewal, DNS lookups, services, offloads, sustained traffic |
 | Intel e1000 network | Release em driver, PCH INTx, DHCP address/default route/resolver configuration, IPv4/IPv6 ping and verified 256 KiB TCP each direction | Lease renewal, DNS lookups, offloads, sustained traffic and error recovery |
 | Intel e1000e network | Release em driver, MSI, DHCP address/default route/resolver configuration, IPv4/IPv6 ping and verified 256 KiB TCP each direction | Lease renewal, DNS lookups, offloads, sustained traffic and error recovery |
@@ -2888,3 +2890,27 @@ identify the discarded Support/TableGen archives. Both libraries were rebuilt,
 advanced into the full `llvm-tblgen` tool. The retained object files avoided
 repeating the initial Support/TableGen compilation. The full compiler build and
 its final C/C++ runtime checks remain in progress.
+
+## Virtio SCSI root storage (2026-12-01)
+
+BRINGUP now enables the unmodified release `vioscsi` driver in addition to
+`vioblk`. The checker accepts `--disk-device vioscsi`, creates QEMU's
+`virtio-scsi-pci` controller with a `scsi-hd`, and requires the expected
+vioscsi/scsibus attachment. `make check-vioscsi` runs the filesystem audit,
+write, and saved-disk reboot/read checks with MSI-X required.
+
+All three direct-boot checks passed, including five-phase fsck, file contents,
+links, permissions, truncation/removal, disk synchronization and guest-requested
+poweroff. Logs are `build/vioscsi-{audit,write,read}-validation.log` and their
+corresponding `-test.log` consoles. A virtio-block audit with the same updated
+kernel also passed (`build/vioscsi-virtio-regress-validation.log`).
+
+The same three checks passed with the native-built EFI loader and the updated
+cross-built kernel, requiring EFI entropy initialization as well as MSI-X.
+Logs are `build/vioscsi-efi-{audit,write,read}-validation.log` and their console
+logs. The loader/kernel were on a separate virtio-block ESP; the root filesystem
+was on virtio SCSI. This does not establish firmware loading directly from a
+SCSI ESP. `make check-vioscsi-efi` provides the corresponding repeatable test
+using freshly built EFI media. The saved native kernel predates this driver
+configuration and must be rebuilt before claiming native-kernel coverage.
+Multiple disks, hotplug, sustained load and error recovery remain unverified.

@@ -337,6 +337,18 @@ rtc-image: init-image
 check-rtc: kernel rtc-image
 	python3 tools/check-user.py $(QEMU) build/rtc-test.img
 
+.PHONY: check-vioscsi
+check-vioscsi: kernel storage-image
+	python3 tools/check-user.py $(QEMU) build/storage-test.img --disk-device vioscsi --storage-phase audit --require-interrupt msix
+	python3 tools/check-user.py $(QEMU) build/storage-test.img --disk-device vioscsi --storage-phase write --save-image build/vioscsi-written.img --require-interrupt msix
+	python3 tools/check-user.py $(QEMU) build/vioscsi-written.img --disk-device vioscsi --storage-phase read --require-interrupt msix
+
+.PHONY: check-vioscsi-efi
+check-vioscsi-efi: efi-kernel-media storage-image
+	python3 tools/check-user.py $(QEMU) build/storage-test.img --disk-device vioscsi --storage-phase audit --require-interrupt msix --efi-media build/efi-kernel-media.img --require-efi-entropy --log-prefix vioscsi-efi-audit
+	python3 tools/check-user.py $(QEMU) build/storage-test.img --disk-device vioscsi --storage-phase write --save-image build/vioscsi-efi-written.img --require-interrupt msix --efi-media build/efi-kernel-media.img --require-efi-entropy --log-prefix vioscsi-efi-write
+	python3 tools/check-user.py $(QEMU) build/vioscsi-efi-written.img --disk-device vioscsi --storage-phase read --require-interrupt msix --efi-media build/efi-kernel-media.img --require-efi-entropy --log-prefix vioscsi-efi-read
+
 .PHONY: check-ahci
 check-ahci: kernel storage-image
 	python3 tools/check-user.py $(QEMU) build/storage-test.img --disk-device ahci --storage-phase audit

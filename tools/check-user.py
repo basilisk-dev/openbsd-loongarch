@@ -52,7 +52,7 @@ parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 2
 parser.add_argument('--require-interrupt', choices=['intx', 'msi', 'msix'])
 parser.add_argument('--virtio-intx', action='store_true')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
-parser.add_argument('--disk-device', choices=['virtio', 'ahci', 'nvme', 'usb'], default='virtio')
+parser.add_argument('--disk-device', choices=['virtio', 'vioscsi', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
 if args.save_fat_image and not args.filesystem_media:
     parser.error('--save-fat-image requires --filesystem-media')
@@ -125,6 +125,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
            "-no-reboot", "-S", "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel", str(args.kernel.resolve()),
            "-drive", f"file={disk},format=raw,if=none,id=disk" + (",readonly=on" if args.disk_readonly else ""),
            "-device", "virtio-blk-pci,drive=disk,addr=2"]
+    if args.disk_device == 'vioscsi':
+        cmd[-2:] = ['-device', 'virtio-scsi-pci,id=scsi,addr=2',
+                     '-device', 'scsi-hd,drive=disk,bus=scsi.0']
     if args.disk_device == 'ahci':
         cmd[-2:] = ['-device', 'ich9-ahci,id=ahci,addr=2',
                      '-device', 'ide-hd,drive=disk,bus=ahci.0']
@@ -435,13 +438,16 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         assert (f"scsibus{root_unit} at umass0").encode() in output, output
         if args.usb2:
             assert re.search(rb'umass0 at uhub[^\r\n]*rev 2.00/', output), output
+    if args.disk_device == "vioscsi":
+        assert b"vioscsi0 at virtio0" in output, output
+        assert b"scsibus0 at vioscsi0" in output, output
     if args.disk_device in ("ahci", "nvme"):
         assert (args.disk_device + "0 at pci0").encode() in output, output
         assert ("scsibus0 at " + args.disk_device + "0").encode() in output, output
     assert b"syncing disks... done" in output, output
     assert b"Attempting to power down..." in output, output
     if args.require_interrupt:
-        controller = {'virtio': 'virtio0', 'ahci': 'ahci0', 'nvme': 'nvme0', 'usb': 'xhci0'}[args.disk_device]
+        controller = {'virtio': 'virtio0', 'vioscsi': 'virtio0', 'ahci': 'ahci0', 'nvme': 'nvme0', 'usb': 'xhci0'}[args.disk_device]
         token = {'intx': 'PCH irq', 'msi': 'msi,', 'msix': 'msix'}[args.require_interrupt]
         assert re.search(controller.encode() + rb'[^\r\n]*: ' + token.encode(), output), output
         if args.network_port and args.nic_device == 'virtio' and args.require_interrupt == 'msix':

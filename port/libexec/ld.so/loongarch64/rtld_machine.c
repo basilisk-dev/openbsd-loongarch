@@ -19,7 +19,7 @@ _dl_md_reloc(elf_object_t *object, int tag, int size_tag)
 		Elf_Addr *where = (void *)(object->obj_base + rel->r_offset);
 		Elf_Addr value = rel->r_addend;
 		const Elf_Sym *sym = NULL;
-		elf_object_t *owner = object;
+		const elf_object_t *owner = object;
 		if (type == R_LARCH_NONE) continue;
 		if (type == R_LARCH_RELATIVE) {
 			*where = object->obj_base + rel->r_addend;

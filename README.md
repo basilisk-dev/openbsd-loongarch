@@ -2116,3 +2116,26 @@ through QEMU EDK2 before firmware shutdown, with markers EFI_FILE_OK and
 EFI_MEMORY_MAP_OK in `build/efi-probe-test.log`; the run summary is
 `build/efi-services-validation.log`. ExitBootServices and kernel handoff have
 not been attempted by this probe.
+
+The newer full native-kernel build completed successfully and its saved disk
+is `build/native-kernel-current.img` (build evidence:
+`build/kernel-current-test.log` and `build/kernel-current-validation.log`).
+The extracted `build/bsd.native` has SHA256
+`7dca3101656aa9bae4ac63a917dd268ce905d50bd95488489169a0ce8d0c0ad1`.
+This exact artifact passed 20 boot tests: static/shared crypto, IPv4 TCP,
+15 persistent-storage phases across virtio/AHCI/NVMe/USB3/USB2, IPv6 ICMP/TCP
+with MSI-X, System V IPC/FIFOs, and FAT/ISO mount/read/write operations.
+Independent host network data verification, FAT readback and fsck.fat passed.
+
+Run summaries are `build/native-current-boot-validation.log`,
+`build/native-current-network6-validation.log`,
+`build/native-current-ipc-validation.log`, and
+`build/native-current-filesystems-validation.log`. Per-boot console/QMP logs
+use the same native-current prefix. The native-kernel boot checker now accepts
+`--log-prefix` so subsequent artifact checks can retain separate evidence.
+The preceding native kernel is retained as `build/bsd.native-relinked`.
+
+This newer native build captured sources before the PTY, BPF, vnode-disk and
+MFS configuration additions. Those remain validated with cross-built kernels.
+A complete native base build, native compiler rebuild, EFI kernel handoff and
+full installation remain incomplete.

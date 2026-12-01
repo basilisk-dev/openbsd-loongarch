@@ -3,6 +3,7 @@
 import argparse
 from pathlib import Path
 import hashlib
+import re
 import struct
 import subprocess
 import sys
@@ -13,7 +14,11 @@ parser.add_argument('--image', type=Path, default=root/'build/native-kernel.img'
 parser.add_argument('--build-log', type=Path, default=root/'build/kernel-native-test.log')
 parser.add_argument('--storage', action='store_true',
     help='also check persistent FFS on virtio, AHCI, NVMe, USB 3 and USB 2')
+parser.add_argument('--log-prefix', default='native-kernel', help='prefix for independent boot-check logs and saved disks')
 args = parser.parse_args()
+if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
+    parser.error('--log-prefix must be a filename prefix without directory separators')
+prefix = args.log_prefix
 qemu = args.qemu
 console = args.build_log.read_bytes()
 for marker in (b'NATIVE_KERNEL_BUILD_OK:', b'syncing disks... done', b'Attempting to power down...'):
@@ -34,9 +39,9 @@ temporary.replace(output)
 print('Native kernel SHA256:', hashlib.sha256(output.read_bytes()).hexdigest(), flush=True)
 subprocess.run([sys.executable, str(root/'tools/check-user.py'), qemu,
     str(root/'build/crypto-test.img'), '--kernel', str(output),
-    '--log-prefix', 'native-kernel-crypto'], check=True)
+    '--log-prefix', prefix+'-crypto'], check=True)
 subprocess.run([sys.executable, str(root/'tools/check-network.py'), qemu,
-    '--kernel', str(output), '--log-prefix', 'native-kernel-network'], check=True)
+    '--kernel', str(output), '--log-prefix', prefix+'-network'], check=True)
 print('NATIVE_KERNEL_BOOT_OK: extracted guest-built ELF passed crypto and IPv4 TCP checks')
 
 if args.storage:
@@ -46,13 +51,13 @@ if args.storage:
             ('nvme', 'nvme', 'msix', []),
             ('usb3', 'usb', 'msix', []),
             ('usb2', 'usb', 'msix', ['--usb2'])):
-        saved = root/'build'/f'native-kernel-{name}-written.img'
+        saved = root/'build'/f'{prefix}-{name}-written.img'
         for phase in ('audit', 'write', 'read'):
             disk = saved if phase == 'read' else root/'build/storage-test.img'
             command = [sys.executable, str(root/'tools/check-user.py'), qemu,
                 str(disk), '--kernel', str(output), '--disk-device', device,
                 '--storage-phase', phase, '--require-interrupt', interrupt,
-                '--log-prefix', f'native-kernel-{name}-{phase}', *extra]
+                '--log-prefix', f'{prefix}-{name}-{phase}', *extra]
             if phase == 'write':
                 command += ['--save-image', str(saved)]
             subprocess.run(command, check=True)

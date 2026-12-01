@@ -546,3 +546,9 @@ perl-image: bootstrap-tools-image
 	python3 tools/build-perl-image.py
 check-perl: kernel perl-image
 	python3 tools/check-user.py $(QEMU) build/perl-test.img --save-image build/native-perl.img
+
+.PHONY: kernel-config-image check-kernel-config
+kernel-config-image: bootstrap-tools-image
+	python3 tools/build-kernel-config-image.py
+check-kernel-config: kernel kernel-config-image
+	python3 tools/check-user.py $(QEMU) build/kernel-config-test.img

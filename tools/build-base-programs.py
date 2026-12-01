@@ -16,7 +16,7 @@ flags = [os.environ.get('CLANG','clang'), '--target=loongarch64-unknown-openbsd'
     '-gdwarf-4', '-nostdinc', '-I'+str(root/'build/user-sysroot/usr/include')]
 make = [str(root/'build/host/make/make'), '-r', '-m', str(release/'share/mk')]
 programs = ['ksh', 'echo', 'cat', 'true', 'false', 'test', 'pwd', 'sleep', 'printf', 'init', 'reboot', 'mount', 'mount_ffs', 'fsck_ffs',
-             'dd', 'cp', 'mv', 'rm', 'mkdir', 'ln', 'chmod', 'sync', 'cmp', 'ifconfig', 'ping', 'route', 'pwd_mkdb', 'id', 'login', 'getty', 'su', 'login_passwd', 'encrypt', 'uname', 'ls', 'date', 'sysctl', 'hostname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'dmesg', 'ps', 'fstat', 'vmstat', 'pax', 'compress', 'make', 'xinstall', 'stat', 'mtree', 'ldconfig', 'openssl', 'nc', 'grep', 'ctags', 'rpcgen', 'expr', 'rmdir', 'arch', 'getent', 'jot', 'df', 'dev_mkdb']
+             'dd', 'cp', 'mv', 'rm', 'mkdir', 'ln', 'chmod', 'sync', 'cmp', 'ifconfig', 'ping', 'route', 'pwd_mkdb', 'id', 'login', 'getty', 'su', 'login_passwd', 'encrypt', 'uname', 'ls', 'date', 'sysctl', 'hostname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'dmesg', 'ps', 'fstat', 'vmstat', 'pax', 'compress', 'make', 'xinstall', 'stat', 'mtree', 'ldconfig', 'openssl', 'nc', 'grep', 'ctags', 'rpcgen', 'expr', 'rmdir', 'arch', 'getent', 'jot', 'df', 'dev_mkdb', 'config']
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('programs', nargs='*', help='build only these selected release programs')
 selected = parser.parse_args().programs or programs
@@ -27,7 +27,7 @@ for name in selected:
         directory = 'sbin'
     elif name in ('true', 'false', 'printf', 'cmp', 'id', 'login', 'su', 'encrypt', 'uname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'fstat', 'vmstat', 'compress', 'make', 'xinstall', 'stat', 'openssl', 'nc', 'grep', 'ctags', 'rpcgen', 'arch', 'getent', 'jot'):
         directory = 'usr.bin'
-    elif name in ('pwd_mkdb', 'mtree', 'dev_mkdb'):
+    elif name in ('pwd_mkdb', 'mtree', 'dev_mkdb', 'config'):
         directory = 'usr.sbin'
     elif name in ('getty', 'login_passwd'):
         directory = 'libexec'
@@ -59,6 +59,13 @@ for name in selected:
         search += [release/'sbin/mount']
     if name == 'fsck_ffs':
         search += [release/'sbin/fsck', release/'sys/ufs/ffs']
+    if name == 'config':
+        subprocess.run(['bison', '-y', '-d', '-o', str(dest/'gram.c'),
+            str(source/'gram.y')], check=True)
+        subprocess.run(['flex', '-o', str(dest/'scan.c'),
+            str(source/'scan.l')], check=True)
+        sources = [str(Path(filename).with_suffix('.c')) for filename in sources]
+        search.insert(0, dest)
     extras += ['-I'+str(path) for path in search]
     def compile(filename):
         obj = dest/(Path(filename).stem+'.o')
@@ -75,7 +82,7 @@ for name in selected:
         libs += ['build/libtls/libtls.a', 'build/libssl/libssl.a', 'build/libcrypto/libcrypto.a']
     if name in ('compress', 'grep'):
         libs += ['build/libz/libz.a']
-    if name in ('dmesg', 'ps', 'fstat', 'vmstat'):
+    if name in ('dmesg', 'ps', 'fstat', 'vmstat', 'config'):
         libs += ['build/libkvm/libkvm.a']
     if name == 'jot':
         libs += ['build/libm/libm.a']

@@ -1642,3 +1642,15 @@ disposable world bootstrap. The corrected guest created the yacc object
 directory and started compilation (`build/perl-bootstrap-test.log`); the
 complete Perl build remains in progress. The original failure is preserved
 in `build/perl-test.log`.
+
+`make check-kernel-config` validates the full release config(8) executable on
+LoongArch. Its cross-build uses host bison/flex for the initial parser sources
+and links the target libkvm without MAKE_BOOTSTRAP. The guest generated the
+BRINGUP Makefile, machine-header link and device declarations from the release
+kernel sources plus port overlay, then compiled ioconf.c with its native C
+compiler and powered off cleanly. Evidence is in
+`build/kernel-config-native-validation.log` and
+`build/kernel-config-native-qmp.json`. New world images include this executable.
+This verifies kernel configuration generation, not a complete native kernel
+build or UKC editing. The architecture Makefile still uses the host GNU make
+bootstrap rules and needs native BSD make integration.

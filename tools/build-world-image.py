@@ -19,7 +19,7 @@ shutil.copytree(root/'port', source, symlinks=True, dirs_exist_ok=True)
 shutil.copy2(root/'build/native-llvm/libclangDriver/Clang.cpp',
     source/'gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp')
 for directory, names in (('usr/bin', ('id', 'su', 'openssl', 'nc', 'grep', 'ctags', 'rpcgen', 'arch', 'getent', 'jot')),
-        ('bin', ('expr', 'rmdir', 'df')), ('usr/sbin', ('mtree', 'dev_mkdb')), ('sbin', ('ldconfig', 'ifconfig', 'route'))):
+        ('bin', ('expr', 'rmdir', 'df')), ('usr/sbin', ('mtree', 'dev_mkdb', 'config')), ('sbin', ('ldconfig', 'ifconfig', 'route'))):
     (stage/directory).mkdir(parents=True, exist_ok=True)
     for name in names:
         subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/directory/name),

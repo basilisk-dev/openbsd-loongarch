@@ -18,6 +18,7 @@ for name in ('yacc', 'tsort', 'awk', 'sort', 'nm'):
     shutil.copytree(root/'upstream/openbsd-8.0/usr.bin'/name,
         stage/'usr/src/usr.bin'/name, ignore=shutil.ignore_patterns('CVS'),
         dirs_exist_ok=True)
+shutil.copy2(root/'build/base-programs/pax/pax', stage/'usr/bin/pax')
 # Break the interpreter dependency using host Perl and the TARGET headers.
 # Preserve the release script; only its hard-coded include root is adapted.
 body = (source/'gen_syscall_emulator.pl').read_text()

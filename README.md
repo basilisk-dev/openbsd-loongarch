@@ -2763,3 +2763,27 @@ update media. After it finishes successfully, use the newly staged
 its saved disk to rerun runtime checks and produce the complete export before
 resuming world. The new checker requires the shared-library export marker.
 No complete runtime archive has been validated yet.
+
+Native Perl has now built and installed successfully. The first completed build
+passed the zlib round trip, module/arithmetic/fork-wait checks and syscall-generator
+comparison, then failed only at archive creation because the bootstrap image
+lacked pax. Fresh and update Perl images now include the release pax utility.
+A validation-only run from that saved disk passed every check and exported the
+interpreter, modules and shared libperl, then shut down cleanly. Evidence:
+`build/native-perl-export-validation.log` and `build/native-perl-export-test.log`;
+saved disk: `build/native-perl-export.img`.
+
+The extracted `build/native-perl.tar` has SHA256
+`e139bcd3444130c84ec1e0c86e97f92f94d92e42dd29dc6305af0093695883b7`.
+It passed the world-import archive contract. The imported interpreter's dynamic
+dependencies include libperl.so.27.1, libm.so.10.1 and libc.so.104.0. The complete
+upstream Perl test suite has not been run; these are targeted native build and
+runtime checks using bootstrap compiler tools.
+
+The full release world build has been resumed from
+`build/world-resumed-result.img` with `build/world-perl-updates.img`, using the
+validated native EFI-capable kernel. Logs are `build/world-perl-test.log` and
+`build/world-perl-validation.log`; the final disk will be saved as
+`build/world-perl-result.img`. This new run is in progress, not a completed
+base build or installable distribution. The separate compiler self-build also
+remains in progress.

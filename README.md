@@ -1738,3 +1738,31 @@ compiled its device declarations and completed synced shutdown. Evidence is
 in `build/arch-build-integration-validation.log` and
 `build/kernel-arch-validation.log`/`build/kernel-arch-qmp.json`. This does not
 establish completion of the full release includes or base-build targets.
+
+The generator-bootstrap world run completed native yacc/tsort/awk/m4/lex/nm/
+mktemp/sort/join/lorder installation and source object traversal, then stopped
+at the same missing device database during `make includes`. Its input image
+predated the dev_mkdb fix. The synced root is retained as
+`build/world-bootstrap-result.img`; evidence is in
+`build/world-bootstrap-test.log`. This is not a completed base build.
+
+`tools/build-world-updates.py` creates read-only update media for that retained
+root, supplying current port sources, bootstrap utilities, compiler-driver
+adaptation and the world script that creates dev.db. It preserves the native
+m4/lex installed by the previous run; use a root that completed the generator
+bootstrap. Fresh and resumed images share the same support-file staging code.
+To retry the complete build after the prior checker has finished saving:
+
+```sh
+python3 tools/build-world-updates.py
+python3 tools/check-user.py qemu-system-loongarch64 build/world-bootstrap-result.img \
+  --source-image build/world-updates.img --require-native-world \
+  --save-image build/world-resumed-result.img
+```
+
+The resumed check defaults to 8 GiB RAM and a 24-hour deadline, and requires
+all generator, object-traversal and complete-build markers plus synced shutdown.
+It reruns the release build; it does not resume at an arbitrary make instruction.
+Media creation and Python syntax checks have passed. The full resumed build
+has not passed; native Perl and other base-build prerequisites remain work in
+progress. Do not rebuild update media while a guest has it mounted.

@@ -22,6 +22,7 @@ parser.add_argument('--log-prefix', help='independent console/QMP log filename p
 parser.add_argument('--save-image', type=Path, help='preserve the final disk, including on test failure')
 parser.add_argument('--library-sources', '--source-image', dest='library_sources', type=Path, help='read-only source/update disk for native builds')
 library_checks = parser.add_mutually_exclusive_group()
+library_checks.add_argument('--require-native-world', action='store_true', help='require full release build checks from a retained disk')
 library_checks.add_argument('--require-native-perl', action='store_true', help='require native Perl build and runtime checks from a retained disk')
 library_checks.add_argument('--require-native-csu', action='store_true', help='require native startup-object checks')
 library_checks.add_argument('--require-native-libc', action='store_true', help='require native libc build and runtime checks')
@@ -39,8 +40,8 @@ if args.log_prefix is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*
     parser.error('--log-prefix must be a filename prefix without directory separators')
 if args.memory_mib is not None and args.memory_mib < 128:
     parser.error('--memory-mib must be at least 128')
-if (args.require_native_libc or args.require_native_csu or args.require_native_pthread or args.require_native_perl) and not args.library_sources:
-    parser.error('native library checks require --library-sources')
+if (args.require_native_libc or args.require_native_csu or args.require_native_pthread or args.require_native_perl or args.require_native_world) and not args.library_sources:
+    parser.error('native build checks require --source-image/--library-sources')
 if args.library_sources and (args.storage_phase or args.network_port or args.entropy or args.disk_device != 'virtio'):
     parser.error('--library-sources requires the dedicated virtio native-library fixture')
 if args.entropy_devices != 1 and not args.entropy:
@@ -63,9 +64,9 @@ if args.network_port:
     log_name = 'network'
 if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
-log_prefix = 'native-perl' if args.require_native_perl else 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
+log_prefix = 'world-resumed' if args.require_native_world else 'native-perl' if args.require_native_perl else 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
 log_prefix = args.log_prefix or log_prefix
-memory_mib = args.memory_mib or (8192 if log_name in ('memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
+memory_mib = args.memory_mib or (8192 if args.require_native_world or log_name in ('memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
 interactive = log_name in ('kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         tempfile.TemporaryDirectory(prefix="qemu-disk-", dir=root / "build") as disk_tmp:
@@ -231,7 +232,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     console_log = (root / f"build/{log_prefix}-test.log").open("wb", buffering=0)
     try:
         # Full native libraries compile normal, profiled and PIC variants under TCG.
-        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if log_name == 'world-build' else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
+        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_world or log_name == 'world-build') else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -363,6 +364,10 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 assert output.count(b'STATIC_PIE_OK:') == 2, output
                 addresses = re.findall(rb'(?:^|[\r\n])STATIC_PIE_ADDRESS=(0x[0-9a-f]+)', output)
                 assert len(addresses) == 2 and len(set(addresses)) == 2, output
+            elif args.require_native_world:
+                for marker in (b'WORLD_GENERATORS_OK:', b'WORLD_OBJECTS_OK:', b'WORLD_BUILD_OK:'):
+                    assert marker in output, output
+                assert b'WORLD_BUILD_FAILED:' not in output, output
             elif args.require_native_perl:
                 assert b'NATIVE_PERL_OK:' in output, output
                 assert b'PERL_SYSCALL_GENERATOR_OK:' in output, output

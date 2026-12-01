@@ -22,6 +22,7 @@ parser.add_argument('--library-sources', type=Path, help='read-only source disk 
 library_checks = parser.add_mutually_exclusive_group()
 library_checks.add_argument('--require-native-csu', action='store_true', help='require native startup-object checks')
 library_checks.add_argument('--require-native-libc', action='store_true', help='require native libc build and runtime checks')
+parser.add_argument('--memory-mib', type=int, help='override QEMU guest RAM in MiB')
 parser.add_argument('--network-port', type=int)
 parser.add_argument('--entropy', action='store_true')
 parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 25))
@@ -30,6 +31,8 @@ parser.add_argument('--virtio-intx', action='store_true')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
+if args.memory_mib is not None and args.memory_mib < 128:
+    parser.error('--memory-mib must be at least 128')
 if (args.require_native_libc or args.require_native_csu) and not args.library_sources:
     parser.error('native libc/csu checks require --library-sources')
 if args.library_sources and (args.storage_phase or args.network_port or args.entropy or args.disk_device != 'virtio'):
@@ -41,7 +44,7 @@ if args.virtio_intx and args.disk_device != 'virtio':
 if args.usb2 and args.disk_device != 'usb':
     parser.error('--usb2 requires --disk-device usb')
 log_name = 'user' if args.image is None else {
-    'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
+    'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
     'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain', 'build-tools-test': 'build-tools'
 }.get(args.image.stem, 'libc')
 if args.library_sources:
@@ -55,14 +58,15 @@ if args.network_port:
 if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
 log_prefix = 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
-interactive = log_name in ('init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
+memory_mib = args.memory_mib or (8192 if log_name == 'memory' else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
+interactive = log_name in ('memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     disk = Path(tmp) / "root.img"
     shutil.copyfile(args.image if args.image else root / "build/user-test.img", disk)
     endpoint = str(Path(tmp) / "qmp")
     events = []
     cmd = [args.qemu,
-           "-machine", "virt", "-accel", "tcg", "-cpu", "la464", "-m", "1024M" if log_name in ("toolchain", "build-tools", "native-libraries") else "512M",
+           "-machine", "virt", "-accel", "tcg", "-cpu", "la464", "-m", f"{memory_mib}M",
            "-smp", "1", "-nographic", "-monitor", "none", "-nic", "none",
            "-no-reboot", "-S", "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel", str(root / "build/kernel/BRINGUP/bsd"),
            "-drive", f"file={disk},format=raw,if=none,id=disk",
@@ -136,6 +140,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     if args.network_port:
         prompts[-1] = (rb"(?:^|[\r\n])# $",
             f"/bin/sh /etc/network-check.sh {args.network_port} && /sbin/halt -p\n".encode())
+    if log_name == 'memory':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/memory-check && /sbin/halt -p\n")
     if log_name == 'math':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/math-check && /sbin/halt -p\n")
     if log_name in ('dynamic', 'pie'):
@@ -199,7 +205,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     stage = 0
     try:
         # Full native libraries compile normal, profiled and PIC variants under TCG.
-        deadline = time.monotonic() + (14400 if args.require_native_libc else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
+        deadline = time.monotonic() + (900 if log_name == 'memory' else 14400 if args.require_native_libc else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -211,7 +217,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             if stage < len(prompts) and re.search(prompts[stage][0], output):
                 proc.stdin.write(prompts[stage][1])
                 stage += 1
-            elif log_name in ('toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
+            elif log_name in ('memory', 'toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
                 raise RuntimeError(f'{log_name} check returned to the shell before successful shutdown; see build/{log_prefix}-test.log')
             if log_name == 'balloon' and not balloon_done and b'\nBALLOON_READY\r\n' in output:
                 assert qmp('query-balloon')['actual'] == 512 * 1024 * 1024
@@ -338,6 +344,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         elif log_name == 'build-tools':
             for marker in (b'AWK_OK:', b'YACC_OK:', b'LEX_OK:', b'GENERATORS_OK:', b'BUILD_TOOLS_OK:'):
                 assert marker in output, output
+        elif log_name == 'memory':
+            assert b'MEMORY_OK: 8 GiB guest, 5 GiB page contents and fork isolation' in output, output
         elif log_name == 'vector':
             assert b'VECTOR_OK:' in output, output
         elif log_name == 'toolchain':

@@ -1440,3 +1440,13 @@ static math clients, including binary128 arithmetic, rounding and exception
 traps. That native libm run is also still in progress. Both fixtures require
 successful runtime markers and guest-originated synced shutdown before passing.
 The separate libc/csu modes use independent log files and retained disk copies.
+
+`make check-memory` boots an 8 GiB QEMU guest and touches the first and last
+64-bit words of every page in a 5 GiB anonymous mapping. It verifies initial
+zero contents, distinct per-page patterns, and parent contents after a child
+modifies one page per MiB. This exercises physical memory above 4 GiB and fork
+copy-on-write isolation. The run passed and completed synced, guest-originated
+shutdown; evidence is in `build/memory-validation.log`, `build/memory-test.log`
+and `build/memory-qmp.json`. This is a page-boundary and fork test, not an
+exhaustive memory-pattern test or a swap-pressure test. The harness also accepts
+`--memory-mib` to override guest RAM; this fixture requires at least 8192 MiB.

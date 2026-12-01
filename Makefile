@@ -451,6 +451,12 @@ check-toolchain: kernel toolchain-image
 libc-pie: host-make host-rpcgen
 	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-libc.py --pie
 
+.PHONY: memory-image check-memory
+memory-image: cross-sdk init-image
+	python3 tools/build-memory-image.py
+check-memory: kernel memory-image
+	python3 tools/check-user.py $(QEMU) build/memory-test.img
+
 .PHONY: vector-image check-vector
 vector-image: cross-sdk init-image
 	python3 tools/build-vector-image.py

@@ -3355,3 +3355,19 @@ The source image and script syntax checks passed, and the guest has entered
 native libelf compilation. The tool build, data checks, embedding check, and
 export are pending; the checker requires all completion markers and clean
 shutdown. Do not regenerate the source image while this guest uses it.
+
+The resumed native installer run built all 61 special utilities, then
+crunchgen exhausted the default 64-descriptor limit during object discovery.
+The release source retained an open directory descriptor for every program.
+The port overlay now closes it after restoring the working directory and
+on failure paths, and marks it close-on-exec. Host crunchgen uses the same
+overlay. `tools/check-crunchgen-descriptors.py` successfully discovers 96
+programs under a 64-descriptor limit; the original release source fails the
+same test with descriptor exhaustion. Upstream files remain pristine.
+
+The completed utility objects were retained in
+`build/native-installer-generators.img`. A new run resumes that image with
+the updated source disk, saving to `build/native-installer-descriptors.img`
+with log prefix `native-installer-descriptors`. The native corrected
+crunchgen build and full multicall link are still pending; the host
+regression alone does not establish their completion.

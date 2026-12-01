@@ -10,8 +10,8 @@ out.mkdir(parents=True, exist_ok=True)
 with (out / 'crunched_skel.c').open('w') as generated:
     subprocess.run(['sh', str(source / 'mkskel.sh'),
                     str(source / 'crunched_main.c')], stdout=generated, check=True)
-sources = [source / name for name in
-           ('crunchgen.c', 'crunchide.c', 'elf_hide.c', 'mangle.c')]
+sources = [root / 'port/usr.sbin/crunchgen/crunchgen.c'] + [source / name for name in
+           ('crunchide.c', 'elf_hide.c', 'mangle.c')]
 subprocess.run(['cc', '-O2', '-include',
                 str(root / 'tools/host/crunchgen-compat.h'),
                 *map(str, sources), str(out / 'crunched_skel.c'),

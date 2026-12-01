@@ -453,7 +453,14 @@ space available for a subsequent valid allocation. The unchanged release
 allocator fails the reserved-tail case as expected. All checks pass in
 `build/extent-validation.log`; these are cross-built target binaries, not
 a native compiler test. Bridge high-memory forwarding, nested bridges, and hotplug remain
-unverified. The native kernel build currently running predates bridge enablement.
+unverified. `make check-pci-bridge-efi` also boots a single GPT disk behind the root
+port: EFI selects the firmware boot device, the loader reads `/bsd` from
+FFS2 and seeds the kernel, and the kernel selects the root by disk UID.
+The fsck, static/shared crypto, MSI-X, and clean poweroff checks pass in
+`build/pci-bridge-efi-validation.log`. This run used the native-built EFI
+loader with the cross-built kernel. `build-efi-gpt-image.py --output-dir`
+allows separate fixtures without replacing existing native-build evidence.
+The native kernel build currently running predates bridge enablement.
 
 PCI INTx mapping matches the FDT interrupt map using the root-bus
 address and MI-swizzled pin, then establishes shared PCH PIC handlers.

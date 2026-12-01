@@ -705,6 +705,10 @@ efi-gpt2-image: efi-loader check-gpt-newfs crypto-image
 check-efi-gpt2: efi-gpt2-image
 	python3 tools/check-user.py $(QEMU) build/efi-gpt2/crypto-test.img --efi-boot-root --require-efi-ffs --require-efi-ffs-version 2 --require-auto-root --require-efi-entropy --require-root-fsck --log-prefix efi-ffs2
 
+.PHONY: check-pci-bridge-efi
+check-pci-bridge-efi: efi-gpt2-image
+	python3 tools/check-user.py $(QEMU) build/efi-gpt2/crypto-test.img --disk-bridge --efi-boot-root --require-efi-ffs --require-efi-ffs-version 2 --require-auto-root --require-efi-entropy --require-root-fsck --require-interrupt msix --log-prefix pci-bridge-efi
+
 .PHONY: check-vioscsi-efi-gpt
 check-vioscsi-efi-gpt: efi-gpt2-image
 	python3 tools/check-user.py $(QEMU) build/efi-gpt2/crypto-test.img --disk-device vioscsi --efi-boot-root --require-efi-ffs --require-efi-ffs-version 2 --require-auto-root --require-efi-entropy --require-root-fsck --require-interrupt msix --log-prefix vioscsi-efi-gpt

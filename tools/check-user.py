@@ -78,8 +78,8 @@ if args.library_sources and (args.storage_phase or args.network_port or args.ent
     parser.error('--library-sources requires the dedicated virtio native-library fixture')
 if args.entropy_devices != 1 and not args.entropy:
     parser.error('--entropy-devices requires --entropy')
-if args.disk_bridge and (args.disk_device != 'virtio' or args.preceding_disk or args.efi_boot_root or args.efi_media or args.require_high_bars):
-    parser.error('--disk-bridge requires a direct-boot virtio disk without preceding disks or high-BAR assertions')
+if args.disk_bridge and (args.disk_device != 'virtio' or args.preceding_disk or args.require_high_bars):
+    parser.error('--disk-bridge requires a virtio disk without preceding disks or high-BAR assertions')
 if args.virtio_intx and args.disk_device != 'virtio':
     parser.error('--virtio-intx requires --disk-device virtio')
 if args.usb2 and args.disk_device != 'usb':

@@ -16,9 +16,10 @@ parser.add_argument('--preserve-esp', action='store_true',
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd')
 parser.add_argument('--ffs-version', type=int, choices=(1, 2), default=1)
 parser.add_argument('--gpt-image', type=Path, default=root/'build/gpt-newfs-result.img')
+parser.add_argument('--output-dir', type=Path, help='independent fixture directory')
 args = parser.parse_args()
-out = root/'build'/('efi-gpt2' if args.ffs_version == 2 else 'efi-gpt')
-out.mkdir(exist_ok=True)
+out = args.output_dir or root/'build'/('efi-gpt2' if args.ffs_version == 2 else 'efi-gpt')
+out.mkdir(parents=True, exist_ok=True)
 stage = out/'root'
 if stage.exists(): shutil.rmtree(stage)
 shutil.copytree(root/'build/crypto-test-root', stage, symlinks=True)

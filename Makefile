@@ -465,6 +465,12 @@ world-build-image: toolchain-image
 check-world-build: kernel world-build-image
 	python3 tools/check-user.py $(QEMU) build/world-build-test.img --save-image build/world-build-result.img
 
+.PHONY: bootstrap-tools-image check-bootstrap-tools
+bootstrap-tools-image: toolchain-image
+	python3 tools/build-bootstrap-tools-image.py
+check-bootstrap-tools: kernel bootstrap-tools-image
+	python3 tools/check-user.py $(QEMU) build/bootstrap-tools-test.img
+
 .PHONY: native-llvm native-llvm-backend native-llvm-libraries native-toolchain tablegen-image check-tablegen
 native-llvm: cross-sdk host-make
 	python3 tools/build-native-llvm.py

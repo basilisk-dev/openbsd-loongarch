@@ -4,7 +4,7 @@ Work in progress. **The release userland and full driver support are unfinished.
 The linked kernel discovers RAM, initializes UVM, attaches serial and virtio
 block devices, and mounts an FFS root in QEMU. Release init runs as PID 1
 and starts an interactive release ksh on the serial console. Static libc,
-compiler-rt, curses, libutil, libm, libkvm, libz, static/shared libc++/libc++abi, libcrypto/libssl/libtls and 65 selected base programs build. Persistent FFS
+compiler-rt, curses, libutil, libm, libkvm, libz, static/shared libc++/libc++abi, libcrypto/libssl/libtls and 68 selected base programs build. Persistent FFS
 writes, bidirectional virtio TCP and normal synced poweroff work; a complete multi-user
 installation and full driver support remain unfinished.
 
@@ -985,7 +985,7 @@ traversal with exec, symlinks, timestamps, listing, and cleanup on writable FFS.
 It requires `UTILS_OK` and synced shutdown. Evidence is in `build/utils-test.log`
 and `build/utils-qmp.json`; the interactive fixture is `build/utils-test.img`.
 Together with the libkvm consumers, archive tools, make, install, and stat below,
-the selected static release program count is 65; this is not a complete base-system build.
+the selected static release program count is 68; this is not a complete base-system build.
 `tools/build-base-programs.py` optionally accepts program names to rebuild a
 subset; with no arguments it builds the full selected list.
 
@@ -1559,3 +1559,13 @@ type. The host compatibility header now supplies the OpenBSD-width type.
 The corrected writer created the 16 GiB image, which the guest booted and
 mounted successfully before starting object-directory creation. Evidence is
 in `build/world-image-build.log` and `build/world-build-test.log`.
+
+`make check-bootstrap-tools` validates release grep/egrep/fgrep, ctags and
+rpcgen in the native compiler environment. The test passed text matching and
+C tag generation, then used native cpp/rpcgen to generate XDR source, compiled
+it with the guest compiler, and round-tripped integer, string and 64-bit fields.
+Evidence is in `build/bootstrap-tools-validation.log` and
+`build/bootstrap-tools-qmp.json`, including synced guest shutdown. Newly built
+world images include these tools and the cpp/grep aliases; the first full-tree
+object traversal was already running from its earlier image when they were
+added. This does not establish completion of the full base-system build.

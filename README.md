@@ -1437,8 +1437,14 @@ The libc run is still in progress after correcting its assembly-profiling
 build failure; this is not a claim that native libc has passed validation.
 The default library fixture now also builds libm and exercises its shared and
 static math clients, including binary128 arithmetic, rounding and exception
-traps. That native libm run is also still in progress. Both fixtures require
-successful runtime markers and guest-originated synced shutdown before passing.
+traps. Native libm's normal, profiled and shared builds completed successfully;
+both runtime clients passed, as did the libz/libutil and generated scanner/
+parser checks, followed by guest-originated synced shutdown. Evidence is in
+`build/native-math-libraries-validation.log`,
+`build/native-math-libraries-test.log` and
+`build/native-math-libraries-qmp.json`. The retained disk is
+`build/native-math-libraries.img`. Profiled math archives were built but were
+not exercised at runtime. The separate native libc build remains in progress.
 The separate libc/csu modes use independent log files and retained disk copies.
 
 `make check-memory` boots an 8 GiB QEMU guest and touches the first and last

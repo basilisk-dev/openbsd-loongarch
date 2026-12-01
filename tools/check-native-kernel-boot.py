@@ -11,6 +11,8 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 parser.add_argument('--image', type=Path, default=root/'build/native-kernel.img')
 parser.add_argument('--build-log', type=Path, default=root/'build/kernel-native-test.log')
+parser.add_argument('--storage', action='store_true',
+    help='also check persistent FFS on virtio, AHCI, NVMe, USB 3 and USB 2')
 args = parser.parse_args()
 qemu = args.qemu
 console = args.build_log.read_bytes()
@@ -36,3 +38,23 @@ subprocess.run([sys.executable, str(root/'tools/check-user.py'), qemu,
 subprocess.run([sys.executable, str(root/'tools/check-network.py'), qemu,
     '--kernel', str(output), '--log-prefix', 'native-kernel-network'], check=True)
 print('NATIVE_KERNEL_BOOT_OK: extracted guest-built ELF passed crypto and IPv4 TCP checks')
+
+if args.storage:
+    for name, device, interrupt, extra in (
+            ('virtio', 'virtio', 'msix', []),
+            ('ahci', 'ahci', 'msi', []),
+            ('nvme', 'nvme', 'msix', []),
+            ('usb3', 'usb', 'msix', []),
+            ('usb2', 'usb', 'msix', ['--usb2'])):
+        saved = root/'build'/f'native-kernel-{name}-written.img'
+        for phase in ('audit', 'write', 'read'):
+            disk = saved if phase == 'read' else root/'build/storage-test.img'
+            command = [sys.executable, str(root/'tools/check-user.py'), qemu,
+                str(disk), '--kernel', str(output), '--disk-device', device,
+                '--storage-phase', phase, '--require-interrupt', interrupt,
+                '--log-prefix', f'native-kernel-{name}-{phase}', *extra]
+            if phase == 'write':
+                command += ['--save-image', str(saved)]
+            subprocess.run(command, check=True)
+    print('NATIVE_KERNEL_STORAGE_OK: virtio, AHCI, NVMe, USB 3 and USB 2 '
+          'passed FFS audit, write, reboot, read and filesystem checks')

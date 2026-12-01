@@ -1944,3 +1944,16 @@ LoongArch64 and 64-bit integer configuration before rebuilding seed tools or
 running the release cleanup. This detects the missing-runtime failure early;
 it does not replace the native Perl validation/export or the full build.
 The next world run must also report `WORLD_PREREQUISITES_OK`.
+
+The same guest-built kernel also passed persistent FFS validation on virtio,
+AHCI, NVMe, USB 3 and USB 2 disks. Each controller completed an initial fsck
+audit, writes with synced shutdown, and a separate boot checking persisted
+contents and fsck consistency (15 storage boots total). The tests require MSI
+for AHCI and MSI-X for virtio, NVMe and xHCI. The first USB attempt had an
+incorrect MSI expectation; the corrected full suite passed. Evidence is
+`build/native-kernel-storage-msix-validation.log` and the per-phase
+`build/native-kernel-{virtio,ahci,nvme,usb3,usb2}-*` console/QMP logs.
+Add `--storage` to the native-kernel boot-check command above to repeat these
+checks. `make check-native-kernel-boot` now includes them by default. This
+validates the existing guest-built kernel's storage paths, not all devices,
+SMP, the newer filesystem options, or a complete native OS build.

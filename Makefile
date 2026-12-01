@@ -583,8 +583,8 @@ check-filesystems: kernel filesystems-image
 	python3 tools/check-filesystems.py $(QEMU)
 
 .PHONY: check-native-kernel-boot
-check-native-kernel-boot: check-native-kernel-build host-ffs-cat crypto-image network-image
-	python3 tools/check-native-kernel-boot.py $(QEMU)
+check-native-kernel-boot: check-native-kernel-build host-ffs-cat crypto-image network-image storage-image
+	python3 tools/check-native-kernel-boot.py $(QEMU) --storage
 
 .PHONY: pty-image check-pty
 pty-image: cross-sdk storage-image

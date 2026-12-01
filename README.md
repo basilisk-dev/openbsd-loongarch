@@ -1500,3 +1500,19 @@ archives, selected native base-program builds and synced guest shutdown.
 Evidence is in `build/native-shared-cxx-toolchain-validation.log` and
 `build/native-shared-cxx-toolchain-qmp.json`; its retained disk is
 `build/native-shared-cxx-toolchain.img`.
+
+`make check-crypto` builds all 411 release-selected libcrypto objects into a
+static archive and shared libcrypto.so.57.2, using the release's portable
+implementations and double-width big-integer arithmetic. LoongArch architecture
+headers select no assembly overrides. Source staging, generated object tables
+and compilation stay under `build/`; upstream sources remain unchanged.
+The cross-build preserves the release namespace/export rules and uses shared
+startup objects for stack guards. Its host Clang flags match the release
+compiler's disabled pointer-sign diagnostic.
+Static and shared clients passed SHA-256 known-answer, multi-limb arithmetic,
+AES-GCM round-trip/authentication-failure, and Ed25519 sign/verify/tampering
+checks in QEMU. The shared client verifies its loaded-library path. Evidence is
+in `build/crypto-validation.log` and `build/crypto-qmp.json`, including synced
+guest shutdown. These are integration checks; native libcrypto builds, the full
+crypto regression suite, libssl/libtls integration and optimized assembly are
+not yet validated.

@@ -437,6 +437,14 @@ shared-cxx-image: cross-sdk init-image ldso shared-cxx-runtime
 check-shared-cxx: kernel shared-cxx-image
 	python3 tools/check-user.py $(QEMU) build/cxx-shared-test.img
 
+.PHONY: libcrypto crypto-image check-crypto
+libcrypto: shared-libc csu-objects
+	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-libcrypto.py
+crypto-image: cross-sdk init-image ldso libcrypto
+	LD_LLD=$(LD_LLD) python3 tools/build-crypto-image.py
+check-crypto: kernel crypto-image
+	python3 tools/check-user.py $(QEMU) build/crypto-test.img
+
 .PHONY: native-llvm native-llvm-backend native-llvm-libraries native-toolchain tablegen-image check-tablegen
 native-llvm: cross-sdk host-make
 	python3 tools/build-native-llvm.py

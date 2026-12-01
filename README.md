@@ -3246,3 +3246,27 @@ checks, and clean guest poweroff (`build/native-efi32-large-validation.log`).
 The older native loader and its completed device-suite artifacts are retained.
 This run validates the larger load limit; it is not a native RAMDISK boot or
 a repeat of the full storage-controller suite.
+
+The full reduced installer utility build is now staged separately by
+`tools/build-installer-updates.py`. It selects all 61 programs from the
+release riscv64 EFI installer list, copies pristine release sources with
+the current port overlays, and supplies the existing cross-built TLS,
+crypto, and event libraries and bootstrap lex/m4. It does not populate an
+installer filesystem or copy riscv64 firmware. The guest script builds
+archive helpers, native crunchgen, libstubs, and the selected special
+utilities before attempting the complete multicall link and shell dispatch.
+
+```
+python3 tools/build-installer-updates.py
+python3 tools/check-user.py qemu-system-loongarch64 \
+  build/native-kernel-high.img --kernel build/bsd.native-high \
+  --source-image build/installer-updates.img --require-native-installer \
+  --save-image build/native-installer.img --log-prefix native-installer
+```
+
+The first run has booted, copied its inputs, and entered native prerequisite
+compilation (`build/native-installer-test.log`). Completion is not yet
+validated. The checker requires the full object-build, shell-dispatch, and
+final multicall-build markers and clean shutdown. Do not regenerate its
+source disk while the guest is using it. The resulting utility set still
+needs filesystem assembly and end-to-end installation validation.

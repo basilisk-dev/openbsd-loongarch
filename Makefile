@@ -247,7 +247,7 @@ curses: host-make
 	CLANG=$(CLANG) python3 tools/build-curses.py
 libutil: host-make
 	CLANG=$(CLANG) python3 tools/build-libutil.py
-base-programs: libc-objects csu-objects compiler-rt curses libutil libm libkvm libz tls-libraries
+base-programs: libc-objects csu-objects compiler-rt curses libutil libm libkvm libz libpcap tls-libraries
 	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-base-programs.py
 shell-check-image: base-programs host-makefs
 	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-shell-check.py
@@ -597,3 +597,11 @@ bpf-image: cross-sdk storage-image
 	python3 tools/build-bpf-image.py
 check-bpf: kernel bpf-image
 	python3 tools/check-user.py $(QEMU) build/bpf-test.img
+
+.PHONY: libpcap tcpdump-image check-tcpdump
+libpcap: host-make host-yacc
+	CLANG=$(CLANG) python3 tools/build-libpcap.py
+tcpdump-image: bpf-image
+	python3 tools/build-tcpdump-image.py
+check-tcpdump: kernel tcpdump-image
+	python3 tools/check-user.py $(QEMU) build/tcpdump-test.img

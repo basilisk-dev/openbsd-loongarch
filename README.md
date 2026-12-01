@@ -1970,3 +1970,19 @@ console/QMP logs. The kernel compiled 354 objects. IPv4/IPv6 ICMP and IPv6 TCP
 with MSI-X also passed after BPF was enabled, with host-verified TCP data in
 `build/bpf-network6-validation.log`. Ethernet capture, packet injection,
 libpcap/tcpdump and DHCP integration still need validation.
+
+The release libpcap and tcpdump now cross-build for LoongArch64. The libpcap
+builder uses the release's host yacc for its parser, host Flex for its scanner,
+and the release library source list and feature definitions. An initial Bison
+parser lacked the release's pcap_parse wrapper; using release yacc resolves
+that without modifying upstream sources.
+
+`make check-tcpdump` tests the real release program with its normal privilege
+separation and `_tcpdump` account setup. In QEMU it compiled an ICMP/host filter,
+captured a loopback echo request and reply into a pcap file, then decoded the
+file and verified both records. Synced shutdown passed. Evidence is in
+`build/tcpdump-validation.log`, `build/tcpdump-test.log` and
+`build/tcpdump-qmp.json`; build logs are under `build/libpcap` and
+`build/base-programs/tcpdump`. This is static cross-built tool validation;
+native libpcap/tcpdump builds, Ethernet capture and broad dissector regressions
+remain to be validated by subsequent OS work.

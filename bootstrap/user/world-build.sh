@@ -59,6 +59,14 @@ fi
 test "$(printf 'world generator\n' | gzip -9c | gzip -dc)" = 'world generator'
 test "$(printf A | hexdump -ve '1/1 "%02x"')" = 41
 printf 'WORLD_MANUAL_GENERATORS_OK: native gzip and hexdump pipelines\n'
+if ! command -v xargs > /dev/null; then
+    cd /usr/src/usr.bin/xargs
+    make obj
+    make -j 2 NOMAN=yes all
+    make NOMAN=yes install
+fi
+test "$(printf 'world generator\n' | xargs printf '%s:%s')" = 'world:generator'
+printf 'WORLD_XARGS_OK: native argument-list generator\n'
 case "${1:-fresh}" in
 fresh) ;;
 --resume-after-clean)
@@ -68,6 +76,8 @@ fresh) ;;
     printf 'WORLD_LDSO_CLEAN_OK: loader objects invalidated for updated build flags\n'
     # A failed generator pipeline can leave a truncated manual.c behind.
     (cd /usr/src/sbin/disklabel && make clean)
+    # Likewise, missing xargs can leave an empty magic database fragment.
+    (cd /usr/src/usr.bin/file && make clean)
     cd /usr/src
     test -d /usr/obj/lib
     for tool in yacc tsort awk m4 lex nm mktemp sort join lorder; do

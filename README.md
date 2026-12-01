@@ -1912,3 +1912,25 @@ The validated artifact predates the IPv6, System V IPC/FIFO and FAT/ISO options;
 those features have cross-built kernel validation but still need a fresh native
 build. This establishes native kernel compilation and boot, not a completed
 native base system, self-built compiler, firmware loader or installer.
+
+BRINGUP now configures 16 initial pseudo-terminals using the release PTY/PTM
+implementation and the existing architecture device switch. `make check-pty`
+stages /dev/ptm and 64 master/slave pairs, deriving names from the release's
+TTY_LETTERS and TTY_SUFFIX rather than assuming legacy hexadecimal suffixes.
+The QEMU check opened 20 pairs to exercise growth, closed/reused them, verified
+window sizing and raw binary I/O in both directions, then used forkpty to
+establish a controlling session and execute the release shell. Shell input,
+output and exit status passed, followed by synced shutdown. Evidence is in
+`build/pty-kernel-build.log` and `build/pty-validation.log`/`build/pty-qmp.json`.
+This establishes basic PTY operation; SSH, terminal multiplexers, non-root
+permission tests and broader job-control/signal stress are not yet validated.
+The currently running native kernel build captured its source before this
+PTY configuration change.
+
+The retained full-system retry reached `make includes` successfully through
+su/dev.db setup, then stopped when libcrypto's object-header generator could
+not execute `/usr/bin/perl`. Evidence is in `build/world-resumed-test.log`;
+the checker saves `build/world-resumed-result.img` after shutdown. The separate
+native Perl build is still running. Do not retry the full build until its
+validated interpreter/modules are available; the completed generator bootstrap
+and saved source tree can be reused with the Perl archive workflow above.

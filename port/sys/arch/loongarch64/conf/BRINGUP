@@ -17,6 +17,7 @@ config bsd swap generic
 mainbus0 at root
 cpu0 at mainbus0
 pseudo-device loop 1
+pseudo-device pty 16
 pseudo-device vether 1
 pseudo-device etherip 1
 

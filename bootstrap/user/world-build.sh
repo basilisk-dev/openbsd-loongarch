@@ -50,6 +50,10 @@ printf 'WORLD_MAKEINFO_OK: native documentation generator and index installer av
 case "${1:-fresh}" in
 fresh) ;;
 --resume-after-clean)
+    # Architecture Makefile.inc changes do not invalidate existing objects.
+    # Rebuild the loader with its current TLS/stack-protector configuration.
+    (cd /usr/src/libexec/ld.so && make clean)
+    printf 'WORLD_LDSO_CLEAN_OK: loader objects invalidated for updated build flags\n'
     cd /usr/src
     test -d /usr/obj/lib
     for tool in yacc tsort awk m4 lex nm mktemp sort join lorder; do

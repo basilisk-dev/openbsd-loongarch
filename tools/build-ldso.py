@@ -32,7 +32,7 @@ flags = [os.environ.get('CLANG','clang'), '--target=loongarch64-unknown-openbsd'
     '-nostdinc', '-I'+str(arch), '-I'+str(source), '-Ibuild/user-sysroot/usr/include',
     '-I'+str(root/'upstream/openbsd-8.0/lib/libc/include'),
     '-I'+str(root/'port/lib/libc/arch/loongarch64'),
-    '-DDO_CLEAN_BOOT', '-DDEF_WEAK(x)=', '-DDEF_STRONG(x)=', '-DDEF_BUILTIN(x)=',
+    '-DDO_CLEAN_BOOT', '-DSTACK_PROTECTOR', '-DDEF_WEAK(x)=', '-DDEF_STRONG(x)=', '-DDEF_BUILTIN(x)=',
     '-Dstrsep=_dl_strsep', '-Dstrlcat=_dl_strlcat', '-Dstrlen=_dl_strlen']
 # Use the same TLS/eager-binding source overlays as the native build.
 search = [arch, root/'port/libexec/ld.so', out, source,

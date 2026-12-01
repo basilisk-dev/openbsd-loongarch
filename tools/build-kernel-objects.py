@@ -1,18 +1,23 @@
 #!/usr/bin/env python3
 """Compile the configured kernel objects and record unresolved integration work."""
 import os
+import argparse
 from pathlib import Path
 import re
 import struct
 import subprocess
 
 root = Path(__file__).resolve().parent.parent
-out = root / "build/kernel/BRINGUP"
-log = root / "build/kernel-objects.log"
-subprocess.run(["python3", str(root / "tools/build-version.py")], check=True)
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--config", choices=("BRINGUP", "RAMDISK"), default="BRINGUP")
+args = parser.parse_args()
+out = root / "build/kernel" / args.config
+log = root / ("build/kernel-objects.log" if args.config == "BRINGUP" else "build/ramdisk-kernel-objects.log")
+subprocess.run(["python3", str(root / "tools/build-version.py"), "--config", args.config], check=True)
+swap = "swapbsd.o" if (out / "swapbsd.c").exists() else "swapgeneric.o"
 with log.open("w") as stream:
     result = subprocess.run(["make", "-k", "-j" + os.environ.get("JOBS", "8"),
-                             "objects", "ioconf.o", "param.o", "swapgeneric.o", "vers.o"], cwd=out,
+                             "objects", "ioconf.o", "param.o", swap, "vers.o"], cwd=out,
                             stdout=stream, stderr=subprocess.STDOUT)
 if result.returncode:
     raise SystemExit(f"Kernel object compilation failed; inspect {log}")
@@ -21,7 +26,7 @@ makefile = (out / "Makefile").read_text().replace("\\\n", " ")
 match = re.search(r"^OBJS=(.*)$", makefile, re.MULTILINE)
 if not match:
     raise SystemExit("Generated Makefile has no OBJS list")
-objects = match.group(1).split() + ["ioconf.o", "param.o", "swapgeneric.o", "vers.o"]
+objects = match.group(1).split() + ["ioconf.o", "param.o", swap, "vers.o"]
 for name in objects:
     data = (out / name).read_bytes()
     if (data[:7] != b"\x7fELF\x02\x01\x01" or

@@ -1,12 +1,16 @@
 #!/usr/bin/env python3
 """Overlay the architecture onto pristine release sources and run config(8)."""
+import argparse
 from pathlib import Path
 import subprocess
 
 root = Path(__file__).resolve().parent.parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("--config", choices=("BRINGUP", "RAMDISK"), default="BRINGUP")
+args = parser.parse_args()
 source = root / "upstream/openbsd-8.0/sys"
 overlay = root / "build/sys"
-out = root / "build/kernel/BRINGUP"
+out = root / "build/kernel" / args.config
 if not source.is_dir():
     raise SystemExit("Run make source first")
 overlay.mkdir(parents=True, exist_ok=True)
@@ -68,5 +72,5 @@ for path in (port_arch / "conf").iterdir():
     link(target, arch / "conf" / path.name)
 subprocess.run([str(root / "build/host/config/config"), "-s", str(overlay),
                 "-b", str(out),
-                str(overlay / "arch/loongarch64/conf/BRINGUP")], check=True)
-print(f"Generated LoongArch BRINGUP configuration: {out}")
+                str(overlay / "arch/loongarch64/conf" / args.config)], check=True)
+print(f"Generated LoongArch {args.config} configuration: {out}")

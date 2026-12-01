@@ -29,6 +29,7 @@ copy.o switch_asm.o sigcode.o: assym.h
 ioconf.o: ioconf.c
 param.o: $S/conf/param.c
 swapgeneric.o: $S/conf/swapgeneric.c
+swapbsd.o: swapbsd.c
 vers.o: vers.c
 # Keep the generated source as the first prerequisite used by $<.
-${OBJS} ioconf.o param.o swapgeneric.o vers.o: $(wildcard machine/*.h) Makefile
+${OBJS} ioconf.o param.o swapgeneric.o swapbsd.o vers.o: $(wildcard machine/*.h) Makefile

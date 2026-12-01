@@ -25,6 +25,7 @@ parser.add_argument('--require-efi-ffs-version', type=int, choices=(1, 2), help=
 parser.add_argument('--require-efi-ffs', action='store_true', help='require kernel loading from FFS')
 parser.add_argument('--require-efi-entropy', action='store_true', help='provide virtio RNG to firmware and require seeded kernel boot')
 parser.add_argument('--preceding-disk', type=Path, help='attach a read-only virtio disk before the root to test disk identity')
+parser.add_argument('--ramdisk-root', action='store_true', help='boot an embedded init fixture without any backing disk')
 parser.add_argument('--disk-bridge', action='store_true', help='place the virtio root disk behind a PCIe root port')
 parser.add_argument('--disk-readonly', action='store_true', help='prevent guest and firmware writes to the root fixture')
 parser.add_argument('--efi-boot-root', action='store_true', help='boot EFI from the test root disk itself')
@@ -78,6 +79,14 @@ if args.library_sources and (args.storage_phase or args.network_port or args.ent
     parser.error('--library-sources requires the dedicated virtio native-library fixture')
 if args.entropy_devices != 1 and not args.entropy:
     parser.error('--entropy-devices requires --entropy')
+if args.ramdisk_root:
+    if (args.image is None or args.image.stem != 'init-test' or
+            args.disk_device != 'virtio' or args.disk_bridge or args.preceding_disk or
+            args.efi_boot_root or args.efi_media or args.library_sources or
+            args.filesystem_media or args.storage_phase or args.save_image or
+            args.require_root_fsck or args.require_interrupt or args.virtio_intx):
+        parser.error('--ramdisk-root requires the direct-boot embedded init fixture')
+    args.require_auto_root = True
 if args.disk_bridge and (args.disk_device != 'virtio' or args.preceding_disk or args.require_high_bars):
     parser.error('--disk-bridge requires a virtio disk without preceding disks or high-BAR assertions')
 if args.virtio_intx and args.disk_device != 'virtio':
@@ -93,7 +102,7 @@ efi_boot = bool(args.efi_media or args.efi_boot_root)
 root_unit = 1 if args.efi_media and args.disk_device == 'usb' else 0
 if args.preceding_disk:
     root_unit += 1
-root_disk = f'sd{root_unit}'
+root_disk = 'rd0' if args.ramdisk_root else f'sd{root_unit}'
 log_name = 'user' if args.image is None else {
     'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'gpt-newfs-test': 'newfs', 'newfs-test': 'newfs', 'vnd-test': 'vnd', 'tcpdump-test': 'tcpdump', 'bpf-test': 'bpf', 'pty-test': 'pty', 'compiler-build-test': 'compiler-build', 'makedev-test': 'makedev', 'installboot-test': 'installboot', 'futex-test': 'futex', 'extent-test': 'extent', 'ipc-test': 'ipc', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
     'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'cxx-shared-test': 'cxx-shared', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain', 'build-tools-test': 'build-tools'
@@ -113,14 +122,15 @@ if args.entropy:
 log_prefix = 'compiler-resumed' if args.require_native_compiler else 'native-efi' if args.require_native_efi else 'native-kernel-relinked' if args.require_native_kernel else 'world-resumed' if args.require_native_world else 'native-perl' if args.require_native_perl else 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
 if args.network_ipv6:
     log_prefix = 'network6'
-log_prefix = args.log_prefix or log_prefix
+log_prefix = args.log_prefix or ('ramdisk' if args.ramdisk_root else log_prefix)
 memory_mib = args.memory_mib or (8192 if args.require_native_compiler or args.require_native_world or args.require_native_kernel or log_name in ('compiler-build', 'memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
 interactive = log_name in ('compiler-build', 'makedev', 'installboot', 'futex', 'extent', 'newfs', 'vnd', 'tcpdump', 'bpf', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         tempfile.TemporaryDirectory(prefix="qemu-disk-", dir=root / "build") as disk_tmp:
     # Keep large guest disks off /tmp, which may be a small RAM-backed filesystem.
     disk = Path(disk_tmp) / "root.img"
-    shutil.copyfile(args.image if args.image else root / "build/user-test.img", disk)
+    if not args.ramdisk_root:
+        shutil.copyfile(args.image if args.image else root / "build/user-test.img", disk)
     endpoint = str(Path(tmp) / "qmp")
     events = []
     cmd = [args.qemu,
@@ -129,6 +139,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
            "-no-reboot", "-S", "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel", str(args.kernel.resolve()),
            "-drive", f"file={disk},format=raw,if=none,id=disk" + (",readonly=on" if args.disk_readonly else ""),
            "-device", "virtio-blk-pci,drive=disk,addr=2"]
+    if args.ramdisk_root:
+        del cmd[-4:]  # No drive or virtio disk device.
     if args.disk_bridge:
         cmd[-2:] = ['-device', 'pcie-root-port,id=bridge,addr=1,chassis=1',
                      '-device', 'virtio-blk-pci,drive=disk,bus=bridge,addr=0']
@@ -231,6 +243,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                      b"test \"$PPID\" -eq 1 && /bin/sh /etc/shell-check.sh && /usr/bin/printf 'RELEASE_INIT_OK\\n' && /sbin/halt -p\n")]
     if log_name == 'init':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"test \"$PPID\" -eq 1 && /usr/bin/uname -sm && /bin/sh /etc/shell-check.sh && /usr/bin/printf 'RELEASE_INIT_OK\\n' && /sbin/halt -p\n")
+    if args.ramdisk_root:
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"test \"$PPID\" -eq 1 && /bin/sh /etc/ramdisk-check.sh && /usr/bin/printf 'RELEASE_INIT_OK\\n' && /sbin/halt -p\n")
     if args.storage_phase:
         prompts[-1] = (rb"(?:^|[\r\n])# $",
             f"/bin/sh /etc/storage-check.sh {args.storage_phase} {root_disk} && /sbin/halt -p\n".encode())
@@ -457,6 +471,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         assert b"swap device" not in output, output
     assert b"panic:" not in output, output
     assert ("root on "+root_disk+"a").encode() in output, output
+    if args.ramdisk_root:
+        assert b"sd0 at" not in output, output
+        assert b"RAMDISK_WRITE_OK" in output, output
     if args.disk_device == "usb":
         assert b"xhci0 at pci0" in output, output
         assert b"umass0 at uhub" in output, output

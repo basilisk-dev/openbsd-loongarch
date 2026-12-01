@@ -404,6 +404,23 @@ kernel also passes (`build/entry32-small-validation.log`). These are
 cross-built test kernels and loader. An embedded installer filesystem and
 the complete installer remain to be implemented and validated.
 
+`make check-ramdisk` now builds a separate `RAMDISK` configuration with the
+release `rd` driver, an 8 MiB embedded FFS root, and generated fixed-root
+configuration for `rd0a`. Host kernel tools accept `--config RAMDISK` and
+keep objects and version metadata separate from `BRINGUP`. The unmodified
+release `rdsetroot` is built against the host libelf/libbsd with the existing
+Linux compatibility header and ELF section-name definitions. Embedding is
+checked by extracting and comparing the complete filesystem image.
+The guest boots with no block disk attached, selects `rd0a` without root
+prompts, runs release init and shell checks, remounts the ramdisk writable,
+and writes and reads a file before clean poweroff. Evidence is in
+`build/ramdisk-{image-validation,validation}.log`; the normal disk-backed
+init regression also passes in `build/ramdisk-normal-regress-validation.log`.
+This embedded userland is a small cross-built fixture, not the install/upgrade
+program or release installation media. EFI ramdisk boot and native RAMDISK
+builds remain unverified.
+
+
 
 RAM discovery uses QEMU virt's FDT at physical 0x100000 and the release's FDT
 parser. It validates page-aligned, nonoverlapping RAM ranges and excludes low

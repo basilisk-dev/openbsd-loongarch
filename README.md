@@ -4,7 +4,7 @@ Work in progress. **The release userland and full driver support are unfinished.
 The linked kernel discovers RAM, initializes UVM, attaches serial and virtio
 block devices, and mounts an FFS root in QEMU. Release init runs as PID 1
 and starts an interactive release ksh on the serial console. Static libc,
-compiler-rt, curses, libutil, libm, libkvm, libz, static/shared libc++/libc++abi and 63 selected base programs build. Persistent FFS
+compiler-rt, curses, libutil, libm, libkvm, libz, static/shared libc++/libc++abi, libcrypto/libssl/libtls and 65 selected base programs build. Persistent FFS
 writes, bidirectional virtio TCP and normal synced poweroff work; a complete multi-user
 installation and full driver support remain unfinished.
 
@@ -985,7 +985,7 @@ traversal with exec, symlinks, timestamps, listing, and cleanup on writable FFS.
 It requires `UTILS_OK` and synced shutdown. Evidence is in `build/utils-test.log`
 and `build/utils-qmp.json`; the interactive fixture is `build/utils-test.img`.
 Together with the libkvm consumers, archive tools, make, install, and stat below,
-the selected static release program count is 63; this is not a complete base-system build.
+the selected static release program count is 65; this is not a complete base-system build.
 `tools/build-base-programs.py` optionally accepts program names to rebuild a
 subset; with no arguments it builds the full selected list.
 
@@ -1529,3 +1529,14 @@ synced guest shutdown. The TLS test accepts EOF or an error on the server after
 client certificate rejection, since TLS 1.3 can finish the server handshake
 before the client rejects the certificate. Native library builds, the full TLS
 regression suite and network-daemon integration remain unfinished.
+
+`make check-crypto-tools` runs the release openssl and nc utilities. It passed
+SHA-256 known-answer, EC key generation, signing/verification, altered-message
+rejection, self-signed certificate creation/verification, random-output and
+bidirectional Unix-domain netcat checks. It also passed authenticated TLS
+transfer through nc over guest TCP loopback. Evidence is in
+`build/crypto-tools-validation.log` and `build/crypto-tools-qmp.json`, including
+synced guest shutdown. The utility image now includes openssl, nc, ifconfig and
+the release SSL configuration/CA bundle. Test keys and certificates are created
+inside the disposable guest and removed after the test. These utility checks
+do not establish full daemon or external-network TLS coverage.

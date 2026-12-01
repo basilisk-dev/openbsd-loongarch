@@ -16,7 +16,7 @@ flags = [os.environ.get('CLANG','clang'), '--target=loongarch64-unknown-openbsd'
     '-gdwarf-4', '-nostdinc', '-I'+str(root/'build/user-sysroot/usr/include')]
 make = [str(root/'build/host/make/make'), '-r', '-m', str(release/'share/mk')]
 programs = ['ksh', 'echo', 'cat', 'true', 'false', 'test', 'pwd', 'sleep', 'printf', 'init', 'reboot', 'mount', 'mount_ffs', 'fsck_ffs',
-             'dd', 'cp', 'mv', 'rm', 'mkdir', 'ln', 'chmod', 'sync', 'cmp', 'ifconfig', 'ping', 'route', 'pwd_mkdb', 'id', 'login', 'getty', 'su', 'login_passwd', 'encrypt', 'uname', 'ls', 'date', 'sysctl', 'hostname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'dmesg', 'ps', 'fstat', 'vmstat', 'pax', 'compress', 'make', 'xinstall', 'stat', 'mtree', 'ldconfig']
+             'dd', 'cp', 'mv', 'rm', 'mkdir', 'ln', 'chmod', 'sync', 'cmp', 'ifconfig', 'ping', 'route', 'pwd_mkdb', 'id', 'login', 'getty', 'su', 'login_passwd', 'encrypt', 'uname', 'ls', 'date', 'sysctl', 'hostname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'dmesg', 'ps', 'fstat', 'vmstat', 'pax', 'compress', 'make', 'xinstall', 'stat', 'mtree', 'ldconfig', 'openssl', 'nc']
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('programs', nargs='*', help='build only these selected release programs')
 selected = parser.parse_args().programs or programs
@@ -25,7 +25,7 @@ if set(selected) - set(programs):
 for name in selected:
     if name in ('init', 'reboot', 'mount', 'mount_ffs', 'fsck_ffs', 'ifconfig', 'ping', 'route', 'sysctl', 'dmesg'):
         directory = 'sbin'
-    elif name in ('true', 'false', 'printf', 'cmp', 'id', 'login', 'su', 'encrypt', 'uname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'fstat', 'vmstat', 'compress', 'make', 'xinstall', 'stat'):
+    elif name in ('true', 'false', 'printf', 'cmp', 'id', 'login', 'su', 'encrypt', 'uname', 'env', 'find', 'sed', 'head', 'tail', 'wc', 'tee', 'cut', 'tr', 'uniq', 'basename', 'dirname', 'touch', 'readlink', 'fstat', 'vmstat', 'compress', 'make', 'xinstall', 'stat', 'openssl', 'nc'):
         directory = 'usr.bin'
     elif name in ('pwd_mkdb', 'mtree'):
         directory = 'usr.sbin'
@@ -42,6 +42,10 @@ for name in selected:
     (dest/'Makefile').write_text('MACHINE=loongarch64\nMACHINE_ARCH=loongarch64\nCOMPILER_VERSION=clang\n'+body+'\nSRCS?=${PROG}.c\nSELECTED:=${SRCS}\n')
     sources = subprocess.check_output(make+['-f',str(dest/'Makefile'),'-V','SELECTED'],cwd=source,text=True).split()
     extras = ['-DEMACS','-DVI','-I'+str(release/'lib/libc/gen')] if name == 'ksh' else ['-DDEBUGSHELL','-DSECURE'] if name == 'init' else []
+    if name in ('openssl', 'nc'):
+        extras += ['-I'+str(root/'build/tls-include')]
+    if name == 'openssl':
+        extras += ['-DLIBRESSL_INTERNAL']
     if name == 'vmstat':
         extras += ['-D_LIBKVM']
     search = [source]
@@ -67,6 +71,8 @@ for name in selected:
     if any(code for _,code,_ in results):
         raise SystemExit(f'{name} compile failed: {dest}/build.log')
     libs = ['build/curses/libcurses.a'] if name == 'ksh' else ['build/libutil/libutil.a'] if name in ('init','reboot','mount','fsck_ffs','pwd_mkdb','login','getty','login_passwd','ls','date','wc','make') else []
+    if name in ('openssl', 'nc'):
+        libs += ['build/libtls/libtls.a', 'build/libssl/libssl.a', 'build/libcrypto/libcrypto.a']
     if name == 'compress':
         libs += ['build/libz/libz.a']
     if name in ('dmesg', 'ps', 'fstat', 'vmstat'):

@@ -247,7 +247,7 @@ curses: host-make
 	CLANG=$(CLANG) python3 tools/build-curses.py
 libutil: host-make
 	CLANG=$(CLANG) python3 tools/build-libutil.py
-base-programs: libc-objects csu-objects compiler-rt curses libutil libm libkvm libz
+base-programs: libc-objects csu-objects compiler-rt curses libutil libm libkvm libz tls-libraries
 	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-base-programs.py
 shell-check-image: base-programs host-makefs
 	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-shell-check.py
@@ -452,6 +452,12 @@ tls-image: cross-sdk init-image ldso tls-libraries
 	LD_LLD=$(LD_LLD) python3 tools/build-tls-image.py
 check-tls: kernel tls-image
 	python3 tools/check-user.py $(QEMU) build/tls-test.img
+
+.PHONY: crypto-tools-image check-crypto-tools
+crypto-tools-image: utils-image
+	python3 tools/build-crypto-tools-image.py
+check-crypto-tools: kernel crypto-tools-image
+	python3 tools/check-user.py $(QEMU) build/crypto-tools-test.img
 
 .PHONY: native-llvm native-llvm-backend native-llvm-libraries native-toolchain tablegen-image check-tablegen
 native-llvm: cross-sdk host-make

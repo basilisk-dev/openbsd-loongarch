@@ -19,6 +19,7 @@ parser.add_argument('image', nargs='?', type=Path)
 parser.add_argument('--filesystem-media', type=Path, help='directory containing FAT and ISO fixture disks')
 parser.add_argument('--save-fat-image', type=Path, help='preserve the filesystem fixture FAT disk')
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
+parser.add_argument('--efi-media', type=Path, help='boot loader/kernel from this read-only GPT disk using EDK2')
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd', help='kernel ELF image to boot')
 parser.add_argument('--log-prefix', help='independent console/QMP log filename prefix')
 parser.add_argument('--save-image', type=Path, help='preserve the final disk, including on test failure')
@@ -118,7 +119,17 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.library_sources:
         cmd += ['-drive', f'file={args.library_sources.resolve()},format=raw,if=none,id=sources,readonly=on',
                 '-device', 'virtio-blk-pci,drive=sources,addr=3']
-    if interactive and log_name != 'login':
+    if args.efi_media:
+        # The test root remains sd0; firmware boots the separate ESP disk first.
+        index = cmd.index('-kernel')
+        del cmd[index:index+2]
+        variables = Path(disk_tmp)/'vars.fd'
+        shutil.copyfile('/usr/share/qemu/edk2-loongarch64-vars.fd', variables)
+        cmd += ['-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/qemu/edk2-loongarch64-code.fd',
+                '-drive', f'if=pflash,format=raw,file={variables}',
+                '-drive', f'if=none,id=efi,format=raw,readonly=on,file={args.efi_media.resolve()}',
+                '-device', 'virtio-blk-pci,drive=efi,addr=0x1f,bootindex=1']
+    if interactive and log_name != 'login' and not args.efi_media:
         cmd += ["-append", "-s"]
     if args.network_port:
         netdev = "user,id=net0" + (",ipv4=on,ipv6=on,ipv6-net=fec0::/64,ipv6-host=fec0::2" if args.network_ipv6 else "")
@@ -271,7 +282,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     console_log = (root / f"build/{log_prefix}-test.log").open("wb", buffering=0)
     try:
         # Full native libraries compile normal, profiled and PIC variants under TCG.
-        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_world or log_name == 'world-build') else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 45 if interactive else 15)
+        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_world or log_name == 'world-build') else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 45 if interactive else 15) + (60 if args.efi_media else 0)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -355,6 +366,10 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         if args.save_fat_image:
             shutil.copyfile(fat_disk, args.save_fat_image)
     print(output.decode(errors="replace"), end="")
+    if args.efi_media:
+        assert b'EFI_KERNEL_LOADED:' in output, output
+        assert b'EFI memory handoff accepted' in output, output
+        assert b'EFI_LOADER_FAILED:' not in output, output
     assert b"panic:" not in output, output
     assert b"root on sd0a" in output, output
     if args.disk_device == "usb":

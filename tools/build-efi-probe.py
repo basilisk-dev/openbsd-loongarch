@@ -1,11 +1,15 @@
 #!/usr/bin/env python3
-"""Build an EFI firmware-entry probe using the port's loader startup code."""
+"""Build the EFI ABI probe or development kernel loader."""
+import argparse
 from pathlib import Path
 import re
 import struct
 import subprocess
 root = Path(__file__).resolve().parent.parent
-out = root/'build/efi-probe'
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--loader', action='store_true', help='build the development kernel loader instead of the ABI probe')
+args = parser.parse_args()
+out = root/'build'/('efi-loader' if args.loader else 'efi-probe')
 out.mkdir(exist_ok=True)
 source = root/'port/sys/arch/loongarch64/stand/efiboot'
 machine = out/'machine'
@@ -21,11 +25,13 @@ flags = ['clang', '--target=loongarch64-unknown-openbsd', '-march=loongarch64',
     '-I'+str(root/'upstream/openbsd-8.0/sys/arch/riscv64/stand/efiboot'),
     '-I'+str(root/'port/sys/stand/efi/include/loongarch64')]
 objects = []
-paths = [source/'start.S', source/'self_reloc.c', root/'bootstrap/efi/probe.c',
+paths = [source/'start.S', source/'self_reloc.c', source/'loader.c' if args.loader else root/'bootstrap/efi/probe.c',
     root/'upstream/openbsd-8.0/sys/arch/riscv64/stand/efiboot/fdt.c']
 paths += [root/'upstream/openbsd-8.0/sys/lib/libsa'/name for name in
-    ('memcpy.c', 'memmove.c', 'memset.c', 'strchr.c', 'strcmp.c', 'strncmp.c')]
+    ('memcmp.c', 'memcpy.c', 'memmove.c', 'memset.c', 'strchr.c', 'strcmp.c', 'strncmp.c')]
 paths += [root/'upstream/openbsd-8.0/sys/lib/libkern/strlen.c']
+if args.loader:
+    paths.append(source/'enter.S')
 for path in paths:
     obj = out/(path.stem+'.o')
     subprocess.run([*flags, '-c', str(path), '-o', str(obj)], check=True)
@@ -36,10 +42,10 @@ subprocess.run(['ld.lld', '-m', 'elf64loongarch', '--no-relax', '-shared',
     *objects, '-o', str(elf)], check=True)
 undefined = subprocess.check_output(['llvm-nm', '--undefined-only', str(elf)], text=True)
 if undefined.strip():
-    raise SystemExit('EFI probe has unresolved symbols: ' + undefined)
+    raise SystemExit('EFI executable has unresolved symbols: ' + undefined)
 relocations = subprocess.check_output(['llvm-readelf', '-r', str(elf)], text=True)
 types = re.findall(r'R_LARCH_[A-Z0-9_]+', relocations)
-if not types or set(types) - {'R_LARCH_NONE', 'R_LARCH_RELATIVE'}:
+if (not types and not args.loader) or set(types) - {'R_LARCH_NONE', 'R_LARCH_RELATIVE'}:
     raise SystemExit('EFI startup supports only relative relocations: ' + relocations)
 subprocess.run(['llvm-objcopy', '-O', 'binary',
     *[arg for section in ('.text', '.data', '.sdata', '.dynamic', '.dynsym', '.dynstr', '.rela.dyn', '.reloc')

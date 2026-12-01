@@ -2101,10 +2101,10 @@ python3 tools/check-efi-probe.py --image build/fat-variants-result.img
 
 Evidence is `build/efi-probe-build.log`, `build/efi-probe-validation.log` and
 `build/efi-probe-test.log`. The checker uses private copies of writable firmware
-variables and disk media; firmware code is read-only. The full loader still
-needs disk/kernel loading, firmware memory-map handling, ExitBootServices,
-platform data and the architecture-specific kernel handoff. This result does
-not establish OpenBSD kernel boot through EFI, an installer or release media.
+variables and disk media; firmware code is read-only. This probe alone does
+not establish OpenBSD kernel boot through EFI. The development kernel loader
+described below now exercises that separate path; installation and release
+media remain incomplete.
 
 The EFI probe also exercises the loaded-image and simple-filesystem protocols
 on its actual boot volume. It opens the guest-written marker, seeks to check
@@ -2137,8 +2137,8 @@ The preceding native kernel is retained as `build/bsd.native-relinked`.
 
 This newer native build captured sources before the PTY, BPF, vnode-disk and
 MFS configuration additions. Those remain validated with cross-built kernels.
-A complete native base build, native compiler rebuild, EFI kernel handoff and
-full installation remain incomplete.
+A complete native base build, native compiler rebuild and full installation
+remain incomplete.
 
 Firmware platform-table discovery exposed an important EFI limitation. The
 installed QEMU EDK2 logs an internal DTB, but does not publish FDT_TABLE_GUID
@@ -2154,8 +2154,8 @@ one is provided, but that path has not passed on this firmware. The stricter
 `--require-fdt` option was tested and fails here with the explicit missing-tree
 reason (`build/efi-require-fdt-validation.log`). Earlier FDT-only attempts are
 recorded in `build/efi-fdt-initial-test.log` and
-`build/efi-fdt-detail-validation.log`. EFI kernel boot must address this gap
-rather than assuming that the firmware's internal DTB is publicly available.
+`build/efi-fdt-detail-validation.log`. The QEMU-specific loader below addresses
+this gap using QEMU's ROM tree, independently of the internal firmware DTB.
 The probe build now discards unused parser/library sections and explicitly
 retains its embedded PE header.
 
@@ -2163,3 +2163,45 @@ A further native kernel build is running from the latest configuration,
 including PTYs, BPF, vnode disks and MFS. Its logs use `kernel-latest`; the
 intended saved disk is `build/native-kernel-latest.img`. It is not yet a
 validated replacement for the completed native-current artifact.
+
+The development EFI loader now boots the OpenBSD kernel and runs userland
+through QEMU EDK2 without `-kernel`. It opens `/bsd.elf` on its EFI system
+partition, checks the ELF machine, segment bounds and executable entry,
+allocates and loads the kernel, obtains the EFI memory map and exits boot
+services. A versioned physical-address handoff supplies the map, platform
+tree, firmware table pointers and single-user boot arguments. Kernel memory
+initialization preserves loader allocations, runtime services and ACPI RAM,
+then makes boot-services and conventional RAM available to UVM.
+
+For this defined QEMU platform, the loader copies the real tree from physical
+0x100000 into retained loader memory. QEMU 11.0.1 installs that ROM tree for
+firmware boots too; see its
+[virt-fdt-build.c](https://github.com/qemu/qemu/blob/v11.0.1/hw/loongarch/virt-fdt-build.c)
+and [virt.h](https://github.com/qemu/qemu/blob/v11.0.1/include/hw/loongarch/virt.h).
+The EFI map determines RAM availability; the tree supplies interrupt-controller,
+UART, PCI and other device descriptions. This is QEMU-specific device discovery,
+not a hardware ACPI attachment implementation.
+
+Validation passed with 512 MiB and 8 GiB guests: firmware kernel loading,
+EFI memory handoff, controller/PCI/virtio attachment, FFS root mount,
+static/shared SHA256, big integers, AES-GCM and Ed25519, and synced guest
+poweroff confirmed through QMP. The same kernel also passed the direct-boot
+crypto regression. Evidence is `build/efi-kernel-crypto-validation.log`,
+`build/efi-kernel-highmem-validation.log` and
+`build/efi-direct-regression-validation.log`, with corresponding console/QMP
+logs. The validated cross-built kernel is BRINGUP #58.
+
+```sh
+python3 tools/build-efi-probe.py --loader
+python3 tools/build-efi-kernel-media.py --image build/fat-variants-result.img
+python3 tools/check-user.py qemu-system-loongarch64 build/crypto-test.img \
+    --efi-media build/efi-kernel-media.img --log-prefix efi-kernel-crypto
+```
+
+`make check-efi-kernel` builds its prerequisite GPT/FAT and crypto fixtures.
+This remains a development loader: it expects a kernel at physical 2 MiB
+with all loaded segments below 8 MiB, reads only `/bsd.elf` on the ESP,
+passes `-s`, and uses a separate test root disk. Root selection is answered by
+the test harness. FFS kernel loading, loader entropy, boot configuration,
+installer/upgrade integration and release media remain outstanding. The
+validated native kernel artifacts above do not yet include this EFI handoff.

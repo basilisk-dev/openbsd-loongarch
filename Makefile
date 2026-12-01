@@ -630,3 +630,11 @@ efi-probe:
 	python3 tools/build-efi-probe.py
 check-efi-probe: efi-probe check-gpt-newfs
 	python3 tools/check-efi-probe.py $(QEMU)
+
+.PHONY: efi-loader efi-kernel-media check-efi-kernel
+efi-loader:
+	python3 tools/build-efi-probe.py --loader
+efi-kernel-media: efi-loader check-gpt-newfs
+	python3 tools/build-efi-kernel-media.py
+check-efi-kernel: efi-kernel-media crypto-image
+	python3 tools/check-user.py $(QEMU) build/crypto-test.img --efi-media build/efi-kernel-media.img --log-prefix efi-kernel-crypto

@@ -3,8 +3,9 @@
 #include <sys/systm.h>
 #include <uvm/uvm_extern.h>
 #include <dev/ofw/fdt.h>
+#include <machine/bootinfo.h>
 
-/* QEMU virt direct-ELF FDT location; firmware loader handoff is still pending. */
+/* QEMU virt ROM device tree, also copied by our EFI loader. */
 #define VIRT_FDT_PA 0x100000UL
 #define MAX_RANGES VM_PHYSSEG_MAX
 static struct { paddr_t start, end; } available[MAX_RANGES];
@@ -41,24 +42,18 @@ reserve(paddr_t start, psize_t size)
 	}
 }
 
-void
-loongarch_memory_init(paddr_t kernel_end)
+static void
+loongarch_fdt_init(paddr_t address, uint64_t maximum)
 {
-	struct fdt_head *fh = (void *)PHYS_TO_DMAP(VIRT_FDT_PA);
-	struct fdt_reg reg;
-	void *node, *root;
-	char *type;
+	struct fdt_head *fh = (void *)PHYS_TO_DMAP(address);
 	uint32_t size, off, len;
-	uint64_t total = 0;
-	unsigned int i, j;
-	int idx, found = 0;
 
 	/* Bound the firmware blob before the release parser follows offsets.
 	 * QEMU supplies a v17 tree below the image at 2 MiB. */
 	size = betoh32(fh->fh_size);
 	if (betoh32(fh->fh_magic) != FDT_MAGIC ||
 	    betoh32(fh->fh_version) != 17 || size < sizeof(*fh) ||
-	    size > 0x100000)
+	    size > maximum)
 		panic("memory: invalid QEMU FDT header");
 	off = betoh32(fh->fh_struct_off);
 	len = betoh32(fh->fh_struct_size);
@@ -69,6 +64,22 @@ loongarch_memory_init(paddr_t kernel_end)
 	len = betoh32(fh->fh_strings_size);
 	if (off > size || len > size - off || !fdt_init(fh))
 		panic("memory: invalid FDT strings or tree");
+}
+
+void
+loongarch_memory_init(paddr_t kernel_end)
+{
+	struct fdt_head *fh = (void *)PHYS_TO_DMAP(VIRT_FDT_PA);
+	struct fdt_reg reg;
+	void *node, *root;
+	char *type;
+	uint32_t size, off;
+	uint64_t total = 0;
+	unsigned int i, j;
+	int idx, found = 0;
+
+	loongarch_fdt_init(VIRT_FDT_PA, 0x100000);
+	size = betoh32(fh->fh_size);
 	root = fdt_find_node("/");
 	if (root == NULL)
 		panic("memory: missing FDT root");
@@ -133,4 +144,93 @@ loongarch_memory_init(paddr_t kernel_end)
 		    atop(available[i].start), atop(available[i].end), 0);
 	}
 	printf("OpenBSD/loongarch64: registered %d RAM pages before reservations\n", physmem);
+}
+
+/* EFI handoff for QEMU virt. Device attachment still uses the virt platform. */
+void
+loongarch_memory_init_efi(paddr_t kernel_end,
+    const struct loongarch_bootinfo *info)
+{
+	struct loongarch_efi_memory descriptor;
+	uint64_t offset, total = 0;
+	paddr_t start, end;
+	unsigned int i, j;
+	int contains_kernel = 0;
+
+	if (info->fdt == 0 || info->fdt >= (1UL << 48) ||
+	    info->fdt_size < sizeof(struct fdt_head) || info->fdt_size > 0x100000 ||
+	    info->fdt_size > (1UL << 48) - info->fdt)
+		panic("memory: invalid EFI FDT bounds");
+	loongarch_fdt_init(info->fdt, info->fdt_size);
+
+	if (info->descriptor_size < sizeof(descriptor) ||
+	    info->descriptor_size > 4096 ||
+	    info->memory_map_size == 0 || info->memory_map_size > 1024 * 1024 ||
+	    info->memory_map_size % info->descriptor_size ||
+	    info->memory_map == 0 || info->memory_map >= (1UL << 48) ||
+	    info->memory_map_size > (1UL << 48) - info->memory_map)
+		panic("memory: invalid EFI map bounds");
+	for (offset = 0; offset < info->memory_map_size;
+	    offset += info->descriptor_size) {
+		memcpy(&descriptor, (void *)PHYS_TO_DMAP(info->memory_map + offset),
+		    sizeof(descriptor));
+		/* Loader, boot/runtime services, conventional and ACPI RAM. */
+		if (descriptor.type < 1 || descriptor.type > 10 || descriptor.type == 8)
+			continue;
+		if (!descriptor.pages)
+			continue;
+		start = descriptor.physical_start;
+		if ((start & PAGE_MASK) || start >= (1UL << 48) ||
+		    descriptor.pages > ((1UL << 48) - start) / PAGE_SIZE)
+			panic("memory: invalid EFI RAM range");
+		end = start + descriptor.pages * PAGE_SIZE;
+		total += descriptor.pages;
+		if (start <= 0x200000 && end >= kernel_end)
+			contains_kernel = 1;
+		/* Keep loader allocations, runtime services and ACPI tables intact.
+		 * Boot services memory is reusable only after ExitBootServices. */
+		if (descriptor.type != 3 && descriptor.type != 4 && descriptor.type != 7)
+			continue;
+		if (descriptor.attributes & (1ULL << 63))
+			continue;
+		for (i = 0; i < nranges;) {
+			if (start < available[i].end && end > available[i].start)
+				panic("memory: overlapping EFI RAM ranges");
+			if (end == available[i].start || start == available[i].end) {
+				start = MIN(start, available[i].start);
+				end = MAX(end, available[i].end);
+				available[i] = available[--nranges];
+				i = 0;
+			} else
+				i++;
+		}
+		if (nranges == MAX_RANGES)
+			panic("memory: too many EFI RAM ranges");
+		available[nranges].start = start;
+		available[nranges++].end = end;
+	}
+	if (!contains_kernel || total > INT_MAX || nranges == 0)
+		panic("memory: EFI map lacks loaded kernel or usable RAM");
+	physmem = total;
+	reserve(0, kernel_end);
+	/* Sort for stable diagnostics and UVM's segment insertion. */
+	for (i = 0; i < nranges; i++)
+		for (j = i + 1; j < nranges; j++)
+			if (available[j].start < available[i].start) {
+				start = available[i].start;
+				end = available[i].end;
+				available[i] = available[j];
+				available[j].start = start;
+				available[j].end = end;
+			}
+	uvmexp.pagesize = PAGE_SIZE;
+	uvm_setpagesize();
+	for (i = 0; i < nranges; i++) {
+		if (available[i].start == available[i].end)
+			continue;
+		printf("EFI RAM available: %lx-%lx\n", available[i].start, available[i].end);
+		uvm_page_physload(atop(available[i].start), atop(available[i].end),
+		    atop(available[i].start), atop(available[i].end), 0);
+	}
+	printf("OpenBSD/loongarch64: EFI memory handoff accepted, %d RAM pages\n", physmem);
 }

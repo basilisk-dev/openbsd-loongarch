@@ -7,6 +7,10 @@ int __isthreaded;
 struct gmonparam _gmonparam = { .state = GMON_PROF_OFF };
 static u_short froms[16];
 static struct tostruct tos[8];
+static u_short asm_froms[16];
+static struct tostruct asm_tos[8];
+extern long profile_asm_call(void);
+extern char profile_asm_frompc[], profile_asm_sample[];
 extern long profile_call(void);
 extern long profile_sample(long, double);
 extern char profile_frompc[];
@@ -31,5 +35,19 @@ check_profiling(void)
         return 91;
     if (profile_call() != 42 || tos[1].count != 4)
         return 92;
+    p->froms = asm_froms;
+    p->tos = asm_tos;
+    p->lowpc = (uintptr_t)profile_asm_frompc;
+    p->state = GMON_PROF_ON;
+    for (int i = 0; i < 4; i++)
+        if (profile_asm_call() != 42)
+            return 93;
+    p->state = GMON_PROF_OFF;
+    if (asm_tos[0].link != 1 || asm_froms[0] != 1 || asm_tos[1].count != 4 ||
+        asm_tos[1].selfpc < (uintptr_t)profile_asm_sample ||
+        asm_tos[1].selfpc >= (uintptr_t)profile_asm_sample + 256)
+        return 94;
+    if (profile_asm_call() != 42 || asm_tos[1].count != 4)
+        return 95;
     return 0;
 }

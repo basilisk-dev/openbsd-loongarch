@@ -1391,3 +1391,14 @@ as `build/native-shared-libraries.img`; evidence is in
 `build/native-shared-libraries-qmp.json`. The guest synced and powered itself off.
 The default `make check-native-libraries` now includes these library checks.
 Source copying preserves timestamps so retained native objects can be reused.
+
+LoongArch user assembly now supports `PROF`/`GPROF` entry instrumentation.
+`ENTRY_NP` remains uninstrumented. The `_mcount` wrapper preserves integer
+arguments, FCSR, and the scalar/LSX/LASX argument registers selected by CPUCFG.
+This removes the assembly-profiling build error encountered in native libc's
+`__semctl.po`. The libc integration fixture passed both compiler-generated and
+assembly-generated call-graph collection, including integer/floating argument
+preservation and disabled-profiling behavior, with synced QEMU shutdown.
+Evidence: `build/assembly-profile-validation.log` and `build/libc-qmp.json`.
+The la464 run exercises LASX saves; scalar-only and LSX-only profiling paths
+have not been separately run. Kernel profiling remains unsupported.

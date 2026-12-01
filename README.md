@@ -1578,3 +1578,16 @@ include these configure-script prerequisites. The expanded run retained the
 RPC generation/runtime checks and completed synced guest shutdown; evidence
 remains in `build/bootstrap-tools-validation.log` and
 `build/bootstrap-tools-qmp.json`.
+
+The next world-build image now seeds m4/lex and builds/installs native yacc,
+tsort, awk, m4, lex, nm, mktemp, sort, join and lorder before the full tree pass.
+Manuals are omitted only for these bootstrap installs; the subsequent release
+`make build` keeps its default components. The individual generator/library
+workflows passed earlier, but this combined world bootstrap has not yet run.
+`build/world-next-image-build.log` records the newly prepared image while the
+first world traversal continues from its independent temporary disk.
+
+The QEMU checker now appends console chunks directly to its log rather than
+rewriting the accumulated transcript on each read. A complete static/shared
+crypto guest check passed with this logging path and synced shutdown; evidence
+is in `build/crypto-append-log-validation.log` and `build/crypto-qmp.json`.

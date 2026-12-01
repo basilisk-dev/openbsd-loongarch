@@ -460,7 +460,7 @@ check-crypto-tools: kernel crypto-tools-image
 	python3 tools/check-user.py $(QEMU) build/crypto-tools-test.img
 
 .PHONY: world-build-image check-world-build
-world-build-image: toolchain-image
+world-build-image: toolchain-image bootstrap-generators
 	python3 tools/build-world-image.py
 check-world-build: kernel world-build-image
 	python3 tools/check-user.py $(QEMU) build/world-build-test.img --save-image build/world-build-result.img

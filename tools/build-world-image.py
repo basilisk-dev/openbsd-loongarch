@@ -32,6 +32,8 @@ for name, target in (('sbin/chown', '../bin/chmod'), ('bin/chgrp', 'chmod')):
     link = stage/name
     link.unlink(missing_ok=True)
     link.symlink_to(target)
+for name in ('m4', 'lex'):
+    shutil.copy2(root/'build/bootstrap-generators'/name/name, stage/'usr/bin'/name)
 (stage/'etc/ssl').mkdir(parents=True, exist_ok=True)
 for name in ('openssl.cnf', 'cert.pem', 'x509v3.cnf'):
     shutil.copy2(root/'upstream/openbsd-8.0/lib/libcrypto'/name, stage/'etc/ssl'/name)

@@ -214,6 +214,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
                 return reply['return']
 
     stage = 0
+    console_log = (root / f"build/{log_prefix}-test.log").open("wb", buffering=0)
     try:
         # Full native libraries compile normal, profiled and PIC variants under TCG.
         deadline = time.monotonic() + (300 if log_name == 'bootstrap-tools' else 86400 if log_name == 'world-build' else 900 if log_name == 'memory' else 14400 if args.require_native_libc else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 45 if interactive else 15)
@@ -224,7 +225,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             if not chunk:
                 break
             output += chunk
-            (root / f"build/{log_prefix}-test.log").write_bytes(output)
+            console_log.write(chunk)
             if stage < len(prompts) and re.search(prompts[stage][0], output):
                 proc.stdin.write(prompts[stage][1])
                 stage += 1
@@ -288,13 +289,13 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
                 events.append(json.loads(line))
             assert proc.wait(timeout=5) == 0, proc.returncode
     finally:
+        console_log.close()
         stream.close()
         sock.close()
         (root / f"build/{log_prefix}-qmp.json").write_text(json.dumps(events, indent=2))
         if proc.poll() is None:
             proc.terminate()
         proc.communicate(timeout=5)
-        (root / f"build/{log_prefix}-test.log").write_bytes(output)
         if args.save_image:
             shutil.copyfile(disk, args.save_image)
     print(output.decode(errors="replace"), end="")
@@ -364,6 +365,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             assert b'RPC_GENERATOR_OK:' in output, output
             assert b'BOOTSTRAP_TOOLS_OK:' in output, output
         elif log_name == 'world-build':
+            assert b'WORLD_GENERATORS_OK:' in output, output
             assert b'WORLD_OBJECTS_OK:' in output, output
             assert b'WORLD_BUILD_OK:' in output, output
             assert b'WORLD_BUILD_FAILED:' not in output, output

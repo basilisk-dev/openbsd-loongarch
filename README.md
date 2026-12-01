@@ -852,8 +852,8 @@ unlisted device or physical LoongArch machine is claimed supported.
 | Firmware / FDT / ACPI / fw_cfg | QEMU direct ELF entry only | Memory map, devices, UEFI boot |
 | PCIe host bridge | Enumeration, 32-bit BAR allocation, INTx/MSI/MSI-X device I/O | 64-bit BAR allocation, vector exhaustion/reuse and SMP |
 | virtio block / SCSI | Release utilities write FFS, persistent contents verified after second boot, clean fsck | Sustained read/write, crash recovery, wider device coverage |
-| virtio network | DHCP address/default route, IPv4/IPv6 ping and TCP, verified 256 KiB each direction | Lease renewal, DNS integration, services, offloads, sustained traffic |
-| Intel e1000 network | Release em driver, PCH INTx, DHCP address/default route, IPv4/IPv6 ping and verified 256 KiB TCP each direction | Lease renewal, DNS integration, offloads, sustained traffic and error recovery |
+| virtio network | DHCP address/default route/resolver configuration, IPv4/IPv6 ping and TCP, verified 256 KiB each direction | Lease renewal, DNS lookups, services, offloads, sustained traffic |
+| Intel e1000 network | Release em driver, PCH INTx, DHCP address/default route/resolver configuration, IPv4/IPv6 ping and verified 256 KiB TCP each direction | Lease renewal, DNS lookups, offloads, sustained traffic and error recovery |
 | virtio entropy | Repeated 16-byte transfers and guest completion rearm | Longer runtime and backend failure coverage |
 | virtio balloon | 512 → 256 → 384 → 512 MiB, live-data integrity and returned-page allocation | Repeated pressure cycles, OOM and migration |
 | AHCI | QEMU ich9-ahci root disk, FFS writes and reboot persistence, clean fsck | Sustained load, error recovery |
@@ -2730,3 +2730,17 @@ A resume from the saved disk is active with logs
 `build/native-perl-encode-test.log` and `build/native-perl-encode-validation.log`,
 and will save `build/native-perl-encode.img`. It has reached extension processing;
 the Encode repair and complete Perl runtime/export are not yet validated.
+
+The DHCP fixture now starts the unmodified release `resolvd` alongside
+`dhcpleased`. Both virtio and e1000 runs confirmed that the routing-socket DNS
+proposal produces `nameserver 10.0.2.3` in `/etc/resolv.conf`, and then passed the
+existing address/default-route, ping and host/guest TCP checks. The verifier
+requires `DHCP_RESOLVER_OK` in addition to DHCPACK and Bound state. The fixture
+terminates resolvd with SIGTERM after testing and accepts that expected wait
+status; dhcpleased exits through its normal shutdown path.
+
+Evidence: `build/dhcp-resolver-virtio-validation.log` and
+`build/dhcp-resolver-em-validation.log`. Release resolvd cross-compilation and
+Python/shell syntax checks passed. This proves automatic resolver configuration,
+not an external DNS lookup, DNS failure recovery, lease renewal, or complete
+multi-user service startup. Native Perl and LLVM builds remain in progress.

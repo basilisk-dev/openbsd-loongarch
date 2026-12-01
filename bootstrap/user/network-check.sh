@@ -9,6 +9,8 @@ ifconfig lo0 inet 127.0.0.1 up
 if test "${4:-static}" = dhcp; then
     mount -u -w /
     pwd_mkdb -p /etc/master.passwd
+    /sbin/resolvd -d -v > /tmp/resolvd.log 2>&1 &
+    resolver_pid=$!
     /sbin/dhcpleased -d -v > /tmp/dhcpleased.log 2>&1 &
     daemon_pid=$!
     ifconfig "$interface" inet autoconf up
@@ -22,6 +24,16 @@ if test "${4:-static}" = dhcp; then
         sleep 1
     done
     route -n get default
+    attempts=0
+    until grep '^nameserver 10[.]0[.]2[.]3' /etc/resolv.conf; do
+        attempts=$((attempts + 1))
+        if test "$attempts" -ge 10; then
+            cat /tmp/resolvd.log
+            exit 1
+        fi
+        sleep 1
+    done
+    printf 'DHCP_RESOLVER_OK: resolvd installed the DHCP nameserver\n'
     printf 'DHCP_OK: address and default route assigned by release dhcpleased\n'
 else
     ifconfig "$interface" inet 10.0.2.15 netmask 255.255.255.0 up
@@ -46,4 +58,7 @@ if test "${4:-static}" = dhcp; then
     kill "$daemon_pid"
     wait "$daemon_pid"
     cat /tmp/dhcpleased.log
+    kill "$resolver_pid"
+    wait "$resolver_pid" || test "$?" -eq 143
+    cat /tmp/resolvd.log
 fi

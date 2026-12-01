@@ -12,7 +12,7 @@ if stage.exists():
 shutil.copytree(root/'build/network-test-root', stage, symlinks=True)
 for directory in ('tmp', 'var/run', 'var/db/dhcpleased', 'usr/bin', 'usr/sbin'):
     (stage/directory).mkdir(parents=True, exist_ok=True)
-for directory, name in (('sbin', 'mount'), ('sbin', 'mount_ffs'), ('sbin', 'dhcpleased'), ('usr/sbin', 'pwd_mkdb'), ('usr/bin', 'grep')):
+for directory, name in (('sbin', 'mount'), ('sbin', 'mount_ffs'), ('sbin', 'dhcpleased'), ('sbin', 'resolvd'), ('usr/sbin', 'pwd_mkdb'), ('usr/bin', 'grep')):
     subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/directory/name),
         str(root/'build/base-programs'/name/name)], check=True)
 for name in ('master.passwd', 'group'):

@@ -660,6 +660,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             if args.network_dhcp:
                 interface = b'vio0' if args.nic_device == 'virtio' else b'em0'
                 assert b'DHCPACK on ' + interface in output, output
+                assert b'DHCP_RESOLVER_OK: resolvd installed the DHCP nameserver' in output, output
                 assert b'Requesting -> Bound' in output, output
                 assert b'DHCP_OK: address and default route assigned by release dhcpleased' in output, output
                 assert re.search(rb'gateway: 10\.0\.2\.2', output), output

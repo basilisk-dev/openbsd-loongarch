@@ -1814,3 +1814,15 @@ neighbor discovery, ICMPv6 and TCP on QEMU vionet; it does not establish SLAAC,
 DHCPv6, IPv6 forwarding or comprehensive network regression coverage.
 The native kernel build already running before this change still uses its
 previous INET-only configuration.
+
+The release mandoc sources now cross-link against the target libutil, zlib and
+libc. Bootstrap and world images include mandoc with man/apropos/whatis and
+makewhatis aliases. In QEMU, the bootstrap-tools check passed manual lint,
+ASCII/HTML/Markdown rendering, makewhatis database creation, apropos lookup and
+man path resolution, then completed the existing RPC/tool checks and synced
+shutdown. Evidence is in `build/mandoc-build.log` and
+`build/mandoc-retry-validation.log`/`build/mandoc-retry-qmp.json`. The initial
+fixture failed lint because its test page omitted OpenBSD date/revision tags;
+the corrected fixture passes. This validates cross-built release manual tools
+running on the target; native compilation of mandoc and installation of the
+complete manual set remain part of the unfinished base build.

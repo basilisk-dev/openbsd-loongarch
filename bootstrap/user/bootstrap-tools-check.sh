@@ -89,6 +89,32 @@ int main(void)
 C
 cc -O2 check.c payload_xdr.c -o check
 ./check
+mkdir -p man/man1
+cat > man/man1/loongfixture.1 <<'MAN'
+.\" $OpenBSD$
+.Dd $Mdocdate$
+.Dt LOONGFIXTURE 1
+.Os
+.Sh NAME
+.Nm loongfixture
+.Nd manual rendering and indexing fixture
+.Sh DESCRIPTION
+LoongArch documentation works.
+MAN
+mandoc -Tlint man/man1/loongfixture.1
+mandoc -Tascii man/man1/loongfixture.1 > manual.txt
+grep 'LoongArch documentation works.' manual.txt
+mandoc -Thtml man/man1/loongfixture.1 > manual.html
+grep 'LoongArch documentation works.' manual.html
+mandoc -Tmarkdown man/man1/loongfixture.1 > manual.md
+grep 'LoongArch documentation works.' manual.md
+makewhatis "$PWD/man"
+test -s man/mandoc.db
+apropos -M "$PWD/man" loongfixture > search.txt
+grep 'manual rendering and indexing fixture' search.txt
+man -M "$PWD/man" -w loongfixture > manual-path
+grep '/man1/loongfixture.1' manual-path
+printf 'MANDOC_OK: ASCII, HTML, Markdown, lint, database search and manual lookup\n'
 cd /
 rm -r /tmp/bootstrap-tools
 sync

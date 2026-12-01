@@ -408,6 +408,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             assert b'BUILD_LOOKUPS_OK:' in output, output
             assert b'CONFIGURE_TOOLS_OK:' in output, output
             assert b'RPC_GENERATOR_OK:' in output, output
+            assert b'MANDOC_OK:' in output, output
             assert b'BOOTSTRAP_TOOLS_OK:' in output, output
         elif log_name == 'world-build':
             assert b'WORLD_GENERATORS_OK:' in output, output

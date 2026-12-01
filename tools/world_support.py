@@ -7,7 +7,7 @@ import tarfile
 ROOT = Path(__file__).resolve().parent.parent
 PROGRAMS = (
     ('usr/bin', ('id', 'su', 'openssl', 'nc', 'grep', 'ctags', 'rpcgen', 'arch',
-                 'getent', 'jot', 'comm', 'split', 'logname')),
+                 'getent', 'jot', 'comm', 'split', 'logname', 'mandoc')),
     ('bin', ('expr', 'rmdir', 'df')),
     ('usr/sbin', ('mtree', 'dev_mkdb', 'config')),
     ('sbin', ('ldconfig', 'ifconfig', 'route')),
@@ -21,7 +21,9 @@ def install(stage, *, seed_generators=True):
                 str(ROOT/'build/base-programs'/name/name)], check=True)
     for path, target in (('usr/bin/cpp', 'clang'), ('usr/bin/egrep', 'grep'),
                          ('usr/bin/fgrep', 'grep'), ('sbin/chown', '../bin/chmod'),
-                         ('bin/chgrp', 'chmod')):
+                         ('bin/chgrp', 'chmod'), ('usr/bin/man', 'mandoc'),
+                         ('usr/bin/apropos', 'mandoc'), ('usr/bin/whatis', 'mandoc'),
+                         ('usr/sbin/makewhatis', '../bin/mandoc')):
         link = stage/path
         link.unlink(missing_ok=True)
         link.symlink_to(target)

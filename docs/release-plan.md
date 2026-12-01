@@ -75,3 +75,23 @@ References checked against upstream documentation and the 8.0 pkg_add source:
 - https://man.openbsd.org/pkg_sign
 - https://www.openbsd.org/faq/faq15.html
 - https://cdn.openbsd.org/pub/OpenBSD/8.0/
+
+## Overlay baseline checks
+
+`docs/upstream-baseline.json` records the original SHA256 of every existing
+8.0 upstream file replaced by a file in `port/`, plus the authenticated source
+archive hashes. The initial 11 file hashes were checked directly against the
+archives after verifying their signed checksum manifest. No downloaded sources
+were changed.
+
+Run `make check-upstream-baseline` against the extracted current release.
+For an upgrade, run `python3 tools/check-upstream-baseline.py --upstream PATH`
+against the separately authenticated candidate source tree. Changed or removed
+baseline files and new upstream paths overlapping port files require review.
+Compare old upstream, new upstream and the overlay; incorporate upstream fixes
+before intentionally updating the recorded baseline. Do not simply regenerate
+hashes to silence a failure.
+
+This check covers direct file overlays. It does not prove compatibility of new
+architecture files, validate source-rewriting scripts, authenticate a candidate
+release by itself, or replace full build/boot/regression testing.

@@ -679,3 +679,7 @@ check-futex: kernel futex-image
 check-installboot: efi-loader check-gpt-newfs crypto-image host-ffs-cat
 	python3 tools/build-base-programs.py installboot
 	python3 tools/check-installboot.py $(QEMU)
+
+.PHONY: check-upstream-baseline
+check-upstream-baseline:
+	python3 tools/check-upstream-baseline.py

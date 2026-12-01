@@ -1,0 +1,20 @@
+{
+  "release": "8.0",
+  "archives": {
+    "src.tar.gz": "9984c74ff875b5ff041e4676a7f3e4e1ead2cc47a284d705eb9f37cbec4fe795",
+    "sys.tar.gz": "964b1aed7839b86f4e010a0fdd03dcd409e6f569e69fe85f95e5fceb740c2aaf"
+  },
+  "files": {
+    "Makefile.cross": "db970648cefad5ca77b9e2cce3575641932ee0c70b6b04441d9884bb38fab73c",
+    "gnu/usr.bin/clang/Makefile": "6fd3e95783adeaabc09546ad9bd68cf31591422009515ce19a22ef6c9baa5053",
+    "gnu/usr.bin/clang/Makefile.arch": "1166f07bf8229da5038fc348ed46452f6bf4a4117105fcc03da5e56e6e0786ff",
+    "lib/libm/Makefile": "40468eb5e6cc005e4166f3fd2007053284867a2f43b23f5b10d3078593090fba",
+    "sbin/newfs_msdos/newfs_msdos.c": "159e12ce69b3b9f7afeccf603cfcc26aa7418576e90030bb9ae1f420d132e4bd",
+    "share/mk/bsd.own.mk": "4135e6fe830e6aa28b4a568e339f3afc2c38fb60909eaa98982530675e85db52",
+    "sys/Makefile": "1005f2c396555cdef768a4f96a003c5a9048349056412f71f64d342fe96d1d88",
+    "sys/msdosfs/msdosfs_vfsops.c": "785c60c31bce3922c1e87ae2f3c8a8ec4a605c5d29c40b367e16e76dc1fa14c5",
+    "sys/msdosfs/msdosfsmount.h": "0369cfd53fd8361e541c2646ce93c4145de7fa51537aae5c57dccfa4114dcd9f",
+    "usr.sbin/installboot/Makefile": "d1cdef27a37a419ba60d632776bf29f0731e63ff23ebe1588838abe232e7d7ef",
+    "usr.sbin/installboot/efi_installboot.c": "50a700baf9d6832fd4de3444c912ae1078b930092103dd5e7ca095c750d7b4c4"
+  }
+}

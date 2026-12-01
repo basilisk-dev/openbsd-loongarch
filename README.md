@@ -1842,3 +1842,34 @@ The successful run completed both IPC markers and synced shutdown. This is
 basic process/IPC integration coverage, not the full release IPC regression
 suite. Native kernel compilation already in progress still uses the earlier
 configuration captured when its image was created.
+
+The kernel now enables MSDOSFS and CD9660. `make check-filesystems` uses
+Linux-created FAT32 and Rock Ridge ISO images attached as additional virtio
+block disks. It checks long filenames and a 65,553-byte patterned payload,
+FAT file creation/rename/deletion and directory creation, persistence across
+unmount/remount, and rejection of ISO writes. After synced guest shutdown,
+Linux mcopy independently verifies the guest-written files and fsck.fat checks
+the saved FAT image without modifying it. The test also verifies that the
+reserved sector following FSInfo is unchanged. Device minors are derived from
+the release's MAXPARTITIONSUNIT/RAW_PART constants. Host prerequisites are
+mkfs.vfat/fsck.fat, mcopy and genisoimage.
+
+The first complete filesystem run preserved file contents but failed the
+host consistency check because the release driver rejected Linux's standard
+FAT32 FSInfo sector, leaving its advisory free-cluster count stale. The port's
+msdosfs overlay checks the three signatures within the standard FSInfo
+structure and reads/writes one filesystem sector. The structure is documented
+in section 5 of the [Microsoft FAT specification](https://academy.cba.mit.edu/classes/networking_communications/SD/FAT.pdf).
+The kernel source staging tool now merges adapted non-architecture directories
+without writing through upstream symlinks; downloaded sources remain pristine.
+Repeated configuration and source-link checks passed.
+
+The corrected kernel compiled 351 objects. Guest tests, independent host data
+comparisons, adjacent-sector preservation and the read-only FAT consistency
+check passed. Evidence is in `build/filesystem-fsinfo-kernel-build.log`,
+`build/filesystems-fsinfo-validation.log` and `build/filesystems-fsinfo-qmp.json`.
+The retained FAT disk is `build/filesystem-fat-result.img`. Earlier fixture
+attempts used incorrect disk-node minors; those did not establish filesystem
+support. Current coverage uses 512-byte sectors and FAT32; FAT12/16, larger
+sectors, optical-device transport and broad filesystem stress remain untested.
+This does not yet provide EFI boot, an installer or release media.

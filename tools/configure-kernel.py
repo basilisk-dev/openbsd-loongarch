@@ -22,9 +22,33 @@ def link(target, path):
     path.symlink_to(target)
 
 
+def merged_directory(original, adapted, destination):
+    # Expand only known upstream links; never write through them.
+    if destination.is_symlink():
+        if destination.resolve() != original.resolve():
+            raise SystemExit(f"Unexpected source overlay: {destination}")
+        destination.unlink()
+    destination.mkdir(exist_ok=True)
+    names = {path.name for path in original.iterdir()} if original.is_dir() else set()
+    names |= {path.name for path in adapted.iterdir()}
+    for name in sorted(names):
+        upstream_path, port_path, output = original / name, adapted / name, destination / name
+        if port_path.is_dir():
+            merged_directory(upstream_path, port_path, output)
+        else:
+            target = port_path if port_path.exists() else upstream_path
+            if output.is_symlink() and output.resolve() == upstream_path.resolve() and target != upstream_path:
+                output.unlink()
+            link(target, output)
+
+
 for path in source.iterdir():
     if path.name != "arch":
-        link(path, overlay / path.name)
+        adapted = root / "port/sys" / path.name
+        if path.is_dir() and adapted.is_dir():
+            merged_directory(path, adapted, overlay / path.name)
+        else:
+            link(path, overlay / path.name)
 for path in (source / "arch").iterdir():
     link(path, overlay / "arch" / path.name)
 # Keep the GNU make bootstrap template out of the native source overlay.

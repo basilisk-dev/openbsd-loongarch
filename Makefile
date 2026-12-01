@@ -574,3 +574,9 @@ ipc-image: cross-sdk storage-image
 	python3 tools/build-ipc-image.py
 check-ipc: kernel ipc-image
 	python3 tools/check-user.py $(QEMU) build/ipc-test.img
+
+.PHONY: filesystems-image check-filesystems
+filesystems-image: storage-image
+	python3 tools/build-filesystems-image.py
+check-filesystems: kernel filesystems-image
+	python3 tools/check-filesystems.py $(QEMU)

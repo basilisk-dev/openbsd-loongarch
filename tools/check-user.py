@@ -16,6 +16,8 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 parser.add_argument('image', nargs='?', type=Path)
+parser.add_argument('--filesystem-media', type=Path, help='directory containing FAT and ISO fixture disks')
+parser.add_argument('--save-fat-image', type=Path, help='preserve the filesystem fixture FAT disk')
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd', help='kernel ELF image to boot')
 parser.add_argument('--log-prefix', help='independent console/QMP log filename prefix')
@@ -38,6 +40,10 @@ parser.add_argument('--virtio-intx', action='store_true')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
+if args.save_fat_image and not args.filesystem_media:
+    parser.error('--save-fat-image requires --filesystem-media')
+if args.filesystem_media and (args.library_sources or args.storage_phase or args.network_port or args.entropy or args.disk_device != 'virtio'):
+    parser.error('--filesystem-media requires the dedicated virtio filesystem fixture')
 if args.network_ipv6 and not args.network_port:
     parser.error('--network-ipv6 requires --network-port')
 if args.log_prefix is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
@@ -66,6 +72,8 @@ if args.storage_phase:
     log_name = 'storage-' + args.storage_phase
 if args.disk_device != 'virtio' and args.storage_phase:
     log_name = ('usb2' if args.usb2 else args.disk_device) + '-' + log_name
+if args.filesystem_media:
+    log_name = 'filesystems'
 if args.network_port:
     log_name = 'network'
 if args.entropy:
@@ -75,7 +83,7 @@ if args.network_ipv6:
     log_prefix = 'network6'
 log_prefix = args.log_prefix or log_prefix
 memory_mib = args.memory_mib or (8192 if args.require_native_world or log_name in ('memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
-interactive = log_name in ('ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
+interactive = log_name in ('filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         tempfile.TemporaryDirectory(prefix="qemu-disk-", dir=root / "build") as disk_tmp:
     # Keep large guest disks off /tmp, which may be a small RAM-backed filesystem.
@@ -99,6 +107,13 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                      '-device', 'usb-storage,drive=disk,bus=xhci.0']
     if args.virtio_intx:
         cmd[-1] += ',vectors=0'
+    if args.filesystem_media:
+        fat_disk = Path(disk_tmp) / 'fat.img'
+        shutil.copyfile(args.filesystem_media / 'fat.img', fat_disk)
+        cmd += ['-drive', f'file={fat_disk},format=raw,if=none,id=fat',
+                '-device', 'virtio-blk-pci,drive=fat,addr=3',
+                '-drive', f'file={(args.filesystem_media / "iso.img").resolve()},format=raw,if=none,id=iso,readonly=on',
+                '-device', 'virtio-blk-pci,drive=iso,addr=4']
     if args.library_sources:
         cmd += ['-drive', f'file={args.library_sources.resolve()},format=raw,if=none,id=sources,readonly=on',
                 '-device', 'virtio-blk-pci,drive=sources,addr=3']
@@ -175,6 +190,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/tls-static && /bin/tls-shared && /sbin/halt -p\n")
     if log_name == 'crypto':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/crypto-static && /bin/crypto-shared && /sbin/halt -p\n")
+    if log_name == 'filesystems':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/filesystems-check.sh && /sbin/halt -p\n")
     if log_name == 'ipc':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/sbin/mount -u -w / && /bin/ipc-check && /sbin/halt -p\n")
     if log_name == 'memory':
@@ -255,7 +272,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             if stage < len(prompts) and re.search(prompts[stage][0], output):
                 proc.stdin.write(prompts[stage][1])
                 stage += 1
-            elif log_name in ('ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
+            elif log_name in ('filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
                 raise RuntimeError(f'{log_name} check returned to the shell before successful shutdown; see build/{log_prefix}-test.log')
             if log_name == 'balloon' and not balloon_done and b'\nBALLOON_READY\r\n' in output:
                 assert qmp('query-balloon')['actual'] == 512 * 1024 * 1024
@@ -324,6 +341,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         proc.communicate(timeout=5)
         if args.save_image:
             shutil.copyfile(disk, args.save_image)
+        if args.save_fat_image:
+            shutil.copyfile(fat_disk, args.save_fat_image)
     print(output.decode(errors="replace"), end="")
     assert b"panic:" not in output, output
     assert b"root on sd0a" in output, output
@@ -426,6 +445,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         elif log_name == 'crypto':
             assert b'CRYPTO_STATIC_OK:' in output, output
             assert b'CRYPTO_SHARED_OK:' in output, output
+        elif log_name == 'filesystems':
+            assert b'FILESYSTEMS_OK:' in output, output
+            assert b'FILESYSTEMS_FAILED:' not in output, output
         elif log_name == 'ipc':
             assert b'SYSV_IPC_OK:' in output, output
             assert b'FIFO_OK:' in output, output

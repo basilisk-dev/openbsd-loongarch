@@ -11,6 +11,8 @@ option SYSVMSG
 option SYSVSEM
 option SYSVSHM
 option FIFO
+option MSDOSFS
+option CD9660
 config bsd swap generic
 mainbus0 at root
 cpu0 at mainbus0

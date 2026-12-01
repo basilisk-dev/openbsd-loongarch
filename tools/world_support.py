@@ -10,7 +10,7 @@ PROGRAMS = (
                  'getent', 'jot', 'comm', 'split', 'logname', 'mandoc')),
     ('bin', ('expr', 'rmdir', 'df')),
     ('usr/sbin', ('mtree', 'dev_mkdb', 'config')),
-    ('sbin', ('ldconfig', 'ifconfig', 'route')),
+    ('sbin', ('ldconfig', 'ifconfig', 'route', 'mount_msdos', 'mount_cd9660', 'umount')),
 )
 
 def install(stage, *, seed_generators=True):

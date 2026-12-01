@@ -1726,3 +1726,15 @@ fixture matched their staging files byte-for-byte. Native-built awk was also
 extracted from the saved Perl guest and identified as LoongArch ELF64. Evidence
 is in `build/ffs-cat-validation.log`. This enables later testing of a native
 kernel artifact; it does not establish completion or bootability of that build.
+
+The system source traversal now lists `arch/loongarch64`, with architecture
+and compile-directory makefiles adapted from the release conventions. The
+architecture include and object targets execute under native make, and its
+tag target uses the current BRINGUP configuration. There is no stand/boot
+subdirectory yet; firmware support remains outstanding. Host validation
+confirmed the system SUBDIR list and both traversal targets. The QEMU check
+then passed architecture includes/obj, regenerated the kernel configuration,
+compiled its device declarations and completed synced shutdown. Evidence is
+in `build/arch-build-integration-validation.log` and
+`build/kernel-arch-validation.log`/`build/kernel-arch-qmp.json`. This does not
+establish completion of the full release includes or base-build targets.

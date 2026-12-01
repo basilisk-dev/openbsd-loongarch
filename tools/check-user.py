@@ -382,6 +382,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             assert b'NATIVE_KERNEL_BUILD_OK:' in output, output
             assert b'NATIVE_KERNEL_BUILD_FAILED:' not in output, output
         elif log_name == 'kernel-config':
+            assert b'KERNEL_ARCH_TRAVERSAL_OK:' in output, output
             assert b'NATIVE_KERNEL_CONFIG_OK:' in output, output
         elif log_name == 'perl':
             assert b'NATIVE_PERL_OK:' in output, output

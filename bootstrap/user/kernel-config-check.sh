@@ -3,6 +3,10 @@ set -eu
 PATH=/bin:/sbin:/usr/bin:/usr/sbin
 export PATH
 mount -u -w /
+cd /usr/src/sys/arch/loongarch64
+make includes
+make obj
+printf 'KERNEL_ARCH_TRAVERSAL_OK: architecture include and object targets\n'
 mkdir -p /usr/obj/kernel-config
 config -s /usr/src/sys -b /usr/obj/kernel-config /usr/src/sys/arch/loongarch64/conf/BRINGUP
 cd /usr/obj/kernel-config

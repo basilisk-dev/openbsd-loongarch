@@ -2603,3 +2603,17 @@ selection, all fsck phases, crypto and synced shutdown in
 still active in `build/native-efi-chain-fixed-validation.log`; completion is
 not yet claimed. These are native kernel/loader builds using bootstrap compiler
 tools, not a completed compiler self-build or full OS release.
+
+The machine-specific /etc defaults are now present for distribution staging:
+`login.conf`, `disktab` and the empty `sysctl.conf` retain the release RISC-V
+contents; `ttys` enables the 115200 serial console and leaves display consoles
+disabled for the current QEMU setup. `fbtab` retains only serial-console
+ownership handling. This preserves standard login resource limits rather than
+shipping the enlarged limits used by bootstrap build fixtures.
+
+The unchanged defaults were compared byte-for-byte with the release source,
+and the tty entries checked to enable only console. These files have not yet
+been validated as part of a complete multi-user installation. The disktab
+ramdisk/miniroot definitions are source defaults, not evidence that matching
+installer media have been built. GENERIC/release integration and complete
+installation/upgrade tests remain pending.

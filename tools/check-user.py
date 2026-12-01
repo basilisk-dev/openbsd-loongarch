@@ -46,7 +46,7 @@ if args.usb2 and args.disk_device != 'usb':
     parser.error('--usb2 requires --disk-device usb')
 log_name = 'user' if args.image is None else {
     'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
-    'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain', 'build-tools-test': 'build-tools'
+    'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'cxx-shared-test': 'cxx-shared', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain', 'build-tools-test': 'build-tools'
 }.get(args.image.stem, 'libc')
 if args.library_sources:
     log_name = 'native-libraries'
@@ -60,7 +60,7 @@ if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
 log_prefix = 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
 memory_mib = args.memory_mib or (8192 if log_name == 'memory' else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
-interactive = log_name in ('memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
+interactive = log_name in ('memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     disk = Path(tmp) / "root.img"
     shutil.copyfile(args.image if args.image else root / "build/user-test.img", disk)
@@ -175,7 +175,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/build-tools-check.sh && /sbin/halt -p\n")
     if log_name == 'vector':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/vector-check && /sbin/halt -p\n")
-    if log_name == 'cxx':
+    if log_name in ('cxx', 'cxx-shared'):
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/cxx-check && /sbin/halt -p\n")
     if log_name == 'sdk':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sdk-check && /sbin/halt -p\n")
@@ -363,8 +363,10 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
         elif log_name == 'tablegen':
             assert b'TABLEGEN_FULL_OK: all ten native LoongArch backend generators' in output, output
             assert b'TABLEGEN_OK: native LLVM generation, deterministic output and invalid-input rejection' in output, output
-        elif log_name == 'cxx':
+        elif log_name in ('cxx', 'cxx-shared'):
             assert b'CXX_THREADS_OK: concurrent exceptions and thread-local destructors' in output, output
+            if log_name == 'cxx-shared':
+                assert b'CXX_SHARED_OK:' in output, output
             assert b'CXX_OK: containers, RTTI, exceptions and unwinding destructors' in output, output
         elif log_name == 'sdk':
             assert b'SSP_OK: randomized exec guard and fatal stack-overflow detection' in output, output

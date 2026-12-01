@@ -32,8 +32,27 @@ __attribute__((noinline)) static void raise_exception()
     guard cleanup;
     throw std::runtime_error("LoongArch exception");
 }
+#ifdef SHARED_CXX_CHECK
+#include <link.h>
+#include <cstring>
+static int loaded(struct dl_phdr_info *info, size_t, void *arg)
+{
+    auto *found = static_cast<unsigned *>(arg);
+    if (info->dlpi_name) {
+        if (std::strstr(info->dlpi_name, "/usr/lib/libc++.so.")) *found |= 1;
+        if (std::strstr(info->dlpi_name, "/usr/lib/libc++abi.so.")) *found |= 2;
+    }
+    return 0;
+}
+#endif
 int main()
 {
+#ifdef SHARED_CXX_CHECK
+    unsigned found = 0;
+    dl_iterate_phdr(loaded, &found);
+    if (found != 3) return 7;
+    std::puts("CXX_SHARED_OK: shared libc++ and libc++abi loaded");
+#endif
     std::vector<std::string> words = {"port", "OpenBSD", "LoongArch"};
     std::sort(words.begin(), words.end());
     if (words[0] != "LoongArch" || words[2] != "port") return 1;

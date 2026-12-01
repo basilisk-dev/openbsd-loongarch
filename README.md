@@ -1459,3 +1459,14 @@ TLS, errno, FP state, destructors, cancellation and fork. The test uses the
 current native compiler and requires two successful client markers plus synced
 guest shutdown. Its first native build is in progress; native build/runtime
 success is not yet established. Logs use the `build/native-pthread-` prefix.
+
+`make check-shared-cxx` cross-builds shared libc++, libc++abi/unwind and libm,
+then runs a dynamically linked C++ client in QEMU. The client verifies that
+both C++ shared libraries were loaded and exercises containers, RTTI,
+exceptions, unwinding destructors, concurrent exceptions and thread-local
+destructors. This passed with synced guest shutdown; evidence is in
+`build/cxx-shared-validation.log` and `build/cxx-shared-qmp.json`.
+The bootstrap dynamic/shared linker scripts now expose `PT_GNU_EH_FRAME`
+for runtime unwind-table discovery. The shared runtime uses initial-exec TLS;
+loading these runtimes late with dlopen and a full native C++ runtime build
+remain unvalidated. This test does not replace the separate static C++ checks.

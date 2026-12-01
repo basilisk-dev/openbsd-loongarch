@@ -427,6 +427,16 @@ cxx-image: cross-sdk init-image
 check-cxx: kernel cxx-image
 	python3 tools/check-user.py $(QEMU) build/cxx-test.img
 
+.PHONY: shared-libm shared-cxx-runtime shared-cxx-image check-shared-cxx
+shared-libm: shared-libc
+	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-libm.py --shared
+shared-cxx-runtime: shared-libm pthread
+	CLANG=$(CLANG) LD_LLD=$(LD_LLD) python3 tools/build-cxx-runtime.py --shared
+shared-cxx-image: cross-sdk init-image ldso shared-cxx-runtime
+	LD_LLD=$(LD_LLD) python3 tools/build-shared-cxx-image.py
+check-shared-cxx: kernel shared-cxx-image
+	python3 tools/check-user.py $(QEMU) build/cxx-shared-test.img
+
 .PHONY: native-llvm native-llvm-backend native-llvm-libraries native-toolchain tablegen-image check-tablegen
 native-llvm: cross-sdk host-make
 	python3 tools/build-native-llvm.py

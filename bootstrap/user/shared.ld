@@ -2,6 +2,7 @@ OUTPUT_ARCH(loongarch)
 
 PHDRS {
     phdr PT_PHDR PHDRS FLAGS(4);
+    ehframe PT_GNU_EH_FRAME FLAGS(4);
     text PT_LOAD FILEHDR PHDRS FLAGS(5);
     data PT_LOAD FLAGS(6);
     dynamic PT_DYNAMIC FLAGS(6);
@@ -27,6 +28,8 @@ SECTIONS {
     .fini : { KEEP(*(.fini)) } :text
     _etext = .;
     .rodata : { *(.rodata .rodata.*) } :text
+    .eh_frame_hdr : { *(.eh_frame_hdr) } :text :ehframe
+    .eh_frame : { KEEP(*(.eh_frame)) } :text
     .note.openbsd.ident : { *(.note.openbsd.ident) } :text :note
     .openbsd.syscalls : { *(.openbsd.syscalls) } :pins
     . = ALIGN(4096);

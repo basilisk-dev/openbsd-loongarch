@@ -1540,3 +1540,22 @@ synced guest shutdown. The utility image now includes openssl, nc, ifconfig and
 the release SSL configuration/CA bundle. Test keys and certificates are created
 inside the disposable guest and removed after the test. These utility checks
 do not establish full daemon or external-network TLS coverage.
+
+`make check-world-build` stages the complete base release source tree with the
+port overlays and the Clang driver adaptation used by the validated native
+compiler. It uses a 16 GiB disk and an 8 GiB QEMU guest, then runs the release's
+`make -j 2 obj` followed by `make build`. The bootstrap build uses root inside
+the disposable guest, retains documentation/build components, and syncs and
+powers off on a build-rule failure so the result disk can be examined. Only
+completion of both release targets and clean shutdown counts as success.
+The first attempt is traversing object directories; a full base-system build
+has not passed. Logs use `build/world-build-`, and the final disk is saved as
+`build/world-build-result.img`, including on failure. This does not include
+Xenocara or establish firmware boot, installer or complete driver support.
+
+Creating this larger disk exposed a Linux-host makefs bug: Linux's 32-bit
+`daddr_t` overflowed block-to-byte calculations that assume OpenBSD's 64-bit
+type. The host compatibility header now supplies the OpenBSD-width type.
+The corrected writer created the 16 GiB image, which the guest booted and
+mounted successfully before starting object-directory creation. Evidence is
+in `build/world-image-build.log` and `build/world-build-test.log`.

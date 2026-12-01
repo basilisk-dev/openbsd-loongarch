@@ -1,6 +1,10 @@
 /* Linux host adaptation only; never included by target code. */
 #include <sys/types.h>
 #include <stdint.h>
+/* OpenBSD disk addresses are 64-bit; Linux daddr_t is only 32-bit.
+ * Keep block-to-byte arithmetic wide in the imported FFS image writer. */
+typedef int64_t openbsd_daddr_t;
+#define daddr_t openbsd_daddr_t
 #include <time.h>
 #include <bsd/err.h>
 #include <stddef.h>

@@ -3332,3 +3332,26 @@ init/shell and root write/read checks with clean shutdown
 bridge, extent-boundary, and expanded entry-mapping changes. Its userland is
 still the small cross-built fixture; this is not the complete installer or
 a self-hosted compiler validation.
+
+A separate native installer-support build now prepares the remaining
+image-assembly prerequisites without disturbing the utility build.
+`tools/build-installer-support-updates.py` stages release terminal/timezone
+sources, the current disktab, the unembedded native RAMDISK kernel, and a
+bootstrap pax exporter. Starting from `build/native-installer.img`, the
+guest builds libelf and static tic, zic, makefs, and rdsetroot, then generates
+timezone data and checks terminal entries. It is also required to create an
+8 MiB filesystem with native makefs and embed/extract it byte-for-byte with
+native rdsetroot before exporting `/installer-support.tar`.
+
+```
+python3 tools/build-installer-support-updates.py
+python3 tools/check-user.py qemu-system-loongarch64 \
+  build/native-installer.img --kernel build/bsd.native-high \
+  --source-image build/installer-support-updates.img --require-installer-support \
+  --save-image build/native-installer-support.img --log-prefix installer-support
+```
+
+The source image and script syntax checks passed, and the guest has entered
+native libelf compilation. The tool build, data checks, embedding check, and
+export are pending; the checker requires all completion markers and clean
+shutdown. Do not regenerate the source image while this guest uses it.

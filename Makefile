@@ -760,6 +760,12 @@ futex-image: cross-sdk storage-image
 check-futex: kernel futex-image
 	python3 tools/check-user.py $(QEMU) build/futex-test.img
 
+.PHONY: check-installer-md
+check-installer-md: kernel efi-loader check-gpt-newfs crypto-image host-ffs-cat
+	python3 tools/build-base-programs.py installboot
+	python3 tools/build-installboot-image.py --installer-md --loader build/efi-loader/BOOTLOONGARCH64.EFI
+	python3 tools/check-user.py $(QEMU) build/installer-md/installboot-test.img --require-installer-md --log-prefix installer-md
+
 .PHONY: check-installboot
 check-installboot: efi-loader check-gpt-newfs crypto-image host-ffs-cat
 	python3 tools/build-base-programs.py installboot

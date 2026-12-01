@@ -3153,3 +3153,16 @@ This exercises the local interrupt code concurrently in a freestanding probe.
 It does not enable kernel MULTIPROCESSOR, execute the scheduler, install kernel
 page tables on secondary CPUs, test TLB shootdowns, or validate EFI secondary
 startup. Those remain necessary before claiming OpenBSD SMP support.
+
+The LoongArch installer hooks are now staged in
+`port/distrib/loongarch64/ramdisk/install.md`. Whole-disk installation uses
+GPT, with a 16 MiB EFI System Partition on the boot disk, matching the
+current loader's GPT boot support. Partitioning and ESP-formatting failures
+propagate to the caller; final loader installation fails explicitly.
+Softraid boot is not advertised, and serial defaults select 115200 baud.
+`make check-installer-md` exercises whole-disk setup on a disposable guest
+vnode disk, injects a formatter failure, and verifies the installed EFI
+loader byte-for-byte. It passes in `build/installer-md-validation.log`.
+Manual partition editing, non-root disk setup, disklabel autolayout, and the
+complete install/upgrade flow remain unverified. These hooks are not yet
+included in a complete installer ramdisk.

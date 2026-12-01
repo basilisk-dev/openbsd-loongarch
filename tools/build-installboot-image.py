@@ -9,8 +9,9 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--gpt-image', type=Path, default=root/'build/gpt-newfs-result.img')
 parser.add_argument('--loader', type=Path, default=root/'build/BOOTLOONGARCH64.native.EFI')
+parser.add_argument('--installer-md', action='store_true', help='exercise LoongArch installer disk setup hooks')
 args = parser.parse_args()
-stage = root/'build/installboot-test-root'
+stage = root/('build/installer-md-test-root' if args.installer_md else 'build/installboot-test-root')
 if stage.exists():
     shutil.rmtree(stage)
 shutil.copytree(root/'build/gpt-newfs-test-root', stage, symlinks=True)
@@ -56,6 +57,28 @@ vnconfig -u vnd0
 printf 'INSTALLBOOT_OK: release EFI installer formatted GPT ESP and installed the LoongArch loader\\n'
 /sbin/halt -p
 ''')
+if args.installer_md:
+    (root/'build/installer-md').mkdir(exist_ok=True)
+    shutil.copy2(root/'port/distrib/loongarch64/ramdisk/install.md', stage/'etc/install.md')
+    subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'sbin/sysctl'),
+        str(root/'build/base-programs/sysctl/sysctl')], check=True)
+    script = (stage/'etc/installboot-check.sh').read_text()
+    script = script.replace('vnconfig vnd0 /nested.img', """vnconfig vnd0 /nested.img
+. /etc/install.md
+ROOTDISK=vnd0
+ask() { resp=whole; }
+CSPEED=12345
+md_consoleinfo
+test "$CSPEED" = 115200
+test "$CTTY" = console
+test "$MDBOOTSR" = n""")
+    script = script.replace('if installboot -p -v vnd0; then', 'if md_prep_fdisk vnd0; then')
+    script = script.replace('installboot -p -v vnd0\ninstallboot -v vnd0', """md_prep_fdisk vnd0
+mkdir -p /mnt/usr/mdec
+cp /usr/mdec/BOOTLOONGARCH64.EFI /mnt/usr/mdec/
+md_installboot vnd0
+printf 'INSTALLER_MD_OK: GPT preparation, formatter failure, EFI install and serial defaults\\n'""")
+    (stage/'etc/installboot-check.sh').write_text(script)
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),
-    '--output', str(root/'build/installboot-test.img'), '--size-mib', '256'], check=True,
+    '--output', str(root/('build/installer-md/installboot-test.img' if args.installer_md else 'build/installboot-test.img')), '--size-mib', '256'], check=True,
     env=dict(os.environ, OPENBSD_MAKEFS_DEVICE_MANIFEST=str(manifest)))

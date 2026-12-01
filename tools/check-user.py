@@ -19,6 +19,7 @@ parser.add_argument('image', nargs='?', type=Path)
 parser.add_argument('--filesystem-media', type=Path, help='directory containing FAT and ISO fixture disks')
 parser.add_argument('--save-fat-image', type=Path, help='preserve the filesystem fixture FAT disk')
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
+parser.add_argument('--require-installer-md', action='store_true', help='require LoongArch installer disk setup hook checks')
 parser.add_argument('--require-root-fsck', action='store_true', help='audit the crypto fixture root filesystem before running clients')
 parser.add_argument('--require-auto-root', action='store_true', help='require boot without root/swap selection prompts')
 parser.add_argument('--require-efi-ffs-version', type=int, choices=(1, 2), help='require the loader to read the specified FFS format')
@@ -464,6 +465,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.require_efi_entropy:
         assert b'EFI_RANDOM_OK:' in output and b'random: good seed from bootblocks' in output, output
         assert b'warning: no entropy supplied' not in output, output
+    if args.require_installer_md:
+        assert b'INSTALLER_MD_OK:' in output, output
     if args.require_high_bars:
         assert high_bars_checked, 'High BAR assignments were not checked'
     if args.require_auto_root:

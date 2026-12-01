@@ -3448,3 +3448,27 @@ These tests select the installer shell; they do not perform an installation,
 download release sets, or validate an installed multiuser system. The full
 base-system and compiler self-builds remain active, and no release sets or
 packages have been published.
+
+The actual booted installer now also passes a disposable target-disk test.
+`check-installer-boot.py --prepare-disk` attaches a newly created 512 MiB
+disk, recreates both disks' nodes (the startup upgrade probe removes its
+temporary nodes), invokes the LoongArch whole-disk GPT/ESP preparation hook,
+labels and formats FFS2, and invokes the loader-installation hook. It checks
+FFS, remounts the target, verifies file persistence, and compares loader
+hashes before clean shutdown. It copies the installer kernel from the boot
+medium so the installed boot path can be checked separately.
+
+```
+python3 tools/check-installer-boot.py --efi-media build/installer-miniroot80.img \
+  --prepare-disk --save-disk build/installer-prepared-target.img \
+  --log-prefix installer-disk
+python3 tools/check-installer-boot.py --efi-media build/installer-prepared-target.img \
+  --log-prefix installer-target-boot
+```
+
+Both runs passed (`build/installer-disk-validation.log` and
+`build/installer-target-boot-validation.log`). The second boot reads the
+installer kernel from the newly formatted FFS2 target using the installed
+EFI loader. These tests exercise the MD disk hooks from the installer shell;
+they do not exercise the full install-dialog sequence, set extraction, or
+an installed base system. The prepared target remains an installer boot disk.

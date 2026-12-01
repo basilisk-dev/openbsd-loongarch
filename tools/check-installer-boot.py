@@ -15,8 +15,14 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 parser.add_argument('--kernel', type=Path, default=root / 'build/bsd.installer.native')
 parser.add_argument('--efi-media', type=Path)
+parser.add_argument('--prepare-disk', action='store_true', help='exercise installer disk/boot hooks on a fresh disposable disk')
+parser.add_argument('--save-disk', type=Path, help='retain the prepared test disk after successful clean shutdown')
 parser.add_argument('--log-prefix', default='installer-boot')
 args = parser.parse_args()
+if args.prepare_disk and not args.efi_media:
+    parser.error('--prepare-disk requires the GPT/FFS installer --efi-media')
+if args.save_disk and not args.prepare_disk:
+    parser.error('--save-disk requires --prepare-disk')
 if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
     parser.error('--log-prefix must be a filename prefix')
 log = root / 'build' / f'{args.log_prefix}-test.log'
@@ -24,6 +30,12 @@ with tempfile.TemporaryDirectory(prefix='installer-boot-') as temp:
     command = [args.qemu, '-machine', 'virt', '-accel', 'tcg', '-cpu', 'la464',
                '-m', '1024M', '-smp', '1', '-nographic', '-monitor', 'none',
                '-nic', 'none', '-no-reboot']
+    if args.prepare_disk:
+        disk = Path(temp) / 'target.img'
+        with disk.open('wb') as stream:
+            stream.truncate(512 * 1024 * 1024)
+        command += ['-drive', f'if=none,id=target,format=raw,file={disk}',
+                    '-device', 'virtio-blk-pci,drive=target,addr=2']
     if args.efi_media:
         variables = Path(temp) / 'vars.fd'
         shutil.copyfile('/usr/share/qemu/edk2-loongarch64-vars.fd', variables)
@@ -61,7 +73,36 @@ with tempfile.TemporaryDirectory(prefix='installer-boot-') as temp:
                     proc.stdin.write(b's\n'); proc.stdin.flush()
                     menu_answered = True
                 if menu_answered and not checked and re.search(rb'(?:^|[\r\n])# $', output):
-                    proc.stdin.write(b"set -e; test \"$(arch -s)\" = loongarch64; test \"$(sysctl -n kern.osrelease)\" = 8.0; test -c /dev/console; test -b /dev/rd0a; test -s /install.sub; print -r -- 'installer root write' > /tmp/boot-check; test \"$(cat /tmp/boot-check)\" = 'installer root write'; print -r -- INSTALLER_SHELL_OK; halt -p\n")
+                    commands = b"set -e; test \"$(arch -s)\" = loongarch64; test \"$(sysctl -n kern.osrelease)\" = 8.0; test -c /dev/console; test -b /dev/rd0a; test -s /install.sub; print -r -- 'installer root write' > /tmp/boot-check; test \"$(cat /tmp/boot-check)\" = 'installer root write'; print -r -- INSTALLER_SHELL_OK\n"
+                    if args.prepare_disk:
+                        commands += b'''cd /dev; sh MAKEDEV sd0 sd1; cd /
+ls -l /dev/rsd0c /dev/rsd1c
+. /install.md
+ROOTDISK=sd0; ask() { resp=whole; }
+md_prep_fdisk sd0
+print -r -- '/ *' | disklabel -wAT- sd0
+newfs -O 2 -m 0 /dev/rsd0a
+mount -t ffs /dev/sd0a /mnt
+print -r -- 'installer target persistence' > /mnt/check
+mkdir -p /mnt/usr/mdec
+mount -t msdos -r /dev/sd1i /mnt2
+cp /mnt2/efi/boot/bootloongarch64.efi /mnt/usr/mdec/BOOTLOONGARCH64.EFI
+umount /mnt2
+mount -t ffs -r /dev/sd1a /mnt2
+cp /mnt2/bsd /mnt/bsd
+umount /mnt2
+md_installboot sd0
+umount /mnt
+fsck_ffs -fn /dev/rsd0a
+mount -t ffs -r /dev/sd0a /mnt
+test "$(cat /mnt/check)" = 'installer target persistence'
+test -s /mnt/bsd
+mount -t msdos -r /dev/sd0i /mnt2
+test "$(sha256 -q /mnt/usr/mdec/BOOTLOONGARCH64.EFI)" = "$(sha256 -q /mnt2/efi/boot/bootloongarch64.efi)"
+umount /mnt2; umount /mnt
+print -r -- INSTALLER_DISK_OK
+'''
+                    proc.stdin.write(commands + b'halt -p\n')
                     proc.stdin.flush()
                     checked = True
             assert proc.wait(timeout=5) == 0, 'QEMU did not exit cleanly'
@@ -70,10 +111,20 @@ with tempfile.TemporaryDirectory(prefix='installer-boot-') as temp:
                        b'Attempting to power down...'):
             assert marker in output, f'missing {marker!r}'
         assert menu_answered and checked
+        if args.prepare_disk:
+            assert b'sd0: 512MB' in output and b'sd1: 64MB' in output
+            assert b'\nINSTALLER_DISK_OK\r\n' in output
+            assert b'Phase 5 - Check Cyl groups' in output
+            for diagnostic in (b'UNEXPECTED INCONSISTENCY', b'CORRECT?', b'FIX?', b'SALVAGE?'):
+                assert diagnostic not in output
         if args.efi_media:
             assert b'EFI_FFS_KERNEL:' in output
             assert b'EFI_RANDOM_OK:' in output and b'random: good seed from bootblocks' in output
             assert b'warning: no entropy supplied' not in output
+        if args.save_disk:
+            shutil.copyfile(disk, args.save_disk)
+        if args.prepare_disk:
+            print('INSTALLER_DISK_OK: MD GPT/ESP hooks, FFS2, loader hash and clean filesystem checks')
         print(f'INSTALLER_BOOT_OK: menu, LoongArch shell, embedded-root writes and clean shutdown; {log}')
     except Exception as error:
         raise SystemExit(f'{error}; inspect {log}') from error

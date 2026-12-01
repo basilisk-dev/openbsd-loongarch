@@ -2555,3 +2555,27 @@ This passed with INSTALLBOOT_ERROR_OK and INSTALLBOOT_BOOT_OK in
 `build/installboot-errors-validation.log`. The change is limited to filesystem
 creation error propagation; it does not claim a complete audit of every error
 path in the upstream installer.
+
+LoongArch now has `etc/etc.loongarch64/MAKEDEV.md`, its generated `MAKEDEV`,
+and the generated architecture manual page. The description is adapted from
+the release RISC-V file, matching the port's device-switch numbering while
+omitting the unused firmware, APM and bktr slots. These device names do not
+assert that every associated driver is enabled or implemented.
+
+`make check-makedev` uses release OpenBSD m4 in the guest to generate the
+script and manual, then creates representative standard, disk, diskmap,
+serial and PTY devices. A C checker inspects their device types and major/minor
+numbers, including sd1's 64-minor stride and vnode ESP partition i. The test
+uses kernel sysctl for partition count and release account databases for
+ownership changes. It passed with synced shutdown in
+`build/makedev-final-validation.log`, saving `build/makedev-result.img`.
+The committed generated files were extracted from that successful image.
+Earlier fixture attempts lacked /tmp, support utilities or the password
+database; those failures are not successful MAKEDEV evidence.
+
+GNU m4 is not a substitute for the release generator: it leaves the templates'
+BSD `expr` expansions unevaluated. To refresh generated files after changing
+MAKEDEV.md, run the guest check and extract `/MAKEDEV` and `/MAKEDEV.8` from
+the saved image using the host ffs-cat tool. Native source builds use the
+release `etc/Makefile.inc` generation rules. Full machine-specific /etc
+configuration and release distribution integration remain unfinished.

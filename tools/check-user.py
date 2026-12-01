@@ -84,7 +84,7 @@ if args.preceding_disk:
     root_unit += 1
 root_disk = f'sd{root_unit}'
 log_name = 'user' if args.image is None else {
-    'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'gpt-newfs-test': 'newfs', 'newfs-test': 'newfs', 'vnd-test': 'vnd', 'tcpdump-test': 'tcpdump', 'bpf-test': 'bpf', 'pty-test': 'pty', 'installboot-test': 'installboot', 'futex-test': 'futex', 'ipc-test': 'ipc', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
+    'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'gpt-newfs-test': 'newfs', 'newfs-test': 'newfs', 'vnd-test': 'vnd', 'tcpdump-test': 'tcpdump', 'bpf-test': 'bpf', 'pty-test': 'pty', 'makedev-test': 'makedev', 'installboot-test': 'installboot', 'futex-test': 'futex', 'ipc-test': 'ipc', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
     'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'cxx-shared-test': 'cxx-shared', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain', 'build-tools-test': 'build-tools'
 }.get(args.image.stem, 'libc')
 if args.library_sources:
@@ -104,7 +104,7 @@ if args.network_ipv6:
     log_prefix = 'network6'
 log_prefix = args.log_prefix or log_prefix
 memory_mib = args.memory_mib or (8192 if args.require_native_world or args.require_native_kernel or log_name in ('memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
-interactive = log_name in ('installboot', 'futex', 'newfs', 'vnd', 'tcpdump', 'bpf', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
+interactive = log_name in ('makedev', 'installboot', 'futex', 'newfs', 'vnd', 'tcpdump', 'bpf', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         tempfile.TemporaryDirectory(prefix="qemu-disk-", dir=root / "build") as disk_tmp:
     # Keep large guest disks off /tmp, which may be a small RAM-backed filesystem.
@@ -246,6 +246,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/sbin/ifconfig lo0 inet 127.0.0.1 up && /bin/bpf-check && /sbin/halt -p\n")
     if log_name == 'pty':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/sbin/mount -u -w / && /bin/pty-check && /sbin/halt -p\n")
+    if log_name == 'makedev':
+        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/makedev-check.sh\n")
     if log_name == 'installboot':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/installboot-check.sh\n")
     if log_name == 'futex':
@@ -330,7 +332,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             if stage < len(prompts) and re.search(prompts[stage][0], output):
                 proc.stdin.write(prompts[stage][1])
                 stage += 1
-            elif log_name in ('installboot', 'futex', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
+            elif log_name in ('makedev', 'installboot', 'futex', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
                 raise RuntimeError(f'{log_name} check returned to the shell before successful shutdown; see build/{log_prefix}-test.log')
             if log_name == 'balloon' and not balloon_done and b'\nBALLOON_READY\r\n' in output:
                 assert qmp('query-balloon')['actual'] == 512 * 1024 * 1024
@@ -549,6 +551,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         elif log_name == 'pty':
             assert b'PTY_IO_OK:' in output, output
             assert b'PTY_SHELL_OK:' in output, output
+        elif log_name == 'makedev':
+            assert b'MAKEDEV_OK:' in output, output
+            assert b'MAKEDEV_FAILED:' not in output, output
         elif log_name == 'installboot':
             assert b'INSTALLBOOT_OK:' in output and b'INSTALLBOOT_ERROR_OK:' in output, output
             assert b'INSTALLBOOT_FAILED:' not in output, output

@@ -683,3 +683,10 @@ check-installboot: efi-loader check-gpt-newfs crypto-image host-ffs-cat
 .PHONY: check-upstream-baseline
 check-upstream-baseline:
 	python3 tools/check-upstream-baseline.py
+
+.PHONY: makedev-image check-makedev
+makedev-image: cross-sdk storage-image bootstrap-generators
+	python3 tools/build-base-programs.py mknod
+	python3 tools/build-makedev-image.py
+check-makedev: kernel makedev-image
+	python3 tools/check-user.py $(QEMU) build/makedev-test.img --save-image build/makedev-result.img

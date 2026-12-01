@@ -2438,3 +2438,25 @@ BRINGUP #60; the native kernel including EFI support is still building.
 The compiler and objcopy used inside the guest are bootstrap tools; this is
 not yet a complete compiler self-build or a finished OS release. Package
 builds and public mirror deployment remain deferred until the OS is ready.
+
+The native EFI validator also accepts paired `--kernel-image` and
+`--kernel-build-log` options. It requires a completed, synced native build,
+extracts `/bsd.native` to `build/bsd.native-efi`, validates the LoongArch ELF
+header and prints its hash before testing the guest-built loader/kernel pair.
+It does not overwrite the previously validated `build/bsd.native` artifact.
+`--storage` additionally tests EFI IPv4/IPv6 networking and persistent FFS
+on virtio, AHCI, NVMe, USB 3 and USB 2; `--log-prefix` keeps runs distinct.
+For the pending native EFI kernel build, the intended command is:
+
+```
+python3 tools/check-native-efi.py \
+  --image build/native-efi-final.img \
+  --build-log build/native-efi-final-test.log \
+  --kernel-image build/native-kernel-efi.img \
+  --kernel-build-log build/kernel-efi-native-test.log \
+  --gpt-image build/fat-variants-result.img \
+  --log-prefix native-efi-chain --storage
+```
+
+The validator rejects incomplete kernel logs before extraction. The complete
+native loader/kernel chain is not yet validated; its kernel build is pending.

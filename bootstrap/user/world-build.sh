@@ -94,6 +94,26 @@ fi
 grep '^\.TH ' /tmp/world-pod2man.3p > /dev/null
 rm -f /tmp/world-pod2man.3p
 printf 'WORLD_POD2MAN_OK: native Perl manual generator\n'
+# Shared locale, terminal and timezone data need installed native generators.
+for directory in usr.bin/mklocale usr.bin/tic usr.sbin/zic; do
+    if ! command -v "${directory##*/}" > /dev/null; then
+        cd /usr/src/$directory
+        make obj
+        make -j 2 NOMAN=yes all
+        make NOMAN=yes install
+    fi
+done
+mklocale -o /tmp/world-UTF-8.out /usr/src/share/locale/ctype/en_US.UTF-8.src
+test -s /tmp/world-UTF-8.out
+tic -C -x -r -e vt100,vt220,dumb /usr/src/share/termtypes/termtypes.master > /tmp/world-termcap
+test -s /tmp/world-termcap
+mkdir -p /tmp/world-zoneinfo
+printf 'Zone World/UTC 0 - UTC\n' > /tmp/world-zone.src
+zic -d /tmp/world-zoneinfo /tmp/world-zone.src
+test -s /tmp/world-zoneinfo/World/UTC
+rm -f /tmp/world-UTF-8.out /tmp/world-termcap /tmp/world-zone.src
+rm -rf /tmp/world-zoneinfo
+printf 'WORLD_SHARE_GENERATORS_OK: native locale, terminal and timezone data generators\n'
 case "${1:-fresh}" in
 fresh) ;;
 --resume-after-clean)

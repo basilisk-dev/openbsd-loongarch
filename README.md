@@ -3585,3 +3585,12 @@ manual. The KVM retry (`build/world-pod2man-test.log`) passed
 `WORLD_POD2MAN_OK`, completed pkg_add manual generation and continued to
 `usr.sbin/ractl`. This builds package-management utilities in base, not
 third-party packages; the complete world build remains unfinished.
+
+### Shared-data generator bootstrap
+
+The native world build completed `usr.sbin`, including Unbound, and reached
+`share/locale/ctype`, where the bootstrap root lacked installed `mklocale`.
+The world bootstrap now installs native mklocale, tic and zic as needed before
+shared-data generation. It checks generation of the release UTF-8 locale,
+selected release terminal descriptions and a UTC timezone fixture. Shell
+syntax validation passed; the KVM retry and full shared-data build are pending.

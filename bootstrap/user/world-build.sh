@@ -6,6 +6,19 @@ mount -u -w /
 # Preserve a synced disk even when the first unsupported build rule fails.
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "WORLD_BUILD_FAILED: status %s\n" "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 6291456
+# Release includes uses Perl before make build reaches Perl's own directory.
+# Check the installed target runtime before native seed builds and cleandir.
+if test ! -x /usr/bin/perl; then
+    printf 'WORLD_PREREQUISITE_FAILED: install the validated native Perl runtime first\n'
+    exit 1
+fi
+/usr/bin/perl -MConfig -e '
+    die "world build needs OpenBSD Perl\n" unless $^O eq "openbsd";
+    die "world build needs LoongArch64 Perl\n"
+        unless $Config{archname} =~ /^loongarch64-openbsd/;
+    die "world build needs 64-bit Perl integers\n" unless $Config{ivsize} == 8;
+'
+printf 'WORLD_PREREQUISITES_OK: installed target Perl and Config module\n'
 pwd_mkdb -p /etc/master.passwd
 mkdir -p /usr/obj /var/tmp /var/db /var/run
 dev_mkdb

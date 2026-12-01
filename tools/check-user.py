@@ -401,7 +401,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 assert b'NATIVE_KERNEL_BUILD_OK:' in output, output
                 assert b'NATIVE_KERNEL_BUILD_FAILED:' not in output, output
             elif args.require_native_world:
-                for marker in (b'WORLD_GENERATORS_OK:', b'WORLD_OBJECTS_OK:', b'WORLD_BUILD_OK:'):
+                for marker in (b'WORLD_PREREQUISITES_OK:', b'WORLD_GENERATORS_OK:',
+                               b'WORLD_OBJECTS_OK:', b'WORLD_BUILD_OK:'):
                     assert marker in output, output
                 assert b'WORLD_BUILD_FAILED:' not in output, output
             elif args.require_native_perl:
@@ -438,6 +439,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             assert b'MANDOC_OK:' in output, output
             assert b'BOOTSTRAP_TOOLS_OK:' in output, output
         elif log_name == 'world-build':
+            assert b'WORLD_PREREQUISITES_OK:' in output, output
             assert b'WORLD_GENERATORS_OK:' in output, output
             assert b'WORLD_OBJECTS_OK:' in output, output
             assert b'WORLD_BUILD_OK:' in output, output

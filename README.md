@@ -1938,3 +1938,9 @@ the checker saves `build/world-resumed-result.img` after shutdown. The separate
 native Perl build is still running. Do not retry the full build until its
 validated interpreter/modules are available; the completed generator bootstrap
 and saved source tree can be reused with the Perl archive workflow above.
+
+Full-world attempts now check that the installed Perl runs with OpenBSD,
+LoongArch64 and 64-bit integer configuration before rebuilding seed tools or
+running the release cleanup. This detects the missing-runtime failure early;
+it does not replace the native Perl validation/export or the full build.
+The next world run must also report `WORLD_PREREQUISITES_OK`.

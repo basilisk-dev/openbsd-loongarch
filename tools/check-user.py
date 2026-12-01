@@ -19,6 +19,7 @@ parser.add_argument('image', nargs='?', type=Path)
 parser.add_argument('--filesystem-media', type=Path, help='directory containing FAT and ISO fixture disks')
 parser.add_argument('--save-fat-image', type=Path, help='preserve the filesystem fixture FAT disk')
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
+parser.add_argument('--require-efi-ffs', action='store_true', help='require kernel loading from FFS')
 parser.add_argument('--require-efi-entropy', action='store_true', help='provide virtio RNG to firmware and require seeded kernel boot')
 parser.add_argument('--efi-media', type=Path, help='boot loader/kernel from this read-only GPT disk using EDK2')
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd', help='kernel ELF image to boot')
@@ -375,6 +376,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         assert b'EFI_KERNEL_LOADED:' in output, output
         assert b'EFI memory handoff accepted' in output, output
         assert b'EFI_LOADER_FAILED:' not in output, output
+    if args.require_efi_ffs:
+        assert args.efi_media and b'EFI_FFS_KERNEL:' in output, output
     if args.require_efi_entropy:
         assert b'EFI_RANDOM_OK:' in output and b'random: good seed from bootblocks' in output, output
         assert b'warning: no entropy supplied' not in output, output

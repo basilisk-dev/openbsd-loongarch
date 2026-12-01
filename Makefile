@@ -642,3 +642,9 @@ check-efi-kernel: efi-kernel-media crypto-image
 .PHONY: check-efi-devices
 check-efi-devices: efi-kernel-media crypto-image network-image storage-image
 	python3 tools/check-efi-kernel.py $(QEMU) --storage
+
+.PHONY: efi-ffs-image check-efi-ffs
+efi-ffs-image: efi-loader check-gpt-newfs crypto-image
+	python3 tools/build-efi-ffs-image.py
+check-efi-ffs: efi-ffs-image
+	python3 tools/check-user.py $(QEMU) build/efi-ffs/crypto-test.img --efi-media build/efi-ffs/efi-media.img --require-efi-entropy --require-efi-ffs --log-prefix efi-ffs

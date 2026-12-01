@@ -2236,3 +2236,32 @@ The initial run is in progress in `build/efi-platform-devices-validation.log`,
 with individual `efi-platform-*` console/QMP logs and retained written disks.
 Its crypto, IPv4 and IPv6 phases have passed; the full firmware device matrix has
 not yet completed. This does not change the earlier direct-boot results.
+
+The development EFI loader can now read `/bsd` from FFS on a whole-disk
+OpenBSD label. It connects firmware controllers before enumerating block-I/O
+handles, validates the disklabel/checksum and partition-a bounds, and supplies
+a read-only block adapter to the unchanged release `ufs.c`/`ufs2.c` readers.
+EFI transfers use page-aligned bounce buffers. The initial supported layout
+uses 512-byte sectors and a label at sector 1; GPT/MBR-contained labels,
+explicit boot-device selection and persistent seed-file handling remain to be
+integrated. The existing `/bsd.elf` ESP path remains a development fallback
+when no FFS kernel is found.
+
+`make check-efi-ffs` stages the crypto root with `/bsd`, and an ESP with only
+the loader: the builder deletes `/bsd.elf` from that ESP. The checker requires
+EFI_FFS_KERNEL, firmware entropy, userland crypto and clean poweroff. The FFS1
+virtio fixture passed in `build/efi-ffs-validation.log`; FFS2 reader linkage is
+present but does not yet establish successful FFS2 boot. The test uses separate
+root and EFI disks, not finished installation media.
+
+The broader firmware matrix passed crypto, IPv4/IPv6 and all persistent-storage
+phases on virtio, AHCI and NVMe. USB3 revealed a harness assumption: its disk
+attaches after the EFI disk and becomes sd1, while the harness selected sd0.
+`build/efi-platform-usb3-audit-test.log` records the resulting wrong-root boot.
+USB EFI persistence remains unverified until the harness selects the actual
+root disk and repeats those phases.
+The new loader also passed its ESP fallback regression in
+`build/efi-ffs-fallback-validation.log`. An FFS-root-on-AHCI attempt did not find
+`/bsd` (`build/efi-ffs-ahci-test.log`); firmware-side AHCI file loading is not
+validated. This is separate from the completed kernel AHCI I/O checks after
+loading the kernel from the virtio ESP.

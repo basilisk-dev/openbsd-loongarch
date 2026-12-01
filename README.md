@@ -2909,8 +2909,15 @@ The same three checks passed with the native-built EFI loader and the updated
 cross-built kernel, requiring EFI entropy initialization as well as MSI-X.
 Logs are `build/vioscsi-efi-{audit,write,read}-validation.log` and their console
 logs. The loader/kernel were on a separate virtio-block ESP; the root filesystem
-was on virtio SCSI. This does not establish firmware loading directly from a
-SCSI ESP. `make check-vioscsi-efi` provides the corresponding repeatable test
+was on virtio SCSI. `make check-vioscsi-efi` provides the corresponding repeatable test
 using freshly built EFI media. The saved native kernel predates this driver
 configuration and must be rebuilt before claiming native-kernel coverage.
 Multiple disks, hotplug, sustained load and error recovery remain unverified.
+
+A subsequent single-disk GPT/FFS2 check also passed with the native-built EFI
+loader and cross-built kernel. QEMU firmware loaded the EFI program from the
+virtio SCSI disk, the loader selected that firmware disk and read `/bsd` from
+FFS2, and the kernel selected the disklabel root UID automatically. The checker
+required EFI entropy, MSI-X, clean five-phase fsck, static/shared crypto clients
+and clean poweroff. Evidence is `build/vioscsi-efi-gpt-validation.log` and its
+console; `make check-vioscsi-efi-gpt` repeats this configuration.

@@ -3573,5 +3573,6 @@ and reached NSD in `usr.sbin`. NSD's configure script rejected its sed probe
 because that probe also invokes `diff`, absent from the bootstrap root.
 The world bootstrap now builds and installs native diff before configuration,
 checking identical inputs and the expected status 1 for differing inputs.
-The resumed build is pending validation; this does not establish a complete
-base build or release sets.
+The resumed KVM build (`build/world-diff-test.log`) passed `WORLD_DIFF_OK`
+and NSD accepted `/usr/bin/sed`, then continued its configure probes. Full NSD
+compilation, the complete base build and release sets remain unvalidated.

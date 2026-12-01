@@ -1,0 +1,77 @@
+# Release and maintenance requirements
+
+This is a development plan, not a claim of release readiness.
+
+## Current priority
+
+Complete the OpenBSD 8.0 LoongArch64 OS: native kernel and base-system
+builds, compiler and libraries, bootloader and installer, supported QEMU
+devices, SMP, regression coverage, and complete installation/upgrade tests.
+Package builds and public server deployment are deferred until the OS is built,
+as requested by the user. Do not divert OS work into a ports bulk build.
+
+A guest-built kernel has booted and passed crypto and IPv4 checks. A complete
+native base build, installable release, and full driver support remain unfinished.
+Individual bootstrap images and passing component tests are not release sets.
+
+## Maintainability and 8.1
+
+The port must be maintainable across upstream releases, including 8.1.
+Keep authenticated upstream sources pristine and commit adaptations separately.
+Before rebasing, record source versions, signing keys, archive hashes, toolchain
+versions, port commit, and the QEMU configuration used for validation.
+
+Replace scattered release constants with shared release metadata as build tooling
+is consolidated. Record the upstream baseline for each adapted existing file;
+compare old upstream, new upstream, and the port during upgrades so overlays
+cannot silently discard upstream fixes. Make adaptation scripts fail on unexpected
+source content. Keep architecture changes small enough to review independently
+and prepare suitable changes for upstream review.
+
+For each new release, authenticate and retain its sources separately; rebase
+adaptations; rebuild kernel, base, toolchain and installation media; run device,
+ABI and regression tests; test fresh installation and upgrade from the previous
+supported release. Retain the old release artifacts and a reproducible build
+recipe. Track upstream security fixes between releases. A version-number change
+alone is never an accepted port upgrade.
+
+## Future public distribution
+
+Use the familiar upstream directory structure on a project-controlled HTTPS
+server. Example layout (planned artifacts, not currently available):
+
+```
+/pub/OpenBSD/
+    8.0/
+        loongarch64/              # kernels, installer, sets, SHA256, SHA256.sig
+        packages/loongarch64/     # future signed native packages
+        packages-stable/loongarch64/
+    8.1/
+        loongarch64/
+        packages/loongarch64/
+    snapshots/
+        loongarch64/
+        packages/loongarch64/
+```
+
+Configure `/etc/installurl` with the mirror root, for example
+`https://mirror.example.org/pub/OpenBSD`. The release pkg_add implementation
+constructs the release/architecture package path from that root. Preserve normal
+pkg_add behavior and test it end to end once the OS and package build environment
+are ready. Directory layout alone does not supply compatible packages.
+
+Use project-owned release and package signing keys, with public keys installed
+through a verified trust path; never disable signature verification to make the
+mirror work. Identify the distribution as an unofficial port. Keep private keys
+out of the repository and build artifacts. Publish complete validated releases
+atomically, retain build provenance and source adaptations, and test client
+verification and upgrades before publishing. Do not advertise packages, syspatch,
+sysupgrade, or hardware support until each has been implemented and tested.
+
+References checked against upstream documentation and the 8.0 pkg_add source:
+
+- https://man.openbsd.org/release
+- https://man.openbsd.org/installurl
+- https://man.openbsd.org/pkg_sign
+- https://www.openbsd.org/faq/faq15.html
+- https://cdn.openbsd.org/pub/OpenBSD/8.0/

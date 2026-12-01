@@ -13,6 +13,10 @@ October 20, 2026. The initial platform is QEMU 11.0.1 `virt`, `la464`, TCG,
 one CPU, with expansion to SMP and a documented device configuration.
 LoongArch is distinct from the former MIPS-based OpenBSD/loongson port.
 
+The [release and maintenance plan](docs/release-plan.md) records the requirements
+for future upstream releases and public distribution. OS completion takes priority;
+package builds and server deployment are deferred.
+
 ## Reproduce
 
 Required host tools: Python 3.11+ with `cryptography`, GNU make, tar,

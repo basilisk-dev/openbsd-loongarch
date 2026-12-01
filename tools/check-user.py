@@ -552,7 +552,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 assert b'NATIVE_EFI_BUILD_OK:' in output and b'NATIVE_EFI_SYMBOLS_OK:' in output, output
                 assert b'NATIVE_EFI_FAILED:' not in output, output
             elif args.require_native_installer:
-                for marker in (b'NATIVE_INSTALLER_OBJECTS_OK:', b'NATIVE_INSTALLER_SHELL_OK', b'NATIVE_INSTALLER_BUILD_OK:'):
+                for marker in (b'NATIVE_INSTALLER_GENERATORS_OK:', b'NATIVE_INSTALLER_OBJECTS_OK:', b'NATIVE_INSTALLER_SHELL_OK', b'NATIVE_INSTALLER_BUILD_OK:'):
                     assert marker in output, output
                 assert b'NATIVE_INSTALLER_FAILED:' not in output, output
             elif args.require_native_compiler:

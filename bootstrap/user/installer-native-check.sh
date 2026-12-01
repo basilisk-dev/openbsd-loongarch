@@ -9,12 +9,21 @@ cp -p /mnt/lib/*.a /usr/lib/
 cp -Rp /mnt/include/. /usr/include/
 cp -p /mnt/bin/* /usr/bin/
 printf 'NATIVE_INSTALLER_BOOTSTRAP_LIBS: using cross-built TLS, crypto and event archives\n'
-for program in sort join lorder; do
+for program in sort join lorder compress hexdump; do
     cd /usr/src/usr.bin/$program
     make obj
     make -j 2 NOMAN=yes all
     make NOMAN=yes install
 done
+# A failed shell pipeline can leave manual.c present but incomplete. Rebuild
+# the generated payload after installing both tools used by the release rules.
+for program in disklabel fdisk; do
+    rm -f /usr/obj/distrib/special/$program/manual.c \
+        /usr/obj/distrib/special/$program/manual.o
+done
+test "$(printf 'installer generator\n' | gzip -9c | gzip -dc)" = 'installer generator'
+test "$(printf A | hexdump -ve '1/1 "%02x"')" = 41
+printf 'NATIVE_INSTALLER_GENERATORS_OK: gzip and hexdump pipelines\n'
 for program in crunchgen; do
     cd /usr/src/usr.sbin/$program
     make obj

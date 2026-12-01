@@ -3270,3 +3270,15 @@ validated. The checker requires the full object-build, shell-dispatch, and
 final multicall-build markers and clean shutdown. Do not regenerate its
 source disk while the guest is using it. The resulting utility set still
 needs filesystem assembly and end-to-end installation validation.
+
+The first installer build completed native crunchgen, libstubs, and the
+utilities through dhcpleased, then stopped generating disklabel's embedded
+manual because the bootstrap image lacked gzip and hexdump. Its saved image
+is `build/native-installer.img`; inspection confirmed a truncated `manual.c`.
+The native script now builds and installs release compress (including gzip)
+and hexdump before the special utilities, validates both pipelines, and
+removes generated disklabel/fdisk manual payloads before resuming. The resumed
+run uses that retained image and the rebuilt `installer-updates.img`, with
+`--save-image build/native-installer-generators.img --log-prefix
+native-installer-generators`. Both generator runtime checks passed in this
+guest; the complete utility build and link are still running.

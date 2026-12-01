@@ -21,6 +21,15 @@ df -Pk / > root-space
 grep '^/dev/sd0a ' root-space
 df -i / > root-inodes
 grep '^/dev/sd0a ' root-inodes
+printf 'alpha\nbeta\ngamma\n' > left
+printf 'beta\ndelta\ngamma\n' > right
+test "$(comm -12 left right)" = "$(printf 'beta\ngamma')"
+test "$(comm -23 left right)" = alpha
+split -l 2 left chunk
+cat chunkaa chunkab > recombined
+cmp left recombined
+test "$(wc -l < chunkaa | tr -d ' ')" = 2
+test "$(wc -l < chunkab | tr -d ' ')" = 1
 printf 'BUILD_LOOKUPS_OK: passwd/group lookups and integer/fractional sequences\n'
 test "$(expr 37 + 5)" = 42
 test "$(expr loongarch64 : 'loongarch\([0-9]*\)')" = 64

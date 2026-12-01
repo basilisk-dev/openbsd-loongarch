@@ -1669,3 +1669,29 @@ The resulting BSD-make-linked kernel booted the crypto test image, mounted
 its FFS root, passed static/shared crypto checks and completed synced shutdown.
 Evidence is in `build/kernel-bsdmake-crypto-validation.log` and
 `build/kernel-bsdmake-crypto-qmp.json`.
+
+The Perl bootstrap completed yacc/tsort/awk/sort/nm, then Configure stopped
+because comm was unavailable (its manifest check also needed split). Release
+comm/split now cross-build and are included in new bootstrap/world images.
+A QEMU check passed sorted-set comparison and split/recombine behavior, followed
+by the existing native RPC checks and synced shutdown; evidence is in
+`build/bootstrap-configure-validation.log` and
+`build/bootstrap-configure-qmp.json`.
+
+To reuse the completed Perl prerequisites, `tools/build-perl-updates.py` builds
+a small read-only update disk. The checker accepts `--source-image` as an alias
+for its native-build source disk and `--require-native-perl` to verify the Perl
+runtime and syscall-generator markers on a retained root image. The first
+resume uses:
+
+```sh
+python3 tools/build-perl-updates.py
+python3 tools/check-user.py qemu-system-loongarch64 build/native-perl.img \
+  --source-image build/perl-updates.img --require-native-perl --memory-mib 8192 \
+  --save-image build/native-perl-resumed.img
+```
+
+The resumed guest has booted with the update disk; the complete Perl build
+remains unvalidated. Logs are `build/native-perl-test.log` and
+`build/native-perl-validation.log`. Preserve the original failed-build image
+until the resumed output passes the checks.

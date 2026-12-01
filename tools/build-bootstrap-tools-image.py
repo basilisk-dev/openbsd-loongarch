@@ -10,7 +10,7 @@ stage = root/'build/bootstrap-tools-test-root'
 if stage.exists():
     shutil.rmtree(stage)
 shutil.copytree(root/'build/toolchain-test-root', stage, symlinks=True)
-for name in ('grep', 'ctags', 'rpcgen', 'arch', 'expr', 'rmdir', 'getent', 'jot', 'df'):
+for name in ('grep', 'ctags', 'rpcgen', 'arch', 'expr', 'rmdir', 'getent', 'jot', 'df', 'comm', 'split'):
     subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/('bin' if name in ('expr', 'rmdir', 'df') else 'usr/bin')/name),
         str(root/'build/base-programs'/name/name)], check=True)
 for directory, name in (('usr/sbin', 'dev_mkdb'), ('usr/bin', 'su'), ('usr/bin', 'id')):

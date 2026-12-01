@@ -18,7 +18,7 @@ shutil.copytree(root/'port', source, symlinks=True, dirs_exist_ok=True)
 # Reuse the guarded source adaptation that produced the validated native driver.
 shutil.copy2(root/'build/native-llvm/libclangDriver/Clang.cpp',
     source/'gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp')
-for directory, names in (('usr/bin', ('id', 'su', 'openssl', 'nc', 'grep', 'ctags', 'rpcgen', 'arch', 'getent', 'jot')),
+for directory, names in (('usr/bin', ('id', 'su', 'openssl', 'nc', 'grep', 'ctags', 'rpcgen', 'arch', 'getent', 'jot', 'comm', 'split')),
         ('bin', ('expr', 'rmdir', 'df')), ('usr/sbin', ('mtree', 'dev_mkdb', 'config')), ('sbin', ('ldconfig', 'ifconfig', 'route'))):
     (stage/directory).mkdir(parents=True, exist_ok=True)
     for name in names:

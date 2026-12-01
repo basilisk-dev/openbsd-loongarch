@@ -3,7 +3,7 @@
 #define _LOONGARCH64_BOOTINFO_H_
 
 #define LOONGARCH_BOOTINFO_MAGIC 0x4c414f4253444546
-#define LOONGARCH_BOOTINFO_VERSION 2
+#define LOONGARCH_BOOTINFO_VERSION 3
 
 #ifndef _LOCORE
 #include <sys/types.h>
@@ -21,6 +21,7 @@ struct loongarch_bootinfo {
 	uint64_t fdt;
 	uint64_t fdt_size;
 	uint64_t random_seeded;
+	uint8_t bootduid[8];
 	char cmdline[256];
 };
 

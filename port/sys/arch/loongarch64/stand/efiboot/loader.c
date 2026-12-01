@@ -12,7 +12,7 @@ static EFI_SYSTEM_TABLE *st;
 static EFI_GUID loaded_guid = LOADED_IMAGE_PROTOCOL;
 static EFI_GUID filesystem_guid = SIMPLE_FILE_SYSTEM_PROTOCOL;
 static EFI_GUID acpi_guid = ACPI_20_TABLE_GUID;
-extern EFI_STATUS efi_read_ffs_kernel(EFI_SYSTEM_TABLE *, VOID **, UINTN *);
+extern EFI_STATUS efi_read_ffs_kernel(EFI_SYSTEM_TABLE *, VOID **, UINTN *, UINT8 *);
 extern EFI_STATUS efi_rng_fill(EFI_SYSTEM_TABLE *, VOID *, UINTN);
 extern void efi_enter_kernel(UINT64, struct loongarch_bootinfo *);
 
@@ -114,6 +114,7 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     VOID *file;
     UINTN size, i, j, pages, map_size, key, stride, attempt;
     UINT32 version;
+    UINT8 bootduid[8] = { 0 };
     EFI_PHYSICAL_ADDRESS address;
     EFI_MEMORY_DESCRIPTOR *map;
     Elf64_Ehdr *eh;
@@ -124,7 +125,7 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     st = system;
     st->BootServices->SetWatchdogTimer(0, 0, 0, 0);
     st->ConOut->OutputString(st->ConOut, L"OpenBSD LoongArch64 development EFI loader\r\n");
-    status = efi_read_ffs_kernel(st, &file, &size);
+    status = efi_read_ffs_kernel(st, &file, &size, bootduid);
     if (status == EFI_NOT_FOUND) status = read_kernel(image, &file, &size);
     else if (!EFI_ERROR(status))
         st->ConOut->OutputString(st->ConOut, L"EFI_FFS_KERNEL: loaded /bsd\r\n");
@@ -198,6 +199,7 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     info->size = sizeof(*info);
     info->system_table = (UINTN)system;
     info->random_seeded = random_seeded;
+    memcpy(info->bootduid, bootduid, sizeof(bootduid));
     info->cmdline[0] = '-'; info->cmdline[1] = 's';
     for (i = 0; i < st->NumberOfTableEntries; i++)
         if (!memcmp(&st->ConfigurationTable[i].VendorGuid, &acpi_guid, sizeof(acpi_guid)))

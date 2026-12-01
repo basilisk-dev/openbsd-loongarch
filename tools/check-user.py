@@ -19,8 +19,10 @@ parser.add_argument('image', nargs='?', type=Path)
 parser.add_argument('--filesystem-media', type=Path, help='directory containing FAT and ISO fixture disks')
 parser.add_argument('--save-fat-image', type=Path, help='preserve the filesystem fixture FAT disk')
 parser.add_argument('--storage-phase', choices=['audit','write','read'])
+parser.add_argument('--require-auto-root', action='store_true', help='require boot without root/swap selection prompts')
 parser.add_argument('--require-efi-ffs', action='store_true', help='require kernel loading from FFS')
 parser.add_argument('--require-efi-entropy', action='store_true', help='provide virtio RNG to firmware and require seeded kernel boot')
+parser.add_argument('--preceding-disk', type=Path, help='attach a read-only virtio disk before the root to test disk identity')
 parser.add_argument('--disk-readonly', action='store_true', help='prevent guest and firmware writes to the root fixture')
 parser.add_argument('--efi-boot-root', action='store_true', help='boot EFI from the test root disk itself')
 parser.add_argument('--efi-media', type=Path, help='boot loader/kernel from this read-only GPT disk using EDK2')
@@ -68,10 +70,15 @@ if args.virtio_intx and args.disk_device != 'virtio':
     parser.error('--virtio-intx requires --disk-device virtio')
 if args.usb2 and args.disk_device != 'usb':
     parser.error('--usb2 requires --disk-device usb')
+if args.preceding_disk and (args.disk_device != 'virtio' or args.library_sources or args.entropy or
+        args.storage_phase or args.filesystem_media or args.network_port or args.require_interrupt):
+    parser.error('--preceding-disk currently supports only virtio root-selection fixtures')
 if args.efi_boot_root and args.efi_media:
     parser.error('--efi-boot-root and --efi-media are mutually exclusive')
 efi_boot = bool(args.efi_media or args.efi_boot_root)
 root_unit = 1 if args.efi_media and args.disk_device == 'usb' else 0
+if args.preceding_disk:
+    root_unit += 1
 root_disk = f'sd{root_unit}'
 log_name = 'user' if args.image is None else {
     'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'gpt-newfs-test': 'newfs', 'newfs-test': 'newfs', 'vnd-test': 'vnd', 'tcpdump-test': 'tcpdump', 'bpf-test': 'bpf', 'pty-test': 'pty', 'ipc-test': 'ipc', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
@@ -120,6 +127,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         cmd[-1] += ',bootindex=1'
     if args.virtio_intx:
         cmd[-1] += ',vectors=0'
+    if args.preceding_disk:
+        cmd += ['-drive', f'file={args.preceding_disk.resolve()},format=raw,if=none,id=preceding,readonly=on',
+                '-device', 'virtio-blk-pci,drive=preceding,addr=1']
     if args.filesystem_media:
         fat_disk = Path(disk_tmp) / 'fat.img'
         shutil.copyfile(args.filesystem_media / 'fat.img', fat_disk)
@@ -190,6 +200,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     output = b""
     prompts = [(rb"root device[^\r\n]*: $", (root_disk+"a\n").encode()),
                (rb"swap device[^\r\n]*: $", b"\n")]
+    if args.require_auto_root:
+        prompts = []
     if interactive:
         prompts += [(rb"Enter pathname of shell or RETURN for sh: $", b"\n"),
                     (rb"(?:^|[\r\n])# $",
@@ -391,6 +403,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.require_efi_entropy:
         assert b'EFI_RANDOM_OK:' in output and b'random: good seed from bootblocks' in output, output
         assert b'warning: no entropy supplied' not in output, output
+    if args.require_auto_root:
+        assert b"root device:" not in output and b"root device (default" not in output, output
+        assert b"swap device" not in output, output
     assert b"panic:" not in output, output
     assert ("root on "+root_disk+"a").encode() in output, output
     if args.disk_device == "usb":

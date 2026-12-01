@@ -24,7 +24,7 @@ cpu_configure(void)
 void
 device_register(struct device *dev, void *aux)
 {
-	/* No firmware boot-device matching is available yet. */
+	/* MI setroot matches the loader-supplied disklabel UID after attachment. */
 	(void)dev;
 	(void)aux;
 }
@@ -37,7 +37,7 @@ const struct nam2blk nam2blk[] = {
 void
 diskconf(void)
 {
-	/* No firmware boot-device hint yet. Use MI root selection and its
-	 * interactive fallback. Crash-dump placement remains to implement. */
+	/* MI root selection uses bootduid, with an interactive fallback when
+	 * no matching disk is available. Crash-dump placement remains pending. */
 	setroot(NULL, 0, RB_USERREQ);
 }

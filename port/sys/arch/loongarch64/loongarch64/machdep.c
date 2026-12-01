@@ -113,6 +113,7 @@ initloongarch(register_t boot_protocol, paddr_t cmdline_pa)
 			boothowto |= RB_GOODRANDOM;
 		strlcpy(direct_args, bootinfo.cmdline, sizeof(direct_args));
 		loongarch_acpi_rsdp = bootinfo.acpi_rsdp;
+		memcpy(bootduid, bootinfo.bootduid, sizeof(bootduid));
 		loongarch_memory_init_efi(bi.table_end, &bootinfo);
 	} else {
 		loongarch_memory_init(bi.table_end);

@@ -126,7 +126,8 @@ out:
 static struct devsw device = { .dv_name = "efi", .dv_strategy = strategy };
 
 EFI_STATUS
-efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, VOID **buffer, UINTN *size)
+efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, VOID **buffer, UINTN *size,
+    UINT8 bootduid[8])
 {
     EFI_HANDLE *handles;
     EFI_STATUS status;
@@ -189,7 +190,10 @@ efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, VOID **buffer, UINTN *size)
             *buffer = alloc(*size);
             error = ffs2 ? ufs2_read(&file, *buffer, *size, &residual) :
                 ufs_read(&file, *buffer, *size, &residual);
-            if (!error && residual == 0) status = EFI_SUCCESS;
+            if (!error && residual == 0) {
+                memcpy(bootduid, label.d_uid, sizeof(label.d_uid));
+                status = EFI_SUCCESS;
+            }
             else { free(*buffer, *size); *buffer = NULL; status = EFI_DEVICE_ERROR; }
         } else status = EFI_LOAD_ERROR;
         if (ffs2) ufs2_close(&file); else ufs_close(&file);

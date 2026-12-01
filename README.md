@@ -2310,7 +2310,7 @@ guest-created test disk and places a host-built FFS image at the OpenBSD
 partition offset with an adjusted disklabel checksum. It is a boot fixture,
 not installation/release media. `--efi-boot-root` boots that same root disk
 through private EDK2 firmware variables without a separate EFI disk or QEMU
-`-kernel`. Normal boot still needs the test harness to answer root selection.
+`-kernel`. Automatic FFS-root selection is supplied by the UID handoff below.
 The single-disk boot passed firmware entropy, FFS kernel loading, root mount,
 static/shared crypto and synced QMP-confirmed poweroff. The suite also passed
 negative tests for damaged primary-header and partition-array CRCs, requiring
@@ -2321,3 +2321,22 @@ Evidence is `build/efi-gpt-suite-validation.log` (EFI_GPT_OK), the `efi-gpt`
 console/QMP logs, and the `efi-gpt-header-crc`/`efi-gpt-array-crc` logs.
 The whole-disk-label regression also passed in
 `build/efi-gpt-raw-validation.log`.
+
+EFI FFS boot now passes the loaded filesystem's eight-byte disklabel UID in
+the version-3 bootinfo. The kernel copies it to the release's `bootduid` before
+MI autoconfiguration. Existing `setroot()` then finds the matching attached
+disk and uses partition a; no architecture-specific disk enumeration or fixed
+sd number is needed. The ESP-only development fallback and direct ELF entry
+still use interactive root selection when no disk UID is available.
+
+BRINGUP #60 passed automatic root selection with the GPT boot disk as sd0,
+and again with an extra read-only virtio disk before it, making the root sd1.
+Both selected the same UID, entered userland and passed crypto/synced poweroff
+without root or swap selection prompts. Evidence is
+`build/efi-duid-validation.log` and `build/efi-duid-reordered-validation.log`.
+The direct-ELF regression passed in `build/efi-duid-direct-validation.log`.
+`--require-auto-root` removes the harness's root/swap answers and rejects those
+prompts; `--preceding-disk` exercises the reordered virtio fixture. The GPT
+suite now includes that ordering test. The loader still enters single-user
+mode and scans for the first eligible FFS `/bsd`; a full boot-device selector,
+boot configuration and installer integration remain unfinished.

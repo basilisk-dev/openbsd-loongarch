@@ -11,9 +11,12 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 args = parser.parse_args()
 image = root/'build/efi-gpt/crypto-test.img'
-common = ['--efi-boot-root', '--require-efi-entropy', '--require-efi-ffs']
+common = ['--require-auto-root', '--efi-boot-root', '--require-efi-entropy', '--require-efi-ffs']
 subprocess.run([sys.executable, str(root/'tools/check-user.py'), args.qemu,
     str(image), *common, '--log-prefix', 'efi-gpt'], check=True)
+subprocess.run([sys.executable, str(root/'tools/check-user.py'), args.qemu,
+    str(image), *common, '--preceding-disk', str(root/'build/root-test.img'),
+    '--log-prefix', 'efi-gpt-reordered'], check=True)
 with image.open('rb') as stream:
     stream.seek(512 + 72)
     table = struct.unpack('<Q', stream.read(8))[0]

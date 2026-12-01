@@ -3472,3 +3472,17 @@ installer kernel from the newly formatted FFS2 target using the installed
 EFI loader. These tests exercise the MD disk hooks from the installer shell;
 they do not exercise the full install-dialog sequence, set extraction, or
 an installed base system. The prepared target remains an installer boot disk.
+
+Networking now passes in the complete EFI-booted installer as well.
+`python3 tools/check-installer-network.py` starts a loopback-only HTTPS server
+with a temporary certificate, boots the installer with virtio networking,
+and requests DHCP through its running dhcpleased. The guest obtains
+10.0.2.15 and the expected default gateway, rejects the server certificate
+using its normal trust store, then downloads a deterministic 256 KiB test
+payload with the explicit test CA and verifies its SHA256. The host requires
+exactly one successful payload request. Clean shutdown and firmware entropy
+checks also pass (`build/installer-network-validation.log`).
+
+This tests the reduced installer's DHCP, ftp/TLS, and hashing utilities
+together; it does not contact an external mirror, use DNS, or download real
+release sets. The temporary certificate/key are removed after the test.

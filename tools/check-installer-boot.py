@@ -17,12 +17,23 @@ parser.add_argument('--kernel', type=Path, default=root / 'build/bsd.installer.n
 parser.add_argument('--efi-media', type=Path)
 parser.add_argument('--prepare-disk', action='store_true', help='exercise installer disk/boot hooks on a fresh disposable disk')
 parser.add_argument('--save-disk', type=Path, help='retain the prepared test disk after successful clean shutdown')
+parser.add_argument('--https-port', type=int, help='local host HTTPS payload server reached through QEMU networking')
+parser.add_argument('--tls-ca', type=Path)
+parser.add_argument('--payload-sha256')
 parser.add_argument('--log-prefix', default='installer-boot')
 args = parser.parse_args()
 if args.prepare_disk and not args.efi_media:
     parser.error('--prepare-disk requires the GPT/FFS installer --efi-media')
 if args.save_disk and not args.prepare_disk:
     parser.error('--save-disk requires --prepare-disk')
+if any((args.https_port, args.tls_ca, args.payload_sha256)):
+    if not (args.https_port and args.tls_ca and args.payload_sha256) or args.prepare_disk:
+        parser.error('HTTPS checks require port, CA and digest, without --prepare-disk')
+    if not 1 <= args.https_port <= 65535 or not re.fullmatch('[a-f0-9]{64}', args.payload_sha256):
+        parser.error('invalid HTTPS port or SHA256 digest')
+    certificate = args.tls_ca.read_bytes()
+    if not re.fullmatch(rb'-----BEGIN CERTIFICATE-----\r?\n[A-Za-z0-9+/=\r\n]+-----END CERTIFICATE-----\r?\n', certificate):
+        parser.error('--tls-ca must contain one PEM certificate')
 if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
     parser.error('--log-prefix must be a filename prefix')
 log = root / 'build' / f'{args.log_prefix}-test.log'
@@ -30,6 +41,8 @@ with tempfile.TemporaryDirectory(prefix='installer-boot-') as temp:
     command = [args.qemu, '-machine', 'virt', '-accel', 'tcg', '-cpu', 'la464',
                '-m', '1024M', '-smp', '1', '-nographic', '-monitor', 'none',
                '-nic', 'none', '-no-reboot']
+    if args.https_port:
+        command += ['-netdev', 'user,id=net0', '-device', 'virtio-net-pci,netdev=net0,addr=3']
     if args.prepare_disk:
         disk = Path(temp) / 'target.img'
         with disk.open('wb') as stream:
@@ -74,6 +87,20 @@ with tempfile.TemporaryDirectory(prefix='installer-boot-') as temp:
                     menu_answered = True
                 if menu_answered and not checked and re.search(rb'(?:^|[\r\n])# $', output):
                     commands = b"set -e; test \"$(arch -s)\" = loongarch64; test \"$(sysctl -n kern.osrelease)\" = 8.0; test -c /dev/console; test -b /dev/rd0a; test -s /install.sub; print -r -- 'installer root write' > /tmp/boot-check; test \"$(cat /tmp/boot-check)\" = 'installer root write'; print -r -- INSTALLER_SHELL_OK\n"
+                    if args.https_port:
+                        commands += b'''ifconfig vio0 inet autoconf
+tries=0; while ! ifconfig vio0 | grep -q 'inet 10.0.2.15 '; do tries=$((tries+1)); test "$tries" -lt 30; sleep 1; done
+tries=0; while ! route -n get default > /tmp/route-check; do tries=$((tries+1)); test "$tries" -lt 30; sleep 1; done
+grep 'gateway: 10.0.2.2' /tmp/route-check
+print -r -- INSTALLER_DHCP_OK
+cat > /tmp/test-ca.pem <<'INSTALLER_TEST_CA_END'
+''' + certificate + b'INSTALLER_TEST_CA_END\n'
+                        url = f'https://10.0.2.2:{args.https_port}/8.0/loongarch64/port-check'
+                        commands += (f"if ftp -V -o /tmp/untrusted '{url}'; then print -r -- INSTALLER_TLS_UNEXPECTED_TRUST; halt -p; fi\n"
+                                     "print -r -- INSTALLER_TLS_REJECT_OK\n"
+                                     f"ftp -V -S cafile=/tmp/test-ca.pem -o /tmp/download '{url}'\n"
+                                     f"test \"$(sha256 -q /tmp/download)\" = '{args.payload_sha256}'\n"
+                                     "print -r -- INSTALLER_HTTPS_OK\n").encode()
                     if args.prepare_disk:
                         commands += b'''cd /dev; sh MAKEDEV sd0 sd1; cd /
 ls -l /dev/rsd0c /dev/rsd1c
@@ -111,6 +138,10 @@ print -r -- INSTALLER_DISK_OK
                        b'Attempting to power down...'):
             assert marker in output, f'missing {marker!r}'
         assert menu_answered and checked
+        if args.https_port:
+            for marker in (b'INSTALLER_DHCP_OK', b'INSTALLER_TLS_REJECT_OK', b'INSTALLER_HTTPS_OK'):
+                assert b'\n' + marker + b'\r\n' in output
+            assert b'certificate verification failed: self signed certificate' in output, 'missing certificate rejection diagnostic'
         if args.prepare_disk:
             assert b'sd0: 512MB' in output and b'sd1: 64MB' in output
             assert b'\nINSTALLER_DISK_OK\r\n' in output

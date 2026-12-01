@@ -2650,3 +2650,23 @@ self-build is claimed yet. The fixture has a 24-hour runtime deadline and
 preserves its final disk as `build/native-compiler-result.img` for investigation
 or continuation after a failed build. It does not install over the bootstrap
 compiler before validation.
+
+If that run stops, wait for its checker to finish saving the disk before using
+`tools/build-compiler-updates.py`. This stages the current compiler overlays,
+adapted Clang driver and build script without replacing `/usr/obj`. For example:
+
+```
+python3 tools/build-compiler-updates.py --output build/compiler-updates-next.img
+python3 tools/check-user.py qemu-system-loongarch64 build/native-compiler-result.img \
+    --kernel build/bsd.native-efi --source-image build/compiler-updates-next.img \
+    --require-native-compiler --save-image build/native-compiler-next.img
+```
+
+The resumed run uses the same three completion/runtime markers, 8 GiB RAM and
+24-hour deadline as the initial build. Choose distinct saved-image and update-media
+paths when retaining older results or while media is mounted. Update-image
+construction, extraction comparisons for the script and adapted driver, shell
+syntax, Python compilation, and rejection of a missing source disk passed.
+A resumed compiler run has not yet been exercised; the initial build is still
+running. The build script now exports `MAKECONF` so child make processes receive
+the bootstrap build-user configuration.

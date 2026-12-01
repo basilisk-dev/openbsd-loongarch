@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 PATH=/bin:/sbin:/usr/bin:/usr/sbin
-export PATH MAKECONF=/etc/world-mk.conf
+export PATH export MAKECONF=/etc/world-mk.conf
 mount -u -w /
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "COMPILER_BUILD_FAILED: %s\n" "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 6291456

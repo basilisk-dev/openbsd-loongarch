@@ -34,6 +34,7 @@ parser.add_argument('--save-image', type=Path, help='preserve the final disk, in
 parser.add_argument('--library-sources', '--source-image', dest='library_sources', type=Path, help='read-only source/update disk for native builds')
 parser.add_argument('--require-perl-export', action='store_true', help='also require a packaged native Perl runtime')
 library_checks = parser.add_mutually_exclusive_group()
+library_checks.add_argument('--require-native-compiler', action='store_true', help='require compiler self-build and runtime checks from a retained disk')
 library_checks.add_argument('--require-native-efi', action='store_true', help='require native EFI loader build and installation')
 library_checks.add_argument('--require-native-kernel', action='store_true', help='require a completed native kernel link from a retained disk')
 library_checks.add_argument('--require-native-world', action='store_true', help='require full release build checks from a retained disk')
@@ -61,7 +62,7 @@ if args.log_prefix is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*
     parser.error('--log-prefix must be a filename prefix without directory separators')
 if args.memory_mib is not None and args.memory_mib < 128:
     parser.error('--memory-mib must be at least 128')
-if (args.require_native_libc or args.require_native_csu or args.require_native_pthread or args.require_native_perl or args.require_native_world or args.require_native_kernel or args.require_native_efi) and not args.library_sources:
+if (args.require_native_libc or args.require_native_csu or args.require_native_pthread or args.require_native_perl or args.require_native_world or args.require_native_kernel or args.require_native_efi or args.require_native_compiler) and not args.library_sources:
     parser.error('native build checks require --source-image/--library-sources')
 if args.require_perl_export and not args.require_native_perl:
     parser.error('--require-perl-export requires --require-native-perl')
@@ -99,11 +100,11 @@ if args.network_port:
     log_name = 'network'
 if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
-log_prefix = 'native-efi' if args.require_native_efi else 'native-kernel-relinked' if args.require_native_kernel else 'world-resumed' if args.require_native_world else 'native-perl' if args.require_native_perl else 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
+log_prefix = 'compiler-resumed' if args.require_native_compiler else 'native-efi' if args.require_native_efi else 'native-kernel-relinked' if args.require_native_kernel else 'world-resumed' if args.require_native_world else 'native-perl' if args.require_native_perl else 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
 if args.network_ipv6:
     log_prefix = 'network6'
 log_prefix = args.log_prefix or log_prefix
-memory_mib = args.memory_mib or (8192 if args.require_native_world or args.require_native_kernel or log_name in ('compiler-build', 'memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
+memory_mib = args.memory_mib or (8192 if args.require_native_compiler or args.require_native_world or args.require_native_kernel or log_name in ('compiler-build', 'memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
 interactive = log_name in ('compiler-build', 'makedev', 'installboot', 'futex', 'newfs', 'vnd', 'tcpdump', 'bpf', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         tempfile.TemporaryDirectory(prefix="qemu-disk-", dir=root / "build") as disk_tmp:
@@ -322,7 +323,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     console_log = (root / f"build/{log_prefix}-test.log").open("wb", buffering=0)
     try:
         # Full native libraries compile normal, profiled and PIC variants under TCG.
-        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_world or log_name in ('compiler-build', 'world-build')) else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 45 if interactive else 15) + (60 if efi_boot else 0)
+        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_compiler or args.require_native_world or log_name in ('compiler-build', 'world-build')) else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 45 if interactive else 15) + (60 if efi_boot else 0)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -476,6 +477,10 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             elif args.require_native_efi:
                 assert b'NATIVE_EFI_BUILD_OK:' in output and b'NATIVE_EFI_SYMBOLS_OK:' in output, output
                 assert b'NATIVE_EFI_FAILED:' not in output, output
+            elif args.require_native_compiler:
+                for marker in (b'COMPILER_BUILD_OBJECTS_OK:', b'COMPILER_PROGRAM_OK:', b'COMPILER_BUILD_OK:'):
+                    assert marker in output, output
+                assert b'COMPILER_BUILD_FAILED:' not in output, output
             elif args.require_native_world:
                 for marker in (b'WORLD_PREREQUISITES_OK:', b'WORLD_GENERATORS_OK:',
                                b'WORLD_OBJECTS_OK:', b'WORLD_BUILD_OK:'):

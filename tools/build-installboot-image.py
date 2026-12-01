@@ -20,6 +20,10 @@ with (stage/'nested.img').open('wb') as stream:
 subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'sbin/installboot'),
     str(root/'build/base-programs/installboot/installboot')], check=True)
 (stage/'tmp').mkdir(exist_ok=True)
+(stage/'dev/diskmap').touch()
+manifest = root/'build/installboot-devices.txt'
+manifest.write_text((root/'build/gpt-newfs-devices.txt').read_text() +
+    'dev/diskmap c 600 90 0\n')
 (stage/'usr/mdec').mkdir(parents=True, exist_ok=True)
 shutil.copy2(args.loader, stage/'usr/mdec/BOOTLOONGARCH64.EFI')
 (stage/'etc/installboot-check.sh').write_text('''#!/bin/sh
@@ -29,15 +33,21 @@ export PATH
 trap 'status=$?; if test "$status" -ne 0; then printf "INSTALLBOOT_FAILED: %s\\n" "$status"; /sbin/halt -p; fi' EXIT
 mount -u -w /
 vnconfig vnd0 /nested.img
+mkdir -p /mnt/efi
+mount -t msdos /dev/vnd0i /mnt/efi
+cp /usr/mdec/BOOTLOONGARCH64.EFI /mnt/efi/before-format
+umount /mnt/efi
+installboot -p -v vnd0
 installboot -v vnd0
 mkdir -p /mnt/efi
 mount -r -t msdos /dev/vnd0i /mnt/efi
+test ! -e /mnt/efi/before-format
 cmp /usr/mdec/BOOTLOONGARCH64.EFI /mnt/efi/efi/boot/bootloongarch64.efi
 umount /mnt/efi
 vnconfig -u vnd0
-printf 'INSTALLBOOT_OK: release EFI installer copied the LoongArch loader to GPT ESP\\n'
+printf 'INSTALLBOOT_OK: release EFI installer formatted GPT ESP and installed the LoongArch loader\\n'
 /sbin/halt -p
 ''')
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),
     '--output', str(root/'build/installboot-test.img'), '--size-mib', '256'], check=True,
-    env=dict(os.environ, OPENBSD_MAKEFS_DEVICE_MANIFEST=str(root/'build/gpt-newfs-devices.txt')))
+    env=dict(os.environ, OPENBSD_MAKEFS_DEVICE_MANIFEST=str(manifest)))

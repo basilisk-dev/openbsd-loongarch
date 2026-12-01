@@ -2526,3 +2526,18 @@ selection, filesystem audit and crypto checks. The complete automated run
 passed in `build/installboot-suite-validation.log` using the guest-built EFI
 loader and cross-built kernel #60. The make target defaults to the cross-built
 loader, so its success alone does not claim native toolchain self-hosting.
+
+The installboot suite now runs `installboot -p` before installation, exercising
+EFI filesystem creation through the release newfs dispatcher and disk-UID
+resolution. The fixture supplies `/dev/diskmap` (character major 90, minor 0),
+required by libutil opendev for UID paths. It writes a sentinel file before
+preparation and requires its absence afterward, in addition to loader-content
+checks, so retaining an old filesystem cannot masquerade as successful newfs.
+
+The first preparation attempt lacked diskmap: newfs failed, while installboot's
+release helper returned success and the old FAT filesystem still booted.
+`build/installboot-prepare-validation.log` is therefore not formatting evidence.
+The corrected run in `build/installboot-prepare-fixed-validation.log` passed
+UID-based newfs, sentinel removal, loader installation, host comparison and
+FFS2 boot/filesystem/crypto checks. Full installer and native world completion
+remain pending.

@@ -7,6 +7,13 @@ ulimit -d 786432
 mkdir -p /tmp/bootstrap-tools
 cd /tmp/bootstrap-tools
 test "$(arch -s)" = loongarch64
+pwd_mkdb -p /etc/master.passwd
+test "$(getent passwd root | cut -d: -f3)" = 0
+test "$(getent group wheel | cut -d: -f3)" = 0
+if getent passwd nonexistent_bootstrap_user; then exit 1; fi
+test "$(jot -s , 4 2 8 2)" = 2,4,6,8
+test "$(jot -s , -w %.1f 3 0.5 1.5)" = 0.5,1.0,1.5
+printf 'BUILD_LOOKUPS_OK: passwd/group lookups and integer/fractional sequences\n'
 test "$(expr 37 + 5)" = 42
 test "$(expr loongarch64 : 'loongarch\([0-9]*\)')" = 64
 mkdir empty

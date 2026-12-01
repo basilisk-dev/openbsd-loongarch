@@ -1600,3 +1600,12 @@ allows independent runs of the same fixture to retain separate console and QMP
 logs. The updated world guest booted with this layout; a complete static/shared
 crypto check also passed and powered off cleanly. Evidence is in
 `build/crypto-workspace-validation.log` and `build/crypto-workspace-qmp.json`.
+
+The world traversal also exposed missing getent and jot commands. Both now
+cross-build from the release sources and are staged in new world images, along
+with the previously built route utility. The bootstrap guest passed passwd and
+group database lookups, rejection of an unknown account, and integer/fractional
+jot sequences, followed by the existing native RPC generation/runtime checks
+and synced shutdown. Evidence is in `build/bootstrap-lookups-validation.log`
+and `build/bootstrap-lookups-qmp.json`. These utilities do not resolve the
+remaining full-build prerequisites (including Perl).

@@ -14,18 +14,25 @@ if not machine.exists():
 flags = ['clang', '--target=loongarch64-unknown-openbsd', '-march=loongarch64',
     '-mabi=lp64d', '-mno-relax', '-mno-lsx', '-mno-lasx', '-ffreestanding',
     '-fno-stack-protector', '-fshort-wchar', '-fPIC', '-fno-builtin', '-O2',
+    '-ffunction-sections', '-fdata-sections', '-fvisibility=hidden',
     '-nostdinc', '-D_STANDALONE', '-I'+str(out),
     '-I'+str(root/'upstream/openbsd-8.0/sys'),
     '-I'+str(root/'upstream/openbsd-8.0/sys/stand/efi/include'),
+    '-I'+str(root/'upstream/openbsd-8.0/sys/arch/riscv64/stand/efiboot'),
     '-I'+str(root/'port/sys/stand/efi/include/loongarch64')]
 objects = []
-for path in (source/'start.S', source/'self_reloc.c', root/'bootstrap/efi/probe.c'):
+paths = [source/'start.S', source/'self_reloc.c', root/'bootstrap/efi/probe.c',
+    root/'upstream/openbsd-8.0/sys/arch/riscv64/stand/efiboot/fdt.c']
+paths += [root/'upstream/openbsd-8.0/sys/lib/libsa'/name for name in
+    ('memcpy.c', 'memmove.c', 'memset.c', 'strchr.c', 'strcmp.c', 'strncmp.c')]
+paths += [root/'upstream/openbsd-8.0/sys/lib/libkern/strlen.c']
+for path in paths:
     obj = out/(path.stem+'.o')
     subprocess.run([*flags, '-c', str(path), '-o', str(obj)], check=True)
     objects.append(str(obj))
 elf = out/'probe.elf'
 subprocess.run(['ld.lld', '-m', 'elf64loongarch', '--no-relax', '-shared',
-    '-Bsymbolic', '--pack-dyn-relocs=none', '-T', str(source/'ldscript.loongarch64'),
+    '-Bsymbolic', '--gc-sections', '--pack-dyn-relocs=none', '-T', str(source/'ldscript.loongarch64'),
     *objects, '-o', str(elf)], check=True)
 undefined = subprocess.check_output(['llvm-nm', '--undefined-only', str(elf)], text=True)
 if undefined.strip():

@@ -2139,3 +2139,27 @@ This newer native build captured sources before the PTY, BPF, vnode-disk and
 MFS configuration additions. Those remain validated with cross-built kernels.
 A complete native base build, native compiler rebuild, EFI kernel handoff and
 full installation remain incomplete.
+
+Firmware platform-table discovery exposed an important EFI limitation. The
+installed QEMU EDK2 logs an internal DTB, but does not publish FDT_TABLE_GUID
+in the EFI configuration table. The probe now reports EFI_FDT_UNAVAILABLE
+explicitly. It finds the published ACPI 2.0 RSDP and verifies its signature,
+revision, both checksums and nonzero XSDT address. It then completes the
+existing boot-volume, memory-map and shutdown checks. This passed in
+`build/efi-platform-validation.log`; it establishes ACPI root-table discovery,
+not ACPI device support or kernel handoff.
+
+The probe can inspect a published FDT with the release standalone parser if
+one is provided, but that path has not passed on this firmware. The stricter
+`--require-fdt` option was tested and fails here with the explicit missing-tree
+reason (`build/efi-require-fdt-validation.log`). Earlier FDT-only attempts are
+recorded in `build/efi-fdt-initial-test.log` and
+`build/efi-fdt-detail-validation.log`. EFI kernel boot must address this gap
+rather than assuming that the firmware's internal DTB is publicly available.
+The probe build now discards unused parser/library sections and explicitly
+retains its embedded PE header.
+
+A further native kernel build is running from the latest configuration,
+including PTYs, BPF, vnode disks and MFS. Its logs use `kernel-latest`; the
+intended saved disk is `build/native-kernel-latest.img`. It is not yet a
+validated replacement for the completed native-current artifact.

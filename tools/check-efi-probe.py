@@ -12,6 +12,8 @@ parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 parser.add_argument('--image', type=Path, default=root/'build/gpt-newfs-result.img',
     help='saved GPT/newfs test root containing /nested.img')
 parser.add_argument('--firmware-dir', type=Path, default=Path('/usr/share/qemu'))
+parser.add_argument('--require-fdt', action='store_true',
+    help='also require a published device tree; current EDK2 does not provide one')
 args = parser.parse_args()
 with tempfile.TemporaryDirectory(prefix='efi-probe-', dir=root/'build') as tmp:
     directory = Path(tmp)
@@ -48,5 +50,10 @@ with tempfile.TemporaryDirectory(prefix='efi-probe-', dir=root/'build') as tmp:
     for marker in (b'EFI_LOONGARCH64_OK:', b'EFI_FILE_OK:', b'EFI_MEMORY_MAP_OK:'):
         assert marker in console, 'firmware probe did not report ' + marker.decode()
     assert b'_FAILED' not in console
+    if args.require_fdt:
+        assert b'EFI_FDT_OK:' in console, 'firmware did not publish a usable device tree'
+    elif b'EFI_FDT_OK:' not in console:
+        assert b'EFI_FDT_UNAVAILABLE:' in console and b'EFI_ACPI_RSDP_OK:' in console
+        print('LIMITATION: no published FDT; ACPI RSDP validated, kernel ACPI handoff remains unimplemented')
 print('PASS: QEMU firmware loaded LoongArch EFI probe from GPT/FAT, '
       'verified relocation/BSS, read boot-volume data, checked the memory map and powered down')

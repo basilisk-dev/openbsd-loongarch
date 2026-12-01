@@ -1,10 +1,107 @@
 /* Firmware ABI probe; not an operating-system loader. */
+#include <sys/param.h>
+#include <sys/systm.h>
 #include <efi.h>
+#include "fdt.h"
+#include <lib/libkern/libkern.h>
 static volatile UINT64 zeroed[32];
 static CHAR16 message[] = L"EFI_LOONGARCH64_OK: firmware entry, BSS and relative relocation\r\n";
 static CHAR16 *volatile relocated = message;
 static EFI_GUID loaded_guid = LOADED_IMAGE_PROTOCOL;
 static EFI_GUID filesystem_guid = SIMPLE_FILE_SYSTEM_PROTOCOL;
+
+static EFI_STATUS
+check_fdt(EFI_SYSTEM_TABLE *system)
+{
+    EFI_GUID guid = FDT_TABLE_GUID;
+    struct fdt_head *header = 0;
+    UINTN i, j;
+    UINT32 total, offset, size;
+    void *root, *node;
+    char *type, *reg;
+    int length, found = 0;
+
+    for (i = 0; i < system->NumberOfTableEntries; i++) {
+        UINT8 *left = (UINT8 *)&guid;
+        UINT8 *right = (UINT8 *)&system->ConfigurationTable[i].VendorGuid;
+        for (j = 0; j < sizeof(guid) && left[j] == right[j]; j++) {}
+        if (j == sizeof(guid)) {
+            header = system->ConfigurationTable[i].VendorTable;
+            break;
+        }
+    }
+    if (!header) {
+        system->ConOut->OutputString(system->ConOut, L"EFI_FDT_NO_TABLE\r\n");
+        return EFI_NOT_FOUND;
+    }
+    if (betoh32(header->fh_magic) != FDT_MAGIC ||
+        betoh32(header->fh_version) != 17) {
+        system->ConOut->OutputString(system->ConOut, L"EFI_FDT_BAD_HEADER\r\n");
+        return EFI_LOAD_ERROR;
+    }
+    total = betoh32(header->fh_size);
+    if (total < sizeof(*header) || total > 1024 * 1024) return EFI_LOAD_ERROR;
+    offset = betoh32(header->fh_struct_off);
+    size = betoh32(header->fh_struct_size);
+    if (offset < sizeof(*header) || (offset & 3) || size < 4 || (size & 3) ||
+        offset > total || size > total - offset) return EFI_LOAD_ERROR;
+    offset = betoh32(header->fh_strings_off);
+    size = betoh32(header->fh_strings_size);
+    if (offset > total || size > total - offset || !fdt_init(header))
+        return EFI_LOAD_ERROR;
+    root = fdt_find_node("/");
+    if (!root) return EFI_LOAD_ERROR;
+    for (node = fdt_child_node(root); node; node = fdt_next_node(node)) {
+        if (fdt_node_property(node, "device_type", &type) != 7 ||
+            strcmp(type, "memory")) continue;
+        length = fdt_node_property(node, "reg", &reg);
+        if (length <= 0 || length % 16) return EFI_LOAD_ERROR;
+        for (i = 0; i < (UINTN)length; i += 16) {
+            UINT64 address, bytes;
+            memcpy(&address, reg + i, sizeof(address));
+            memcpy(&bytes, reg + i + 8, sizeof(bytes));
+            address = betoh64(address);
+            bytes = betoh64(bytes);
+            if ((address | bytes) & 4095 || address + bytes < address)
+                return EFI_LOAD_ERROR;
+            if (address <= 0x200000 && bytes > 0x200000 - address)
+                found = 1;
+        }
+    }
+    if (!found)
+        system->ConOut->OutputString(system->ConOut, L"EFI_FDT_NO_MEMORY\r\n");
+    return found ? EFI_SUCCESS : EFI_NOT_FOUND;
+}
+
+static EFI_STATUS
+check_acpi(EFI_SYSTEM_TABLE *system)
+{
+    EFI_GUID guid = ACPI_20_TABLE_GUID;
+    UINT8 *table = 0, sum;
+    UINTN i, j;
+    UINT32 length;
+    UINT64 xsdt;
+
+    for (i = 0; i < system->NumberOfTableEntries; i++) {
+        UINT8 *left = (UINT8 *)&guid;
+        UINT8 *right = (UINT8 *)&system->ConfigurationTable[i].VendorGuid;
+        for (j = 0; j < sizeof(guid) && left[j] == right[j]; j++) {}
+        if (j == sizeof(guid)) {
+            table = system->ConfigurationTable[i].VendorTable;
+            break;
+        }
+    }
+    if (!table) return EFI_NOT_FOUND;
+    if (strncmp((char *)table, "RSD PTR ", 8) || table[15] < 2)
+        return EFI_LOAD_ERROR;
+    for (i = 0, sum = 0; i < 20; i++) sum += table[i];
+    if (sum) return EFI_LOAD_ERROR;
+    memcpy(&length, table + 20, sizeof(length));
+    memcpy(&xsdt, table + 24, sizeof(xsdt));
+    if (length < 36 || length > 4096 || !xsdt) return EFI_LOAD_ERROR;
+    for (i = 0, sum = 0; i < length; i++) sum += table[i];
+    return sum ? EFI_LOAD_ERROR : EFI_SUCCESS;
+}
 
 static EFI_STATUS
 check_file(EFI_HANDLE image, EFI_BOOT_SERVICES *bs)
@@ -112,6 +209,26 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
         if (zeroed[i] != 0) return EFI_LOAD_ERROR;
     if (relocated != message) return EFI_LOAD_ERROR;
     system->ConOut->OutputString(system->ConOut, relocated);
+    status = check_fdt(system);
+    if (status == EFI_NOT_FOUND) {
+        system->ConOut->OutputString(system->ConOut,
+            L"EFI_FDT_UNAVAILABLE: no usable published device tree\r\n");
+        status = check_acpi(system);
+        if (EFI_ERROR(status)) {
+            system->ConOut->OutputString(system->ConOut, L"EFI_ACPI_FAILED\r\n");
+            system->RuntimeServices->ResetSystem(EfiResetShutdown, status, 0, 0);
+            return status;
+        }
+        system->ConOut->OutputString(system->ConOut,
+            L"EFI_ACPI_RSDP_OK: signature, checksums and XSDT pointer\r\n");
+    } else if (EFI_ERROR(status)) {
+        system->ConOut->OutputString(system->ConOut, L"EFI_FDT_FAILED\r\n");
+        system->RuntimeServices->ResetSystem(EfiResetShutdown, status, 0, 0);
+        return status;
+    } else {
+        system->ConOut->OutputString(system->ConOut,
+            L"EFI_FDT_OK: firmware configuration table and memory nodes\r\n");
+    }
     status = check_file(image, system->BootServices);
     if (EFI_ERROR(status)) {
         system->ConOut->OutputString(system->ConOut, L"EFI_FILE_FAILED\r\n");

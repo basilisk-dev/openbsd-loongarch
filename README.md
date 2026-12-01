@@ -2638,7 +2638,8 @@ installation and release media are still unfinished.
 image from the full source/bootstrap tree. Its script runs the release
 `gnu/usr.bin/clang` object traversal and build, including TableGen and the
 selected target tools, then requires the resulting Clang and LLD to compile,
-link and run a C program. It checks the compiler's target triple and saves the
+link and run C and C++ programs, including C++ containers and exception
+unwinding. It checks the compiler's target triple and saves the
 guest disk after shutdown. This is independent of the Perl prerequisite for
 the top-level world build and does not replace that full build.
 
@@ -2663,7 +2664,7 @@ python3 tools/check-user.py qemu-system-loongarch64 build/native-compiler-result
     --require-native-compiler --save-image build/native-compiler-next.img
 ```
 
-The resumed run uses the same three completion/runtime markers, 8 GiB RAM and
+The resumed run requires all four completion/runtime markers, 8 GiB RAM and
 24-hour deadline as the initial build. Choose distinct saved-image and update-media
 paths when retaining older results or while media is mounted. Update-image
 construction, extraction comparisons for the script and adapted driver, shell
@@ -2824,3 +2825,11 @@ passed the previously failing pax header-copy command. It is now installing C++
 headers. Logs: `build/world-pax-fixed-test.log` and
 `build/world-pax-fixed-validation.log`; intended final save:
 `build/world-pax-fixed-result.img`. The full base build remains in progress.
+
+The compiler validation script now additionally requires
+`COMPILER_CXX_PROGRAM_OK:` from the newly built Clang/LLD compiling and running
+a C++17 vector/string and exception-handling client. The already running first
+build retains its earlier C-only script and checker; it cannot establish this
+new C++ check. A subsequent retained-disk run with current compiler update media
+is required. Shell syntax and Python compilation pass; execution with the
+self-built compiler remains pending completion of that build.

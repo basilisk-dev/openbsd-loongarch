@@ -1,7 +1,7 @@
 #!/bin/sh
 set -eu
 PATH=/bin:/sbin:/usr/bin:/usr/sbin
-export PATH export MAKECONF=/etc/world-mk.conf
+export PATH MAKECONF=/etc/world-mk.conf
 mount -u -w /
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "COMPILER_BUILD_FAILED: %s\n" "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 6291456
@@ -24,6 +24,27 @@ int main(void) { puts("COMPILER_PROGRAM_OK: native Clang and LLD produced a runn
 C
 "$compiler_obj/clang" --ld-path="$linker_obj/ld.lld" /tmp/native-compiler.c -o /tmp/native-compiler
 /tmp/native-compiler
+cat > /tmp/native-compiler.cc <<'CXX'
+#include <cstdio>
+#include <stdexcept>
+#include <string>
+#include <vector>
+int main() {
+    std::vector<std::string> words{"native", "LoongArch", "C++"};
+    try {
+        (void)words.at(words.size());
+        return 1;
+    } catch (const std::out_of_range&) {
+        if (words.at(1) != "LoongArch")
+            return 2;
+    }
+    std::puts("COMPILER_CXX_PROGRAM_OK: native Clang and LLD passed C++ containers and exceptions");
+    return 0;
+}
+CXX
+"$compiler_obj/clang" --driver-mode=g++ --ld-path="$linker_obj/ld.lld" \
+    -std=c++17 /tmp/native-compiler.cc -o /tmp/native-compiler-cxx
+/tmp/native-compiler-cxx
 printf 'COMPILER_BUILD_OK: native compiler subtree and linked runtime check passed\n'
 sync
 /sbin/halt -p

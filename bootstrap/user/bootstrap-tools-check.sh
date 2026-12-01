@@ -6,6 +6,19 @@ mount -u -w /
 ulimit -d 786432
 mkdir -p /tmp/bootstrap-tools
 cd /tmp/bootstrap-tools
+test "$(arch -s)" = loongarch64
+test "$(expr 37 + 5)" = 42
+test "$(expr loongarch64 : 'loongarch\([0-9]*\)')" = 64
+mkdir empty
+rmdir empty
+test ! -d empty
+touch ownership
+chown 37:42 ownership
+test "$(stat -f '%u:%g' ownership)" = 37:42
+chgrp 43 ownership
+test "$(stat -f '%u:%g' ownership)" = 37:43
+chown 0:0 ownership
+printf 'CONFIGURE_TOOLS_OK: architecture, expressions, directory removal and ownership aliases\n'
 printf 'alpha 17\nbeta 23\n' > text
 test "$(grep '^alpha' text)" = 'alpha 17'
 test "$(egrep '^(alpha|beta)' text | wc -l | tr -d ' ')" = 2

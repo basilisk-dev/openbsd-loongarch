@@ -4,7 +4,7 @@ Work in progress. **The release userland and full driver support are unfinished.
 The linked kernel discovers RAM, initializes UVM, attaches serial and virtio
 block devices, and mounts an FFS root in QEMU. Release init runs as PID 1
 and starts an interactive release ksh on the serial console. Static libc,
-compiler-rt, curses, libutil, libm, libkvm, libz, static/shared libc++/libc++abi, libcrypto/libssl/libtls and 68 selected base programs build. Persistent FFS
+compiler-rt, curses, libutil, libm, libkvm, libz, static/shared libc++/libc++abi, libcrypto/libssl/libtls and 71 selected base programs build. Persistent FFS
 writes, bidirectional virtio TCP and normal synced poweroff work; a complete multi-user
 installation and full driver support remain unfinished.
 
@@ -985,7 +985,7 @@ traversal with exec, symlinks, timestamps, listing, and cleanup on writable FFS.
 It requires `UTILS_OK` and synced shutdown. Evidence is in `build/utils-test.log`
 and `build/utils-qmp.json`; the interactive fixture is `build/utils-test.img`.
 Together with the libkvm consumers, archive tools, make, install, and stat below,
-the selected static release program count is 68; this is not a complete base-system build.
+the selected static release program count is 71; this is not a complete base-system build.
 `tools/build-base-programs.py` optionally accepts program names to rebuild a
 subset; with no arguments it builds the full selected list.
 
@@ -1569,3 +1569,12 @@ Evidence is in `build/bootstrap-tools-validation.log` and
 world images include these tools and the cpp/grep aliases; the first full-tree
 object traversal was already running from its earlier image when they were
 added. This does not establish completion of the full base-system build.
+
+The bootstrap-tool check also passed release arch, expr and rmdir behavior,
+including architecture reporting, arithmetic/regex expressions and directory
+removal. It exercised the release chmod binary through its chown/chgrp aliases
+and checked the resulting numeric owner/group with stat. Future world images
+include these configure-script prerequisites. The expanded run retained the
+RPC generation/runtime checks and completed synced guest shutdown; evidence
+remains in `build/bootstrap-tools-validation.log` and
+`build/bootstrap-tools-qmp.json`.

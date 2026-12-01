@@ -18,14 +18,18 @@ shutil.copytree(root/'port', source, symlinks=True, dirs_exist_ok=True)
 # Reuse the guarded source adaptation that produced the validated native driver.
 shutil.copy2(root/'build/native-llvm/libclangDriver/Clang.cpp',
     source/'gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp')
-for directory, names in (('usr/bin', ('id', 'su', 'openssl', 'nc', 'grep', 'ctags', 'rpcgen')),
-        ('usr/sbin', ('mtree',)), ('sbin', ('ldconfig', 'ifconfig'))):
+for directory, names in (('usr/bin', ('id', 'su', 'openssl', 'nc', 'grep', 'ctags', 'rpcgen', 'arch')),
+        ('bin', ('expr', 'rmdir')), ('usr/sbin', ('mtree',)), ('sbin', ('ldconfig', 'ifconfig'))):
     (stage/directory).mkdir(parents=True, exist_ok=True)
     for name in names:
         subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/directory/name),
             str(root/'build/base-programs'/name/name)], check=True)
 for name, target in (('cpp', 'clang'), ('egrep', 'grep'), ('fgrep', 'grep')):
     link = stage/'usr/bin'/name
+    link.unlink(missing_ok=True)
+    link.symlink_to(target)
+for name, target in (('sbin/chown', '../bin/chmod'), ('bin/chgrp', 'chmod')):
+    link = stage/name
     link.unlink(missing_ok=True)
     link.symlink_to(target)
 (stage/'etc/ssl').mkdir(parents=True, exist_ok=True)

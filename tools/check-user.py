@@ -360,6 +360,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
             for marker in (b'AWK_OK:', b'YACC_OK:', b'LEX_OK:', b'GENERATORS_OK:', b'BUILD_TOOLS_OK:'):
                 assert marker in output, output
         elif log_name == 'bootstrap-tools':
+            assert b'CONFIGURE_TOOLS_OK:' in output, output
             assert b'RPC_GENERATOR_OK:' in output, output
             assert b'BOOTSTRAP_TOOLS_OK:' in output, output
         elif log_name == 'world-build':

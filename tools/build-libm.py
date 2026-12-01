@@ -10,8 +10,7 @@ subprocess.run(['python3','tools/build-user-headers.py'],check=True)
 source = root/'upstream/openbsd-8.0/lib/libm'
 out = root/'build/libm'
 out.mkdir(exist_ok=True)
-body = (source/'Makefile').read_text().replace('.include <bsd.lib.mk>','')
-body = body.replace('(${MACHINE_ARCH} == "riscv64")', '(${MACHINE_ARCH} == "riscv64") || (${MACHINE_ARCH} == "loongarch64")')
+body = (root/'port/lib/libm/Makefile').read_text().replace('.include <bsd.lib.mk>','')
 (out/'Makefile').write_text('MACHINE_ARCH=loongarch64\nMACHINE_CPU=loongarch64\n'+body+'\nSELECTED:=${SRCS}\n')
 names = subprocess.check_output([str(root/'build/host/make/make'),'-r','-f',str(out/'Makefile'),'-V','SELECTED'],cwd=source,text=True).split()
 (out/'sources.txt').write_text('\n'.join(names)+'\n')

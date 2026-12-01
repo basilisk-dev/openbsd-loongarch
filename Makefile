@@ -558,3 +558,9 @@ native-kernel-image: bootstrap-tools-image
 	python3 tools/build-kernel-config-image.py --native
 check-native-kernel-build: kernel native-kernel-image
 	python3 tools/check-user.py $(QEMU) build/kernel-native-test.img --save-image build/native-kernel.img
+
+.PHONY: host-ffs-cat check-ffs-cat
+host-ffs-cat: host-makefs
+	python3 tools/build-ffs-cat.py
+check-ffs-cat: host-ffs-cat
+	python3 tools/check-ffs-cat.py

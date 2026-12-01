@@ -1707,3 +1707,22 @@ is being recorded in `build/kernel-native-test.log` and
 `build/kernel-native-validation.log`; the root image will be retained as
 `build/native-kernel.img`, including on failure. A successful build check
 alone does not prove that the resulting native-built kernel boots.
+
+`make check-ffs-cat` builds and checks a read-only extractor for the bootstrap's
+little-endian FFS1 images, using the release on-disk structure declarations.
+It supports direct and indirect blocks and looks up regular files through
+directories; it rejects symlinks and other file types. It expects the filesystem
+to start at byte zero, as in these generated root disks. FFS2 and arbitrary
+partition offsets are not supported. Use it on an offline, synced saved image:
+
+```sh
+build/host/ffs-cat build/native-kernel.img /bsd.native > build/bsd.native
+```
+
+Extraction checks passed for empty and small files, a nested 5 MiB file requiring
+double indirection, long names, missing paths and a truncated disk. Extraction
+of the 114,484,368-byte Clang executable and master.passwd from an existing
+fixture matched their staging files byte-for-byte. Native-built awk was also
+extracted from the saved Perl guest and identified as LoongArch ELF64. Evidence
+is in `build/ffs-cat-validation.log`. This enables later testing of a native
+kernel artifact; it does not establish completion or bootability of that build.

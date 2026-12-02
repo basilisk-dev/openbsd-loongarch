@@ -3726,6 +3726,23 @@ validation (2.000 seconds, 479 central positive crossings, stereo correlation
 -1; `build/cpu-register-services-playback.wav`). This installed kernel still
 runs one CPU; secondary startup and full SMP remain unfinished.
 
+The IPI layer now provides `loongarch_cpu_wake()` for an initialized remote CPU.
+It publishes prior scheduler work through the IPI send barrier and skips self
+wakeups. The normal CPU callback accepts a WAKE reason whose interrupt return
+breaks idle; it does not manufacture scheduler work. MP `cpu_kick()` and
+`cpu_unidle()` wrappers call this helper, but the idle/SMP guard remains until
+secondary scheduler initialization is integrated.
+
+The mapped-entry fixture now idles through the production `cpu_idle_cycle()`
+and race-aware assembly entry. It publishes simulated reschedule work, wakes
+each secondary, and checks consumption after return from idle. Fifty repetitions
+at two and four CPUs passed (100 KVM boots, 25,600 remote work acknowledgements)
+in `build/smp-wake-repeat.log`. A build-only negative control removing the wake
+IPI failed with `idle wakeup timeout` (`build/smp-wake-negative.log`). The full
+bootstrap/MMU probe also passed (`build/smp-wake-validation.log`). Native GENERIC
+validation is running in `build/generic-wake-native-test.log`; installed runtime
+validation is pending. These tests do not establish multiprocessor scheduling.
+
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts
 disabled, and dispatch uses that same CPU's table. This permits future CPUs to

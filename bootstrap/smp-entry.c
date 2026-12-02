@@ -29,6 +29,8 @@ __asm__(".text\n.balign 4\n"
     "code_two: addi.d $a0, $zero, 2\n jirl $zero, $ra, 0\n");
 #define IPI_SHOOTDOWN_TEST (1U << 7)
 static unsigned int locked_count;
+static volatile unsigned int wake_requests[4], wake_replies[4];
+void cpu_idle_cycle(void);
 extern void loongarch_exception(void);
 extern char __bss_end[];
 
@@ -133,6 +135,7 @@ callback(void *arg, unsigned int pending, struct trapframe *tf)
         loongarch_ipi_send(0, 1U << cpu);
         pending &= ~IPI_CODE_TEST;
     }
+    pending &= ~LOONGARCH_IPI_WAKE;
     if (!pending)
         return;
     if (cpu) {
@@ -183,14 +186,23 @@ secondary(struct cpu_info *ci)
         panic("secondary TCFG");
     if (csr_read(LA_CSR_ECFG) != 0)
         panic("secondary ECFG");
-    loongarch_ipi_init((1U << 5) | LOONGARCH_IPI_TLB | IPI_SHOOTDOWN_TEST | IPI_CODE_TEST,
+    loongarch_ipi_init((1U << 5) | LOONGARCH_IPI_TLB | IPI_SHOOTDOWN_TEST | IPI_CODE_TEST | LOONGARCH_IPI_WAKE,
         callback, ci);
     loongarch_pmap_cpu_register();
     __asm__ volatile("dbar 0" ::: "memory");
     ready[cpu] = cpu;
+    splx(IPL_NONE);
     intr_enable();
-    for (;;)
-        __asm__ volatile("idle 0" ::: "memory");
+    for (;;) {
+        cpu_idle_cycle();
+        intr_disable();
+        if (wake_requests[cpu] != wake_replies[cpu]) {
+            ci->ci_want_resched = 0;
+            __asm__ volatile("dbar 0" ::: "memory");
+            wake_replies[cpu] = wake_requests[cpu];
+        }
+        intr_enable();
+    }
 }
 
 static void
@@ -284,6 +296,21 @@ primary(struct cpu_info *ci)
         }
     }
     putstr("SMP_IFLUSH_OK: remote code replacement and acknowledgements\n");
+    for (unsigned int round = 1; round <= 128; round++) {
+        for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
+            wake_requests[cpu] = round;
+            cpus[cpu].ci_want_resched = 1;
+            loongarch_cpu_wake(&cpus[cpu]);
+        }
+        for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
+            unsigned long spins = 0;
+            while (wake_replies[cpu] != round && ++spins < 100000000)
+                __asm__ volatile("dbar 0" ::: "memory");
+            if (wake_replies[cpu] != round)
+                panic("idle wakeup timeout");
+        }
+    }
+    putstr("SMP_WAKE_OK: remote work and idle wakeups\n");
     if (locked_count != PROBE_CPUS * 16)
         panic("pmap lock protected count");
     putstr("SMP_PMAP_LOCK_OK: nested locking and shootdowns under contention\n");

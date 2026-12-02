@@ -118,3 +118,13 @@ loongarch_ipi_send(unsigned int cpuid, unsigned int reasons)
 		if (reasons & (1U << bit))
 			ipi_write(IPI_SEND, 0x80000000U | cpuid << 16 | bit);
 }
+
+void
+loongarch_cpu_wake(struct cpu_info *ci)
+{
+	if (ci == curcpu())
+		return;
+	KASSERT(ci->ci_ipi_handler != NULL);
+	KASSERT(ci->ci_ipi_mask & LOONGARCH_IPI_WAKE);
+	loongarch_ipi_send(ci->ci_cpuid, LOONGARCH_IPI_WAKE);
+}

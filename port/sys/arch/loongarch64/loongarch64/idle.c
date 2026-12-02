@@ -1,6 +1,7 @@
 /* ISC license; Copyright (c) 2026 OpenBSD LoongArch port contributors. */
 #include <sys/param.h>
 #include <sys/systm.h>
+#include <machine/ipi.h>
 
 #ifdef MULTIPROCESSOR
 #error "Idle requires secondary-CPU wakeup/IPI integration for SMP"
@@ -25,3 +26,17 @@ cpu_idle_cycle(void)
 	/* The assembly enables interrupts, including when IRQ return bypasses
 	 * the IDLE instruction. The MI idle loop expects them enabled. */
 }
+
+#ifdef MULTIPROCESSOR
+void
+cpu_kick(struct cpu_info *ci)
+{
+	loongarch_cpu_wake(ci);
+}
+
+void
+cpu_unidle(struct cpu_info *ci)
+{
+	loongarch_cpu_wake(ci);
+}
+#endif

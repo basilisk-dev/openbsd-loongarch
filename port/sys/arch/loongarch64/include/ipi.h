@@ -3,6 +3,10 @@
 #define _MACHINE_IPI_H_
 
 struct trapframe;
+struct cpu_info;
+#define LOONGARCH_IPI_WAKE (1U << 9)
+/* Publish scheduler work before waking an initialized remote CPU. */
+void loongarch_cpu_wake(struct cpu_info *);
 /* Initialize on the receiving CPU. Bit 0 is reserved for firmware startup.
  * Reasons coalesce: callers must publish work before sending and drain all
  * published work in the callback. This interface is not a counted queue.

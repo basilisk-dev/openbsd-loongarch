@@ -48,8 +48,10 @@ cpu_ipi(void *arg, unsigned int pending, struct trapframe *tf)
 	struct cpu_info *ci = arg;
 
 	KASSERT(ci == curcpu());
-	KASSERT(pending == LOONGARCH_IPI_TLB);
-	loongarch_tlb_service();
+	KASSERT((pending & ~(LOONGARCH_IPI_TLB | LOONGARCH_IPI_WAKE)) == 0);
+	if (pending & LOONGARCH_IPI_TLB)
+		loongarch_tlb_service();
+	/* WAKE only breaks IDLE; scheduler work was published by the sender. */
 }
 
 static void
@@ -64,7 +66,7 @@ cpu_attach(struct device *parent, struct device *self, void *aux)
 	/* CPU interrupt registration is static and safe at attachment IPL.
 	 * Keep bootstrap on local flushes until this handler is installed.
 	 */
-	loongarch_ipi_init(LOONGARCH_IPI_TLB, cpu_ipi, ci);
+	loongarch_ipi_init(LOONGARCH_IPI_TLB | LOONGARCH_IPI_WAKE, cpu_ipi, ci);
 	loongarch_pmap_cpu_register();
 	printf(": %s, TLB IPI ready\n", cpu_model);
 }

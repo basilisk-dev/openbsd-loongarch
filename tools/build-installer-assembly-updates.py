@@ -1,16 +1,20 @@
 #!/usr/bin/env python3
 """Stage native tools, kernel and release inputs for installer root assembly."""
 from pathlib import Path
+import argparse
 import shutil
 import subprocess
 
 root = Path(__file__).resolve().parent.parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--kernel', type=Path, default=root / 'build/bsd.ramdisk.native')
+args = parser.parse_args()
 stage = root / 'build/installer-assembly-updates'
 if stage.exists():
     shutil.rmtree(stage)
 stage.mkdir()
 shutil.copy2(root / 'build/native-installer-support.tar', stage / 'support.tar')
-shutil.copy2(root / 'build/bsd.ramdisk.native', stage / 'bsd.ramdisk')
+shutil.copy2(args.kernel, stage / 'bsd.ramdisk')
 shutil.copy2(root / 'build/base-programs/pax/pax', stage / 'pax')
 shutil.copytree(root / 'port/distrib/loongarch64', stage / 'loongarch64')
 shutil.copytree(root / 'upstream/openbsd-8.0/share/termtypes', stage / 'termtypes',

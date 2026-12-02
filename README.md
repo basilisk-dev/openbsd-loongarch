@@ -19,39 +19,34 @@ Current milestone summary (2026-12-02):
 | Compiler | Release compiler subtree built under KVM; native Clang/LLD passed C and C++ containers/exceptions (`build/compiler-llvm-config-test.log`). | Installed by the completed world build; self-rebuild and broader regressions remain. |
 | Platform | QEMU virt works with one CPU and the tested device configurations. | SMP, remaining drivers and broader platform coverage. |
 
-Refreshed native artifacts are available in `build/release/8.0/loongarch64`:
-`bsd`, `BOOTLOONGARCH64.EFI`, `base80.tgz`, `comp80.tgz`, `game80.tgz`,
-`man80.tgz` and `SHA256`. These development sets are unsigned. The normal
-installer completed a fresh GPT/FFS2 installation from them, and the resulting
-disk booted through EFI without post-install file replacements
-(`build/refreshed-release-install-test.log`). Multiuser login, DHCP routing,
-native C compilation/execution, PF/pflogd, CARP interface creation/removal and
-checksummed 256 KiB allow/block/restore traffic tests passed
-(`build/refreshed-release-runtime-test.log`). The matching kernel relink archive
-was also exercised on the earlier installed test disk with the normal
-reorder_kernel command (`build/installed-pf-update-test.log`).
+Current native artifacts are available in `build/release/8.0/loongarch64`:
+`bsd`, `bsd.rd`, `miniroot80.img`, `BOOTLOONGARCH64.EFI`, `base80.tgz`,
+`comp80.tgz`, `game80.tgz`, `man80.tgz` and `SHA256`. These development sets
+are unsigned. All eight artifact checksums passed. The installer image is
+64 MiB raw GPT media with a FAT16 ESP and an FFS1 installer partition, not an ISO.
 
-CARP failover remains untested. Native kernel/loader symbol support now passes
-installed-system /dev/ksyms export, nm lookup and kvm_mkdb checks
-(`build/installed-ksyms-runtime-test.log`). The new kernel also booted with the
-version-3 loader (`build/installed-ksyms-v3-test.log`). Symbol-aware artifacts
-and matching architecture headers are now incorporated into the release sets
-above (`build/release-symbols-validation.log`). A fresh installation of these
-sets passed the normal installer, including kernel relinking
-(`build/symbols-release-install-test.log`), then booted through EFI and passed
-native compilation, PF allow/block/restore traffic, and /dev/ksyms/nm/kvm_mkdb
-checks (`build/symbols-release-runtime-test.log`). A newer native kernel now
-supports crash dumps: the 192 MiB, one-CPU KVM guest wrote its RAM to the
-virtio-blk swap partition, rebooted, recovered it with normal early-boot
-savecore, and read the saved kernel log with libkvm/dmesg
-(`build/crash-dump-early-validation.log`). The native build and installed
-kernel relink passed (`build/generic-dump-fixed-validation.log` and
-`build/installed-dump-recovery-update-test.log`). The release sets above now
-include this matching kernel and relink archive; contents, SHA256 checks and
-extraction passed (`build/release-dump-validation.log` and
-`build/release-dump-extraction.log`). Fresh installation of this refresh and
-the current installer-media rebuild are pending. Dumps after an actual panic, other storage controllers,
-larger guests and SMP remain unverified.
+The current native RAMDISK build and installer filesystem assembly passed
+(`build/ramdisk-current-validation.log`, `build/installer-current-validation.log`).
+The media builder checked its filesystems and payloads
+(`build/installer-current-media-validation.log`). This media completed a fresh
+GPT/FFS2 installation of the current sets, including kernel relinking
+(`build/current-release-install-test.log`). The installed disk then passed EFI
+multiuser boot, DHCP routing, native C compilation/execution, PF/pflogd, CARP
+interface creation/removal, checksummed 256 KiB allow/block/restore traffic,
+and /dev/ksyms/nm/kvm_mkdb checks (`build/current-release-runtime-test.log`).
+CARP failover remains untested.
+
+The matching GENERIC kernel supports crash dumps: a 192 MiB, one-CPU KVM
+guest wrote its RAM to the virtio-blk swap partition, rebooted, recovered it
+with normal early-boot savecore, and read the saved kernel log with
+libkvm/dmesg (`build/crash-dump-early-validation.log`). Native build and relink
+passed (`build/generic-dump-fixed-validation.log` and
+`build/installed-dump-recovery-update-test.log`). Set contents and checksums
+passed (`build/release-dump-validation.log`); extraction now includes the
+validated installer artifacts (`build/current-release-extraction.log`). Dumps
+after an actual panic, other storage controllers, larger guests and SMP remain
+unverified. The 2 GiB installed-system test has only 256 MiB swap, so it cannot
+hold a full RAM dump; a suitable dump partition is required.
 
 To repeat the dump test, use a disposable copy of the installed test disk,
 install `build/generic-dump-export` with `check-installed-release.py

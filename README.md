@@ -4624,3 +4624,17 @@ GPU client cannot consume the shutdown command as its acknowledgement.
 This establishes basic framebuffer operation in the installed native kernel;
 Xenocara, accelerated graphics and graphical boot-console operation remain
 unfinished. The release sets have not yet been refreshed.
+
+A combined installed-system run also passed with virtio GPU, HD Audio,
+virtio disk/network/RNG, PF/NFS and 64 fork/COW/shared/protect/unmap cycles
+in one guest (`build/installed-viogpu-combined-test.log`). It used four
+configured CPUs with `--kernel-irqchip off`; GENERIC still reported only
+one active CPU. The GPU capture is
+`build/installed-viogpu-combined-frame.png`. The sndiod playback capture
+`build/installed-viogpu-combined.wav` passed `tools/check-audio-wav.py
+--allow-unfinalized`: 2.000 seconds of signal, 479 measured crossings per
+second and stereo correlation -1.000000. QEMU left RIFF/data lengths zero;
+the checker validated and interpreted complete PCM frames in memory without
+modifying the capture. See
+`build/installed-viogpu-combined-audio-validation.log`. This combined test
+checks device coexistence; it does not establish concurrent SMP execution.

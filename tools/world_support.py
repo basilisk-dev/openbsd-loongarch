@@ -37,6 +37,7 @@ def install(stage, *, seed_generators=True):
     (stage/'etc/world-mk.conf').write_text('BUILDUSER=root\nWOBJGROUP=wheel\n')
     shutil.copy2(ROOT/'bootstrap/user/world-build.sh', stage/'etc/world-build.sh')
     shutil.copy2(ROOT/'bootstrap/user/binary-tools-check.sh', stage/'etc/binary-tools-check.sh')
+    shutil.copy2(ROOT/'bootstrap/user/release-stage.sh', stage/'etc/release-stage.sh')
     # The bundled Texinfo predates LoongArch. Adapt its CPU whitelist without
     # modifying the authenticated release tree.
     texinfo = Path('gnu/usr.bin/texinfo')

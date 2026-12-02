@@ -14,7 +14,11 @@ parser.add_argument('--resume-after-clean', type=Path, metavar='BUILD_LOG',
     help='reuse a retained build after its log proves generator/object setup and clean completed')
 parser.add_argument('--output', type=Path, default=root/'build/world-updates.img',
     help='output image; choose a different path while prior media is mounted')
+parser.add_argument('--release-stage', action='store_true',
+    help='install a clean release destination and validate its file lists')
 args = parser.parse_args()
+if args.release_stage and args.binary_tools_only:
+    parser.error('select either release staging or binary tools')
 if args.resume_after_clean:
     previous = args.resume_after_clean.read_text(errors='replace')
     for marker in ('WORLD_GENERATORS_OK:', 'WORLD_OBJECTS_OK:', 'exec make includes'):
@@ -58,6 +62,12 @@ cp -Rp /mnt/root/. /
 /sbin/ldconfig
 /bin/sh /etc/binary-tools-check.sh --build
 sync
+''')
+if args.release_stage:
+    (stage/'check.sh').write_text('''#!/bin/sh
+set -eu
+cp -Rp /mnt/root/. /
+exec /bin/sh /etc/release-stage.sh
 ''')
 size = sum(p.stat().st_size for p in stage.rglob('*') if p.is_file() and not p.is_symlink())
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),

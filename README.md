@@ -1,7 +1,7 @@
 # OpenBSD 8.0 / LoongArch64 port
 
 Work in progress. **This is a booting development port, not an installable
-release. Release packaging, compiler reproducibility checks, SMP and full
+release. End-to-end installation, compiler reproducibility checks, SMP and full
 driver support are unfinished.** Release init runs as PID 1 and starts release ksh on the
 serial console. The kernel and EFI loader have also been built inside OpenBSD
 using the bootstrap compiler. The release compiler subtree now builds inside
@@ -12,11 +12,11 @@ Current milestone summary (2026-12-02):
 
 | Area | Verified state | Remaining gate |
 | --- | --- | --- |
-| Boot | Native-built kernel and EFI loader passed the expanded six-controller boot/network/storage suite (`build/native-storage-efi-validation.log`). | Complete installed-system and release-media boot validation. |
+| Boot | Native GENERIC built with the installed compiler and relinked from its archive; the relinked kernel passed KVM boot/crypto/TCP and all six storage controllers (`build/release-generic-validation.log`). EFI was validated separately with the earlier kernel. | Complete installed-system and release-media boot validation. |
 | Storage | Persistent FFS and tested virtio, AHCI, NVMe and USB storage paths work in QEMU. | Full release installation and upgrade coverage. |
 | Networking | IPv4/IPv6 and TCP tests pass; virtio and em DHCP tests include resolvd configuration (`build/dhcp-resolver-{virtio,em}-validation.log`). | DHCP renewal/rebinding and complete multiuser service validation. |
 | Native Perl | Build, installation, selected runtime checks and shared-library export passed (`build/native-perl-export-test.log`). | Full upstream test suite. |
-| Base system | Resumed native world build/install completed (`build/world-llvm-tools-test.log`); clean release destination populated (`build/release-stage-layout-test.log`). | Release file audit, kernel relink archive, installation sets, and a clean rebuild. |
+| Base system | Resumed native world build/install completed (`build/world-llvm-tools-test.log`); clean release destination and relink archive passed the file audit (`build/release-kernel-test.log`). Base/comp/game/man archives passed contents and checksum checks (`build/release-sets-test.log`). | Extract saved archives, fresh installation/reboot validation, and a clean rebuild. |
 | Compiler | Release compiler subtree built under KVM; native Clang/LLD passed C and C++ containers/exceptions (`build/compiler-llvm-config-test.log`). | Installed by the completed world build; self-rebuild and broader regressions remain. |
 | Platform | QEMU virt works with one CPU and the tested device configurations. | SMP, remaining drivers and broader platform coverage. |
 

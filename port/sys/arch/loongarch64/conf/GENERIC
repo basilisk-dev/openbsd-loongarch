@@ -1,0 +1,60 @@
+# QEMU virt release configuration; SMP and additional platform drivers pending.
+machine loongarch64
+maxusers 32
+option DIAGNOSTIC
+option PTRACE
+option FFS
+option FFS2
+option MFS
+option INET
+option INET6
+option SYSVMSG
+option SYSVSEM
+option SYSVSHM
+option FIFO
+option MSDOSFS
+option CD9660
+config bsd swap generic
+mainbus0 at root
+cpu0 at mainbus0
+pseudo-device loop 1
+pseudo-device bpfilter 1
+pseudo-device vnd 4
+pseudo-device pty 16
+pseudo-device vether 1
+pseudo-device etherip 1
+
+pcie0 at mainbus0
+pci* at pcie?
+ppb* at pci?
+pci* at ppb?
+ahci* at pci?
+nvme* at pci?
+em* at pci?
+rl* at pci?
+re* at pci?
+rlphy* at mii?
+
+virtio* at pci?
+vioblk* at virtio?
+vioscsi* at virtio?
+vio* at virtio?
+viornd* at virtio?
+viomb* at virtio?
+scsibus* at scsi?
+sd* at scsibus?
+
+com* at mainbus0
+
+lsrtc0 at mainbus0
+
+xhci* at pci?
+usb* at xhci?
+uhub* at usb?
+uhub* at uhub?
+umass* at uhub?
+uhidev* at uhub?
+ukbd* at uhidev?
+wskbd* at ukbd?
+ums* at uhidev?
+wsmouse* at ums?

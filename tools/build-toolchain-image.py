@@ -5,6 +5,7 @@ import re
 from pathlib import Path
 import shutil
 import subprocess
+from clang_resource_headers import install as install_clang_headers
 root = Path(__file__).resolve().parent.parent
 os.chdir(root)
 for name in ('clang', 'ld.lld', 'llvm-ar', 'llvm-objcopy', 'llvm-size'):
@@ -83,11 +84,7 @@ for directory, name in (('libcxx-pic', 'c++'), ('libcxxabi-pic', 'c++abi'),
     link.symlink_to(matches[0].name)
 (stage/'usr/libexec').mkdir(parents=True, exist_ok=True)
 shutil.copy2(root/'build/ldso/ld.so', stage/'usr/libexec/ld.so')
-resource = stage/'usr/lib/clang/22/include'
-resource.mkdir(parents=True, exist_ok=True)
-for path in (root/'upstream/openbsd-8.0/gnu/llvm/clang/lib/Headers').iterdir():
-    if path.is_file() and (path.suffix in ('.h', '.inc') or path.name == 'module.modulemap'):
-        shutil.copy2(path, resource/path.name)
+install_clang_headers(stage)
 for name in ('sdk-check.c', 'cxx-check.cpp', 'toolchain-check.sh', 'static.ld', 'dynamic-check.c', 'dynamic-lib.c', 'dynamic-late.c', 'relro-check.c', 'static-pie-check.c', 'elf-file-check.c'):
     shutil.copy2(root/'bootstrap/user'/name, stage/'etc'/name)
 size = sum(path.stat().st_size for path in stage.rglob('*') if path.is_file() and not path.is_symlink())

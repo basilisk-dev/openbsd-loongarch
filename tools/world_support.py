@@ -36,6 +36,7 @@ def install(stage, *, seed_generators=True):
         shutil.copy2(ROOT/'upstream/openbsd-8.0/lib/libcrypto'/name, stage/'etc/ssl'/name)
     (stage/'etc/world-mk.conf').write_text('BUILDUSER=root\nWOBJGROUP=wheel\n')
     shutil.copy2(ROOT/'bootstrap/user/world-build.sh', stage/'etc/world-build.sh')
+    shutil.copy2(ROOT/'bootstrap/user/clang-resource-install.sh', stage/'etc/clang-resource-install.sh')
     shutil.copy2(ROOT/'bootstrap/user/binary-tools-check.sh', stage/'etc/binary-tools-check.sh')
     shutil.copy2(ROOT/'bootstrap/user/release-stage.sh', stage/'etc/release-stage.sh')
     # The bundled Texinfo predates LoongArch. Adapt its CPU whitelist without

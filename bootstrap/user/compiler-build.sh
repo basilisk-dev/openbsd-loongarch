@@ -20,6 +20,7 @@ for name in tsort nm mktemp sort join lorder sed ar ranlib; do
     command -v "$name" > /dev/null
 done
 printf 'COMPILER_ARCHIVE_TOOLS_OK: native archive-ordering prerequisites installed\n'
+/bin/sh /etc/clang-resource-install.sh
 cd /usr/src/gnu/usr.bin/clang
 make -j 2 obj
 if test "${COMPILER_SELF_REBUILD:-0}" = 1; then

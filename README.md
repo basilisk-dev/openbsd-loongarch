@@ -83,7 +83,13 @@ test native Clang; generated programs passed in the installed KVM guest at
 FCSR preservation (`build/rounding-backend-runtime-test.log`). Native compiler
 validation now requires this check. The active clean compiler rebuild began
 before the overlay, so follow-up native compilation and release integration
-remain pending. Bootstrap header contamination still needs cleanup. This
+remain pending. Bootstrap header staging now follows the release header list,
+and subsequent compiler/world/regression payloads replace stale resource
+headers with the native make rule's selection. A KVM check planted a stale
+float.h, removed it through the native installer, then passed the original
+rounding regression and a C++ vector program
+(`build/clang-resource-runtime-test.log`). Already-running jobs predate this
+cleanup and must be interpreted accordingly. This
 change does not implement LLVM's separate rounding-mode setter builtin.
 Use `check-installed-release.py --check-script PATH` for focused guest checks;
 scripts are fetched over local HTTP with a checksum check, avoiding serial

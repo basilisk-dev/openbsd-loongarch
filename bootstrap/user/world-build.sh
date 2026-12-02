@@ -6,6 +6,7 @@ mount -u -w /
 # Preserve a synced disk even when the first unsupported build rule fails.
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "WORLD_BUILD_FAILED: status %s\n" "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 6291456
+/bin/sh /etc/clang-resource-install.sh
 # Release includes uses Perl before make build reaches Perl's own directory.
 # Check the installed target runtime before native seed builds and cleandir.
 if test ! -x /usr/bin/perl; then

@@ -40,7 +40,7 @@ parser.add_argument('--require-high-bars', action='store_true', help='enable hig
 parser.add_argument('--log-prefix', help='independent console/QMP log filename prefix')
 parser.add_argument('--save-image', type=Path, help='preserve the final disk, including on test failure')
 parser.add_argument('--library-sources', '--source-image', dest='library_sources', type=Path, help='read-only source/update disk for native builds')
-parser.add_argument('--native-kernel-config', choices=('BRINGUP', 'RAMDISK'), default='BRINGUP', help='expected configuration for a native kernel build')
+parser.add_argument('--native-kernel-config', choices=('BRINGUP', 'RAMDISK', 'GENERIC'), default='BRINGUP', help='expected configuration for a native kernel build')
 parser.add_argument('--require-perl-export', action='store_true', help='also require a packaged native Perl runtime')
 library_checks = parser.add_mutually_exclusive_group()
 library_checks.add_argument('--require-installer-assembly', action='store_true', help='require native installer filesystem assembly and chroot checks')
@@ -568,8 +568,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 assert len(addresses) == 2 and len(set(addresses)) == 2, output
             elif args.require_native_kernel:
                 assert b'NATIVE_KERNEL_BUILD_OK:' in output, output
-                if args.native_kernel_config == 'RAMDISK':
-                    assert b'NATIVE_KERNEL_CONFIG_OK: RAMDISK' in output, output
+                assert ('NATIVE_KERNEL_CONFIG_OK: ' + args.native_kernel_config).encode() in output, output
                 assert b'NATIVE_KERNEL_BUILD_FAILED:' not in output, output
             elif args.require_native_efi:
                 assert b'NATIVE_EFI_BUILD_OK:' in output and b'NATIVE_EFI_SYMBOLS_OK:' in output, output

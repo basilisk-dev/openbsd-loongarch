@@ -19,6 +19,11 @@ mainbus0 at root
 cpu0 at mainbus0
 pseudo-device loop 1
 pseudo-device bpfilter 1
+pseudo-device pf
+pseudo-device pflog
+pseudo-device pfsync
+pseudo-device pflow
+pseudo-device carp
 pseudo-device vnd 4
 pseudo-device pty 16
 pseudo-device vether 1

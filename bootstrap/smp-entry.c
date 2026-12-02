@@ -14,6 +14,28 @@ static struct cpu_info cpus[4];
 static struct loongarch_secondary records[4];
 static unsigned char stacks[4][16384] __aligned(16);
 static unsigned long tables[4][512] __aligned(4096);
+struct pmap kernel_pmap_;
+static struct pmap switch_maps[2];
+static unsigned long switch_tables[2][4][512] __aligned(4096);
+#define SWITCH_VA 0x600000UL
+#define IPI_SWITCH_TEST (1U << 14)
+static volatile unsigned int switch_command, switch_done[4];
+
+static void
+switch_check(unsigned int command)
+{
+    unsigned int which = command % 3;
+    pmap_t pm = which == 2 ? pmap_kernel() : &switch_maps[which];
+    pmap_switch(pm);
+    if (curcpu()->ci_curpm != pm || csr_read(LA_CSR_PGDL) !=
+        (which == 2 ? 0 : pm->pm_rootpa) ||
+        (csr_read(LA_CSR_ASID) & 0x3ff) != 0)
+        panic("pmap switch hardware or published root");
+    if (which != 2 && *(volatile unsigned long *)SWITCH_VA !=
+        (which == 0 ? 0x1111222233334444UL : 0xaaaabbbbccccddddUL))
+        panic("stale user translation after pmap switch");
+}
+
 static volatile unsigned int ready[4], replies[4], requests[4];
 static unsigned long data_leaf[512] __aligned(4096);
 static unsigned long data_pages[2][512] __aligned(4096);
@@ -189,6 +211,13 @@ callback(void *arg, unsigned int pending, struct trapframe *tf)
         shootdown_done[cpu] = 1;
         pending &= ~IPI_SHOOTDOWN_TEST;
     }
+    if (pending & IPI_SWITCH_TEST) {
+        unsigned int command = switch_command;
+        switch_check(command);
+        __asm__ volatile("dbar 0" ::: "memory");
+        switch_done[cpu] = command;
+        pending &= ~IPI_SWITCH_TEST;
+    }
     if (pending & IPI_EIO_ACK_TEST) {
         if (scratch_read(eio_reg) != 0)
             panic("unexpected AP external interrupt");
@@ -290,6 +319,7 @@ secondary(struct cpu_info *ci)
     splhigh();
     loongarch_ipi_init((1U << 5) | LOONGARCH_IPI_TLB | IPI_SHOOTDOWN_TEST |
         IPI_CODE_TEST | IPI_TIMER_TEST | IPI_IOCSR_TEST | IPI_EIO_ACK_TEST |
+        IPI_SWITCH_TEST |
         LOONGARCH_IPI_WAKE,
         callback, ci);
     loongarch_pmap_cpu_register();
@@ -422,6 +452,53 @@ primary(struct cpu_info *ci)
     }
     putstr("SMP_IOCSR_OK: full-word remote writes in both directions\n");
     test_remote_eio();
+    /* Every CPU repeatedly uses the same low VA in two different roots.
+     * No process fixture substitutes for the production PGDL/ASID switch.
+     * Inspect the registry under its lock only after AP acknowledgement.
+     */
+    for (unsigned int round = 1; round <= 129; round++) {
+        switch_command = round;
+        for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
+            loongarch_ipi_send(cpu, IPI_SWITCH_TEST);
+        switch_check(round);
+        for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
+            unsigned int spins = 0;
+            while (switch_done[cpu] != round && ++spins < 100000000)
+                CPU_BUSY_CYCLE();
+            __asm__ volatile("dbar 0" ::: "memory");
+            if (switch_done[cpu] != round)
+                panic("remote pmap switch timeout");
+        }
+        unsigned long state = loongarch_pmap_lock();
+        for (unsigned int which = 0; which < 2; which++)
+            if (loongarch_pmap_remote_active(&switch_maps[which]) !=
+                (round % 3 == which))
+                panic("remote pmap active registry mismatch");
+        loongarch_pmap_invalidate();
+        loongarch_pmap_unlock(state);
+    }
+    /* Leave every CPU on the kernel root, then prove a local-only user
+     * does not count as a remote user in the destruction predicate. */
+    switch_command = 131;
+    for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
+        loongarch_ipi_send(cpu, IPI_SWITCH_TEST);
+    for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
+        unsigned int spins = 0;
+        while (switch_done[cpu] != 131 && ++spins < 100000000)
+            CPU_BUSY_CYCLE();
+        __asm__ volatile("dbar 0" ::: "memory");
+        if (switch_done[cpu] != 131)
+            panic("remote pmap deactivation timeout");
+    }
+    switch_check(0);
+    unsigned long switch_state = loongarch_pmap_lock();
+    if (loongarch_pmap_remote_active(&switch_maps[0]) ||
+        loongarch_pmap_remote_active(&switch_maps[1]))
+        panic("local pmap incorrectly counted as remote");
+    loongarch_pmap_unlock(switch_state);
+    switch_check(2);
+    putstr("SMP_PMAP_SWITCH_OK: user roots, local TLB flush and remote activity\n");
+
     struct cpu_info *targets[PROBE_CPUS];
     for (unsigned int cpu = 0; cpu < PROBE_CPUS; cpu++)
         targets[cpu] = &cpus[cpu];
@@ -552,7 +629,19 @@ probe_main(void)
     data_pages[1][0] = 0xaaaabbbbccccddddUL;
     data_leaf[0] = (unsigned long)data_pages[0] | 0x53;
     expected_value = data_pages[0][0];
+    for (unsigned int which = 0; which < 2; which++) {
+        switch_tables[which][0][0] = (unsigned long)switch_tables[which][1];
+        switch_tables[which][1][0] = (unsigned long)switch_tables[which][2];
+        switch_tables[which][2][3] = (unsigned long)switch_tables[which][3];
+        switch_tables[which][3][0] = (unsigned long)data_pages[which] | 0x53;
+        switch_maps[which].pm_rootpa = (unsigned long)switch_tables[which][0];
+        switch_maps[which].pm_root = (void *)(HIGH |
+            (unsigned long)switch_tables[which][0]);
+        switch_maps[which].pm_refs = 1;
+    }
+
     for (unsigned int cpu = 0; cpu < PROBE_CPUS; cpu++) {
+        cpus[cpu].ci_curpm = (void *)(HIGH | (unsigned long)&kernel_pmap_);
         cpus[cpu].ci_hwid = cpu;
         cpus[cpu].ci_self = (void *)(HIGH | (unsigned long)&cpus[cpu]);
         records[cpu] = (struct loongarch_secondary){

@@ -5229,3 +5229,18 @@ KVM runs passed (`smp-idle-pending-validation.log`) and require the new
 `SMP_IDLE_PENDING_OK` marker in addition to the existing remote-wakeup and
 memory/interrupt checks. This is prerequisite validation, not evidence of MI
 scheduler integration or a fully multiprocessor GENERIC kernel.
+
+
+Address-space switching now reads the user root under the same shared pmap
+lock that publishes the hardware PGDL and `ci_curpm`. Its obsolete UP compile
+guard is removed; the caller must retain the pmap reference while active.
+The mapped-entry probe executes production `pmap_switch` on every CPU through
+129 rounds across two user roots and the kernel root. Both user roots map the
+same low virtual address to different data, checking local TLB invalidation,
+PGDL/ASID state, concurrent switching, and the locked remote-active registry.
+A final local-only activation verifies that the destruction predicate excludes
+the caller. Two/four-CPU KVM checks passed (`smp-pmap-switch-validation.log`),
+as did the UP bootstrap suite (`pmap-switch-probe-validation.log`) and an
+explicit MULTIPROCESSOR compilation of the switching implementation. These
+checks do not run MI scheduler migration or free pmaps concurrently; the
+pmap-destruction and remaining SMP integration guards are retained.

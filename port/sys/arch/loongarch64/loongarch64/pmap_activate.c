@@ -6,24 +6,25 @@
 #include <machine/pte.h>
 #include <machine/tlb.h>
 
-#ifdef MULTIPROCESSOR
-#error "Address-space switching requires SMP pmap lifetime tracking"
-#endif
-
-/* Initial UP policy: ASID zero, full local invalidation at each switch.
+/* ASID zero, full local invalidation at each switch.
  * PGDH always names the shared kernel root. Only PGDL changes here.
+ * The shared pmap lock publishes ci_curpm together with the hardware root,
+ * allowing destruction to detect remote users without racing a switch.
+ * The caller must retain a pmap reference throughout its active lifetime.
  * The scheduler must call this after selecting the new current process.
  */
 void
 pmap_switch(pmap_t pm)
 {
 	unsigned long state;
-	paddr_t root = pm == pmap_kernel() ? 0 : pm->pm_rootpa;
+	paddr_t root;
+
+	state = loongarch_pmap_lock();
+	root = pm == pmap_kernel() ? 0 : pm->pm_rootpa;
 
 	if (pm != pmap_kernel() &&
 	    (root == 0 || (root & ~LA_PTE_PA_MASK) != 0))
 		panic("pmap_switch: invalid user root");
-	state = loongarch_pmap_lock();
 	__asm__ volatile("dbar 0" ::: "memory");
 	csr_write(LA_CSR_PGDL, root);
 	csr_write(LA_CSR_ASID, 0);

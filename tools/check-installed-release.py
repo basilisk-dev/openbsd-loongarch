@@ -1,0 +1,91 @@
+#!/usr/bin/env python3
+"""Boot the fresh release installation through EFI and check native userland."""
+import argparse
+import os
+from pathlib import Path
+import re
+import select
+import shutil
+import subprocess
+import tempfile
+import time
+
+root = Path(__file__).resolve().parent.parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
+parser.add_argument('--log-prefix', default='installed-release')
+args = parser.parse_args()
+if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
+    parser.error('invalid log prefix')
+if not args.disk.is_file():
+    parser.error('installed disk does not exist')
+with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
+    variables = Path(temp)/'vars.fd'
+    shutil.copyfile('/usr/share/qemu/edk2-loongarch64-vars.fd', variables)
+    command = ['qemu-system-loongarch64', '-machine', 'virt', '-accel', 'kvm', '-cpu', 'host',
+               '-m', '2048M', '-smp', '1', '-nographic', '-monitor', 'none', '-no-reboot',
+               '-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/qemu/edk2-loongarch64-code.fd',
+               '-drive', f'if=pflash,format=raw,file={variables}',
+               '-drive', f'if=none,id=root,format=raw,file={args.disk.resolve()}',
+               '-device', 'virtio-blk-pci,drive=root,addr=2,bootindex=1',
+               '-netdev', 'user,id=net0', '-device', 'virtio-net-pci,netdev=net0,addr=3',
+               '-object', 'rng-random,id=rng,filename=/dev/urandom', '-device', 'virtio-rng-pci,rng=rng,addr=0x1e']
+    proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    output = bytearray()
+    stage = 0
+    log = root/'build'/f'{args.log_prefix}-test.log'
+    try:
+        with log.open('wb', buffering=0) as stream:
+            deadline = time.monotonic()+600
+            while time.monotonic() < deadline:
+                if not select.select([proc.stdout], [], [], 0.2)[0]:
+                    if proc.poll() is not None:
+                        break
+                    continue
+                data = os.read(proc.stdout.fileno(), 65536)
+                if not data:
+                    break
+                output.extend(data); stream.write(data)
+                if b'Enter pathname of shell or RETURN for sh:' in output:
+                    raise RuntimeError('installed disk unexpectedly entered single-user mode')
+                if b'panic:' in output:
+                    raise RuntimeError('installed kernel panic')
+                answer = None
+                if stage == 0 and re.search(rb'login: $', output):
+                    answer = b'root\n'; stage = 1
+                elif stage == 1 and re.search(rb'Password: *$', output):
+                    answer = b'LoongArch-Test-Only\n'; stage = 2
+                elif stage == 2 and re.search(rb'# $', output):
+                    answer = b'''(
+set -e
+uname -a
+test "$(arch -s)" = loongarch64
+test "$(sysctl -n kern.osrelease)" = 8.0
+test "$(hostname -s)" = loong-test
+mount
+df -h
+ifconfig vio0
+route -n get default
+printf '#include <stdio.h>\\nint main(void) { puts("INSTALLED_COMPILER_OK"); return 0; }\\n' > /tmp/release-check.c
+cc /tmp/release-check.c -o /tmp/release-check
+/tmp/release-check
+ps ax
+printf 'INSTALLED_RELEASE_OK\\n'
+) || echo INSTALLED_RELEASE_FAILED
+shutdown -p now
+'''
+                    stage = 3
+                if answer is not None:
+                    proc.stdin.write(answer); proc.stdin.flush()
+            if proc.wait(timeout=5) != 0:
+                raise RuntimeError('QEMU did not exit cleanly')
+        for marker in (b'EFI_FFS_KERNEL:', b'\nINSTALLED_COMPILER_OK\r\n',
+                       b'\nINSTALLED_RELEASE_OK\r\n', b'syncing disks... done', b'Attempting to power down...'):
+            if marker not in output:
+                raise RuntimeError('missing '+repr(marker))
+        if b'\nINSTALLED_RELEASE_FAILED\r\n' in output:
+            raise RuntimeError('installed checks failed')
+        print('INSTALLED_RELEASE_OK: EFI disk boot, multiuser login, network route and native compiler')
+    finally:
+        if proc.poll() is None:
+            proc.kill(); proc.wait()

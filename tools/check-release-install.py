@@ -1,0 +1,111 @@
+#!/usr/bin/env python3
+"""Install local development sets with the unmodified installer in a KVM guest."""
+import argparse
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import os
+from pathlib import Path
+import re
+import select
+import shutil
+import subprocess
+import tempfile
+import threading
+import time
+
+root = Path(__file__).resolve().parent.parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--release', type=Path, default=root/'build/release')
+parser.add_argument('--media', type=Path, default=root/'build/installer-miniroot80.img')
+parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
+parser.add_argument('--log-prefix', default='release-install')
+args = parser.parse_args()
+if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
+    parser.error('invalid log prefix')
+if args.disk.exists():
+    parser.error('target disk already exists; select a new test disk')
+release = args.release/'8.0/loongarch64'
+files = ('bsd', 'base80.tgz', 'comp80.tgz', 'man80.tgz', 'game80.tgz')
+for name in files:
+    if not (release/name).is_file():
+        parser.error('missing release artifact: '+name)
+# Upstream accepts an ls-style index for locally built, unsigned sets.
+(release/'index.txt').write_text(''.join('0 '+name+'\n' for name in files))
+class Handler(SimpleHTTPRequestHandler):
+    def log_message(self, *_args):
+        pass
+with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(args.release))) as server, tempfile.TemporaryDirectory(prefix='release-install-') as temp:
+    thread = threading.Thread(target=server.serve_forever, daemon=True)
+    thread.start()
+    port = server.server_port
+    response = f'''System hostname = loong-test
+Which network interface = vio0
+IPv4 address for vio0 = autoconf
+IPv6 address for vio0 = none
+Which network interface = done
+DNS domain name = test.invalid
+Password for root account = LoongArch-Test-Only
+Start sshd(8) by default = yes
+Setup a user = no
+Allow root ssh login = no
+What timezone are you in = UTC
+Which disk is the root disk = sd0
+Use (W)hole disk or (E)dit the GPT = whole
+Location of sets = http
+HTTP Server = http://10.0.2.2:{port}
+Server directory = 8.0/loongarch64
+Use sets found here anyway = yes
+Set name(s) = bsd base80.tgz comp80.tgz man80.tgz game80.tgz
+Set name(s) = done
+Continue without verification = yes
+Location of sets = done
+'''
+    variables = Path(temp)/'vars.fd'
+    shutil.copyfile('/usr/share/qemu/edk2-loongarch64-vars.fd', variables)
+    with args.disk.open('xb') as stream:
+        stream.truncate(8 * 1024**3)
+    command = ['qemu-system-loongarch64', '-machine', 'virt', '-accel', 'kvm', '-cpu', 'host',
+               '-m', '2048M', '-smp', '1', '-nographic', '-monitor', 'none', '-no-reboot',
+               '-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/qemu/edk2-loongarch64-code.fd',
+               '-drive', f'if=pflash,format=raw,file={variables}',
+               '-drive', f'if=none,id=target,format=raw,file={args.disk.resolve()}',
+               '-device', 'virtio-blk-pci,drive=target,addr=2',
+               '-drive', f'if=none,id=media,format=raw,readonly=on,file={args.media.resolve()}',
+               '-device', 'virtio-blk-pci,drive=media,addr=0x1f,bootindex=1',
+               '-netdev', 'user,id=net0', '-device', 'virtio-net-pci,netdev=net0,addr=3',
+               '-object', 'rng-random,id=rng,filename=/dev/urandom', '-device', 'virtio-rng-pci,rng=rng,addr=0x1e']
+    log = root/'build'/f'{args.log_prefix}-test.log'
+    proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
+    output = bytearray()
+    menu = started = False
+    try:
+        with log.open('wb', buffering=0) as stream:
+            deadline = time.monotonic()+1200
+            while time.monotonic() < deadline:
+                if not select.select([proc.stdout], [], [], 0.2)[0]:
+                    if proc.poll() is not None:
+                        break
+                    continue
+                data = os.read(proc.stdout.fileno(), 65536)
+                if not data:
+                    break
+                output.extend(data)
+                stream.write(data)
+                if b'panic:' in output:
+                    raise RuntimeError('installer kernel panic')
+                if not menu and b'(I)nstall, (U)pgrade, (A)utoinstall or (S)hell?' in output:
+                    proc.stdin.write(b's\n'); proc.stdin.flush(); menu = True
+                if menu and not started and re.search(rb'(?:^|[\r\n])# $', output):
+                    script = "cat > /tmp/install.conf <<'RESPONSE_END'\n"+response+"RESPONSE_END\n"
+                    script += "if /install -a -f /tmp/install.conf; then echo RELEASE_INSTALL_OK; else echo RELEASE_INSTALL_FAILED; fi\nhalt -p\n"
+                    proc.stdin.write(script.encode()); proc.stdin.flush(); started = True
+            if proc.wait(timeout=5) != 0:
+                raise RuntimeError('QEMU did not exit cleanly')
+        for marker in (b'\nRELEASE_INSTALL_OK\r\n', b'CONGRATULATIONS!', b'syncing disks... done', b'Attempting to power down...'):
+            if marker not in output:
+                raise RuntimeError('missing '+repr(marker))
+        print('RELEASE_INSTALL_OK: normal installer completed on', args.disk)
+    finally:
+        if proc.poll() is None:
+            proc.kill(); proc.wait()
+        server.shutdown(); thread.join(timeout=5)

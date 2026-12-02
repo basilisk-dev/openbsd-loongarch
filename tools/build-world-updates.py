@@ -7,6 +7,8 @@ import subprocess
 from world_support import install, install_perl
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--native-tools', action='store_true',
+    help='retain installed native utilities instead of replacing them with bootstrap binaries')
 parser.add_argument('--perl-archive', type=Path, help='validated native Perl runtime archive')
 parser.add_argument('--binary-tools-only', action='store_true',
     help='build and validate binary utilities on a retained compiler/world disk')
@@ -31,7 +33,7 @@ if stage.exists():
 payload = stage/'root'
 payload.mkdir(parents=True)
 # Retain the native m4/lex already built by the generator-bootstrap run.
-install(payload, seed_generators=False)
+install(payload, seed_generators=False, seed_programs=not args.native_tools)
 if args.perl_archive:
     install_perl(payload, args.perl_archive)
 shutil.copytree(root/'port', payload/'usr/src', dirs_exist_ok=True)

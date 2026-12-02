@@ -14,20 +14,21 @@ PROGRAMS = (
     ('sbin', ('ldconfig', 'ifconfig', 'route', 'mount_msdos', 'mount_cd9660', 'umount')),
 )
 
-def install(stage, *, seed_generators=True):
-    for directory, names in PROGRAMS:
-        (stage/directory).mkdir(parents=True, exist_ok=True)
-        for name in names:
-            subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/directory/name),
-                str(ROOT/'build/base-programs'/name/name)], check=True)
-    for path, target in (('usr/bin/cpp', 'clang'), ('usr/bin/egrep', 'grep'),
-                         ('usr/bin/fgrep', 'grep'), ('sbin/chown', '../bin/chmod'),
-                         ('bin/chgrp', 'chmod'), ('usr/bin/man', 'mandoc'),
-                         ('usr/bin/apropos', 'mandoc'), ('usr/bin/whatis', 'mandoc'),
-                         ('usr/sbin/makewhatis', '../bin/mandoc')):
-        link = stage/path
-        link.unlink(missing_ok=True)
-        link.symlink_to(target)
+def install(stage, *, seed_generators=True, seed_programs=True):
+    if seed_programs:
+        for directory, names in PROGRAMS:
+            (stage/directory).mkdir(parents=True, exist_ok=True)
+            for name in names:
+                subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/directory/name),
+                    str(ROOT/'build/base-programs'/name/name)], check=True)
+        for path, target in (('usr/bin/cpp', 'clang'), ('usr/bin/egrep', 'grep'),
+                             ('usr/bin/fgrep', 'grep'), ('sbin/chown', '../bin/chmod'),
+                             ('bin/chgrp', 'chmod'), ('usr/bin/man', 'mandoc'),
+                             ('usr/bin/apropos', 'mandoc'), ('usr/bin/whatis', 'mandoc'),
+                             ('usr/sbin/makewhatis', '../bin/mandoc')):
+            link = stage/path
+            link.unlink(missing_ok=True)
+            link.symlink_to(target)
     if seed_generators:
         for name in ('m4', 'lex'):
             shutil.copy2(ROOT/'build/bootstrap-generators'/name/name, stage/'usr/bin'/name)

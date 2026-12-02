@@ -16,6 +16,16 @@ current artifacts and tests. Clean self-hosting rebuilds, broader regression and
 driver coverage, SMP, and release acceptance remain unfinished. Individual
 component tests do not establish complete OS or hardware support.
 
+For a clean build from an already completed native world, stage updates with
+`tools/build-world-updates.py --native-tools --output <new-image>`. This keeps
+installed native utilities instead of copying bootstrap binaries over them;
+it still installs current port overlays, configuration and build scripts.
+Omit `--resume-after-clean` for the clean-build gate. The generated source
+Makefile retains the upstream cleandir step. This mode requires a complete
+native world with the prerequisite utilities installed; bootstrap roots still
+use the default seeding behavior. Payload validation alone does not prove a
+successful native world rebuild.
+
 ## Driver compatibility scope
 
 The requested port includes as broad a range of upstream OpenBSD drivers as

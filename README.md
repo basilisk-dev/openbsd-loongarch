@@ -192,8 +192,12 @@ Compared with the original eight libc failures, seven are now resolved:
 ieeefp/round, mkstemp, block-device mmap, read-fault and all three jump/FPU
 variants. The run confirmed installation of the tested native libc, used the
 KTRACE kernel and corrected headers/device fixtures, and kept upstream test
-sources unchanged. The pthread portion is still running; this is not a full
-suite pass, and the locale test remains a reported failure.
+sources unchanged. The pthread portion also completed: 73 SUCCESS entries and three FAIL entries,
+with no XFAIL/XPASS. The original cancel, pcap and poll failures are resolved;
+setsockopt/1 still hits EADDRINUSE after preceding socket tests, and /2 and /3
+still reject timing differences against counter-resolution tolerances. The
+runner correctly fails overall, retaining the four unexpected failures across
+both suites; this is not a full regression pass.
 
 The completed pthread baseline reports six failures: cancel/pcap/poll require
 missing PTY, BPF and zero-device fixtures; setsockopt/1 encountered a reused

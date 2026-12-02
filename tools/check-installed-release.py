@@ -20,6 +20,7 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--check-script', type=Path, help='additional shell checks to run inside the disposable installed guest')
 parser.add_argument('--check-files', type=Path, help='files served to the extra script at CHECK_HTTP_ROOT')
+parser.add_argument('--usb-input', action='store_true', help='verify xHCI USB keyboard and mouse events injected through QMP')
 parser.add_argument('--gpu-frame', type=Path, help='attach virtio GPU, compile/run framebuffer checks and save verified PNG')
 parser.add_argument('--audio-wav', type=Path, help='attach QEMU HD Audio and capture playback to a new host WAV file')
 parser.add_argument('--audio-debug', action='store_true', help='log QEMU HD Audio controller and codec diagnostics')
@@ -37,6 +38,8 @@ parser.add_argument('--kernel-irqchip', choices=('on', 'off'), default='on',
 args = parser.parse_args()
 if args.gpu_frame and (args.gpu_frame.exists() or args.update_kernel):
     parser.error('--gpu-frame requires a new output path and a separate post-update boot')
+if args.usb_input and args.update_kernel:
+    parser.error('--usb-input requires a separate post-update boot')
 if args.audio_wav and args.audio_wav.exists():
     parser.error('--audio-wav must name a new file')
 if args.audio_debug and not args.audio_wav:
@@ -111,10 +114,31 @@ with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
                     '-device', 'ich9-intel-hda,addr=4' + audio_debug,
                     '-device', 'hda-output,audiodev=audio' + audio_debug]
     gpu_captured = False
-    if args.gpu_frame:
+    if args.gpu_frame or args.usb_input:
         endpoint = str(Path(temp)/'qmp')
-        command += ['-device', 'virtio-gpu-pci,addr=5', '-qmp',
-                    f'unix:{endpoint},server=on,wait=off']
+        command += ['-qmp', f'unix:{endpoint},server=on,wait=off']
+    if args.gpu_frame:
+        command += ['-device', 'virtio-gpu-pci,addr=5']
+    if args.usb_input:
+        command += ['-device', 'qemu-xhci,id=xhci,addr=6',
+                    '-device', 'usb-kbd,bus=xhci.0', '-device', 'usb-mouse,bus=xhci.0']
+    input_phase = 0
+    def qmp_command(name, arguments):
+        with socket.socket(socket.AF_UNIX) as sock:
+            sock.settimeout(10)
+            sock.connect(endpoint)
+            with sock.makefile('rb') as qmp_stream:
+                assert 'QMP' in json.loads(qmp_stream.readline())
+                for command_name, command_args in [('qmp_capabilities', {}), (name, arguments)]:
+                    sock.sendall((json.dumps({'execute': command_name,
+                        'arguments': command_args}) + '\n').encode())
+                    while True:
+                        event = json.loads(qmp_stream.readline())
+                        if 'error' in event:
+                            raise RuntimeError(event)
+                        if 'return' in event:
+                            break
+
     proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     output = bytearray()
     stage = 0
@@ -216,6 +240,13 @@ printf 'INSTALLED_KSYMS_OK\\n'
                             b'GPU_SOURCE_END\ncc -O2 -Wall -Wextra -Werror /tmp/gpu-check.c -o /tmp/gpu-check\n'
                             b'/tmp/gpu-check\n# OPTIONAL_INSTALLED_CHECKS\n')
                         answer = answer.replace(b'# OPTIONAL_INSTALLED_CHECKS\n', gpu_script)
+                    if args.usb_input:
+                        source = (root/'bootstrap/user/usb-input-check.c').read_bytes()
+                        script = (b'(cd /dev && sh MAKEDEV wskbd0 wsmouse0)\n'
+                            b"cat > /tmp/usb-input-check.c <<'USB_SOURCE_END'\n" + source +
+                            b'USB_SOURCE_END\ncc -O2 -Wall -Wextra -Werror /tmp/usb-input-check.c -o /tmp/usb-input-check\n'
+                            b'/tmp/usb-input-check\n# OPTIONAL_INSTALLED_CHECKS\n')
+                        answer = answer.replace(b'# OPTIONAL_INSTALLED_CHECKS\n', script)
                     if args.check_script:
                         digest = hashlib.sha256(extra_script).hexdigest()
                         extra = (f'ftp -V -o /tmp/extra-check.sh http://10.0.2.2:{server.server_port}/extra-check.sh\n'
@@ -235,24 +266,22 @@ printf 'INSTALLED_KSYMS_OK\\n'
                 if args.gpu_frame and not gpu_captured and b'\nGPU_FRAME_READY\r\n' in output:
                     from framebuffer_check import check_color_bars
                     capture = Path(temp)/'gpu.ppm'
-                    with socket.socket(socket.AF_UNIX) as sock:
-                        sock.settimeout(10)
-                        sock.connect(endpoint)
-                        with sock.makefile('rb') as qmp_stream:
-                            assert 'QMP' in json.loads(qmp_stream.readline())
-                            for name, arguments in [('qmp_capabilities', {}),
-                                    ('screendump', {'filename': str(capture)})]:
-                                sock.sendall((json.dumps({'execute': name,
-                                    'arguments': arguments}) + '\n').encode())
-                                while True:
-                                    event = json.loads(qmp_stream.readline())
-                                    if 'error' in event:
-                                        raise RuntimeError(event)
-                                    if 'return' in event:
-                                        break
+                    qmp_command('screendump', {'filename': str(capture)})
                     check_color_bars(capture, args.gpu_frame)
                     gpu_captured = True
                     proc.stdin.write(b'\n'); proc.stdin.flush()
+                if args.usb_input:
+                    ready = b'\nUSB_INPUT_READY\r\n' if input_phase == 0 else b'\nUSB_INPUT_RELEASE_READY\r\n'
+                    if input_phase < 2 and ready in output:
+                        pressed = input_phase == 0
+                        events = [
+                            {'type': 'key', 'data': {'down': pressed,
+                                'key': {'type': 'qcode', 'data': 'a'}}},
+                            {'type': 'btn', 'data': {'down': pressed, 'button': 'left'}}]
+                        if pressed:
+                            events.append({'type': 'rel', 'data': {'axis': 'x', 'value': 12}})
+                        qmp_command('input-send-event', {'events': events})
+                        input_phase += 1
                 if answer is not None:
                     proc.stdin.write(answer); proc.stdin.flush()
             if proc.wait(timeout=5) != 0:
@@ -266,6 +295,9 @@ printf 'INSTALLED_KSYMS_OK\\n'
         if args.gpu_frame and (not gpu_captured or
                 b'GPU_OK: wsdisplay identity, geometry, mmap and host-verified pixels' not in output):
             raise RuntimeError('installed framebuffer checks did not complete')
+        if args.usb_input and (input_phase != 2 or
+                b'\nUSB_INPUT_OK: USB identity, key press/release, mouse motion/button\r\n' not in output):
+            raise RuntimeError('USB input checks did not complete')
         if args.audio_wav and b'audio0 at azalia0' not in output:
             raise RuntimeError('HD Audio device did not attach')
         if update and b'\nINSTALLED_UPDATE_OK\r\n' not in output:

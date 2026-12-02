@@ -4655,3 +4655,24 @@ parked-entry markers, static/shared crypto checks and guest-originated synced
 poweroff. These runs used `--kernel-irqchip off` with KVM CPU acceleration.
 `--require-secondary-hatch` now requires the timer markers too. GENERIC and
 RAMDISK do not enable this diagnostic hatch path; full SMP remains unfinished.
+
+Installed-system USB input validation is available with
+`tools/check-installed-release.py --usb-input`. It attaches a QEMU xHCI
+controller, USB keyboard and USB mouse, builds
+`bootstrap/user/usb-input-check.c` with the installed native compiler, and
+opens the actual wskbd/wsmouse event devices. The guest verifies USB device
+identity; host QMP then injects the A key, left mouse button and +12 relative
+X motion. The guest must observe those events before the host sends releases,
+so a short USB polling interval cannot collapse a press and release together.
+The test requires both release events and the exact motion total.
+
+The combined GPU/input EFI KVM run passed in
+`build/installed-usb-input-validation.log`, with individual wscons events in
+`build/installed-usb-input-test.log` and verified framebuffer capture in
+`build/installed-usb-input-frame.png`. This proves xHCI/HID event delivery to
+native userland, including keyboard, mouse and framebuffer coexistence;
+it does not establish Xenocara support or physical-controller compatibility.
+The serial-only configuration without a GPU also passed
+(`build/installed-usb-input-serial-validation.log`), validating input
+independently of framebuffer attachment. Both runs completed native compiler
+checks and synced shutdown.

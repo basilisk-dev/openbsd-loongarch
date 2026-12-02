@@ -4,6 +4,7 @@
 #include <sys/device.h>
 #include <sys/extent.h>
 #include <sys/malloc.h>
+#include <sys/mutex.h>
 #include <machine/mainbus.h>
 #include <machine/intc.h>
 #include <dev/ofw/fdt.h>
@@ -27,6 +28,7 @@ struct pcie_softc {
 	bus_space_handle_t sc_cfg;
 	unsigned int sc_first, sc_last;
 	struct extent *sc_ioex, *sc_memex, *sc_busex;
+	struct mutex sc_msi_lock;
 	struct pcie_intr_cookie *sc_msi[PCIE_MSI_COUNT];
 };
 
@@ -155,42 +157,77 @@ pcie_intr_string(void *v, pci_intr_handle_t ih)
 	snprintf(text, sizeof(text), "PCH irq %d", ih.ih_intrpin);
 	return text;
 }
+/* Reserve before controller/device programming. A published cookie's handle
+ * is immutable; failed establishment releases its reservation under this lock.
+ */
+static int
+pcie_msi_reserve(struct pcie_softc *sc, struct pcie_intr_cookie *cookie)
+{
+	unsigned int slot, i;
+	struct pcie_intr_cookie *existing;
+
+	mtx_enter(&sc->sc_msi_lock);
+	for (i = 0; i < PCIE_MSI_COUNT; i++) {
+		existing = sc->sc_msi[i];
+		if (existing && existing->ih.ih_tag == cookie->ih.ih_tag &&
+		    existing->ih.ih_type == cookie->ih.ih_type &&
+		    existing->ih.ih_intrpin == cookie->ih.ih_intrpin)
+			goto unavailable;
+	}
+	for (slot = 0; slot < PCIE_MSI_COUNT && sc->sc_msi[slot]; slot++)
+		;
+	if (slot == PCIE_MSI_COUNT)
+		goto unavailable;
+	cookie->irq = PCIE_MSI_FIRST + slot;
+	sc->sc_msi[slot] = cookie;
+	mtx_leave(&sc->sc_msi_lock);
+	return 1;
+unavailable:
+	mtx_leave(&sc->sc_msi_lock);
+	return 0;
+}
+
+static void
+pcie_msi_release(struct pcie_softc *sc, struct pcie_intr_cookie *cookie)
+{
+	unsigned int slot = cookie->irq - PCIE_MSI_FIRST;
+
+	KASSERT(slot < PCIE_MSI_COUNT);
+	mtx_enter(&sc->sc_msi_lock);
+	KASSERT(sc->sc_msi[slot] == cookie);
+	sc->sc_msi[slot] = NULL;
+	mtx_leave(&sc->sc_msi_lock);
+}
+
 static void *
 pcie_intr_establish(void *v, pci_intr_handle_t ih, int level,
     struct cpu_info *ci, int (*fn)(void *), void *arg, char *name)
 {
 	struct pcie_softc *sc = v;
 	struct pcie_intr_cookie *cookie;
-	unsigned int slot = 0, i;
+
 	if (ci && ci != &cpu_info_primary)
 		return NULL;
 	if (ih.ih_type != PCI_INTX && ih.ih_type != PCI_MSI && ih.ih_type != PCI_MSIX)
 		return NULL;
-	if (ih.ih_type != PCI_INTX) {
-		for (i = 0; i < PCIE_MSI_COUNT; i++) {
-			cookie = sc->sc_msi[i];
-			if (cookie && cookie->ih.ih_tag == ih.ih_tag &&
-			    cookie->ih.ih_type == ih.ih_type &&
-			    cookie->ih.ih_intrpin == ih.ih_intrpin)
-				return NULL;
-		}
-		for (slot = 0; slot < PCIE_MSI_COUNT && sc->sc_msi[slot]; slot++)
-			;
-		if (slot == PCIE_MSI_COUNT)
-			return NULL;
-	}
 	cookie = malloc(sizeof(*cookie), M_DEVBUF, M_NOWAIT | M_ZERO);
 	if (!cookie)
 		return NULL;
 	cookie->ih = ih;
-	cookie->irq = ih.ih_type == PCI_INTX ? ih.ih_intrpin : PCIE_MSI_FIRST + slot;
+	if (ih.ih_type == PCI_INTX)
+		cookie->irq = ih.ih_intrpin;
+	else if (!pcie_msi_reserve(sc, cookie)) {
+		free(cookie, M_DEVBUF, sizeof(*cookie));
+		return NULL;
+	}
 	cookie->handler = loongarch_intc_establish(cookie->irq, level, fn, arg);
 	if (!cookie->handler) {
+		if (ih.ih_type != PCI_INTX)
+			pcie_msi_release(sc, cookie);
 		free(cookie, M_DEVBUF, sizeof(*cookie));
 		return NULL;
 	}
 	if (ih.ih_type != PCI_INTX) {
-		sc->sc_msi[slot] = cookie;
 		if (ih.ih_type == PCI_MSIX)
 			pci_msix_enable(ih.ih_pc, ih.ih_tag, sc->sc_bst,
 			    ih.ih_intrpin, PCIE_MSI_ADDR, cookie->irq);
@@ -223,7 +260,7 @@ pcie_intr_disestablish(void *v, void *arg)
 	}
 	loongarch_intc_disestablish(cookie->handler);
 	if (ih.ih_type != PCI_INTX)
-		sc->sc_msi[cookie->irq - PCIE_MSI_FIRST] = NULL;
+		pcie_msi_release(sc, cookie);
 	free(cookie, M_DEVBUF, sizeof(*cookie));
 }
 
@@ -253,6 +290,7 @@ pcie_attach(struct device *parent, struct device *self, void *aux)
 	uint32_t *p;
 	int len, i, nmem = 0;
 
+	mtx_init(&sc->sc_msi_lock, IPL_HIGH);
 	sc->sc_node = ma->ma_node;
 	sc->sc_bst = ma->ma_iot;
 	sc->sc_io = *ma->ma_iot;

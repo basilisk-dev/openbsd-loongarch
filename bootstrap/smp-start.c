@@ -328,6 +328,7 @@ probe_main(void)
         return;
     }
     puts("SMP_LOCK_OK: upstream mutex parking and recursive MP lock\n");
+    puts("SMP_MSI_RESERVE_OK: capacity, duplicates and concurrent slot reuse\n");
 #endif
 #ifdef PROBE_FPU
     if (!probe_fpu_primary()) {

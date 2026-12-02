@@ -118,6 +118,7 @@ for cpus in (2, 4):
         if args.fpu:
             assert output.count(b'SMP_FPU_OK: eager save and cross-CPU scalar/vector state transfer\n') == 1, output
         if args.locks:
+            assert output.count(b'SMP_MSI_RESERVE_OK: capacity, duplicates and concurrent slot reuse\n') == 1, output
             assert output.count(b'SMP_LOCK_OK: upstream mutex parking and recursive MP lock\n') == 1, output
         assert b'SMP_START_OK: hardware startup probe only\n' in output, output
         print(f'PASS: {prefix}, {cpus} CPUs, secondary startup, IPI exchange, guest poweroff')

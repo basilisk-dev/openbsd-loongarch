@@ -7,6 +7,14 @@
 #include <sys/mplock.h>
 #include <machine/cpu.h>
 
+/* Include the production reservation helpers. Unused device code is removed
+ * by section GC; no fixture replacement of the allocator or mutex is used. */
+#include "../port/sys/arch/loongarch64/loongarch64/pcie.c"
+
+static struct pcie_softc msi_controller;
+static struct pcie_intr_cookie full_msi[PCIE_MSI_COUNT];
+static volatile unsigned int msi_owners[PCIE_MSI_COUNT];
+
 #define ROUNDS 4000
 const char *panicstr;
 int db_active, ncpusfound = PROBE_CPUS;
@@ -77,6 +85,21 @@ static void
 worker(unsigned int cpu)
 {
     for (unsigned int i = 0; i < ROUNDS; i++) {
+        struct pcie_intr_cookie cookie = {0}, duplicate = {0};
+        cookie.ih.ih_tag = duplicate.ih.ih_tag = (cpu + 1) << 20;
+        cookie.ih.ih_type = duplicate.ih.ih_type = i & 1 ? PCI_MSI : PCI_MSIX;
+        if (!pcie_msi_reserve(&msi_controller, &cookie))
+            panic("MSI reservation unexpectedly failed");
+        unsigned int slot = cookie.irq - PCIE_MSI_FIRST;
+        if (slot >= PCIE_MSI_COUNT ||
+            atomic_cas_uint(&msi_owners[slot], 0, cpu + 1) != 0)
+            panic("MSI slot concurrently reused");
+        if (pcie_msi_reserve(&msi_controller, &duplicate))
+            panic("duplicate MSI handle accepted");
+        atomic_store_int(&msi_owners[slot], 0);
+        pcie_msi_release(&msi_controller, &cookie);
+        if (curcpu()->ci_cpl != IPL_NONE)
+            panic("MSI reservation leaked IPL");
         mtx_enter(&mutex);
         if (!mtx_owned(&mutex) || mutex_owner || curcpu()->ci_cpl != IPL_MPFLOOR)
             errors[cpu]++;
@@ -136,6 +159,20 @@ probe_lock_primary(void)
     setup(0);
     _kernel_lock_init();
     mtx_init(&mutex, IPL_NONE);
+    mtx_init(&msi_controller.sc_msi_lock, IPL_HIGH);
+    for (unsigned int i = 0; i < PCIE_MSI_COUNT; i++) {
+        full_msi[i].ih.ih_tag = i << 20;
+        full_msi[i].ih.ih_type = PCI_MSIX;
+        if (!pcie_msi_reserve(&msi_controller, &full_msi[i]))
+            panic("MSI capacity too small");
+    }
+    struct pcie_intr_cookie overflow = {0};
+    overflow.ih.ih_tag = PCIE_MSI_COUNT << 20;
+    overflow.ih.ih_type = PCI_MSIX;
+    if (pcie_msi_reserve(&msi_controller, &overflow))
+        panic("MSI capacity exceeded");
+    for (unsigned int i = 0; i < PCIE_MSI_COUNT; i++)
+        pcie_msi_release(&msi_controller, &full_msi[i]);
     if (!mtx_enter_try(&mutex) || !mtx_owned(&mutex))
         return 0;
     mtx_leave(&mutex);
@@ -153,6 +190,9 @@ probe_lock_primary(void)
         if (spins == 1000000000U || errors[cpu])
             return 0;
     }
+    for (unsigned int slot = 0; slot < PCIE_MSI_COUNT; slot++)
+        if (msi_controller.sc_msi[slot] != NULL || msi_owners[slot] != 0)
+            return 0;
     return mutex_count == PROBE_CPUS * ROUNDS &&
         mp_count == PROBE_CPUS * ROUNDS && mutex.mtx_owner == 0 &&
         mutex_owner == 0 && mp_owner == 0 && parked != 0;

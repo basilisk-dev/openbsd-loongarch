@@ -4998,3 +4998,26 @@ it also passed (`build/mmu-forced-eviction-validation.log`). Temporary
 per-line diagnostics were removed; the committed aggregate failure categories
 remain. These tests do not prove that host migration caused every earlier
 failure, but they reproduce and correct the observed invalid assertion.
+
+PCI MSI/MSI-X slot bookkeeping now uses an IPL_HIGH mutex. A cookie reserves
+its vector before interrupt-controller/device programming, and duplicate-handle
+checks include in-progress reservations. Failed establishment releases the
+reservation before freeing its cookie; detach retains the slot until device
+masking and handler teardown finish. No device configuration or allocation is
+performed while the reservation mutex is held.
+
+The two-/four-CPU lock fixture now includes the production PCI reservation
+helpers and pristine MI mutex implementation, with unrelated device code
+removed by section GC. It fills all 224 slots, rejects overflow, releases them,
+then runs 4,000 reserve/duplicate-check/release cycles per CPU, alternating MSI
+and MSI-X. An independent atomic owner array detects concurrent slot reuse;
+all reservations must be empty at completion. It passed under KVM:
+`build/msi-reservation-probes-validation.log`. The new serial marker is
+`SMP_MSI_RESERVE_OK`.
+
+The rebuilt BRINGUP kernel also passed four-CPU hatch checks with MSI-X block
+storage and static/shared crypto (`build/msi-reservation-crypto-validation.log`),
+and INTx disk reads behind nested PCI bridges
+(`build/msi-reservation-pci-validation.log`). This validates allocation
+bookkeeping, not concurrent device configuration/removal. The interrupt
+controller's MP guard remains pending handler-table synchronization.

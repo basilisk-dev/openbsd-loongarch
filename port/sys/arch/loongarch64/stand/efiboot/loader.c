@@ -119,6 +119,64 @@ read_boot_options(EFI_HANDLE image, char *cmdline, UINTN capacity)
     return EFI_SUCCESS;
 }
 
+/* Retain the symbol/string sections using the MI loadfile ELF layout. */
+static EFI_STATUS
+copy_symbols(VOID *image, UINTN length, VOID **result, UINTN *result_size)
+{
+    Elf64_Ehdr *eh = image, *copy;
+    Elf64_Shdr *sections, *out;
+    UINTN i, total, off, headers;
+    EFI_STATUS status;
+    int have_symbols = 0;
+
+    *result = NULL; *result_size = 0;
+    if (eh->e_shnum == 0) return EFI_SUCCESS; /* stripped recovery kernel */
+    if (eh->e_shnum > 4096 || eh->e_shentsize != sizeof(*sections) ||
+        eh->e_shoff > length || eh->e_shnum * sizeof(*sections) > length - eh->e_shoff)
+        return EFI_LOAD_ERROR;
+    sections = (VOID *)((UINT8 *)image + eh->e_shoff);
+    headers = sizeof(*eh) + eh->e_shnum * sizeof(*sections);
+    total = roundup(headers, 8);
+    for (i = 0; i < eh->e_shnum; i++) {
+        if (sections[i].sh_type != SHT_SYMTAB && sections[i].sh_type != SHT_STRTAB)
+            continue;
+        if (sections[i].sh_offset > length || sections[i].sh_size > length - sections[i].sh_offset ||
+            roundup(sections[i].sh_size, 8) > 16 * 1024 * 1024 - total)
+            return EFI_LOAD_ERROR;
+        if (sections[i].sh_type == SHT_SYMTAB) {
+            if (sections[i].sh_entsize != sizeof(Elf64_Sym) ||
+                sections[i].sh_size % sizeof(Elf64_Sym) ||
+                sections[i].sh_link >= eh->e_shnum ||
+                sections[sections[i].sh_link].sh_type != SHT_STRTAB)
+                return EFI_LOAD_ERROR;
+            have_symbols = 1;
+        }
+        total += roundup(sections[i].sh_size, 8);
+    }
+    if (!have_symbols) return EFI_SUCCESS;
+    status = st->BootServices->AllocatePool(EfiLoaderData, total, (VOID **)&copy);
+    if (EFI_ERROR(status)) return status;
+    memset(copy, 0, total);
+    memcpy(copy, eh, sizeof(*eh));
+    copy->e_phoff = 0; copy->e_phnum = 0; copy->e_phentsize = 0;
+    copy->e_shoff = sizeof(*eh);
+    out = (VOID *)((UINT8 *)copy + copy->e_shoff);
+    memcpy(out, sections, eh->e_shnum * sizeof(*sections));
+    off = roundup(headers, 8);
+    for (i = 0; i < eh->e_shnum; i++) {
+        if (sections[i].sh_type != SHT_SYMTAB && sections[i].sh_type != SHT_STRTAB) {
+            continue;
+        }
+        memcpy((UINT8 *)copy + off, (UINT8 *)image + sections[i].sh_offset, sections[i].sh_size);
+        out[i].sh_offset = off;
+        out[i].sh_flags |= SHF_ALLOC;
+        off += roundup(sections[i].sh_size, 8);
+    }
+    *result = copy; *result_size = total;
+    st->ConOut->OutputString(st->ConOut, L"EFI_SYMBOLS_OK: retained ELF symbols\r\n");
+    return EFI_SUCCESS;
+}
+
 /* QEMU 11 virt-fdt-build.c installs this real platform tree as a ROM
  * at FDT_BASE, including firmware boots. Preserve it in loader-owned RAM;
  * EDK2 does not currently publish the standard FDT configuration table. */
@@ -152,7 +210,8 @@ EFI_STATUS
 efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
 {
     EFI_STATUS status;
-    VOID *file;
+    VOID *file, *symbols;
+    UINTN symbols_size;
     UINTN size, i, j, pages, map_size, key, stride, attempt;
     UINT32 version;
     UINT8 bootduid[8] = { 0 };
@@ -229,6 +288,8 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
             st->ConOut->OutputString(st->ConOut, L"EFI_RANDOM_UNAVAILABLE\r\n");
         }
     }
+    status = copy_symbols(file, size, &symbols, &symbols_size);
+    if (EFI_ERROR(status)) return fail(L"kernel symbols", status);
     st->BootServices->FreePool(file);
     address = 0;
     status = st->BootServices->AllocatePages(AllocateAnyPages, EfiLoaderData, 1, &address);
@@ -240,6 +301,8 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     info->size = sizeof(*info);
     info->system_table = (UINTN)system;
     info->random_seeded = random_seeded;
+    info->symbols = (UINTN)symbols;
+    info->symbols_size = symbols_size;
     memcpy(info->bootduid, bootduid, sizeof(bootduid));
     status = read_boot_options(image, info->cmdline, sizeof(info->cmdline));
     if (EFI_ERROR(status)) return fail(L"boot options", status);

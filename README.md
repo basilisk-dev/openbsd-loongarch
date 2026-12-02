@@ -31,8 +31,12 @@ checksummed 256 KiB allow/block/restore traffic tests passed
 was also exercised on the earlier installed test disk with the normal
 reorder_kernel command (`build/installed-pf-update-test.log`).
 
-CARP failover remains untested. Missing /dev/ksyms and a savecore _dumplo symbol
-diagnostic remain OS integration gaps; symbol support is under development.
+CARP failover remains untested. Native kernel/loader symbol support now passes
+installed-system /dev/ksyms export, nm lookup and kvm_mkdb checks
+(`build/installed-ksyms-runtime-test.log`). The new kernel also booted with the
+version-3 loader (`build/installed-ksyms-v3-test.log`). Symbol-aware artifacts
+are not yet incorporated into the release sets above. Crash dumps and the
+savecore _dumplo symbol diagnostic remain incomplete.
 
 The detailed sections below retain historical test results and intermediate
 failures. A passing component test does not imply completion of the entire OS.

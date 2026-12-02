@@ -4,6 +4,7 @@
 #include <sys/proc.h>
 #include <sys/user.h>
 #include <sys/reboot.h>
+#include <sys/exec_elf.h>
 #include <dev/ofw/fdt.h>
 #include <uvm/uvm_extern.h>
 #include <machine/timer.h>
@@ -16,6 +17,7 @@ extern struct trapframe proc0tf;
 void loongarch_memory_init(paddr_t);
 void loongarch_memory_init_efi(paddr_t, const struct loongarch_bootinfo *);
 paddr_t loongarch_acpi_rsdp;
+char *ssym, *esym;
 int main(void *);
 
 static void
@@ -103,10 +105,15 @@ initloongarch(register_t boot_protocol, paddr_t cmdline_pa)
 	if (efi) {
 		if (cmdline_pa == 0 || cmdline_pa >= (1UL << 48) - sizeof(bootinfo))
 			panic("boot: invalid EFI bootinfo address");
-		memcpy(&bootinfo, (void *)PHYS_TO_DMAP(cmdline_pa), sizeof(bootinfo));
+        memset(&bootinfo, 0, sizeof(bootinfo));
+        memcpy(&bootinfo, (void *)PHYS_TO_DMAP(cmdline_pa), 16);
+        if (!((bootinfo.version == 3 && bootinfo.size ==
+            __builtin_offsetof(struct loongarch_bootinfo, symbols)) ||
+            (bootinfo.version == LOONGARCH_BOOTINFO_VERSION &&
+            bootinfo.size == sizeof(bootinfo))))
+            panic("boot: unsupported EFI handoff version/size");
+        memcpy(&bootinfo, (void *)PHYS_TO_DMAP(cmdline_pa), bootinfo.size);
 		if (bootinfo.magic != LOONGARCH_BOOTINFO_MAGIC ||
-		    bootinfo.version != LOONGARCH_BOOTINFO_VERSION ||
-		    bootinfo.size != sizeof(bootinfo) ||
 		    bootinfo.cmdline[sizeof(bootinfo.cmdline) - 1] != 0)
 			panic("boot: unsupported EFI handoff");
 		if (bootinfo.random_seeded == 1)
@@ -114,6 +121,39 @@ initloongarch(register_t boot_protocol, paddr_t cmdline_pa)
 		strlcpy(direct_args, bootinfo.cmdline, sizeof(direct_args));
 		loongarch_acpi_rsdp = bootinfo.acpi_rsdp;
 		memcpy(bootduid, bootinfo.bootduid, sizeof(bootduid));
+        if (bootinfo.symbols_size != 0) {
+            Elf64_Ehdr *eh;
+            Elf64_Shdr *sh;
+            uint64_t size = bootinfo.symbols_size;
+            unsigned int i;
+            if (bootinfo.symbols == 0 || bootinfo.symbols >= (1UL << 48) ||
+                size < sizeof(*eh) || size > 16 * 1024 * 1024 ||
+                size > (1UL << 48) - bootinfo.symbols)
+                panic("boot: invalid kernel symbol bounds");
+            eh = (void *)PHYS_TO_DMAP(bootinfo.symbols);
+            if (memcmp(eh->e_ident, "\177ELF\2\1\1", 7) ||
+                eh->e_machine != 258 || eh->e_shentsize != sizeof(*sh) ||
+                eh->e_shnum == 0 || eh->e_shoff > size ||
+                eh->e_shnum * sizeof(*sh) > size - eh->e_shoff)
+                panic("boot: invalid kernel symbol header");
+            sh = (void *)((char *)eh + eh->e_shoff);
+            for (i = 0; i < eh->e_shnum; i++) {
+                if (sh[i].sh_type != SHT_SYMTAB && sh[i].sh_type != SHT_STRTAB)
+                    continue;
+                if (sh[i].sh_offset > size || sh[i].sh_size > size - sh[i].sh_offset)
+                    panic("boot: invalid kernel symbol section");
+                if (sh[i].sh_type == SHT_SYMTAB &&
+                    (sh[i].sh_link >= eh->e_shnum ||
+                    sh[sh[i].sh_link].sh_type != SHT_STRTAB ||
+                    sh[i].sh_entsize != sizeof(Elf64_Sym) ||
+                    sh[i].sh_size % sizeof(Elf64_Sym)))
+                    panic("boot: invalid kernel symbol table");
+            }
+            ssym = (char *)eh;
+            esym = ssym + size;
+            printf("OpenBSD/loongarch64: retained %llu bytes of ELF symbols\n",
+                (unsigned long long)size);
+        }
 		loongarch_memory_init_efi(bi.table_end, &bootinfo);
 	} else {
 		loongarch_memory_init(bi.table_end);

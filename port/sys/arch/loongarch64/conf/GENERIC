@@ -19,6 +19,7 @@ mainbus0 at root
 cpu0 at mainbus0
 pseudo-device loop 1
 pseudo-device bpfilter 1
+pseudo-device ksyms 1
 pseudo-device pf
 pseudo-device pflog
 pseudo-device pfsync

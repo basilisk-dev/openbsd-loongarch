@@ -4773,3 +4773,21 @@ reordered base binaries were not claimed to remain byte-identical.
 The XCB/Xlib build has resumed on this larger checkpoint in
 `build/xenocara-xlib-large-test.log`; completion and runtime checks remain
 pending.
+
+The repeatable core X client-library stage is
+`bootstrap/user/xenocara-xlib-check.sh`. It builds libxtrans, Xau, Xdmcp, the
+release's XCB library list and Xlib in upstream dependency order, then links a
+native client for XCB display parsing, Xlib geometry/keysyms and Xau file
+round-trip checks. It can be run on the two-disk Xenocara checkpoint with:
+
+```sh
+sg kvm -c 'python3 tools/check-installed-release.py \
+  --disk build/installed-xenocara.img --data-disk build/xenocara-usr.img \
+  --check-script bootstrap/user/xenocara-xlib-check.sh --timeout 0 \
+  --log-prefix xenocara-xlib-large'
+```
+
+The current run has built libxtrans; remaining libraries and final runtime
+checks are still pending. These checks do not open a display or prove an X
+server. Source inspection also found that Xorg's BSD platform selection lacks
+a LoongArch case; that server adaptation remains to be implemented and built.

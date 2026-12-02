@@ -19,8 +19,8 @@ for cpus in (2, 4):
     events = []
     with tempfile.TemporaryDirectory(prefix='loong-'+prefix+'-') as tmp:
         endpoint = str(Path(tmp)/'qmp')
-        proc = subprocess.Popen([qemu, '-machine', 'virt', '-accel', 'tcg',
-            '-cpu', 'la464', '-m', '512M', '-smp', str(cpus), '-nographic',
+        proc = subprocess.Popen([qemu, '-machine', 'virt', '-accel', 'kvm',
+            '-cpu', 'host', '-m', '512M', '-smp', str(cpus), '-nographic',
             '-monitor', 'none', '-nic', 'none', '-no-reboot', '-S',
             '-qmp', f'unix:{endpoint},server=on,wait=off',
             '-kernel', str(root/'build'/f'{prefix}-{cpus}.elf')],

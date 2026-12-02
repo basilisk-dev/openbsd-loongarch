@@ -3445,6 +3445,18 @@ the updated checker (`build/vioscsi-virtio-reordered-regress-validation.log`).
 
 ## Secondary-CPU startup probe (2026-12-01)
 
+Current KVM follow-up (2026-12-02): the checker now requires `-accel kvm
+-cpu host`, with no TCG fallback. Run it through `sg kvm -c` if the current
+shell lacks KVM group access. The polling variant stalled in `idle` with
+global interrupts disabled on this host; it now polls without sleeping.
+The separate `--interrupts` variant retains interrupt-enabled idle and
+checks exception dispatch. Both variants passed with two and four CPUs in
+`build/smp-kvm-poll-validation.log`. Repetition then passed 23 boots before
+the four-CPU interrupt variant reported `secondary mailbox timeout`
+(`build/smp-kvm-repeat-validation.log`, `build/smp-irq-4.log`). This remains
+an unresolved startup reliability issue; disabled-interrupt idle behavior
+also remains unvalidated. These results do not establish kernel SMP support.
+
 `make check-smp-start` builds a standalone physical-entry probe for QEMU direct
 boot with two and four CPUs. It exercises the mailbox startup protocol described
 by QEMU 11.0.1's [boot ROM](https://github.com/qemu/qemu/blob/v11.0.1/hw/loongarch/boot.c)

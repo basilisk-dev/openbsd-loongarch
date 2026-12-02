@@ -50,12 +50,6 @@ send(unsigned int cpu, unsigned int bit)
     iowrite(0x1040, 0x80000000U | cpu << 16 | bit);
 }
 
-#ifdef PROBE_IRQ
-static struct cpu_info cpus[4];
-static volatile unsigned int replies[4], irq_passed[4];
-static volatile unsigned int irq_errors[4];
-extern void loongarch_exception(void);
-
 static void
 hex(unsigned int value)
 {
@@ -66,6 +60,12 @@ hex(unsigned int value)
     text[9] = 0;
     puts(text);
 }
+
+#ifdef PROBE_IRQ
+static struct cpu_info cpus[4];
+static volatile unsigned int replies[4], irq_passed[4];
+static volatile unsigned int irq_errors[4];
+extern void loongarch_exception(void);
 
 __attribute__((noreturn)) void
 panic(const char *fmt, ...)
@@ -163,8 +163,11 @@ probe_secondary(unsigned int cpu)
     __asm__ volatile("csrxchg %0, %1, 0x4" : "+r"(mask) : "r"(mask) : "memory");
     barrier();
     ready[cpu] = cpu;
+    /* This is a polling test with interrupts disabled. Exercise idle wakeup
+     * in PROBE_IRQ, where an exception handler can consume the pending IPI.
+     */
     while (!(ioread(0x1000) & (1U << 5)))
-        __asm__ volatile("idle 0" ::: "memory");
+        __asm__ volatile("nop" ::: "memory");
     /* A final startup retry can leave bit 0 pending after ROM handoff. */
     iowrite(0x100c, ~0U);
     if (ioread(0x1000) != 0)
@@ -209,7 +212,8 @@ probe_main(void)
             ;
         barrier();
         if (retry == 10000000 || done[cpu] != cpu) {
-            puts("SMP_START_FAILED: IPI response timeout\n");
+            puts("SMP_START_FAILED: IPI response timeout; cpu done pending: ");
+            hex(cpu); hex(done[cpu]); hex(ioread(0x1000)); puts("\n");
             return;
         }
         iowrite(0x100c, 1U << 6);

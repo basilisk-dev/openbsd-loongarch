@@ -2,6 +2,7 @@
 """Check the staged Xorg selector and preservation of pristine release inputs."""
 import hashlib
 import json
+import re
 from pathlib import Path
 import subprocess
 import tempfile
@@ -40,4 +41,23 @@ with tempfile.TemporaryDirectory(prefix='xenocara-stage-') as tmp:
         assert 'arm64_video' not in rules and 'ARM64_VIDEO' not in rules
     assert (output/backend/'generic64_video.c').read_bytes() == (
         root/'upstream/xenocara-8.0'/backend/'arm64_video.c').read_bytes()
-print('XENOCARA_STAGE_OK: source preservation and platform selection; server build still required')
+    fixture = Path(tmp)/'barriers.c'
+    fixture.write_text('#include <X11/Xmd.h>\n#include "compiler.h"\n'
+                       'void full_fence(void) { mem_barrier(); }\n'
+                       'void write_fence(void) { write_mem_barrier(); }\n')
+    obj = Path(tmp)/'barriers.o'
+    source = root/'upstream/xenocara-8.0'
+    command = [str(root/'build/cross-sdk/bin/loongarch64-openbsd-clang'),
+               '-O2', '-Wall', '-Wextra', '-Werror', '-c', str(fixture), '-o', str(obj)]
+    for include in (output/'xserver/hw/xfree86/common',
+                    source/'proto/xorgproto/include', source/'lib/pixman/pixman',
+                    source/'lib/pixman/mk'):
+        command += ['-I', str(include)]
+    subprocess.run(command, check=True)
+    disassembly = subprocess.check_output(['llvm-objdump', '-d', str(obj)], text=True)
+    assert 'elf64-loongarch' in disassembly
+    for symbol in ('full_fence', 'write_fence'):
+        body = disassembly.split(f'<{symbol}>:', 1)[1].split('\n\n', 1)[0]
+        assert len(re.findall(r'\bdbar\s+0\b', body)) == 1, body
+    print('LoongArch Xorg full/write memory barriers each emit dbar 0')
+print('XENOCARA_STAGE_OK: sources, platform selection and barrier codegen; server build still required')

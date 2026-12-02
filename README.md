@@ -4808,3 +4808,14 @@ preservation and backend/rule consistency checks
 not compilation or operation of Xorg. The overlay has not yet been applied
 to the active guest; the native X server build and display validation remain
 pending after its libraries finish.
+
+The Xorg overlay also supplies LoongArch full and write memory barriers in
+`hw/xfree86/common/compiler.h`. Previously this architecture reached the
+fallback no-op macros. Both now use `dbar 0` with a compiler memory clobber.
+The staging check compiles the actual adapted header with release X protocol
+and pixman headers through the OpenBSD cross SDK, then disassembles the
+LoongArch object to require one `dbar 0` in each barrier function. Those
+code-generation checks passed along with the existing architecture-selection
+checks (`build/xenocara-stage-validation.log`). This does not yet validate
+Xorg execution or physical GPU ordering; native server testing remains
+pending.

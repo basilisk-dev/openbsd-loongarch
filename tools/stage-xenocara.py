@@ -29,6 +29,15 @@ def adaptations():
             text = text.replace(needle, '  aarch64*|loongarch64*)\n')
         outputs[name] = text.encode()
         inputs[name] = hashlib.sha256(original).hexdigest()
+    name = 'xserver/hw/xfree86/common/compiler.h'
+    original = (SOURCE/name).read_bytes()
+    text = original.decode()
+    needle = '#elif defined __mips__\n'
+    if text.count(needle) != 1:
+        raise RuntimeError('unexpected Xorg memory-barrier architecture chain')
+    text = text.replace(needle, '#elif defined __loongarch__\n\n/* Order device accesses as well as normal memory on LoongArch. */\n#define mem_barrier() __asm__ __volatile__ ("dbar 0" : : : "memory")\n#define write_mem_barrier() mem_barrier()\n\n#elif defined __mips__\n')
+    outputs[name] = text.encode()
+    inputs[name] = hashlib.sha256(original).hexdigest()
     backend = 'xserver/hw/xfree86/os-support/bsd/arm64_video.c'
     original = (SOURCE/backend).read_bytes()
     # Preserve the original copyright and provenance comment. This backend

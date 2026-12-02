@@ -4736,3 +4736,16 @@ ordinary installed-system checks; negative limits are rejected before QEMU
 starts. This allows long build jobs to finish without the ordinary smoke-test
 time limit terminating them. Guest failures and missing completion markers
 still fail validation.
+
+Native fontconfig built and installed successfully. Its initial runtime
+check exposed a bootstrap-script cache issue: invoking `ldconfig` without
+arguments omitted `/usr/X11R6/lib`, so `fc-query` could not locate the newly
+installed library. The Xenocara checks now explicitly include that directory,
+matching the normal boot script's treatment of X libraries.
+
+Reusing the completed native build, the corrected runtime check passed font
+query, cache generation, family matching and listing for the release DejaVu
+Sans font. See `build/xenocara-fontconfig-test.log` for the build and initial
+cache failure, and `build/xenocara-fontconfig-runtime-test.log` plus its
+validation log for `XENOCARA_FONTCONFIG_OK` and clean shutdown. The repeatable
+build/runtime script is `bootstrap/user/xenocara-fontconfig-check.sh`.

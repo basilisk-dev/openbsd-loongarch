@@ -5,7 +5,7 @@ test "$(machine -a)" = loongarch64
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/X11R6/bin
 cd /usr/xenocara/lib/freetype
 make build
-/sbin/ldconfig
+/sbin/ldconfig /usr/X11R6/lib
 work=$(mktemp -d /tmp/freetype-check.XXXXXXXX)
 trap 'rm -rf "$work"' EXIT
 cd "$work"

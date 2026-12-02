@@ -414,6 +414,12 @@ with `du`, not only the logical sizes reported by `ls -l`.
 After the NFS release passed fresh installation and runtime checks, four older
 EHCI/OHCI/UHCI kernel-build snapshots were removed, reclaiming another 32 GiB.
 The current GENERIC/RAMDISK NFS build trees, exports and historical logs remain.
+After the pmap-sync kernel passed native build and installed EFI/service checks,
+five obsolete audio/IPI/secondary/shootdown kernel snapshots were removed,
+reclaiming 40.07 GiB. The pmap-lock fallback, pmap-sync build input, all kernel
+exports and logs were retained. Active process arguments and open descriptors
+were checked before removal; the local manifest is
+`build/superseded-kernel-cleanup-20261202.json`.
 
 Required host tools: Python 3.11+ with `cryptography`, GNU make, tar,
 Clang with LoongArch support, LLD, and qemu-system-loongarch64.

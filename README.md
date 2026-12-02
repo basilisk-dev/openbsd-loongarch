@@ -5148,3 +5148,26 @@ bootstrap suite including shared UART establishment/dispatch/removal passed
 synchronization and teardown rundown still require implementation; the SMP
 guard remains, and installed/release kernels have not yet been rebuilt with
 this change.
+
+
+External interrupt handlers and enable masks now share an IPL_HIGH controller
+mutex on MP kernels (local interrupt exclusion on UP). Dispatch captures a
+stable callback under the lock and runs it without the controller lock.
+Removal marks the slot retiring, prevents further captures, updates device
+masks and acknowledges CPU0, then waits at the existing CPU0 scheduler barrier
+before releasing the slot. A retiring slot cannot be reused. Wired sources
+remain masked during their callbacks even if another CPU changes handlers;
+dispatch also rechecks pending state after taking the lock.
+
+The production table helpers passed two- and four-CPU contention tests with
+4,000 acquire/retire/release cycles per CPU, shared-handler capacity checks,
+and a separate case where one CPU holds a callback snapshot while another
+retires it (`intc-sync-lock-validation.log`, `SMP_INTC_TABLE_OK`). The bootstrap
+shared UART suite passed (`intc-sync-probe-validation.log`). Rebuilt BRINGUP
+passed four-CPU AP hatch plus static/shared crypto on FFS
+(`intc-sync-crypto-validation.log`) and INTx storage reads behind nested PCI
+bridges (`intc-sync-pci-validation.log`). The controller's old synchronization
+compile guard is removed; other architecture MP guards still prevent enabling
+full scheduling. These tests do not exercise the real MI scheduler barrier
+under concurrent device detach, which remains an integration requirement.
+Native GENERIC, installer and release kernels still need this update.

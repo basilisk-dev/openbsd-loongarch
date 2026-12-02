@@ -4,5 +4,6 @@
 #include <machine/bus.h>
 void loongarch_intc_init(bus_addr_t, unsigned long);
 void *loongarch_intc_establish(unsigned int, int, int (*)(void *), void *);
+/* Process context only; a remote CPU may sleep waiting for CPU0 callbacks. */
 void loongarch_intc_disestablish(void *);
 #endif

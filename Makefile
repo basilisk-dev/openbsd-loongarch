@@ -108,7 +108,7 @@ check-smp-atomic: build/smp-atomic-2.elf build/smp-atomic-4.elf
 	python3 tools/check-smp-start.py $(QEMU) --atomics
 build/smp-lock-entry-%.o: bootstrap/smp-start.c | build
 	$(CLANG) $(PROBE_FLAGS) $(C_ONLY_FLAGS) -DPROBE_LOCK -DPROBE_CPUS=$* -c $< -o $@
-build/smp-lock-%.o: bootstrap/smp-lock.c port/sys/arch/loongarch64/loongarch64/pcie.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
+build/smp-lock-%.o: bootstrap/smp-lock.c port/sys/arch/loongarch64/loongarch64/pcie.c port/sys/arch/loongarch64/loongarch64/intc.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
 	$(CLANG) $(KERN_FLAGS) -DMULTIPROCESSOR -ffunction-sections -fdata-sections -Wno-missing-field-initializers -DPROBE_CPUS=$* -c $< -o $@
 build/smp-kern-lock.o: $(OPENBSD_SYS)/kern/kern_lock.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
 	$(CLANG) $(KERN_FLAGS) -DMULTIPROCESSOR -ffunction-sections -fdata-sections -c $< -o $@

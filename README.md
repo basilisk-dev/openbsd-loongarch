@@ -4522,3 +4522,29 @@ sg kvm -c 'python3 tools/check-user.py qemu-system-loongarch64 \
     --accel kvm --save-image build/binary-tools-result.img \
     --log-prefix binary-tools'
 ```
+
+
+### Experimental QEMU virtio GPU attachment
+
+BRINGUP now includes upstream viogpu and wsdisplay; GENERIC and RAMDISK do not
+include them yet. The first KVM boot with `-device virtio-gpu-pci,addr=3`
+panicked in DMA synchronization (`build/viogpu-initial-console.log`). The
+driver reloads its command DMA map to the request/response size but its
+completion handler synchronized the entire allocation page. The source overlay
+`port/sys/dev/pv/viogpu.c` changes that completion range to `dm_mapsize`, keeping
+the downloaded release pristine and retaining the architecture's range checks.
+
+The rebuilt 389-object kernel then attached viogpu and configured 1280x800 at
+32bpp (`build/viogpu-dma-console.log`). This is attachment evidence only:
+a QMP framebuffer capture was black after wsdisplay took over the console
+(`build/viogpu-dma.png`). Console selection, repaint behavior, interactive
+framebuffer use and Xenocara remain unfinished. The same kernel without a GPU
+passed static/shared crypto and synced shutdown in
+`build/viogpu-config-serial-crypto-validation.log`. No installed/release kernel
+has been replaced by this experimental configuration.
+
+The native RAMDISK refresh started from `generic-percpu-clock-result.img` with
+current port overlays before the experimental GPU change. Its guest completed
+linking and synced shutdown; saving/validation is tracked in
+`build/ramdisk-percpu-clock-native-validation.log`. Embedding the installer
+filesystem and validating the refreshed installer remain pending.

@@ -44,6 +44,8 @@ vio* at virtio?
 # Bring-up: request entropy every 30 seconds to exercise repeated completion.
 viornd* at virtio? flags 0x0100
 viomb* at virtio?
+viogpu* at virtio?
+wsdisplay* at viogpu?
 scsibus* at scsi?
 sd* at scsibus?
 

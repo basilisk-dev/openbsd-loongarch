@@ -64,6 +64,10 @@ suites with `REGRESS_FULL=yes`, records `/var/regress/{libc,libpthread}.log`,
 and fails on build errors, unexpected failures or unexpected passes. Review
 SKIP/XFAIL entries explicitly; a suite-completion marker does not mean every
 test ran or passed. No complete regression pass is claimed yet.
+The initial running suite (`build/base-regress-fixed-test.log`) has exposed
+an `ieeefp/round` failure (`FLT_ROUNDS == 2` after setting upward rounding)
+and a `locale/uselocale` condition-variable timeout. Their causes remain under
+investigation; earlier focused smoke tests do not supersede these failures.
 
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both

@@ -46,12 +46,16 @@ cpu_initclocks(void)
 	statclock_is_randomized = 1;
 	evcount_attach(&clock_count, "clock", NULL);
 	evcount_percpu(&clock_count);
-	loongarch_cpu_intr_establish(11, IPL_CLOCK, timer_intr, NULL);
 }
 
 void
 cpu_startclock(void)
 {
+	/* Each CPU owns its interrupt table and local timer. Global clock and
+	 * event-counter setup belongs to cpu_initclocks() on the boot CPU.
+	 */
+	loongarch_timer_stop();
+	loongarch_cpu_intr_establish(11, IPL_CLOCK, timer_intr, NULL);
 	clockintr_cpu_init(&timer_intrclock);
 	clockintr_trigger();
 }

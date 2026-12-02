@@ -3842,6 +3842,26 @@ registers was separately verified in
 `build/smp-gdb-register-capture-check.log`.
 
 
+The longer diagnostic run reproduced a timeout at iteration 210
+(`build/ap-record-all-panic-debug-long.log`). A second run with physical GDB
+memory access reproduced a mapped IPI reply timeout at iteration 159
+(`build/ap-record-physical-debug.log`, `build/smp-entry-4-stall.log`). All
+secondaries had processed 16 mapping requests, but CPU0 recorded replies
+16/15/15; all TLB generations were 16 and both synchronization locks were
+free. The captured secondary CPUs were idle with interrupts enabled, and
+CPU0 reported no pending interrupt. The missing replies remain unexplained;
+this is evidence for further IPI/controller investigation, not a resolved bug.
+
+Local timer interrupt registration now occurs in `cpu_startclock()`, alongside
+per-CPU clockintr initialization, rather than in the boot CPU's global
+`cpu_initclocks()`. This prepares the per-CPU start path without enabling AP
+clock delivery or scheduling. Direct KVM root-selection checks passed across
+one/two/four CPUs (`build/percpu-clock-entry-validation.log`). Four-CPU parked
+AP boots passed static/shared crypto and a 32-second sleep with entropy polling
+(`build/percpu-clock-{crypto4,entropy4}-validation.log`), including synced
+poweroff. Native GENERIC integration and actual concurrent AP clock dispatch
+remain unvalidated.
+
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts
 disabled, and dispatch uses that same CPU's table. This permits future CPUs to

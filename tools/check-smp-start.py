@@ -67,7 +67,7 @@ for cpus in (2, 4):
                             'monitor info registers -a',
                             'maintenance packet Qqemu.PhyMemMode:1',
                             f'symbol-file {root}/build/{prefix}-{cpus}.elf',
-                            'thread apply all x/8i ($pc & 0x7fffffffffff)',
+                            'thread apply all x/8i ((unsigned long)$pc & 0x7fffffffffff)',
                             'p pmap_owner',
                             'p shootdown_lock', 'p ready', 'p requests', 'p replies',
                             'p expected_value', 'p expected_code',

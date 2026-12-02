@@ -4548,3 +4548,32 @@ current port overlays before the experimental GPU change. Its guest completed
 linking and synced shutdown; saving/validation is tracked in
 `build/ramdisk-percpu-clock-native-validation.log`. Embedding the installer
 filesystem and validating the refreshed installer remain pending.
+
+
+The virtio framebuffer now works as a userland display while serial remains
+the boot console. `viogpu` configuration flag `0x0100` suppresses its automatic
+console takeover; BRINGUP enables that flag. This avoids waiting at an early
+invisible graphics-console prompt before timeout-driven repainting is usable.
+The driver remains experimental and is not enabled in GENERIC/RAMDISK.
+
+`tools/build-gpu-image.py` builds a wsdisplay test client and its device node.
+The client checks driver identity and 1280x800x32 geometry, maps the framebuffer,
+writes four color bands and waits for host verification. `check-user.py`
+captures QEMU's display and compares every pixel before letting the guest
+unmap, restore emulation mode and shut down. Four-CPU KVM validation passed
+with AP entry required and the userspace IRQ controller:
+`build/viogpu-framebuffer4-validation.log` and
+`build/viogpu-framebuffer4-frame.png`. The host capture check uses Pillow.
+Reproduce with `sg kvm -c 'make check-gpu'` (one CPU), or pass `--cpus 4
+--require-secondary-hatch --kernel-irqchip off` directly to check-user.py with
+`build/gpu-test.img`. This proves basic framebuffer access and visible pixels,
+not accelerated graphics, graphical boot-console polling, or Xenocara.
+
+The refreshed native RAMDISK image and full installer assembly have completed
+(`build/ramdisk-percpu-clock-native-validation.log` and
+`build/installer-percpu-clock-validation.log`). The extracted installer kernel
+is `build/bsd.installer.percpu-clock.native`. Its direct KVM boot passed menu,
+LoongArch shell, embedded-root writes and clean shutdown in
+`build/installer-percpu-clock-boot-validation.log`. EFI media refresh and
+installation with this kernel remain pending; published-layout artifacts have
+not yet been replaced.

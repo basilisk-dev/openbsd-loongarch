@@ -846,3 +846,9 @@ check-dhcp-em-pcie: kernel dhcp-image
 .PHONY: check-dhcp-re
 check-dhcp-re: kernel dhcp-image
 	python3 tools/check-network.py $(QEMU) --network-dhcp --nic-device rtl8139 --log-prefix re-dhcp
+
+.PHONY: gpu-image check-gpu
+gpu-image: init-image
+	python3 tools/build-gpu-image.py
+check-gpu: kernel gpu-image
+	python3 tools/check-user.py $(QEMU) build/gpu-test.img

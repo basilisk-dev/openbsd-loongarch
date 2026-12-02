@@ -243,7 +243,8 @@ viogpu_attach(struct device *parent, struct device *self, void *aux)
 	    sc->sc_fb_height) != 0)
 		goto fb_unmap;
 
-	sc->console = 1;
+	/* Keep an existing serial console when requested by kernel config. */
+	sc->console = !(self->dv_cfdata->cf_flags & 0x0100);
 
 	ri->ri_hw = sc;
 	ri->ri_bits = sc->sc_fb_dma_kva;

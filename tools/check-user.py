@@ -17,8 +17,8 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 parser.add_argument('image', nargs='?', type=Path)
-parser.add_argument('--accel', choices=('tcg', 'kvm'), default='tcg',
-                    help='QEMU accelerator; KVM uses the host CPU and requires /dev/kvm access')
+parser.add_argument('--accel', choices=('tcg', 'kvm'), default='kvm',
+                    help='QEMU accelerator (default: kvm); KVM uses the host CPU and requires /dev/kvm access')
 parser.add_argument('--filesystem-media', type=Path, help='directory containing FAT and ISO fixture disks')
 parser.add_argument('--save-fat-image', type=Path, help='preserve the filesystem fixture FAT disk')
 parser.add_argument('--storage-phase', choices=['audit','write','read'])

@@ -3874,6 +3874,14 @@ The corresponding upstream change is
 [ab382eae730e](https://github.com/torvalds/linux/commit/ab382eae730e231021667e26a520ef2fe58f4b33),
 which explicitly moves IPI injection and acknowledgement under the lock.
 
+The main `check-user.py` runner now defaults to KVM and fails when KVM is
+unavailable; it never falls back automatically to TCG. An invocation without
+`--accel` passed crypto and synced shutdown in
+`build/default-kvm-crypto-validation.log`. Explicit `--accel tcg` remains
+available for deliberate emulator debugging. Some older standalone platform,
+PCI, root-only and firmware-probe scripts still specify TCG internally and
+must be adapted before use in the current KVM-only workflow.
+
 The full-system checkers also accept `--kernel-irqchip off`; `check-user.py`
 requires `--accel kvm` with that option. Four-CPU real-kernel EFI entry,
 static/shared crypto, and synced shutdown passed in

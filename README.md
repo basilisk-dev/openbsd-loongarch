@@ -226,18 +226,33 @@ hard real-time deadlines. The initial diagnostic failed to compile due to
 header ordering; that harness issue was corrected. Original suite failures
 remain unchanged and visible.
 
-The pristine upstream dynamic-loader suite also ran on the installed release:
-61 SUCCESS entries and one FAIL in lazy/prog
-(`build/ldso-regress-runtime-test.log`). The port currently forces eager PLT
-resolution, so RTLD_LAZY cannot load this test's library before its unresolved
-dependency becomes available. A resolver trampoline and proper lazy binding
-remain required. This is not a loader-suite pass. The first runner incorrectly
-accepted the failure because its shell check used a negated command under
-errexit; the explicit failure branch is corrected and a KVM rerun is pending.
+The pristine upstream dynamic-loader suite initially reported 61 SUCCESS
+entries and one FAIL in lazy/prog on the installed release. The port forced
+all PLT resolution to happen eagerly, preventing a library from loading a
+missing dependency later. The corrected runner confirms this failure with a
+nonzero exit (`build/ldso-regress-fixed-runtime-test.log`). The first runner's
+negated shell check incorrectly accepted the failure; it now uses an explicit
+failure branch and checks both make status and regression log entries.
+
+The LoongArch loader now initializes lazy GOT slots, preserves integer argument
+registers in a resolver trampoline, and updates protected slots through an inline
+kbind syscall with its randomized cookie. Loader code remains compiled without
+FP/vector use. It retains eager resolution for requests requiring it and no
+longer forces global eager binding. A cross-built candidate installed on a
+separate KVM disk passed all 62 upstream loader regression entries, including
+lazy binding (`build/ldso-lazy-runtime-test.log`). Native rebuild, release-set
+integration and broader resolver ABI/concurrency testing remain pending; the
+three already-running native builds predate this change.
+A subsequent normal EFI boot with the candidate loader also passed multiuser
+login, native compilation, PF/CARP and allow/block/restore traffic, ksyms, and
+NFSv2 UDP/NFSv3 UDP/TCP checks (`build/ldso-lazy-reboot-test.log`).
+
 Generate the check with `python3 tools/build-ldso-check.py`, then use the
 installed checker with `--check-script build/ldso-check.sh --check-files
 build/ldso-check-files`. The archive preserves upstream test contents and its
-SHA256 is checked in the guest before compilation.
+SHA256 is checked in the guest before compilation. To install a candidate first,
+pass `--loader build/ldso/ld.so` to the generator and use a separate disposable
+guest disk. This modifies that disk's `/usr/libexec/ld.so`.
 
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both

@@ -293,11 +293,6 @@ _dl_setup_env(const char *argv0, char **envp)
 		_dl_bindnow = _dl_getenv("LD_BIND_NOW", envp) != NULL;
 	}
 
-#if defined(__loongarch64)
-	/* The LoongArch PLT is resolved eagerly; no lazy trampoline yet. */
-	_dl_bindnow = 1;
-#endif
-
 	/* these are usable even in setugid processes */
 	_dl_traceld = _dl_getenv("LD_TRACE_LOADED_OBJECTS", envp) != NULL;
 	_dl_tracefmt1 = _dl_getenv("LD_TRACE_LOADED_OBJECTS_FMT1", envp);

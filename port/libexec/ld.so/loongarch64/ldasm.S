@@ -25,3 +25,38 @@ _dl_start:
     move $ra, $zero
     jr $a0
     .size _dl_start, .-_dl_start
+
+    .text
+    .p2align 2
+    .globl _dl_bind_start
+    .hidden _dl_bind_start
+    .type _dl_bind_start,@function
+_dl_bind_start:
+    /* LLD's PLT header supplies object in t0 and slot byte offset in t1.
+     * ld.so uses no FP/vector instructions, preserving those arguments. */
+    addi.d $sp, $sp, -80
+    st.d $ra, $sp, 72
+    st.d $a0, $sp, 0
+    st.d $a1, $sp, 8
+    st.d $a2, $sp, 16
+    st.d $a3, $sp, 24
+    st.d $a4, $sp, 32
+    st.d $a5, $sp, 40
+    st.d $a6, $sp, 48
+    st.d $a7, $sp, 56
+    move $a0, $t0
+    srli.d $a1, $t1, 3
+    bl _dl_bind
+    move $t3, $a0
+    ld.d $a0, $sp, 0
+    ld.d $a1, $sp, 8
+    ld.d $a2, $sp, 16
+    ld.d $a3, $sp, 24
+    ld.d $a4, $sp, 32
+    ld.d $a5, $sp, 40
+    ld.d $a6, $sp, 48
+    ld.d $a7, $sp, 56
+    ld.d $ra, $sp, 72
+    addi.d $sp, $sp, 80
+    jr $t3
+    .size _dl_bind_start, .-_dl_bind_start

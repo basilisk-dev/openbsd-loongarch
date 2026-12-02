@@ -2,9 +2,14 @@
 #define _DYN_LOADER
 #include <sys/types.h>
 #include <sys/exec_elf.h>
+#include <sys/syscall.h>
+#include <sys/unistd.h>
 #include <machine/reloc.h>
 #include "util.h"
 #include "resolve.h"
+
+int64_t pcookie __attribute__((section(".openbsd.randomdata"))) __dso_hidden;
+void _dl_bind_start(void);
 
 int
 _dl_md_reloc(elf_object_t *object, int tag, int size_tag)
@@ -64,14 +69,25 @@ _dl_md_reloc(elf_object_t *object, int tag, int size_tag)
 int
 _dl_md_reloc_got(elf_object_t *object, int lazy)
 {
-	/* Eager resolution is valid for lazy requests too; no resolver trampoline yet. */
-	(void)lazy;
+	Elf_Addr *got = (void *)object->Dyn.info[DT_PLTGOT];
+	Elf_RelA *rel = (void *)object->Dyn.info[DT_JMPREL];
+	size_t count = object->Dyn.info[DT_PLTRELSZ] / sizeof(*rel);
+
 	if (object->Dyn.info[DT_PLTREL] != DT_RELA) return 0;
-	return _dl_md_reloc(object, DT_JMPREL, DT_PLTRELSZ);
+	if (!lazy) return _dl_md_reloc(object, DT_JMPREL, DT_PLTRELSZ);
+	for (size_t i = 0; i < count; i++, rel++) {
+		Elf_Addr *where = (void *)(object->obj_base + rel->r_offset);
+		if (ELF_R_TYPE(rel->r_info) != R_LARCH_JUMP_SLOT)
+			_dl_die("invalid LoongArch PLT relocation");
+		*where += object->obj_base;
+	}
+	if (got != NULL) {
+		got[0] = (Elf_Addr)_dl_bind_start;
+		got[1] = (Elf_Addr)object;
+	}
+	return 0;
 }
 
-/* Resolver entry retained for debugger visibility. Eager PLT setup above
- * means no runtime trampoline calls it in the current implementation. */
 Elf_Addr
 _dl_bind(elf_object_t *object, int index)
 {
@@ -85,5 +101,24 @@ _dl_bind(elf_object_t *object, int index)
 	found = _dl_find_symbol(object->dyn.strtab + sym->st_name,
 	    SYM_SEARCH_ALL | SYM_WARNNOTFOUND | SYM_PLT, sym, object);
 	if (found.sym == NULL) _dl_die("unresolved LoongArch PLT symbol");
-	return found.obj->obj_base + found.sym->st_value + rel->r_addend;
+	struct {
+		struct __kbind param;
+		Elf_Addr newval;
+	} buf;
+	buf.newval = found.obj->obj_base + found.sym->st_value + rel->r_addend;
+	if (found.obj->traced && _dl_trace_plt(found.obj,
+	    object->dyn.strtab + sym->st_name))
+		return buf.newval;
+	buf.param.kb_addr = (void *)(object->obj_base + rel->r_offset);
+	buf.param.kb_size = sizeof(Elf_Addr);
+	/* Inline at one call site: kbind authenticates both PC and cookie. */
+	register long number __asm("t0") = SYS_kbind;
+	register void *arg1 __asm("a0") = &buf;
+	register long arg2 __asm("a1") = sizeof(buf);
+	register long arg3 __asm("a2") = pcookie;
+	__asm volatile("syscall 0" : "+r" (number), "+r" (arg1)
+	    : "r" (arg2), "r" (arg3) : "memory");
+	if (number != 0)
+		_dl_die("LoongArch lazy binding update failed");
+	return buf.newval;
 }

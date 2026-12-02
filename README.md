@@ -5065,58 +5065,40 @@ before `dlopen()` and verifies distinct initial values and updates in both
 threads. This passed on the retained Xenocara guest with the candidate compiler
 (`build/mesa-emutls-isolated-validation.log`). Its C-ABI functions are linked
 without libc++abi to isolate compiler TLS lowering from the retained runtime
-library problem. Restoring the compiler's upstream OpenBSD emulated-TLS default,
-rebuilding the C++ runtime, and retrying Mesa remain necessary; a successful
-isolated test is not complete Mesa support.
+library problem. The subsequent compiler/runtime qualification is recorded
+below; these focused tests do not establish complete Mesa support.
 
 
 The compiler now preserves upstream OpenBSD's emulated-TLS default. The rebuilt
-candidate passed the same native fixture with ordinary C/C++ flags, including
+candidate passed the native TLS fixture with ordinary C/C++ flags, including
 Mesa-style non-PIC archive objects (`mesa-emutls-default-validation.log`). The
-negative explicit-native-TLS link still fails as expected. This change is
-committed separately from the runtime rebuild.
+negative explicit-native-TLS link still fails as expected.
 
-`tools/build-cxx-emutls-check.py` packages the authenticated release C++ runtime
-sources and candidate compiler for a native rebuild into a private staging
-root. `bootstrap/user/cxx-dlopen-check.sh` loads a C++ plugin from a C executable
-after creating two threads, checks exception unwinding and independent
-nontrivial thread-local strings, and verifies both thread-local destructors
-before unloading. Its Linux host preflight passed; native runtime qualification
-is pending. The first native build stopped before compilation because the
-private scratch directory was inaccessible to the default build user. The
-runner now uses root for this private build and creates staging library
-directories explicitly. The current native build uses the retained work area
-`/usr/obj/cxx-emutls.HcklrwHs` on the Xenocara guest; its already-started runner
-predates the staging-directory fix, so installation must be resumed after
-creating `stage/usr/lib` if it stops there. Installed libraries are unchanged.
+`tools/build-cxx-emutls-check.py` packages authenticated release sources and the
+candidate compiler for a native libc++abi/libc++ rebuild in a private staging
+root. Both libraries built successfully, including static, profiled and shared
+variants (`cxx-emutls-resume-validation.log`). Earlier runs stopped on scratch
+build-user permissions and a missing staging directory; those runner issues
+are fixed. `--resume` reuses a retained work directory after verifying the
+compiler digest and refreshing sources from the hash-pinned payload.
 
+The staged runtime passed late loading of a C++ plugin from a C executable
+after creating two threads, exception unwinding, independent nontrivial TLS
+strings and both TLS destructors. Additional ordinary shared and fully static
+C++ executables passed std::thread startup/join, exceptions and the same TLS
+checks. All three tests passed again after installation on the Xenocara guest
+(`cxx-emutls-install-full-validation.log`). The installed compiler and six
+runtime libraries were backed up in
+`/usr/obj/cxx-emutls.HcklrwHs/preinstall.F7Wi47bS/original.tar`. The retained build
+and staged libraries are in `/usr/obj/cxx-emutls.HcklrwHs`. Installation payloads
+use `--resume WORK --install`; they pin the current test fixture, qualify the
+staged files, back up replacements and restore the backup if installation or
+the installed tests fail. This guest update does not update release sets or
+the other running compiler/world build roots.
 
-The staged libc++abi build completed its static, profiled and shared libraries,
-then the old runner stopped at installation because `stage/usr/lib` did not
-exist (`cxx-emutls-staged-test.log`). The corrected runner is resuming the same
-work directory via `build/cxx-emutls-resume-payload`; no successful runtime test
-is claimed yet. `--resume` checks the retained compiler digest before reusing
-objects and refreshes sources from the hash-pinned payload. The Xenocara
-library runner now accepts `XENOCARA_LIBRARY_START=mesa` after prerequisite
-libraries have been installed; it rejects invalid resume points and checks the
-Mesa prerequisite pkg-config entries before starting.
-
-
-The resumed runtime build successfully staged libc++abi and is compiling
-libc++. Once its native `CXX_DLOPEN_OK` test passes, an installation payload can
-be prepared with `tools/build-cxx-emutls-check.py --output NEW_DIRECTORY
---resume /usr/obj/cxx-emutls.HcklrwHs --install` (on one command line). The
-installer repeats the staged test, backs up all replaced compiler/runtime
-files, installs the compiler aliases and libraries, and repeats the test using
-installed paths. A failed installation/test restores that backup. This
-installation path is prepared but has not yet been run; source/object and
-backup directories are retained until qualification completes.
-
-
-Runtime qualification now also links ordinary shared and fully static C++
-executables against the candidate libraries. Both use `std::thread`, throw and
-catch exceptions, verify independent nontrivial TLS values, and require both
-TLS destructors after joining. All three variants passed the Linux host
-preflight; their OpenBSD results remain pending. Installation payloads pin and
-fetch the current fixture separately, so a retained runtime build is tested
-with the latest checks before and after installation.
+The Xenocara library runner accepts `XENOCARA_LIBRARY_START=mesa` after the
+prerequisite libraries have been installed. It validates the resume point and
+checks Mesa prerequisite pkg-config entries. The resumed native run is
+`xenocara-mesa-emutls-*` on `installed-xenocara.img` plus `xenocara-usr.img`, using
+the newly installed compiler/runtime. Mesa, libGLU and libepoxy remain pending;
+the X server build has not yet started.

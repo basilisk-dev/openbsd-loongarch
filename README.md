@@ -4729,3 +4729,10 @@ nonempty grayscale coverage (total 1104017). See
 `build/xenocara-freetype-test.log` and
 `build/xenocara-freetype-validation.log` for the successful build, runtime
 checks and synced shutdown. No FreeType source adaptations were needed.
+
+For native builds run through `check-installed-release.py`, `--timeout 0`
+explicitly removes the guest run limit. The default remains 600 seconds for
+ordinary installed-system checks; negative limits are rejected before QEMU
+starts. This allows long build jobs to finish without the ordinary smoke-test
+time limit terminating them. Guest failures and missing completion markers
+still fail validation.

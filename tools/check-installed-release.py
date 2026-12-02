@@ -33,9 +33,13 @@ parser.add_argument('--cpus', type=int, choices=(1, 2, 4), default=1,
                     help='exposed QEMU CPUs; does not enable kernel SMP')
 parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
 parser.add_argument('--log-prefix', default='installed-release')
+parser.add_argument('--timeout', type=int, default=600, metavar='SECONDS',
+                    help='guest run limit; 0 permits long native builds without a time limit (default: 600)')
 parser.add_argument('--kernel-irqchip', choices=('on', 'off'), default='on',
                     help='KVM interrupt-controller location; CPU acceleration remains KVM')
 args = parser.parse_args()
+if args.timeout < 0:
+    parser.error('--timeout must be nonnegative')
 if args.gpu_frame and (args.gpu_frame.exists() or args.update_kernel):
     parser.error('--gpu-frame requires a new output path and a separate post-update boot')
 if args.usb_input and args.update_kernel:
@@ -145,8 +149,8 @@ with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
     log = root/'build'/f'{args.log_prefix}-test.log'
     try:
         with log.open('wb', buffering=0) as stream:
-            deadline = time.monotonic()+600
-            while time.monotonic() < deadline:
+            deadline = time.monotonic() + args.timeout if args.timeout else None
+            while deadline is None or time.monotonic() < deadline:
                 if not select.select([proc.stdout], [], [], 0.2)[0]:
                     if proc.poll() is not None:
                         break

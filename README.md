@@ -5113,3 +5113,19 @@ not yet qualified. `build/xenocara-server-glx-payload` contains this check and
 the existing six-file X server architecture overlay. The native runner will
 require both the X11 drawing and software GLX pixel checks after the server
 build. Hardware GPU acceleration remains a separate unverified requirement.
+
+
+A full-word remote IOCSR helper now validates physical CPU/address inputs,
+issues ANY_SEND with all byte-preserve bits clear, and orders the operation
+with memory barriers. Firmware startup's remote pending-bit clear uses this
+helper. The mapped-entry probe sends changing words and their complements to
+both halves of a spare mailbox on every AP, verifies the values there, and
+returns both words to CPU0. It performs 32 rounds per AP while hardware and
+software CPU indexes differ. Two- and four-CPU KVM runs passed, together with
+the existing mapped-entry/IPI/timer/TLB/cache/wakeup checks
+(`build/smp-iocsr-validation.log`). The encoding was checked against
+[QEMU's IOCSR ANY_SEND implementation](https://raw.githubusercontent.com/qemu/qemu/master/hw/intc/loongson_ipi_common.c).
+This establishes the register-write primitive needed for CPU0 interrupt
+acknowledgement from an AP; actual remote EIO pending-bit acknowledgement and
+handler-table synchronization remain unqualified. The interrupt-controller SMP
+guard remains in place.

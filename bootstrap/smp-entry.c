@@ -22,6 +22,16 @@ static volatile unsigned int shootdown_done[4];
 #define DATA_VA (HIGH | 0x600000UL)
 #define IPI_CODE_TEST (1U << 8)
 #define IPI_TIMER_TEST (1U << 10)
+#define IPI_IOCSR_TEST (1U << 11)
+#define IOCSR_SCRATCH 0x1038
+static volatile unsigned int iocsr_value, iocsr_done[4];
+static unsigned int
+scratch_read(unsigned int reg)
+{
+    unsigned int value;
+    __asm__ volatile("iocsrrd.w %0, %1" : "=r"(value) : "r"(reg) : "memory");
+    return value;
+}
 static volatile unsigned int timer_ticks[4];
 static volatile unsigned int expected_code;
 static unsigned int code_buffer[2] __aligned(64);
@@ -176,6 +186,17 @@ callback(void *arg, unsigned int pending, struct trapframe *tf)
         shootdown_done[cpu] = 1;
         pending &= ~IPI_SHOOTDOWN_TEST;
     }
+    if (pending & IPI_IOCSR_TEST) {
+        unsigned int value = iocsr_value;
+        if (scratch_read(IOCSR_SCRATCH) != value ||
+            scratch_read(IOCSR_SCRATCH + 4) != ~value)
+            panic("remote IOCSR destination or word mask");
+        loongarch_iocsr_write32(0, IOCSR_SCRATCH, ~value);
+        loongarch_iocsr_write32(0, IOCSR_SCRATCH + 4, value);
+        __asm__ volatile("dbar 0" ::: "memory");
+        iocsr_done[cpu] = value;
+        pending &= ~IPI_IOCSR_TEST;
+    }
     if (pending & IPI_TIMER_TEST) {
         start_timer();
         pending &= ~IPI_TIMER_TEST;
@@ -238,7 +259,7 @@ secondary(struct cpu_info *ci)
     if (csr_read(LA_CSR_ECFG) != 0)
         panic("secondary ECFG");
     loongarch_ipi_init((1U << 5) | LOONGARCH_IPI_TLB | IPI_SHOOTDOWN_TEST |
-        IPI_CODE_TEST | IPI_TIMER_TEST | LOONGARCH_IPI_WAKE,
+        IPI_CODE_TEST | IPI_TIMER_TEST | IPI_IOCSR_TEST | LOONGARCH_IPI_WAKE,
         callback, ci);
     loongarch_pmap_cpu_register();
     __asm__ volatile("dbar 0" ::: "memory");
@@ -286,6 +307,25 @@ primary(struct cpu_info *ci)
     for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
         if (cpus[cpu].ci_cpuid != PROBE_CPUS - cpu)
             panic("secondary software CPU index");
+    for (unsigned int round = 1; round <= 32; round++) {
+        for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
+            unsigned int value = (round & 1 ? 0x805a0000U : 0x7fa50000U) |
+                (round << 8) | cpu;
+            iocsr_value = value;
+            loongarch_iocsr_write32(cpu, IOCSR_SCRATCH, value);
+            loongarch_iocsr_write32(cpu, IOCSR_SCRATCH + 4, ~value);
+            loongarch_ipi_send(cpu, IPI_IOCSR_TEST);
+            unsigned int spins = 0;
+            while (iocsr_done[cpu] != value && ++spins < 100000000)
+                CPU_BUSY_CYCLE();
+            __asm__ volatile("dbar 0" ::: "memory");
+            if (iocsr_done[cpu] != value ||
+                scratch_read(IOCSR_SCRATCH) != ~value ||
+                scratch_read(IOCSR_SCRATCH + 4) != value)
+                panic("remote IOCSR reply");
+        }
+    }
+    putstr("SMP_IOCSR_OK: full-word remote writes in both directions\n");
     struct cpu_info *targets[PROBE_CPUS];
     for (unsigned int cpu = 0; cpu < PROBE_CPUS; cpu++)
         targets[cpu] = &cpus[cpu];

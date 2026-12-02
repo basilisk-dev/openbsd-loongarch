@@ -38,6 +38,20 @@ ipi_write64(unsigned int reg, unsigned long value)
 }
 
 void
+loongarch_iocsr_write32(unsigned int cpuid, unsigned int reg, unsigned int value)
+{
+	if (cpuid >= 1024 || reg > 0xffff || (reg & 3))
+		panic("iocsr_write32: invalid CPU or register");
+	/* Byte-preserve mask bits 27-30 are zero: replace the complete word.
+	 * Bit 31 requests completion before the sender proceeds.
+	 */
+	__asm__ volatile("dbar 0" ::: "memory");
+	ipi_write64(IPI_ANY_SEND, (unsigned long)value << 32 |
+	    0x80000000UL | (unsigned long)cpuid << 16 | reg);
+	__asm__ volatile("dbar 0" ::: "memory");
+}
+
+void
 loongarch_ipi_boot(unsigned int cpuid, unsigned long entry)
 {
 	unsigned long target = (unsigned long)cpuid << 16;
@@ -53,8 +67,7 @@ loongarch_ipi_boot(unsigned int cpuid, unsigned long entry)
 	 * stayed pending while the ROM entered IDLE. Only clear bit 0;
 	 * other reasons can belong to a CPU that has just acknowledged entry.
 	 */
-	ipi_write64(IPI_ANY_SEND, (1UL << 32) | 0x80000000UL |
-	    IPI_CLEAR | target);
+	loongarch_iocsr_write32(cpuid, IPI_CLEAR, 1);
 	loongarch_ipi_send(cpuid, 1);
 }
 

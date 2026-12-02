@@ -100,6 +100,7 @@ for cpus in (2, 4):
         marker = (b'SMP_IRQ_CPU_OK: 128 IPI request/reply rounds through exception dispatch\n'
             if args.interrupts else b'SMP_CPU_OK: mailbox entry and bidirectional IPI\n')
         if args.mapped_entry:
+            assert output.count(b'SMP_TIMER_OK: four local timer interrupts on every CPU\n') == 1, output
             assert output.count(b'SMP_WAKE_OK: remote work and idle wakeups\n') == 1, output
             assert output.count(b'SMP_IFLUSH_OK: remote code replacement and acknowledgements\n') == 1, output
             assert output.count(b'SMP_PMAP_SYNC_OK: registered CPUs and broadcast invalidation\n') == 1, output

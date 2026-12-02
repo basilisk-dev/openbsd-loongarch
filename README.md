@@ -3867,8 +3867,8 @@ patch correspondence and causality remain to be established.
 `tools/check-smp-start.py --kernel-irqchip off` selects QEMU's userspace
 interrupt controller while retaining `-accel kvm -cpu host`. A two-/four-CPU
 smoke test passed (`build/ipi-userspace-controller-validation.log`); a bounded
-comparison stress run is in progress in
-`build/ipi-userspace-controller-stress.log`. The default remains the host
+comparison stress run completed 2,000 two-/four-CPU pairs (4,000 boots) in
+`build/ipi-userspace-controller-stress.log` with no failures. The default remains the host
 controller, and no host kernel changes have been made.
 The corresponding upstream change is
 [ab382eae730e](https://github.com/torvalds/linux/commit/ab382eae730e231021667e26a520ef2fe58f4b33),
@@ -3927,6 +3927,16 @@ and logs were retained. The deletion manifest is
 `build/superseded-kernel-cleanup-20261202-second.json`; historical README paths
 to those deleted result disks are no longer available.
 
+
+The mapped secondary probe now also registers a local timer callback on every
+CPU and checks four periodic interrupts per CPU, including callback identity,
+IPL_CLOCK, exception nesting and mapped return PC. Timers are started only
+after the existing mapping/IPI/instruction/wakeup phases so timer wakeups
+cannot conceal a lost IPI in those phases. Twenty two-/four-CPU pairs passed
+under KVM with the userspace controller
+(`build/percpu-timer-probe-repeat.log`). This validates per-CPU timer delivery
+through the kernel interrupt-dispatch primitives; it does not exercise MI
+clockintr scheduling or process scheduling on APs.
 
 Local timer interrupt registration now occurs in `cpu_startclock()`, alongside
 per-CPU clockintr initialization, rather than in the boot CPU's global

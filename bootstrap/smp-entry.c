@@ -21,6 +21,8 @@ static volatile unsigned long expected_value;
 static volatile unsigned int shootdown_done[4];
 #define DATA_VA (HIGH | 0x600000UL)
 #define IPI_CODE_TEST (1U << 8)
+#define IPI_TIMER_TEST (1U << 10)
+static volatile unsigned int timer_ticks[4];
 static volatile unsigned int expected_code;
 static unsigned int code_buffer[2] __aligned(64);
 extern const unsigned int code_one[], code_two[];
@@ -125,6 +127,34 @@ locked_shootdowns(void)
 }
 
 static void
+timer_callback(void *arg, struct trapframe *tf)
+{
+    struct cpu_info *ci = curcpu();
+    if (arg != ci || ci->ci_cpl != IPL_CLOCK || ci->ci_idepth != 1 ||
+        (tf->tf_era & HIGH) != HIGH)
+        panic("per-CPU timer context");
+    if (++timer_ticks[ci->ci_cpuid] == 4)
+        csr_write(LA_CSR_TCFG, 0);
+    csr_write(LA_CSR_TICLR, LA_TICLR_CLR);
+}
+
+static void
+start_timer(void)
+{
+    unsigned long ratio = cpucfg(5);
+    unsigned long frequency, ticks;
+    if (!(ratio >> 16) || !(ratio & 0xffff))
+        panic("per-CPU timer frequency");
+    frequency = (unsigned long)cpucfg(4) * (ratio & 0xffff) / (ratio >> 16);
+    ticks = (frequency / 1000 + 3) & ~3UL;
+    if (ticks < 4 || ticks > 0xfffffffcUL)
+        panic("per-CPU timer interval");
+    loongarch_cpu_intr_establish(11, IPL_CLOCK, timer_callback, curcpu());
+    csr_write(LA_CSR_TICLR, LA_TICLR_CLR);
+    csr_write(LA_CSR_TCFG, ticks | LA_TCFG_EN | LA_TCFG_PERIODIC);
+}
+
+static void
 callback(void *arg, unsigned int pending, struct trapframe *tf)
 {
     struct cpu_info *ci = curcpu();
@@ -145,6 +175,10 @@ callback(void *arg, unsigned int pending, struct trapframe *tf)
         __asm__ volatile("dbar 0" ::: "memory");
         shootdown_done[cpu] = 1;
         pending &= ~IPI_SHOOTDOWN_TEST;
+    }
+    if (pending & IPI_TIMER_TEST) {
+        start_timer();
+        pending &= ~IPI_TIMER_TEST;
     }
     if (pending & IPI_CODE_TEST) {
         if (((unsigned long (*)(void))code_buffer)() != expected_code)
@@ -203,7 +237,8 @@ secondary(struct cpu_info *ci)
         panic("secondary TCFG");
     if (csr_read(LA_CSR_ECFG) != 0)
         panic("secondary ECFG");
-    loongarch_ipi_init((1U << 5) | LOONGARCH_IPI_TLB | IPI_SHOOTDOWN_TEST | IPI_CODE_TEST | LOONGARCH_IPI_WAKE,
+    loongarch_ipi_init((1U << 5) | LOONGARCH_IPI_TLB | IPI_SHOOTDOWN_TEST |
+        IPI_CODE_TEST | IPI_TIMER_TEST | LOONGARCH_IPI_WAKE,
         callback, ci);
     loongarch_pmap_cpu_register();
     __asm__ volatile("dbar 0" ::: "memory");
@@ -337,6 +372,18 @@ primary(struct cpu_info *ci)
     putstr("SMP_PMAP_LOCK_OK: nested locking and shootdowns under contention\n");
     putstr("SMP_PMAP_SYNC_OK: registered CPUs and broadcast invalidation\n");
     putstr("SMP_SHOOTDOWN_OK: remote remapping and concurrent senders\n");
+    /* Run timers after IPI tests: timer wakeups must not hide lost IPIs. */
+    for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
+        loongarch_ipi_send(cpu, IPI_TIMER_TEST);
+    start_timer();
+    for (unsigned int cpu = 0; cpu < PROBE_CPUS; cpu++) {
+        unsigned long spins = 0;
+        while (timer_ticks[cpu] < 4 && ++spins < 100000000)
+            CPU_BUSY_CYCLE();
+        if (timer_ticks[cpu] != 4)
+            panic("per-CPU timer timeout");
+    }
+    putstr("SMP_TIMER_OK: four local timer interrupts on every CPU\n");
     intr_disable();
     for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
         putstr("SMP_ENTRY_CPU_OK: mapped stack, cpu_info and IPI exceptions\n");

@@ -992,23 +992,33 @@ OpenBSD executable identification and linker integration remain unresolved.
 
 ## Work remaining
 
-1. Complete the machine ABI and headers; build the remaining OpenBSD host tools
-   on Linux or provide a reproducible OpenBSD build environment. Host Clang can emit
-   target objects, but a complete OpenBSD sysroot and runtime do not exist.
-2. Broaden ABI and kernel regression coverage beyond the working UP locore,
-   traps, context switching, copyin/out, FPU, signals and syscall paths.
-3. Implement SMP pmap/TLB shootdowns and stress mapping lifetimes, page faults
-   and the working UVM integration.
-4. Implement firmware/EFI handoff and remaining platform devices; validate
-   interrupt controllers, bus_space and bus_dma with additional drivers.
-5. Expand PCI device support and the working getty/login image into a
-   complete installed multi-user system with release rc and services.
-6. Complete libc/crt hardening, ld.so relocations/TLS, libpthread,
-   native compiler build rules, debugger, installer and release sets.
-7. Validate SMP, device interrupts/DMA, networking and storage under load,
-   protections, signals, floating point, regressions and self-hosted builds.
-8. Port and validate Xenocara and the remaining base components. Ports/packages
-   require a separate build and compatibility campaign.
+The sections preceding this list include historical bring-up results. Native
+compiler/base builds, EFI multiuser boot, a working installer, and development
+release sets now exist; see the current milestone summary at the top.
+Remaining acceptance work includes:
+
+1. Run a clean native base-system rebuild and rebuild the release compiler
+   with its own output. Establish repeatable source-to-release builds, then
+   run the relevant upstream ABI, libc, ld.so, pthread and compiler regressions.
+2. Complete SMP support, including CPU startup, scheduler/locking integration,
+   remote TLB shootdowns and concurrent VM mapping/page-fault stress tests.
+3. Implement the remaining architecture debugger/profiling facilities and
+   broaden fault, signal, FPU/vector, process-isolation and hardening tests.
+   Test crash dumps after real panics and on additional storage controllers.
+4. Bring the kernel feature configuration toward normal GENERIC coverage,
+   including currently omitted network/filesystem features and their tests.
+   Validate installed services, DHCP renewal, CARP failover and sustained I/O.
+5. Extend platform and driver support beyond the tested QEMU combinations:
+   firmware/ACPI integration, PCI/USB controllers, networking/Wi-Fi, graphics,
+   physical hardware, interrupt stress, high-address DMA and error recovery.
+6. Port and validate Xenocara and graphics/input integration. A serial-console
+   installation does not establish a working graphical system.
+7. Complete standard release assembly, installer/upgrade coverage, signing,
+   provenance and upstream-style distribution. Validate upgrades and clients
+   against a staged release before public deployment; preserve maintainable
+   source overlays for future upstream releases.
+8. Build and validate third-party packages after OS completion, as requested.
+   Package ABI compatibility and pkg_add delivery require their own tests.
 
 The release includes LLVM LoongArch sources. Port overlays now add native
 backend selection, source lists, TableGen rules, and LoongArch in the cross-build

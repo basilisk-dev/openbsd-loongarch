@@ -3453,9 +3453,18 @@ The separate `--interrupts` variant retains interrupt-enabled idle and
 checks exception dispatch. Both variants passed with two and four CPUs in
 `build/smp-kvm-poll-validation.log`. Repetition then passed 23 boots before
 the four-CPU interrupt variant reported `secondary mailbox timeout`
-(`build/smp-kvm-repeat-validation.log`, `build/smp-irq-4.log`). This remains
-an unresolved startup reliability issue; disabled-interrupt idle behavior
-also remains unvalidated. These results do not establish kernel SMP support.
+(`build/smp-kvm-repeat-validation.log`). Added entry-stage diagnostics
+reproduced the failure before secondary C entry
+(`build/smp-irq-entry-repeat.log`). The retry path now uses IOCSR ANY_SEND
+to clear only the target's startup bit before sending it again. This gives
+the wakeup a fresh transition without clearing later request/reply bits;
+the encoding and clear/set behavior follow QEMU's
+[IPI controller](https://github.com/qemu/qemu/blob/v11.0.1/hw/intc/loongson_ipi_common.c).
+The corrected probe passed 50 repetitions of both modes at both CPU counts:
+200 KVM boots and 25,600 interrupt request/reply rounds
+(`build/smp-kvm-wakeup-repeat.log`). This supports the pending-wakeup race
+diagnosis but does not establish physical-hardware behavior, EFI secondary
+startup, disabled-interrupt idle correctness, or OpenBSD kernel SMP support.
 
 `make check-smp-start` builds a standalone physical-entry probe for QEMU direct
 boot with two and four CPUs. It exercises the mailbox startup protocol described

@@ -9,7 +9,7 @@
 #include <machine/cpu.h>
 #endif
 typedef unsigned long u64;
-static volatile unsigned int ready[4], done[4];
+static volatile unsigned int ready[4], done[4], entered[4];
 extern void probe_secondary_entry(void);
 
 static unsigned int
@@ -48,6 +48,20 @@ static void
 send(unsigned int cpu, unsigned int bit)
 {
     iowrite(0x1040, 0x80000000U | cpu << 16 | bit);
+}
+
+static void
+startup_send(unsigned int cpu)
+{
+    /* Remote CORE_CLEAR through ANY_SEND: retry with a fresh bit-0 edge.
+     * Re-setting an already pending wakeup can leave the ROM in IDLE.
+     * Do not clear the request/reply bits used after secondary entry.
+     */
+    u64 clear = (1UL << 32) | 0x8000100cUL | (u64)cpu << 16;
+    __asm__ volatile("iocsrwr.d %0, %1" ::
+        "r"(clear), "r"(0x1158UL) : "memory");
+    barrier();
+    send(cpu, 0);
 }
 
 static void
@@ -151,7 +165,10 @@ probe_secondary(unsigned int cpu)
     if (cpu == 0 || cpu >= PROBE_CPUS)
         return;
 #ifdef PROBE_IRQ
+    entered[cpu] = 1;
+    barrier();
     irq_setup(cpu);
+    entered[cpu] = 2;
     barrier();
     ready[cpu] = cpu;
     for (;;)
@@ -196,12 +213,13 @@ probe_main(void)
             mailwrite((entry & 0xffffffff00000000UL) | 0x80000004UL | (u64)cpu << 16);
             mailwrite((entry << 32) | 0x80000000UL | (u64)cpu << 16);
             barrier();
-            send(cpu, 0);
+            startup_send(cpu);
             for (volatile unsigned int delay = 0; delay < 1000; delay++)
                 ;
         }
         if (ready[cpu] != cpu) {
-            puts("SMP_START_FAILED: secondary mailbox timeout\n");
+            puts("SMP_START_FAILED: secondary mailbox timeout; cpu entered ready: ");
+            hex(cpu); hex(entered[cpu]); hex(ready[cpu]); puts("\n");
             return;
         }
 #ifndef PROBE_IRQ

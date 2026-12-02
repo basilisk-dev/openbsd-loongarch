@@ -42,6 +42,19 @@ The matching installer aliases are `build/installer-miniroot80.img` and
 `build/bsd.installer.native`. Release extraction and all eight checksums passed
 (`build/nfs-release-final-extraction.log`).
 
+The clean compiler self-rebuild is now available as an explicit validation
+mode; completion is not yet established. Prepare its payload with
+`python3 tools/build-compiler-updates.py --self-rebuild --output
+build/compiler-self-rebuild-updates.img`, then run `tools/check-user.py` on
+the retained `build/native-compiler-llvm-config-result.img` with
+`--accel kvm --require-native-compiler --require-compiler-self-rebuild` and
+that payload as `--source-image`. Use the current exported GENERIC as
+`--kernel`, a distinct `--log-prefix`, and `--save-image` for the result.
+The fixture installs and byte-compares the first-stage compiler/linker,
+cleans compiler objects and archives, rebuilds with those installed tools,
+and requires the rebuilt compiler's C/C++ runtime checks. This does not by
+itself prove a clean world rebuild or bit-for-bit compiler reproducibility.
+
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both
 QEMU `usb-ehci` and `pci-ohci` booted the storage fixture, delivered PCH INTx

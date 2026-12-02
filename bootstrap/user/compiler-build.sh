@@ -22,6 +22,28 @@ done
 printf 'COMPILER_ARCHIVE_TOOLS_OK: native archive-ordering prerequisites installed\n'
 cd /usr/src/gnu/usr.bin/clang
 make -j 2 obj
+if test "${COMPILER_SELF_REBUILD:-0}" = 1; then
+    # Consume a completed first-stage native build before removing its objects.
+    compiler_obj=$(cd clang && make -V .OBJDIR)
+    linker_obj=$(cd lld && make -V .OBJDIR)
+    test -x "$compiler_obj/clang"
+    test -x "$linker_obj/ld.lld"
+    (cd clang && make NOMAN=yes INSTALL_STRIP= install)
+    (cd lld && make NOMAN=yes INSTALL_STRIP= install)
+    cmp "$compiler_obj/clang" /usr/bin/cc
+    cmp "$compiler_obj/clang" /usr/bin/c++
+    cmp "$linker_obj/ld.lld" /usr/bin/ld
+    /usr/bin/cc --version
+    /usr/bin/ld --version
+    sha256 /usr/bin/cc /usr/bin/c++ /usr/bin/ld
+    printf 'COMPILER_SELF_HOST_OK: installed exact first-stage native compiler and linker\n'
+    make -j 2 cleandir
+    find /usr/obj/gnu/usr.bin/clang -type f \( -name '*.o' -o -name '*.a' \) > /tmp/compiler-old-objects
+    test ! -s /tmp/compiler-old-objects
+    test ! -e "$compiler_obj/clang"
+    test ! -e "$linker_obj/ld.lld"
+    printf 'COMPILER_CLEAN_OK: compiler objects, archives and executables removed\n'
+fi
 # Recover only empty archives left by an earlier missing-tool failure, keeping
 # all compiled objects and valid archives for the resumed build.
 for archive in /usr/src/gnu/usr.bin/clang/lib*/obj/lib*.a; do
@@ -32,7 +54,7 @@ for archive in /usr/src/gnu/usr.bin/clang/lib*/obj/lib*.a; do
         rm "$archive"
     fi
 done
-make -j 2 all
+make -j 2 CC=/usr/bin/cc CXX=/usr/bin/c++ LD=/usr/bin/ld all
 printf 'COMPILER_BUILD_OBJECTS_OK: release compiler subtree built in OpenBSD\n'
 compiler_obj=$(cd clang && make -V .OBJDIR)
 linker_obj=$(cd lld && make -V .OBJDIR)
@@ -68,5 +90,8 @@ CXX
     -std=c++17 /tmp/native-compiler.cc -o /tmp/native-compiler-cxx
 /tmp/native-compiler-cxx
 printf 'COMPILER_BUILD_OK: native compiler subtree and linked runtime check passed\n'
+if test "${COMPILER_SELF_REBUILD:-0}" = 1; then
+    printf 'COMPILER_SELF_REBUILD_OK: clean rebuild with first-stage native compiler passed\n'
+fi
 sync
 /sbin/halt -p

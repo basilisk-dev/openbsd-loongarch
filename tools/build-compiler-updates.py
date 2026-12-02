@@ -7,6 +7,8 @@ import subprocess
 
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--self-rebuild', action='store_true',
+    help='install the completed native compiler, clean objects, and rebuild with it')
 parser.add_argument('--output', type=Path, default=root/'build/compiler-updates.img',
     help='choose a distinct output while earlier update media is mounted')
 args = parser.parse_args()
@@ -23,8 +25,8 @@ shutil.copy2(root/'build/native-llvm/libclangDriver/Clang.cpp', driver)
 (stage/'check.sh').write_text('''#!/bin/sh
 set -eu
 cp -Rp /mnt/root/. /
-exec /bin/sh /etc/compiler-build.sh
-''')
+''' + ('export COMPILER_SELF_REBUILD=1\n' if args.self_rebuild else '') +
+    'exec /bin/sh /etc/compiler-build.sh\n')
 size = sum(p.stat().st_size for p in stage.rglob('*') if p.is_file() and not p.is_symlink())
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),
     '--output', str(args.output), '--size-mib', str(max(16, (size*2+(1<<20)-1)//(1<<20)))], check=True)

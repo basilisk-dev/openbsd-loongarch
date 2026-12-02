@@ -42,6 +42,7 @@ parser.add_argument('--save-image', type=Path, help='preserve the final disk, in
 parser.add_argument('--library-sources', '--source-image', dest='library_sources', type=Path, help='read-only source/update disk for native builds')
 parser.add_argument('--native-kernel-config', choices=('BRINGUP', 'RAMDISK', 'GENERIC'), default='BRINGUP', help='expected configuration for a native kernel build')
 parser.add_argument('--require-perl-export', action='store_true', help='also require a packaged native Perl runtime')
+parser.add_argument('--require-compiler-self-rebuild', action='store_true', help='also require native compiler installation and clean self-rebuild evidence')
 library_checks = parser.add_mutually_exclusive_group()
 library_checks.add_argument('--require-installer-assembly', action='store_true', help='require native installer filesystem assembly and chroot checks')
 library_checks.add_argument('--require-installer-support', action='store_true', help='require native installer image tools, data and embedding checks')
@@ -70,6 +71,8 @@ parser.add_argument('--usb-controller', choices=('xhci', 'ehci', 'ohci', 'uhci')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'vioscsi', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
+if args.require_compiler_self_rebuild and not args.require_native_compiler:
+    parser.error('--require-compiler-self-rebuild requires --require-native-compiler')
 network_interface = {'virtio': 'vio0', 'e1000': 'em0', 'e1000e': 'em0',
                      'rtl8139': 're0'}[args.nic_device]
 if args.accel == 'kvm':
@@ -598,6 +601,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                     assert marker in output, output
                 assert b'INSTALLER_ASSEMBLY_FAILED:' not in output, output
             elif args.require_native_compiler:
+                if args.require_compiler_self_rebuild:
+                    for marker in (b'COMPILER_SELF_HOST_OK:', b'COMPILER_CLEAN_OK:', b'COMPILER_SELF_REBUILD_OK:'):
+                        assert marker in output, output
                 for marker in (b'COMPILER_ARCHIVE_TOOLS_OK:', b'COMPILER_BUILD_OBJECTS_OK:', b'COMPILER_PROGRAM_OK:', b'COMPILER_CXX_PROGRAM_OK:', b'COMPILER_BUILD_OK:'):
                     assert marker in output, output
                 assert b'COMPILER_BUILD_FAILED:' not in output, output

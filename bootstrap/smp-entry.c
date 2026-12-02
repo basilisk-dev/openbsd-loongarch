@@ -23,6 +23,8 @@ static volatile unsigned int shootdown_done[4];
 #define IPI_CODE_TEST (1U << 8)
 #define IPI_TIMER_TEST (1U << 10)
 #define IPI_IOCSR_TEST (1U << 11)
+#define IPI_EIO_ACK_TEST (1U << 13)
+static volatile unsigned int eio_reg, eio_bit, eio_remote, eio_sequence, eio_done;
 #define IOCSR_SCRATCH 0x1038
 static volatile unsigned int iocsr_value, iocsr_done[4];
 static unsigned int
@@ -186,6 +188,14 @@ callback(void *arg, unsigned int pending, struct trapframe *tf)
         shootdown_done[cpu] = 1;
         pending &= ~IPI_SHOOTDOWN_TEST;
     }
+    if (pending & IPI_EIO_ACK_TEST) {
+        if (scratch_read(eio_reg) != 0)
+            panic("unexpected AP external interrupt");
+        loongarch_iocsr_write32(eio_remote ? 0 : cpu, eio_reg, eio_bit);
+        __asm__ volatile("dbar 0" ::: "memory");
+        eio_done = eio_sequence;
+        pending &= ~IPI_EIO_ACK_TEST;
+    }
     if (pending & IPI_IOCSR_TEST) {
         unsigned int value = iocsr_value;
         if (scratch_read(IOCSR_SCRATCH) != value ||
@@ -259,7 +269,8 @@ secondary(struct cpu_info *ci)
     if (csr_read(LA_CSR_ECFG) != 0)
         panic("secondary ECFG");
     loongarch_ipi_init((1U << 5) | LOONGARCH_IPI_TLB | IPI_SHOOTDOWN_TEST |
-        IPI_CODE_TEST | IPI_TIMER_TEST | IPI_IOCSR_TEST | LOONGARCH_IPI_WAKE,
+        IPI_CODE_TEST | IPI_TIMER_TEST | IPI_IOCSR_TEST | IPI_EIO_ACK_TEST |
+        LOONGARCH_IPI_WAKE,
         callback, ci);
     loongarch_pmap_cpu_register();
     __asm__ volatile("dbar 0" ::: "memory");
@@ -276,6 +287,70 @@ secondary(struct cpu_info *ci)
         }
         intr_enable();
     }
+}
+
+/* No external CPU handler is registered in this probe: pending HWI1 stays
+ * masked in ECFG while IPIs remain deliverable. Exercise all MSI banks.
+ */
+static void
+remote_eio_ack(unsigned int cpu, unsigned int bit, int remote)
+{
+    eio_bit = bit;
+    eio_remote = remote;
+    eio_sequence++;
+    loongarch_ipi_send(cpu, IPI_EIO_ACK_TEST);
+    unsigned int spins = 0;
+    while (eio_done != eio_sequence && ++spins < 100000000)
+        CPU_BUSY_CYCLE();
+    __asm__ volatile("dbar 0" ::: "memory");
+    if (eio_done != eio_sequence)
+        panic("remote EIO acknowledgement timeout");
+}
+
+static void
+test_remote_eio(void)
+{
+    unsigned long misc;
+    if (csr_read(LA_CSR_ECFG) & (1U << 3))
+        panic("external input unexpectedly enabled");
+    for (unsigned int bank = 0; bank < 8; bank++) {
+        loongarch_iocsr_write32(0, 0x1600 + bank * 4, 0);
+        loongarch_iocsr_write32(0, 0x1800 + bank * 4, ~0U);
+    }
+    loongarch_iocsr_write32(0, 0x14c0, 0x02020202);
+    loongarch_iocsr_write32(0, 0x14c4, 0x02020202);
+    __asm__ volatile("iocsrrd.d %0, %1" : "=r"(misc) : "r"(0x420UL));
+    misc |= 1UL << 48;
+    __asm__ volatile("iocsrwr.d %0, %1" :: "r"(misc), "r"(0x420UL) : "memory");
+    for (unsigned int bank = 1; bank < 8; bank++) {
+        unsigned int mask = 0x80000002U;
+        eio_reg = 0x1800 + bank * 4;
+        loongarch_iocsr_write32(0, 0x1c00 + bank * 32, 0x01010101);
+        loongarch_iocsr_write32(0, 0x1c00 + bank * 32 + 28, 0x01010101);
+        loongarch_iocsr_write32(0, 0x1600 + bank * 4, mask);
+        for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
+            volatile unsigned int *doorbell = (void *)0x900000002ff00000UL;
+            *doorbell = bank * 32 + 1;
+            *doorbell = bank * 32 + 31;
+            __asm__ volatile("dbar 0" ::: "memory");
+            if (scratch_read(eio_reg) != mask ||
+                !(csr_read(LA_CSR_ESTAT) & (1U << 3)))
+                panic("MSI doorbell pending bits or CPU input");
+            remote_eio_ack(cpu, mask, 0);
+            if (scratch_read(eio_reg) != mask)
+                panic("AP local acknowledgement changed CPU0");
+            remote_eio_ack(cpu, 2, 1);
+            if (scratch_read(eio_reg) != 0x80000000U ||
+                !(csr_read(LA_CSR_ESTAT) & (1U << 3)))
+                panic("remote acknowledgement lost unrelated pending bit");
+            remote_eio_ack(cpu, 0x80000000U, 1);
+            if (scratch_read(eio_reg) != 0 ||
+                (csr_read(LA_CSR_ESTAT) & (1U << 3)))
+                panic("remote acknowledgement left pending bit or CPU input");
+        }
+        loongarch_iocsr_write32(0, 0x1600 + bank * 4, 0);
+    }
+    putstr("SMP_EIO_ACK_OK: AP acknowledges CPU0 MSI banks, preserves other pending bits\n");
 }
 
 static void
@@ -326,6 +401,7 @@ primary(struct cpu_info *ci)
         }
     }
     putstr("SMP_IOCSR_OK: full-word remote writes in both directions\n");
+    test_remote_eio();
     struct cpu_info *targets[PROBE_CPUS];
     for (unsigned int cpu = 0; cpu < PROBE_CPUS; cpu++)
         targets[cpu] = &cpus[cpu];

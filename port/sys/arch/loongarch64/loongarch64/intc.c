@@ -3,6 +3,7 @@
 #include <sys/systm.h>
 #include <machine/bus.h>
 #include <machine/intc.h>
+#include <machine/ipi.h>
 
 #ifdef MULTIPROCESSOR
 #error "External interrupt handler tables need SMP synchronization"
@@ -195,7 +196,11 @@ loongarch_intc_disestablish(void *cookie)
 		if (irq < 32)
 			bus_space_write_8(&loongarch64_bs_tag, pic, PIC_MASK, ~(uint64_t)enabled[0]);
 		io_write(eio + EIO_ENABLE + (irq / 32) * 4, enabled[irq / 32]);
-		io_write(eio + EIO_COREISR + (irq / 32) * 4, 1U << (irq % 32));
+		/* COREISR is CPU-local, but device interrupts target CPU0.
+		 * A caller on an AP must not acknowledge its own register bank.
+		 */
+		loongarch_iocsr_write32(0, eio + EIO_COREISR + (irq / 32) * 4,
+		    1U << (irq % 32));
 	}
 	intr_restore(state);
 }

@@ -5129,3 +5129,22 @@ This establishes the register-write primitive needed for CPU0 interrupt
 acknowledgement from an AP; actual remote EIO pending-bit acknowledgement and
 handler-table synchronization remain unqualified. The interrupt-controller SMP
 guard remains in place.
+
+
+Remote EIO acknowledgement now has a hardware-facing KVM probe. With the
+external CPU input masked but IPIs enabled, CPU0 injects two MSI doorbells in
+each of the seven message banks. Each AP first acknowledges its own local
+bank (which must leave CPU0 unchanged), then remotely clears one CPU0 bit
+while preserving the other, and finally clears the remaining bit. The probe
+also verifies that CPU0's interrupt input stays asserted until the final
+acknowledgement. Both two- and four-CPU runs passed
+(`build/smp-eio-ack-validation.log`). Register behavior was checked against
+[QEMU's EIO controller](https://raw.githubusercontent.com/qemu/qemu/master/hw/intc/loongarch_extioi.c)
+and [MSI doorbell](https://raw.githubusercontent.com/qemu/qemu/master/hw/intc/loongarch_pch_msi.c).
+The controller teardown path now explicitly acknowledges CPU0 using the tested
+remote-write helper, rather than acknowledging the caller's local bank. The
+bootstrap suite including shared UART establishment/dispatch/removal passed
+(`build/eio-teardown-probe-validation.log`). Handler-table/enabled-mask
+synchronization and teardown rundown still require implementation; the SMP
+guard remains, and installed/release kernels have not yet been rebuilt with
+this change.

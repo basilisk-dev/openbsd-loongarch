@@ -240,9 +240,9 @@ kbind syscall with its randomized cookie. Loader code remains compiled without
 FP/vector use. It retains eager resolution for requests requiring it and no
 longer forces global eager binding. A cross-built candidate installed on a
 separate KVM disk passed all 62 upstream loader regression entries, including
-lazy binding (`build/ldso-lazy-runtime-test.log`). Native rebuild, release-set
-integration and broader resolver ABI/concurrency testing remain pending; the
-three already-running native builds predate this change.
+lazy binding (`build/ldso-lazy-runtime-test.log`). Release-set integration and
+broader resolver ABI/concurrency testing remain pending; the three long-running
+base/compiler builds predate this change.
 A subsequent normal EFI boot with the candidate loader also passed multiuser
 login, native compilation, PF/CARP and allow/block/restore traffic, ksyms, and
 NFSv2 UDP/NFSv3 UDP/TCP checks (`build/ldso-lazy-reboot-test.log`).
@@ -260,8 +260,12 @@ Run `tools/check-user.py` with that payload, KVM, `--require-native-ldso` and a
 separate `--save-image`. The job cleans and rebuilds ld.so with the native
 compiler, installs and compares the loader and its relink archive, then runs
 the full loader suite. It exports `/native-ldso.tgz` only after those tests
-pass. The initial native run has completed compilation and installation;
-regression validation is still running in `build/native-ldso-lazy-test.log`.
+pass. The native run completed with all 62 regression entries successful and
+no failures (`build/native-ldso-lazy-test.log`); the checker exited successfully
+after saving `build/native-ldso-result.img`. The loader and matching relink
+archive are exported in `build/native-ldso-export`, with the original packaged
+archive and SHA256 checksums. The exported loader is an OpenBSD LoongArch ELF64
+shared object. These artifacts have not yet replaced the current release sets.
 
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both

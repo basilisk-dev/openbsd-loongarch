@@ -4857,3 +4857,16 @@ confirms synced shutdown. An earlier test incorrectly required executable
 configure permissions; that fixture assertion was corrected to compare with
 the pristine release. These tests used temporary source copies; the real Xorg
 guest source has not yet been adapted or built.
+
+`bootstrap/user/x11-draw-check.c` provides the upcoming server drawing check.
+It opens DISPLAY, requires a TrueColor visual, allocates red/green/blue/white,
+checks their pixel values against the visual masks, fills the root window
+with four vertical bands, and verifies every pixel through XGetImage.
+`--hold` emits `X11_FRAME_READY` and waits for a newline before closing the
+connection, allowing a later QMP capture while the drawing still exists.
+
+The fixture compiled with warnings treated as errors and passed both modes
+on a disposable Linux-host Xvfb display at 1280x800x24
+(`build/x11-draw-preflight/validation.log`). This is host preflight only;
+OpenBSD Xvfb, real Xorg, and host-visible GPU capture with this client remain
+unverified until the native server build is available.

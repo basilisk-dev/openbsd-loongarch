@@ -4831,3 +4831,12 @@ libepoxy. Its pixel fixture also passed against Linux-host pixman 0.46.4.
 Those are preflight checks only: the native OpenBSD library stage has not
 started, and native compositing is unverified. Run it only after the core
 XCB/Xlib stage finishes, using the two-disk checkpoint and `--timeout 0`.
+
+The core native X client-library stage has completed successfully on the
+two-disk checkpoint. Transport, authorization, all selected XCB libraries and
+Xlib built and installed; the linked native client passed display parsing,
+geometry, key-symbol and Xau authorization-file round-trip checks. Evidence:
+`build/xenocara-xlib-large-test.log` contains `XLIB_RUNTIME_OK` and
+`XENOCARA_XLIB_OK`, and its validation log confirms synced shutdown. The next
+37-library stage is running in `build/xenocara-libraries-test.log`; it has not
+yet completed. No X server/display connection was tested by the core stage.

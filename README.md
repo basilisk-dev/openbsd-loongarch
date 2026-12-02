@@ -129,6 +129,14 @@ This requires a libc correction and regression validation. The mlock failure
 is marked XFAIL by upstream. Future regression fixtures create standard and
 sd0/sd1 device nodes; the running baseline predates that setup correction.
 
+Future full-suite runs now create all architecture device nodes plus sd1,
+including PTYs, BPF, /dev/zero and whole-disk block nodes. In an installed KVM
+guest, this setup passed the unmodified pthread cancel, pcap and poll tests
+(`build/pthread-device-fixed-runtime-test.log`). Generate the focused check
+with `tools/build-pthread-device-check.py`. The initial diagnostic had an
+incorrect character-device assertion for sd0c/sd1c; the corrected script checks
+those as block devices. The complete suite still needs a fresh run.
+
 The completed pthread baseline reports six failures: cancel/pcap/poll require
 missing PTY, BPF and zero-device fixtures; setsockopt/1 encountered a reused
 port, while setsockopt/2 and /3 rejected timeout timing. A fresh installed KVM

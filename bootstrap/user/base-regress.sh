@@ -7,8 +7,10 @@ trap 'status=$?; sync; if test "$status" -ne 0; then echo BASE_REGRESS_FAILED: s
 ulimit -d 6291456
 # Retained bootstrap roots may only have sd0a/sd1a. Upstream mmap tests
 # inspect the whole-disk block devices reported by hw.disknames.
-(cd /dev && /bin/sh MAKEDEV std sd0 sd1)
+(cd /dev && /bin/sh MAKEDEV all sd1)
 test -c /dev/zero
+test -c /dev/bpf
+test -c /dev/ptyp0
 test -b /dev/sd0c
 test -b /dev/sd1c
 ifconfig lo0 inet 127.0.0.1/8 up

@@ -34,11 +34,13 @@ parser.add_argument('--cpus', type=int, choices=(1, 2, 4), default=1,
 parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
 parser.add_argument('--data-disk', type=Path, help='attach an existing writable secondary virtio disk for build storage')
 parser.add_argument('--log-prefix', default='installed-release')
-parser.add_argument('--timeout', type=int, default=600, metavar='SECONDS',
-                    help='guest run limit; 0 permits long native builds without a time limit (default: 600)')
+parser.add_argument('--timeout', type=int, metavar='SECONDS',
+                    help='guest run limit; 0 is unlimited (default: 0 with --check-script, otherwise 600)')
 parser.add_argument('--kernel-irqchip', choices=('on', 'off'), default='on',
                     help='KVM interrupt-controller location; CPU acceleration remains KVM')
 args = parser.parse_args()
+if args.timeout is None:
+    args.timeout = 0 if args.check_script else 600
 if args.timeout < 0:
     parser.error('--timeout must be nonnegative')
 if args.gpu_frame and (args.gpu_frame.exists() or args.update_kernel):
@@ -307,6 +309,9 @@ printf 'INSTALLED_KSYMS_OK\\n'
                         input_phase += 1
                 if answer is not None:
                     proc.stdin.write(answer); proc.stdin.flush()
+            if proc.poll() is None and deadline is not None and time.monotonic() >= deadline:
+                raise RuntimeError(f'guest run limit of {args.timeout}s expired; '
+                                   'use --timeout 0 for a long native build')
             if proc.wait(timeout=5) != 0:
                 raise RuntimeError('QEMU did not exit cleanly')
         for marker in (b'EFI_FFS_KERNEL:', b'\nINSTALLED_COMPILER_OK\r\n',

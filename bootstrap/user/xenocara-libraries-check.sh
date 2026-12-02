@@ -15,6 +15,11 @@ libraries=$(make -f "$work/list.mk" loong-library-list)
 # An interrupted run can resume at a named library after its prerequisites
 # have been installed. Validate the requested suffix before building anything.
 start=${XENOCARA_LIBRARY_START:-}
+case ${XENOCARA_MESA_INCREMENTAL:-no} in
+yes) test "$start" = mesa ;;
+no) ;;
+*) echo 'XENOCARA_MESA_INCREMENTAL must be yes or no' >&2; exit 1 ;;
+esac
 if test -n "$start"; then
     found=no
     after_xlib=no
@@ -45,7 +50,12 @@ for directory in $libraries; do
     fi
     (
         cd "/usr/xenocara/lib/$directory"
-        if test -f Makefile.bsd-wrapper; then
+        if test "$directory" = mesa && test "${XENOCARA_MESA_INCREMENTAL:-no}" = yes; then
+            # Continue only when source/compiler/configuration are unchanged.
+            # The caller must remove any object interrupted during its write.
+            su build -c 'exec make all'
+            make install
+        elif test -f Makefile.bsd-wrapper; then
             make -f Makefile.bsd-wrapper build
         else
             make build

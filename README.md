@@ -5171,3 +5171,25 @@ compile guard is removed; other architecture MP guards still prevent enabling
 full scheduling. These tests do not exercise the real MI scheduler barrier
 under concurrent device detach, which remains an integration requirement.
 Native GENERIC, installer and release kernels still need this update.
+
+
+The first resumed Mesa run (`xenocara-mesa-emutls-*`) was terminated by the
+installed-system harness's default 600-second limit while compiling
+`format_utils.c`; it did not report a compiler error. QEMU is confirmed gone,
+so the new run is a restart after a terminal harness failure, not a duplicate
+writer. Boot-time fsck repaired allocation metadata and marked `/usr` clean.
+`xenocara-mesa-incremental-*` now uses `--timeout 0`, resumes `make all` with
+unchanged compiler/sources/configuration, and removes the interrupted object
+before resuming. Completed Mesa objects are preserved. The library runner
+supports this explicit mode with `XENOCARA_MESA_INCREMENTAL=yes` and a Mesa
+resume point; ordinary builds still clean first. The installed-system harness
+now defaults to unlimited time for `--check-script`, retains 600 seconds for
+ordinary checks, and reports an explicit run-limit error when a supplied
+limit expires. Mesa completion and filesystem/runtime qualification still
+remain pending.
+
+The native GENERIC update job `generic-intc-sync-native-*` is rebuilding the
+retained `generic-smp-prep-result.img` in a private copy and will save
+`generic-intc-sync-result.img`. Its payload contains the remote IOCSR/EIO and
+interrupt table synchronization changes. Native export and installed-system
+service/device validation remain pending this build.

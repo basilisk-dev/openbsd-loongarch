@@ -135,7 +135,11 @@ guest, this setup passed the unmodified pthread cancel, pcap and poll tests
 (`build/pthread-device-fixed-runtime-test.log`). Generate the focused check
 with `tools/build-pthread-device-check.py`. The initial diagnostic had an
 incorrect character-device assertion for sd0c/sd1c; the corrected script checks
-those as block devices. The complete suite still needs a fresh run.
+those as block devices. The original libc mmap-block and read-fault cases also passed with these
+fixtures: mmap used /dev/sd0c and retained access after close, while the
+/dev/zero case verified EFAULT (`build/libc-device-runtime-test.log`). Generate
+that check with `tools/build-libc-device-check.py`. The complete suite still
+needs a fresh run.
 
 The completed pthread baseline reports six failures: cancel/pcap/poll require
 missing PTY, BPF and zero-device fixtures; setsockopt/1 encountered a reused

@@ -4711,3 +4711,12 @@ validation log records native compilation and synced shutdown. The script
 explicitly gives `/usr/xobj` to `build:wobj` so it does not depend on that
 ownership being present already. X libraries, the server, applications and
 release sets are not built by this bootstrap check.
+
+The first native Xenocara library, bundled libpng 1.6.58, built successfully
+on `build/installed-xenocara.img`. `bootstrap/user/xenocara-png-check.sh`
+uses the release BSD wrapper and then compiles/runs upstream `pngtest.c`
+against the resulting static library and upstream PNG fixture. The test
+reported `libpng passes test` and `XENOCARA_PNG_OK` in
+`build/xenocara-png-test.log`; the installed-system harness completed synced
+shutdown (`build/xenocara-png-validation.log`). No libpng source adaptations
+were needed. This is a library checkpoint, not completion of Xenocara.

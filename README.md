@@ -4942,3 +4942,17 @@ passed `build/smp-fpu-vector-validation.log`: four CPUs exposed, secondary
 timer/hatch checks, and the existing LASX userland signal/fork/scheduling/ptrace
 fixture on the single active scheduler CPU. Real multi-CPU scheduling and
 migration tests remain necessary before claiming SMP support.
+
+The generic `intr_barrier()` now has an MP path using
+`sched_barrier(&cpu_info_primary)`, matching the current policy that device
+interrupts target the primary CPU. A process on another CPU must wait for that
+CPU to pass through the scheduler before assuming earlier handlers completed.
+The local process-context assertion and memory barrier remain. Per-handler
+CPU affinity will require selecting the handler's actual CPU instead.
+
+The MP interrupt object compiles with the scheduler-barrier reference retained;
+the full UP BRINGUP kernel rebuild and two-/four-CPU mapped-entry KVM probes
+passed (`build/intr-barrier-{kernel-build,probes-validation}.log`). Remote
+scheduler-barrier behavior is not yet runtime-validated: the interrupt
+controller still rejects full MP builds pending shared-handler synchronization
+and non-MP-safe driver locking. This change does not remove that guard.

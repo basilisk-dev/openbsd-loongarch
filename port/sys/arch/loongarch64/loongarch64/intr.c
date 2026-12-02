@@ -8,13 +8,17 @@
 void
 intr_barrier(void *cookie)
 {
-#ifdef MULTIPROCESSOR
-#error "Interrupt barriers need remote CPU synchronization"
-#endif
-	/* Handlers execute synchronously on this sole CPU. Outside interrupt
-	 * context all previously entered callbacks have already returned.
-	 * Future delivery is controlled separately by the source mask. */
 	KASSERT(curcpu()->ci_idepth == 0);
+#ifdef MULTIPROCESSOR
+	/* All device interrupts currently target the primary CPU. A remote
+	 * caller must wait until it has completed any interrupt callback.
+	 * Revisit the target when per-handler interrupt affinity is added.
+	 */
+	sched_barrier(&cpu_info_primary);
+#endif
+	/* On the target CPU, process context already follows any previously
+	 * entered callback. Future delivery is controlled by the source mask.
+	 */
 	__asm__ volatile("dbar 0" ::: "memory");
 }
 

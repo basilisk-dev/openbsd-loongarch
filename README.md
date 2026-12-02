@@ -4891,3 +4891,27 @@ static/shared crypto and synced poweroff. Logs are
 `build/cpu-index-{kernel4,efi4}-validation.log`. All tests used KVM with
 `kernel-irqchip=off`. This establishes the numbering distinction, not sparse
 physical topology support or normal SMP scheduling; those remain unfinished.
+
+The next native server stage is packaged with:
+
+```
+python3 tools/build-xenocara-server-check.py --output build/xenocara-server-payload
+```
+
+After the remaining-library run has finished and shut down, run it against
+both Xenocara disks (never run two guests against these writable disks):
+
+```
+sg kvm -c 'python3 tools/check-installed-release.py --disk build/installed-xenocara.img --data-disk build/xenocara-usr.img --check-files build/xenocara-server-payload --check-script build/xenocara-server-payload/check.sh --timeout 0 --log-prefix xenocara-server'
+```
+
+The payload pins its archive SHA256, applies the verified overlay to the
+guest source copy, and builds font tools, xkbcomp, xdpyinfo, keyboard data,
+release fonts and the X server with the release GL/DRI settings. It then starts
+native Xvfb on a local-only test display and verifies all pixels of a
+1280x800 four-band drawing through Xlib. The server process is stopped on
+success or failure, with its log included in the serial output. Host
+preflight has checked shell syntax, archive integrity/source inclusion and
+the release wrapper's LoongArch GL/DRI choices. The native server build and
+runtime test are still pending. Even a successful Xvfb test will not establish
+Xorg device/input support; the separate virtio framebuffer test remains needed.

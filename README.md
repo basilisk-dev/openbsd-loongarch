@@ -4749,3 +4749,27 @@ Sans font. See `build/xenocara-fontconfig-test.log` for the build and initial
 cache failure, and `build/xenocara-fontconfig-runtime-test.log` plus its
 validation log for `XENOCARA_FONTCONFIG_OK` and clean shutdown. The repeatable
 build/runtime script is `bootstrap/user/xenocara-fontconfig-check.sh`.
+
+The installed Xenocara build now uses two disks:
+`build/installed-xenocara.img` for the boot/root filesystem and
+`build/xenocara-usr.img` (32 GiB) for `/usr`. Always attach the latter with
+`check-installed-release.py --data-disk build/xenocara-usr.img` when booting
+this checkpoint. The harness rejects a missing secondary disk or one that
+names the same file as the boot disk, including hard-link aliases.
+
+The first XCB/Xlib attempt stopped at its free-space guard with only 818 MiB
+free on the original `/usr`. Its contents were copied to the new FFS2 disk,
+and fstab now identifies that disk by DUID. The old `/usr` partition remains
+intact. Recursive diff emitted warnings for relative symlinks but returned
+success (also present in upstream diffdir.c), so that comparison was not
+accepted as complete verification. A subsequent reboot and independent mtree
+comparison verified SHA256 file contents, types, symlink targets, ownership,
+modes and sizes for the Xenocara source, object and installed X11R6 trees
+against the old filesystem. See `build/xenocara-storage-test.log` and
+`build/xenocara-storage-validation.log` for all three verified-tree markers,
+the larger mount, native compiler checks and synced shutdown. Boot-time
+reordered base binaries were not claimed to remain byte-identical.
+
+The XCB/Xlib build has resumed on this larger checkpoint in
+`build/xenocara-xlib-large-test.log`; completion and runtime checks remain
+pending.

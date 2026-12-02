@@ -32,6 +32,7 @@ parser.add_argument('--require-pf', action='store_true', help='require enabled P
 parser.add_argument('--cpus', type=int, choices=(1, 2, 4), default=1,
                     help='exposed QEMU CPUs; does not enable kernel SMP')
 parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
+parser.add_argument('--data-disk', type=Path, help='attach an existing writable secondary virtio disk for build storage')
 parser.add_argument('--log-prefix', default='installed-release')
 parser.add_argument('--timeout', type=int, default=600, metavar='SECONDS',
                     help='guest run limit; 0 permits long native builds without a time limit (default: 600)')
@@ -56,6 +57,8 @@ if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
     parser.error('invalid log prefix')
 if not args.disk.is_file():
     parser.error('installed disk does not exist')
+if args.data_disk and (not args.data_disk.is_file() or args.data_disk.samefile(args.disk)):
+    parser.error('--data-disk must be an existing disk distinct from the boot disk')
 update = b''
 server = None
 requests = []
@@ -112,6 +115,9 @@ with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
                '-device', 'virtio-blk-pci,drive=root,addr=2,bootindex=1',
                '-netdev', 'user,id=net0', '-device', 'virtio-net-pci,netdev=net0,addr=3',
                '-object', 'rng-random,id=rng,filename=/dev/urandom', '-device', 'virtio-rng-pci,rng=rng,addr=0x1e']
+    if args.data_disk:
+        command += ['-drive', f'if=none,id=data,format=raw,file={args.data_disk.resolve()}',
+                    '-device', 'virtio-blk-pci,drive=data,addr=7']
     if args.audio_wav:
         audio_debug = ',debug=2' if args.audio_debug else ''
         command += ['-audiodev', f'wav,id=audio,path={args.audio_wav.resolve()},out.frequency=48000,out.channels=2,out.format=s16',

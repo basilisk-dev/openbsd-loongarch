@@ -4956,3 +4956,23 @@ passed (`build/intr-barrier-{kernel-build,probes-validation}.log`). Remote
 scheduler-barrier behavior is not yet runtime-validated: the interrupt
 controller still rejects full MP builds pending shared-handler synchronization
 and non-MP-safe driver locking. This change does not remove that guard.
+
+External interrupt handlers now retain `IPL_MPSAFE` separately from their
+priority. The MP dispatch path takes/releases the kernel lock for unsafe
+handlers below IPL_SCHED, following the release plic(4) convention. The
+controller's compile guard remains because handler-table synchronization is
+not yet implemented. A temporary compile-only copy with that guard omitted
+compiled with `MULTIPROCESSOR` and retained `_kernel_lock`/`_kernel_unlock`
+references; this is not runtime validation of concurrent driver dispatch.
+
+The hardware bootstrap fixture now shares the UART interrupt between one
+MP-safe and one ordinary handler. Full bootstrap checks passed in
+`build/intc-mpsafe-final-validation.log`; the rebuilt BRINGUP kernel also
+passed PCI INTx delivery and completed disk reads in
+`build/intc-mpsafe-pci-validation.log`. One initial bootstrap run failed its
+aggregate MMU result (`build/intc-mpsafe-probe-validation.log`), without an
+interrupt-controller assertion failure. An instrumented run and two original
+fixture reruns passed, so the initial failure's cause remains unresolved.
+The final fixture now distinguishes mapping/content failures, fault-count
+mismatches and a stale recovery handler instead of reporting only one aggregate
+MMU failure. No check has been relaxed.

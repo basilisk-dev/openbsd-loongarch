@@ -5,7 +5,7 @@
 #include <machine/intc.h>
 
 #ifdef MULTIPROCESSOR
-#error "External interrupt routing currently supports only CPU0"
+#error "External interrupt handler tables need SMP synchronization"
 #endif
 
 /* QEMU virt PCH PIC -> EIOINTC -> CPU HWI1 (ESTAT bit 3).
@@ -31,6 +31,7 @@ struct external_handler {
 	int (*func)(void *);
 	void *arg;
 	int level;
+	int flags;
 	unsigned int irq;
 };
 static struct external_handler handlers[256][4];
@@ -79,7 +80,20 @@ external_dispatch(void *arg, struct trapframe *tf)
 				if (!ih->func)
 					continue;
 				oldipl = splraise(ih->level);
+#ifdef MULTIPROCESSOR
+				/* Follow MI driver locking conventions used by plic(4).
+				 * IPL_SCHED already excludes unsafe interrupt work.
+				 */
+				int need_lock = !(ih->flags & IPL_MPSAFE) &&
+				    oldipl < IPL_SCHED;
+				if (need_lock)
+					KERNEL_LOCK();
+#endif
 				(void)ih->func(ih->arg);
+#ifdef MULTIPROCESSOR
+				if (need_lock)
+					KERNEL_UNLOCK();
+#endif
 				splx(oldipl);
 			}
 			if (bank == 0) {
@@ -132,6 +146,7 @@ loongarch_intc_establish(unsigned int irq, int level, int (*fn)(void *), void *a
 	unsigned long state;
 	unsigned int i;
 	struct external_handler *ih;
+	int flags = level & IPL_MPSAFE;
 
 	level &= IPL_IRQMASK;
 	if (!initialized || irq >= 256 || level < IPL_BIO || level > IPL_HIGH || !fn)
@@ -149,7 +164,7 @@ loongarch_intc_establish(unsigned int irq, int level, int (*fn)(void *), void *a
 		return NULL;
 	}
 	ih = &handlers[irq][i];
-	*ih = (struct external_handler){fn, arg, level, irq};
+	*ih = (struct external_handler){fn, arg, level, flags, irq};
 	enabled[irq / 32] |= 1U << (irq % 32);
 	io_write(eio + EIO_ENABLE + (irq / 32) * 4, enabled[irq / 32]);
 	if (irq < 32)

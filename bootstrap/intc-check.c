@@ -44,7 +44,8 @@ probe_intc(void)
     ier = bus_space_read_1(&loongarch64_bs_tag, uart, com_ier);
     mcr = bus_space_read_1(&loongarch64_bs_tag, uart, com_mcr);
     loongarch_intc_init(0x10000000, 0x1400);
-    a = loongarch_intc_establish(2, IPL_NET, shared_callback, (void *)&shared);
+    a = loongarch_intc_establish(2, IPL_NET | IPL_MPSAFE,
+        shared_callback, (void *)&shared);
     b = loongarch_intc_establish(2, IPL_TTY, uart_callback, NULL);
     good &= a != NULL && b != NULL;
     good &= loongarch_intc_establish(256, IPL_TTY, uart_callback, NULL) == NULL;

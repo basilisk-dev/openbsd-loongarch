@@ -395,8 +395,15 @@ probe_mmu_body(void)
     csr_write(LA_CSR_ASID, asid);
     csr_write(LA_CSR_STLBPS, ps);
     csr_write(LA_CSR_TLBRENTRY, entry);
-    return ok && probe_mmu_faults == 12 && probe_mmu_nx == 1 &&
-        mmu_pcb.pcb_onfault == NULL;
+    if (!ok)
+        panic("MMU mapping or page-content assertions");
+    if (probe_mmu_faults != 12)
+        panic("MMU expected twelve recoverable faults");
+    if (probe_mmu_nx != 1)
+        panic("MMU expected one execute-protection fault");
+    if (mmu_pcb.pcb_onfault != NULL)
+        panic("MMU recovery handler left installed");
+    return 1;
 }
 
 /* Managed fixtures detach their own PVs. Never fake a UVM PV removal. */

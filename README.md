@@ -254,6 +254,15 @@ SHA256 is checked in the guest before compilation. To install a candidate first,
 pass `--loader build/ldso/ld.so` to the generator and use a separate disposable
 guest disk. This modifies that disk's `/usr/libexec/ld.so`.
 
+For native validation, `tools/build-ldso-updates.py` prepares the current loader
+overlay and pristine upstream loader regressions for a retained world disk.
+Run `tools/check-user.py` with that payload, KVM, `--require-native-ldso` and a
+separate `--save-image`. The job cleans and rebuilds ld.so with the native
+compiler, installs and compares the loader and its relink archive, then runs
+the full loader suite. It exports `/native-ldso.tgz` only after those tests
+pass. The initial native run has completed compilation and installation;
+regression validation is still running in `build/native-ldso-lazy-test.log`.
+
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both
 QEMU `usb-ehci` and `pci-ohci` booted the storage fixture, delivered PCH INTx

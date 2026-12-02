@@ -1,31 +1,32 @@
 # OpenBSD 8.0 / LoongArch64 port
 
 Work in progress. **This is a booting development port, not an installable
-release. The full base build, compiler reproducibility checks, SMP and full
+release. Release packaging, compiler reproducibility checks, SMP and full
 driver support are unfinished.** Release init runs as PID 1 and starts release ksh on the
 serial console. The kernel and EFI loader have also been built inside OpenBSD
 using the bootstrap compiler. The release compiler subtree now builds inside
 OpenBSD and passes native C/C++ runtime checks; rebuilding it with its own
 output remains unverified.
 
-Current milestone summary (2026-12-01):
+Current milestone summary (2026-12-02):
 
 | Area | Verified state | Remaining gate |
 | --- | --- | --- |
 | Boot | Native-built kernel and EFI loader passed the expanded six-controller boot/network/storage suite (`build/native-storage-efi-validation.log`). | Complete installed-system and release-media boot validation. |
 | Storage | Persistent FFS and tested virtio, AHCI, NVMe and USB storage paths work in QEMU. | Full release installation and upgrade coverage. |
 | Networking | IPv4/IPv6 and TCP tests pass; virtio and em DHCP tests include resolvd configuration (`build/dhcp-resolver-{virtio,em}-validation.log`). | DHCP renewal/rebinding and complete multiuser service validation. |
-| Native Perl | Build, installation, selected runtime checks and shared-library export passed (`build/native-perl-export-test.log`). | Full upstream test suite; integration into the completed world build. |
-| Base system | Native world build completed standard/profiled/shared libc and advanced to libcbor (`build/world-pax-fixed-test.log`). | Successful full build/install and a clean rebuild. |
-| Compiler | Release compiler subtree built under KVM; native Clang/LLD passed C and C++ containers/exceptions (`build/compiler-llvm-config-test.log`). | Installation into completed world, rebuild with the resulting compiler, and broader regressions. |
+| Native Perl | Build, installation, selected runtime checks and shared-library export passed (`build/native-perl-export-test.log`). | Full upstream test suite. |
+| Base system | Resumed native world build/install completed (`build/world-llvm-tools-test.log`); clean release destination populated (`build/release-stage-layout-test.log`). | Release file audit, kernel relink archive, installation sets, and a clean rebuild. |
+| Compiler | Release compiler subtree built under KVM; native Clang/LLD passed C and C++ containers/exceptions (`build/compiler-llvm-config-test.log`). | Installed by the completed world build; self-rebuild and broader regressions remain. |
 | Platform | QEMU virt works with one CPU and the tested device configurations. | SMP, remaining drivers and broader platform coverage. |
 
 The detailed sections below retain historical test results and intermediate
 failures. A passing component test does not imply completion of the entire OS.
 
 The target release is [OpenBSD 8.0](https://www.openbsd.org/80.html), released
-October 20, 2026. The initial platform is QEMU 11.0.1 `virt`, `la464`, TCG,
-one CPU, with expansion to SMP and a documented device configuration.
+October 20, 2026. The initial bring-up used QEMU `virt` with TCG; current
+validation uses KVM with `-cpu host` on the LoongArch host, one guest CPU.
+SMP and broader device coverage remain pending.
 LoongArch is distinct from the former MIPS-based OpenBSD/loongson port.
 
 The [release and maintenance plan](docs/release-plan.md) records the requirements

@@ -4690,3 +4690,24 @@ https://www.openbsd.org/80.html, then extracts pristine sources into
 `755a5df31871b07681599307c48582a04b8ff12d0f33bd6713227d995d0252c4`;
 `build/xenocara-source-authentication.log` records the completed check.
 The default source-fetch command still selects only base sources.
+
+The native Xenocara bootstrap and protocol headers passed on a separate
+installed-system checkpoint, `build/installed-xenocara.img`. The guest script
+`bootstrap/user/xenocara-bootstrap.sh` downloads and rechecks the authenticated
+archive, extracts it into a new `/usr/xenocara`, runs the upstream bootstrap
+and object-directory setup, and builds/installs macros and protocol headers.
+It is intended for a fresh disposable installed disk, with
+`--check-files downloads` supplying the archive:
+
+```sh
+sg kvm -c 'python3 tools/check-installed-release.py \
+  --disk build/installed-xenocara.img \
+  --check-script bootstrap/user/xenocara-bootstrap.sh \
+  --check-files downloads --log-prefix xenocara-bootstrap'
+```
+
+`build/xenocara-bootstrap-test.log` contains `XENOCARA_BOOTSTRAP_OK`, and the
+validation log records native compilation and synced shutdown. The script
+explicitly gives `/usr/xobj` to `build:wobj` so it does not depend on that
+ownership being present already. X libraries, the server, applications and
+release sets are not built by this bootstrap check.

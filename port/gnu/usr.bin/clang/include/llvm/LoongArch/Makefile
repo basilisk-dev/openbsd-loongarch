@@ -63,8 +63,9 @@ all: ${REGHDRS}
 # a side output is repaired even when the primary header remains up to date.
 LoongArchGenRegisterInfo.inc ${REGHDRS}: register-tables
 	@test -s ${.TARGET}
+# Preserve unchanged primary and side outputs during resumed builds.
 register-tables:
-	${LLVM_TBLGEN} -gen-register-info \
+	${LLVM_TBLGEN} -write-if-changed -gen-register-info \
 		-I${LLVM_SRCS}/include -I${LLVM_SRCS}/lib/Target/LoongArch \
 		-o LoongArchGenRegisterInfo.inc ${LLVM_SRCS}/lib/Target/LoongArch/LoongArch.td
 

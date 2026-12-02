@@ -266,6 +266,14 @@ after saving `build/native-ldso-result.img`. The loader and matching relink
 archive are exported in `build/native-ldso-export`, with the original packaged
 archive and SHA256 checksums. The exported loader is an OpenBSD LoongArch ELF64
 shared object. These artifacts have not yet replaced the current release sets.
+The native loader and archive were also installed together on the separate
+installed test disk (`build/native-ldso-install-test.log`). Its next normal EFI
+boot passed multiuser login, native compilation, PF traffic, ksyms and all three
+NFS protocol checks (`build/native-ldso-reboot-test.log`). The startup relink was
+verified by checking the archive hash, confirming `ld.so.save` matched the
+exported native loader, and confirming the newly installed loader differed and
+retained `_dl_bind_start`. This validates the native relink path as well as the
+native regression build; release integration still remains pending.
 
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both

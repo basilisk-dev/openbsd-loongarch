@@ -5202,3 +5202,19 @@ trusted. The new `xenocara-mesa-clean-emutls-*` run uses the ordinary clean buil
 from Mesa onward with `--timeout 0`; prerequisite libraries remain installed.
 Incremental mode is reserved for unchanged builds after a clean guest shutdown,
 not filesystem recovery. This replaces the incremental attempt above.
+
+
+The native GENERIC rebuild with interrupt lifecycle synchronization completed
+and shut down cleanly (`generic-intc-sync-native-validation.log`). Its retained
+build root is `build/generic-intc-sync-result.img`; the matching kernel and 438
+relink objects are exported in `build/generic-intc-sync-export/`. Updating and
+relinking `build/installed-refreshed-installer.img` passed
+(`installed-intc-sync-update-validation.log`). A separate EFI boot then passed
+native compilation, PF/CARP, actual allowed/blocked/restored TCP traffic,
+NFSv2/v3, kernel symbols, framebuffer geometry/mmap/all-pixel verification,
+USB keyboard/mouse events, and 64 fork/COW/shared/protect/unmap cycles over
+4,096 private pages (`installed-intc-sync-services-validation.log`). The host
+frame capture is `build/installed-intc-sync-frame.png`. Four CPUs were exposed
+under KVM with userspace interrupt controllers; GENERIC still schedules on one
+CPU. This checkpoint updates the retained installed test system, not release
+sets, the installer image, or the other running build roots.

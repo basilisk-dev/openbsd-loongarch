@@ -29,7 +29,10 @@ if test "${COMPILER_SELF_REBUILD:-0}" = 1; then
     test -x "$compiler_obj/clang"
     test -x "$linker_obj/ld.lld"
     (cd clang && make NOMAN=yes INSTALL_STRIP= install)
-    (cd lld && make NOMAN=yes INSTALL_STRIP= install)
+    # The release lld maninstall target ignores NOMAN; this bootstrap disk
+    # intentionally has no man pages. Install its binary and normal alias.
+    (cd lld && make NOMAN=yes INSTALL_STRIP= realinstall)
+    ln -f /usr/bin/ld.lld /usr/bin/ld
     cmp "$compiler_obj/clang" /usr/bin/cc
     cmp "$compiler_obj/clang" /usr/bin/c++
     cmp "$linker_obj/ld.lld" /usr/bin/ld

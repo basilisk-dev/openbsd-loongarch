@@ -1,10 +1,14 @@
 #!/usr/bin/env python3
 """Stage pristine upstream libc/pthread regressions for a native world disk."""
+import argparse
 from pathlib import Path
 import shutil
 import subprocess
 
 root = Path(__file__).resolve().parent.parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--output', type=Path, default=root/'build/base-regress-updates.img')
+args = parser.parse_args()
 stage = root/'build/base-regress-updates'
 if stage.exists():
     shutil.rmtree(stage)
@@ -20,5 +24,5 @@ cp -Rp /mnt/regress/. /usr/src/regress/
 exec /bin/sh /mnt/base-regress.sh
 ''')
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source',
-                str(stage), '--output', str(root/'build/base-regress-updates.img'),
+                str(stage), '--output', str(args.output),
                 '--size-mib', '32'], check=True)

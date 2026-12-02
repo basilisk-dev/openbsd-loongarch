@@ -5,8 +5,9 @@ export PATH=/bin:/sbin:/usr/bin:/usr/sbin MAKECONF=/etc/world-mk.conf
 mount -u -w /
 trap 'status=$?; sync; if test "$status" -ne 0; then echo BASE_REGRESS_FAILED: status "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 6291456
-ifconfig lo0 inet 127.0.0.1
-ifconfig lo0 inet6 ::1
+ifconfig lo0 inet 127.0.0.1/8 up
+ifconfig lo0 inet6 ::1/128
+ifconfig lo0
 mkdir -p /var/regress /usr/obj
 failed=0
 for suite in libc libpthread; do

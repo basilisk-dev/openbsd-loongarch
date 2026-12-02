@@ -43,6 +43,8 @@ em* at pci?
 rl* at pci?
 re* at pci?
 rlphy* at mii?
+azalia* at pci?
+audio* at azalia?
 
 virtio* at pci?
 vioblk* at virtio?

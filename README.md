@@ -286,6 +286,32 @@ flags), followed by one LD_BIND_NOW process: 48,000 calls total. This covers
 threaded first calls and repeated calls on the single-CPU KVM guest; it does not
 establish SMP safety or complete vector/aggregate ABI coverage.
 
+GENERIC now enables `azalia` and `audio` for QEMU HD Audio output. The initial
+native kernel attached the controller but failed codec discovery: QEMU stopped
+CORB processing after its first response reached RINTCNT=1, while cold attachment
+could not dispatch the interrupt that clears RINTFL. A small azalia overlay
+acknowledges consumed responses in the cold polling path; the normal interrupt
+path is unchanged. The original source was verified against the authenticated
+sys archive and added to the overlay baseline. Controller/codec diagnostics are
+retained in `build/hda-debug-test.log`.
+
+The corrected native kernel and matching relink objects are in
+`build/generic-audio-cold-export` (421 objects). Installed EFI boot discovered
+the codec and `audio0`, and native sndio playback submitted 384,000 bytes of
+48 kHz, signed 16-bit stereo (`build/hda-drained-playback-test.log`). The host
+capture contains the full two-second test signal, 479 positive crossings in its
+central one-second window (480 Hz expected), and channel correlation -1.0.
+Generate the guest check with `tools/build-audio-check.py`; run the installed
+checker with `--audio-wav <new-file>` and `--check-script build/audio-check.sh`.
+Validate capture with `tools/check-audio-wav.py --allow-unfinalized <file>`.
+This QEMU WAV backend left RIFF/data lengths zero at exit; the explicit option
+validates the fixed PCM header and analyzes complete frames in memory without
+altering the capture. Silence, wrong frequency and same-polarity channels are
+rejected. The first playback test stopped before the hardware buffer drained;
+the corrected fixture waits before stopping, matching audio(4)'s documented
+direct-device behavior. Recording, sndiod-client playback, physical codecs,
+other audio controllers and release-set integration remain unvalidated.
+
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both
 QEMU `usb-ehci` and `pci-ohci` booted the storage fixture, delivered PCH INTx

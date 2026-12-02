@@ -18,6 +18,8 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--check-script', type=Path, help='additional shell checks to run inside the disposable installed guest')
 parser.add_argument('--check-files', type=Path, help='files served to the extra script at CHECK_HTTP_ROOT')
+parser.add_argument('--audio-wav', type=Path, help='attach QEMU HD Audio and capture playback to a new host WAV file')
+parser.add_argument('--audio-debug', action='store_true', help='log QEMU HD Audio controller and codec diagnostics')
 parser.add_argument('--update-kernel', type=Path, help='install bsd and kernel.tgz from a matching native export, then relink')
 parser.add_argument('--require-nfs', action='store_true', help='test native NFSv2/v3 server and client over loopback')
 parser.add_argument('--require-ksyms', action='store_true', help='require EFI symbol handoff, /dev/ksyms and kvm_mkdb')
@@ -26,6 +28,10 @@ parser.add_argument('--require-pf', action='store_true', help='require enabled P
 parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
 parser.add_argument('--log-prefix', default='installed-release')
 args = parser.parse_args()
+if args.audio_wav and args.audio_wav.exists():
+    parser.error('--audio-wav must name a new file')
+if args.audio_debug and not args.audio_wav:
+    parser.error('--audio-debug requires --audio-wav')
 if args.check_files and (not args.check_script or args.update_kernel):
     parser.error('--check-files requires --check-script and cannot accompany --update-kernel')
 if args.require_pf_traffic:
@@ -90,6 +96,11 @@ with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
                '-device', 'virtio-blk-pci,drive=root,addr=2,bootindex=1',
                '-netdev', 'user,id=net0', '-device', 'virtio-net-pci,netdev=net0,addr=3',
                '-object', 'rng-random,id=rng,filename=/dev/urandom', '-device', 'virtio-rng-pci,rng=rng,addr=0x1e']
+    if args.audio_wav:
+        audio_debug = ',debug=2' if args.audio_debug else ''
+        command += ['-audiodev', f'wav,id=audio,path={args.audio_wav.resolve()},out.frequency=48000,out.channels=2,out.format=s16',
+                    '-device', 'ich9-intel-hda,addr=4' + audio_debug,
+                    '-device', 'hda-output,audiodev=audio' + audio_debug]
     proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     output = bytearray()
     stage = 0
@@ -202,6 +213,8 @@ printf 'INSTALLED_KSYMS_OK\\n'
                 raise RuntimeError('missing '+repr(marker))
         if b'\nINSTALLED_RELEASE_FAILED\r\n' in output:
             raise RuntimeError('installed checks failed')
+        if args.audio_wav and b'audio0 at azalia0' not in output:
+            raise RuntimeError('HD Audio device did not attach')
         if update and b'\nINSTALLED_UPDATE_OK\r\n' not in output:
             raise RuntimeError('kernel update/relink did not complete')
         if args.require_pf and b'\nINSTALLED_PF_CARP_OK\r\n' not in output:

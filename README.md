@@ -3536,8 +3536,17 @@ IPL, trap frame and interrupt-mask checks remain enabled. The upstream lock
 probe also passed after the CPU layout change.
 The driver is listed in kernel configuration, but normal CPU attachment does
 not initialize it yet: secondary kernel startup and actual scheduler/TLB
-clients remain unfinished. Native GENERIC integration is being rebuilt in
-`build/generic-ipi-native-test.log`; its build and reboot gates are pending.
+clients remain unfinished. Native GENERIC compilation/link and synced shutdown
+passed in `build/generic-ipi-native-test.log`. The matching export is
+`build/generic-ipi-export` (422 relink objects), retained build disk
+`build/generic-ipi-result.img`. Installation/relink passed in
+`build/installed-ipi-update-test.log`. The subsequent EFI boot passed native
+compilation, PF allow/block/restore and CARP interface creation, NFSv2/UDP
+and NFSv3/UDP/TCP, kernel-symbol access, both IPI entry-point symbol checks,
+and sndiod playback (`build/ipi-services-test.log`). Its host WAV capture
+passed the full two-second stereo signal check, and shutdown synced cleanly.
+This validates inclusion in the working single-CPU kernel; it does not
+establish full SMP. The public-style release sets still need regeneration.
 
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts

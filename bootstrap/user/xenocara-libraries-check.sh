@@ -51,8 +51,9 @@ for directory in $libraries; do
     (
         cd "/usr/xenocara/lib/$directory"
         if test "$directory" = mesa && test "${XENOCARA_MESA_INCREMENTAL:-no}" = yes; then
-            # Continue only when source/compiler/configuration are unchanged.
-            # The caller must remove any object interrupted during its write.
+            # Continue only after a clean guest shutdown, with unchanged
+            # source/compiler/configuration. Filesystem recovery requires a
+            # clean rebuild because completed objects/dependencies may be damaged.
             su build -c 'exec make all'
             make install
         elif test -f Makefile.bsd-wrapper; then

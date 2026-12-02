@@ -5193,3 +5193,12 @@ retained `generic-smp-prep-result.img` in a private copy and will save
 `generic-intc-sync-result.img`. Its payload contains the remote IOCSR/EIO and
 interrupt table synchronization changes. Native export and installed-system
 service/device validation remain pending this build.
+
+
+The incremental Mesa recovery stopped before compilation: make found truncated
+or binary dependency files including `fog.d` after the forced shutdown
+(`xenocara-mesa-incremental-test.log`). Retained Mesa objects are therefore not
+trusted. The new `xenocara-mesa-clean-emutls-*` run uses the ordinary clean build
+from Mesa onward with `--timeout 0`; prerequisite libraries remain installed.
+Incremental mode is reserved for unchanged builds after a clean guest shutdown,
+not filesystem recovery. This replaces the incremental attempt above.

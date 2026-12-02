@@ -3,6 +3,7 @@ machine loongarch64
 maxusers 32
 option DIAGNOSTIC
 option PTRACE
+option KTRACE
 option FFS
 option FFS2
 option MFS

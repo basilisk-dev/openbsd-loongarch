@@ -108,9 +108,18 @@ Generate this comparison with `tools/build-locale-handoff-check.py`, then use
 its output with the installed guest's `--check-script` option. This diagnoses
 the observed missed wakeup, not comprehensive pthread correctness; the full
 unmodified suite continues to report its original failures.
-The running suite also reports that `mkstemp` cannot execute its tracing check
+The baseline suite also reports that `mkstemp` cannot execute its tracing check
 because the current GENERIC configuration lacks KTRACE; this is a kernel
 feature gap to address, not a passed or skipped regression.
+A subsequent GENERIC enables KTRACE and passed native build, installed kernel
+relink/EFI boot, ksyms checks, syscall/errno/I/O/signal records and inherited
+fork/exec tracing. The original mkstemp regression passed with it
+(`build/generic-ktrace-validation.log`, `build/installed-ktrace-update-test.log`,
+`build/ktrace-runtime-test.log`). Generate the repeatable runtime script with
+`tools/build-ktrace-check.py` and pass it to the installed guest checker.
+The matching kernel/archive are in `build/generic-ktrace-export`; release-set
+integration is pending, so the published local release directory still has
+the earlier kernel.
 The completed libc portion of that baseline run reports eight unexpected
 failure entries: the rounding/header issue, locale handoff race, missing
 KTRACE, missing whole-disk and /dev/zero fixture nodes, and three setjmp/FPU

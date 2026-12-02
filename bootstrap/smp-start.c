@@ -129,7 +129,7 @@ loongarch_trap(struct trapframe *tf)
 static void
 ipi_callback(void *arg, unsigned int pending, struct trapframe *tf)
 {
-    unsigned int cpu = curcpu()->ci_cpuid;
+    unsigned int cpu = curcpu()->ci_hwid;
     unsigned int expected = cpu ? (1U << 5) | (1U << 31) : (1U << PROBE_CPUS) - 2;
     unsigned int errors = (arg != &cpus[cpu]) |
         (curcpu()->ci_idepth != 1) << 1 |
@@ -165,7 +165,7 @@ irq_setup(unsigned int cpu)
     struct cpu_info *ci = &cpus[cpu];
     intr_disable();
     ci->ci_self = ci;
-    ci->ci_cpuid = cpu;
+    ci->ci_hwid = cpu;
     ci->ci_cpl = IPL_NONE;
     irq_passed[cpu] = 1;
     __asm__ volatile("move $tp, %0" :: "r"(ci) : "memory");

@@ -22,10 +22,15 @@ loongarch_pmap_cpu_register(void)
 	if (ci->ci_ipi_handler == NULL || !(ci->ci_ipi_mask & LOONGARCH_IPI_TLB))
 		panic("pmap_cpu_register: TLB IPI not ready");
 	for (i = 0; i < pmap_ncpus; i++)
-		if (pmap_cpus[i] == ci || pmap_cpus[i]->ci_cpuid == ci->ci_cpuid)
+		if (pmap_cpus[i] == ci || pmap_cpus[i]->ci_hwid == ci->ci_hwid)
 			panic("pmap_cpu_register: duplicate CPU");
 	if (pmap_ncpus == nitems(pmap_cpus))
 		panic("pmap_cpu_register: too many CPUs");
+	/* Hardware IDs address IPIs, not MI per-CPU arrays. Registration is
+	 * permanent and precedes any MI lock/scheduler work on a secondary.
+	 * The boot CPU registers first and retains software index zero.
+	 */
+	ci->ci_cpuid = pmap_ncpus;
 	loongarch_tlb_flush_all();
 	pmap_cpus[pmap_ncpus++] = ci;
 	loongarch_pmap_unlock(state);

@@ -64,6 +64,9 @@ static void
 setup(unsigned int cpu)
 {
     cpus[cpu].ci_self = &cpus[cpu];
+    /* Deliberately sparse metadata IDs: MI locks must use ci_cpuid. This
+     * fixture does not send IPIs through those synthetic hardware IDs. */
+    cpus[cpu].ci_hwid = 17 + cpu * 100;
     cpus[cpu].ci_cpuid = cpu;
     devices[cpu].dv_unit = cpu;
     cpus[cpu].ci_dev = &devices[cpu];

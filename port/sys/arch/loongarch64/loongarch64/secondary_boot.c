@@ -100,7 +100,7 @@ loongarch_secondary_boot(unsigned int id)
 	paddr_t entry, recordpa;
 	unsigned int retry;
 
-	KASSERT(id != curcpu()->ci_cpuid);
+	KASSERT(id != curcpu()->ci_hwid);
 	/* Publish timer conversion parameters before starting any AP. */
 	if (loongarch_timer_frequency == 0)
 		loongarch_timer_init();
@@ -109,7 +109,7 @@ loongarch_secondary_boot(unsigned int id)
 	/* One page ensures the physically read record never straddles pages. */
 	record = km_alloc(PAGE_SIZE, &kv_any, &kp_zero, &kd_waitok);
 	ci->ci_self = ci;
-	ci->ci_cpuid = id;
+	ci->ci_hwid = id;
 	ci->ci_cpl = IPL_HIGH;
 	ci->ci_curpm = pmap_kernel();
 	*record = (struct loongarch_secondary){

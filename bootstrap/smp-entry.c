@@ -133,7 +133,7 @@ timer_callback(void *arg, struct trapframe *tf)
     if (arg != ci || ci->ci_cpl != IPL_CLOCK || ci->ci_idepth != 1 ||
         (tf->tf_era & HIGH) != HIGH)
         panic("per-CPU timer context");
-    if (++timer_ticks[ci->ci_cpuid] == 4)
+    if (++timer_ticks[ci->ci_hwid] == 4)
         csr_write(LA_CSR_TCFG, 0);
     csr_write(LA_CSR_TICLR, LA_TICLR_CLR);
 }
@@ -158,7 +158,7 @@ static void
 callback(void *arg, unsigned int pending, struct trapframe *tf)
 {
     struct cpu_info *ci = curcpu();
-    unsigned int cpu = ci->ci_cpuid;
+    unsigned int cpu = ci->ci_hwid;
     if (arg != ci || ci->ci_cpl != IPL_IPI || ci->ci_idepth != 1)
         panic("mapped IPI context");
     if (pending & LOONGARCH_IPI_TLB) {
@@ -206,7 +206,7 @@ callback(void *arg, unsigned int pending, struct trapframe *tf)
 static void
 secondary(struct cpu_info *ci)
 {
-    unsigned int cpu = ci->ci_cpuid;
+    unsigned int cpu = ci->ci_hwid;
     unsigned long sp;
     __asm__ volatile("move %0, $sp" : "=r"(sp));
     if (cpu == 0 || cpu >= PROBE_CPUS || ci != curcpu() || ci->ci_self != ci ||
@@ -270,7 +270,8 @@ primary(struct cpu_info *ci)
         callback, &cpus[0]);
     loongarch_pmap_cpu_register();
     intr_enable();
-    for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
+    /* Reverse startup order separates software indexes from hardware IDs. */
+    for (unsigned int cpu = PROBE_CPUS - 1; cpu > 0; cpu--) {
         for (unsigned int retry = 0; ready[cpu] != cpu && retry < 100000; retry++) {
             loongarch_ipi_boot_arg(cpu, (unsigned long)loongarch_secondary_entry & ~HIGH,
                 (unsigned long)&records[cpu] & ~HIGH);
@@ -280,6 +281,11 @@ primary(struct cpu_info *ci)
         if (ready[cpu] != cpu)
             panic("mapped startup timeout");
     }
+    if (cpus[0].ci_cpuid != 0)
+        panic("primary software CPU index");
+    for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
+        if (cpus[cpu].ci_cpuid != PROBE_CPUS - cpu)
+            panic("secondary software CPU index");
     struct cpu_info *targets[PROBE_CPUS];
     for (unsigned int cpu = 0; cpu < PROBE_CPUS; cpu++)
         targets[cpu] = &cpus[cpu];
@@ -407,7 +413,7 @@ probe_main(void)
     data_leaf[0] = (unsigned long)data_pages[0] | 0x53;
     expected_value = data_pages[0][0];
     for (unsigned int cpu = 0; cpu < PROBE_CPUS; cpu++) {
-        cpus[cpu].ci_cpuid = cpu;
+        cpus[cpu].ci_hwid = cpu;
         cpus[cpu].ci_self = (void *)(HIGH | (unsigned long)&cpus[cpu]);
         records[cpu] = (struct loongarch_secondary){
             (unsigned long)tables[0], (unsigned long)loongarch_tlb_refill,

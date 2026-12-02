@@ -128,5 +128,5 @@ loongarch_cpu_wake(struct cpu_info *ci)
 		return;
 	KASSERT(ci->ci_ipi_handler != NULL);
 	KASSERT(ci->ci_ipi_mask & LOONGARCH_IPI_WAKE);
-	loongarch_ipi_send(ci->ci_cpuid, LOONGARCH_IPI_WAKE);
+	loongarch_ipi_send(ci->ci_hwid, LOONGARCH_IPI_WAKE);
 }

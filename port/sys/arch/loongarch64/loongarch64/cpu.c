@@ -35,7 +35,7 @@ cpu_match(struct device *parent, void *match, void *aux)
 {
 	struct mainbus_attach_args *ma = aux;
 	return strcmp(ma->ma_name, "cpu") == 0 &&
-	    ma->ma_cpuid == cpu_info_primary.ci_cpuid &&
+	    ma->ma_cpuid == cpu_info_primary.ci_hwid &&
 	    cpu_info_primary.ci_dev == NULL;
 }
 

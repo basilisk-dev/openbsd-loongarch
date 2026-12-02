@@ -37,7 +37,8 @@ struct cpu_info {
     struct device *ci_dev;
     struct cpu_info *ci_next;
     struct schedstate_percpu ci_schedstate;
-    uint32_t ci_cpuid;
+    uint32_t ci_hwid; /* Hardware IPI/CSR ID; may be sparse. */
+    uint32_t ci_cpuid; /* Dense software index, assigned at CPU registration. */
     struct cpu_info *ci_self;
     struct proc *ci_curproc;
     struct proc *ci_fpuproc;

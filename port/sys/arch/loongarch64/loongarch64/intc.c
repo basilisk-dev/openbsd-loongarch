@@ -99,7 +99,7 @@ loongarch_intc_init(bus_addr_t pic_pa, unsigned long eio_base)
 	unsigned long state = intr_disable(), misc;
 	unsigned int i;
 
-	KASSERT(!initialized && curcpu()->ci_cpuid == 0);
+	KASSERT(!initialized && curcpu()->ci_hwid == 0);
 	if (bus_space_map(&loongarch64_bs_tag, pic_pa, 0x400, 0, &pic))
 		panic("intc: cannot map PIC");
 	eio = eio_base;

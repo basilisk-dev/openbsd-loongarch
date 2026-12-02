@@ -112,7 +112,7 @@ mainbus_attach(struct device *parent, struct device *self, void *aux)
 
 	printf(": QEMU virt\n");
 	/* The boot CPU is already executing. */
-	ma.ma_cpuid = curcpu()->ci_cpuid;
+	ma.ma_cpuid = curcpu()->ci_hwid;
 	ma.ma_node = mainbus_cpu_discover(ma.ma_cpuid);
 	printf("CPU topology: %u enabled, boot ID %u, 1 active\n",
 	    mainbus_ncpus, ma.ma_cpuid);

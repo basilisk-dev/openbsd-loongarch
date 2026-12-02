@@ -4870,3 +4870,24 @@ on a disposable Linux-host Xvfb display at 1280x800x24
 (`build/x11-draw-preflight/validation.log`). This is host preflight only;
 OpenBSD Xvfb, real Xorg, and host-visible GPU capture with this client remain
 unverified until the native server build is available.
+
+CPU identity now separates `ci_hwid` (CSR/mailbox/IPI target) from dense
+`ci_cpuid` (OpenBSD software index). The permanent pmap CPU registry assigns
+software indices before secondary CPUs can enter MI lock/scheduler work.
+This also keeps direct MI consumers such as witness's `ci_cpuid` array
+index consistent with `cpu_number()`. Device discovery, startup, wake IPIs
+and TLB shootdowns continue to use hardware IDs.
+
+Validation rebuilt all 389 BRINGUP kernel objects. The two- and four-CPU
+mapped-entry probes now start secondary CPUs in reverse hardware order and
+assert the resulting dense indices before exercising remote TLB invalidation,
+instruction synchronization and wakeups. The MI mutex/MP-lock probes use
+synthetic sparse hardware metadata IDs (17, 117, 217, 317) while indexing locks
+with dense software IDs; these synthetic IDs are not used as QEMU IPI targets.
+Both probes and the interrupt-dispatch probe passed with two and four CPUs.
+Four-CPU direct and EFI BRINGUP boots also passed secondary hatch/timer checks,
+static/shared crypto and synced poweroff. Logs are
+`build/cpu-index-{mapped,lock,irq}-validation.log` and
+`build/cpu-index-{kernel4,efi4}-validation.log`. All tests used KVM with
+`kernel-irqchip=off`. This establishes the numbering distinction, not sparse
+physical topology support or normal SMP scheduling; those remain unfinished.

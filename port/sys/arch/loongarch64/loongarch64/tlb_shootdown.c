@@ -48,7 +48,7 @@ loongarch_tlb_shootdown(struct cpu_info **targets, unsigned int count)
 		if (targets[i] == curcpu())
 			loongarch_tlb_service();
 		else
-			loongarch_ipi_send(targets[i]->ci_cpuid, LOONGARCH_IPI_TLB);
+			loongarch_ipi_send(targets[i]->ci_hwid, LOONGARCH_IPI_TLB);
 	}
 	for (i = 0; i < count; i++) {
 		struct cpu_info *ci = targets[i];

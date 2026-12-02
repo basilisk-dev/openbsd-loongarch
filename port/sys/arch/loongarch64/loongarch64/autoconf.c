@@ -38,6 +38,7 @@ void
 diskconf(void)
 {
 	/* MI root selection uses bootduid, with an interactive fallback when
-	 * no matching disk is available. Crash-dump placement remains pending. */
+	 * no matching disk is available. */
 	setroot(NULL, 0, RB_USERREQ);
+	dumpconf();
 }

@@ -11,6 +11,7 @@
 static struct { paddr_t start, end; } available[MAX_RANGES];
 static unsigned int nranges;
 extern int physmem;
+void loongarch_dumpmem_add(paddr_t, psize_t);
 
 static void
 reserve(paddr_t start, psize_t size)
@@ -98,6 +99,7 @@ loongarch_memory_init(paddr_t kernel_end)
 				if (reg.addr < available[j].end &&
 				    reg.addr + reg.size > available[j].start)
 					panic("memory: overlapping RAM ranges");
+			loongarch_dumpmem_add(reg.addr, reg.size);
 			available[nranges].start = reg.addr;
 			available[nranges++].end = reg.addr + reg.size;
 			if (reg.addr <= 0x200000 && reg.addr + reg.size >= kernel_end)
@@ -184,6 +186,7 @@ loongarch_memory_init_efi(paddr_t kernel_end,
 		    descriptor.pages > ((1UL << 48) - start) / PAGE_SIZE)
 			panic("memory: invalid EFI RAM range");
 		end = start + descriptor.pages * PAGE_SIZE;
+		loongarch_dumpmem_add(start, end - start);
 		total += descriptor.pages;
 		if (start <= 0x200000 && end >= kernel_end)
 			contains_kernel = 1;

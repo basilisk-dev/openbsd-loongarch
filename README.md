@@ -40,8 +40,22 @@ above (`build/release-symbols-validation.log`). A fresh installation of these
 sets passed the normal installer, including kernel relinking
 (`build/symbols-release-install-test.log`), then booted through EFI and passed
 native compilation, PF allow/block/restore traffic, and /dev/ksyms/nm/kvm_mkdb
-checks (`build/symbols-release-runtime-test.log`). Crash dumps and the savecore
-_dumplo symbol diagnostic remain incomplete.
+checks (`build/symbols-release-runtime-test.log`). A newer native kernel now
+supports crash dumps: the 192 MiB, one-CPU KVM guest wrote its RAM to the
+virtio-blk swap partition, rebooted, recovered it with normal early-boot
+savecore, and read the saved kernel log with libkvm/dmesg
+(`build/crash-dump-early-validation.log`). The native build and installed
+kernel relink passed (`build/generic-dump-fixed-validation.log` and
+`build/installed-dump-recovery-update-test.log`). Dump support is not yet in
+the release sets above. Dumps after an actual panic, other storage controllers,
+larger guests and SMP remain unverified.
+
+To repeat the dump test, use a disposable copy of the installed test disk,
+install `build/generic-dump-export` with `check-installed-release.py
+--update-kernel`, then run `sg kvm -c 'python3 tools/check-crash-dump.py --disk
+build/DISPOSABLE.img'`. The test modifies the guest's savecore settings and
+preserves the running kernel's symbols to avoid a mismatch with background
+kernel relinking. It uses 192 MiB RAM to fit the fixture's 256 MiB swap partition.
 
 The detailed sections below retain historical test results and intermediate
 failures. A passing component test does not imply completion of the entire OS.

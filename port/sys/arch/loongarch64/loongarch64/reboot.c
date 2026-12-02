@@ -28,6 +28,7 @@
 #include <machine/platform.h>
 
 int	waittime = -1;
+void dumpsys(void);
 
 __dead void
 boot(int howto)
@@ -59,7 +60,7 @@ boot(int howto)
 	cold = 1;
 
 	if ((howto & RB_DUMP) != 0)
-		printf("crash dumps are not implemented\n");
+		dumpsys();
 
 haltsys:
 	config_suspend_all(DVACT_POWERDOWN);

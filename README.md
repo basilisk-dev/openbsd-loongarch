@@ -4638,3 +4638,20 @@ the checker validated and interpreted complete PCM frames in memory without
 modifying the capture. See
 `build/installed-viogpu-combined-audio-validation.log`. This combined test
 checks device coexistence; it does not establish concurrent SMP execution.
+
+The BRINGUP-only secondary hatch now checks four one-shot local timer
+interrupts on each AP before parking it. This uses the real kernel exception
+entry, per-CPU interrupt table and idle wakeup path, asserting CPU identity,
+IPL_CLOCK, interrupt depth one and kernel context without a current process.
+The AP stops and detaches the timer before publishing its parked state; it
+still performs no MI clockqueue or scheduler work. Timer conversion parameters
+are initialized on the boot CPU before starting an AP.
+
+The 389-object BRINGUP kernel passed two-CPU and four-CPU direct KVM boots
+(`build/ap-local-timer2-validation.log` and
+`build/ap-local-timer4-validation.log`) and four-CPU EFI boot
+(`build/ap-local-timer-efi4-validation.log`). Each required all AP timer and
+parked-entry markers, static/shared crypto checks and guest-originated synced
+poweroff. These runs used `--kernel-irqchip off` with KVM CPU acceleration.
+`--require-secondary-hatch` now requires the timer markers too. GENERIC and
+RAMDISK do not enable this diagnostic hatch path; full SMP remains unfinished.

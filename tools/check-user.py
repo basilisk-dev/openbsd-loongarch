@@ -894,6 +894,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.require_secondary_hatch:
         assert args.cpus > 1, 'secondary hatch requires multiple exposed CPUs'
         for cpu in range(1, args.cpus):
+            assert f"CPU {cpu}: local timer checked, 4 interrupts at IPL_CLOCK".encode() in output, output
             assert f"CPU {cpu}: kernel entry, TLB IPI ready, scheduler parked".encode() in output, output
     assert any(e.get("event") == "SHUTDOWN" and
                e.get("data", {}).get("guest") is True and

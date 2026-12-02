@@ -3883,8 +3883,13 @@ host CPU. Reset/poweroff, FFS root lookup (expected no-init panic), and all five
 PCI modes passed in `build/kvm-{platform,root,pci}-validation.log` and
 `build/kvm-pci-{high,allocate-high,bridge,nested}-validation.log`. These cover
 low/high BAR assignment, preservation of high BARs, bridges and completed disk
-reads. The older firmware-probe script still specifies TCG internally and must
-be adapted before use in the current KVM-only workflow.
+reads. The firmware-entry probe also now uses KVM. Its new `--media` option copies
+an existing GPT/FAT fixture before replacing the EFI executable, avoiding a
+stale nested-image dependency while preserving the original medium. Running
+`sg kvm -c 'python3 tools/check-efi-probe.py --media build/efi-kernel-media.img'`
+passed firmware entry, BSS/relocation, file seek/read/EOF, memory-map and ACPI
+RSDP checks (`build/kvm-efi-probe-validation.log`). Firmware did not publish
+an FDT; this probe reports that fact without inferring kernel ACPI support.
 
 The full-system checkers also accept `--kernel-irqchip off`; `check-user.py`
 requires `--accel kvm` with that option. Four-CPU real-kernel EFI entry,

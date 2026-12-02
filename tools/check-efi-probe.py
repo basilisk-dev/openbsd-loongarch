@@ -9,7 +9,9 @@ import tempfile
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
-parser.add_argument('--image', type=Path, default=root/'build/gpt-newfs-result.img',
+media = parser.add_mutually_exclusive_group()
+media.add_argument('--media', type=Path, help='existing GPT/FAT disk containing the probe payload; copied before use')
+media.add_argument('--image', type=Path, default=root/'build/gpt-newfs-result.img',
     help='saved GPT/newfs test root containing /nested.img')
 parser.add_argument('--firmware-dir', type=Path, default=Path('/usr/share/qemu'))
 parser.add_argument('--require-fdt', action='store_true',
@@ -18,9 +20,12 @@ args = parser.parse_args()
 with tempfile.TemporaryDirectory(prefix='efi-probe-', dir=root/'build') as tmp:
     directory = Path(tmp)
     disk = directory/'disk.img'
-    with disk.open('wb') as stream:
-        subprocess.run([str(root/'build/host/ffs-cat'), str(args.image), '/nested.img'],
-            stdout=stream, check=True)
+    if args.media:
+        shutil.copyfile(args.media, disk)
+    else:
+        with disk.open('wb') as stream:
+            subprocess.run([str(root/'build/host/ffs-cat'), str(args.image), '/nested.img'],
+                stdout=stream, check=True)
     with disk.open('rb') as stream:
         stream.seek(512)
         header = stream.read(512)
@@ -35,7 +40,7 @@ with tempfile.TemporaryDirectory(prefix='efi-probe-', dir=root/'build') as tmp:
     variables = directory/'vars.fd'
     shutil.copyfile(args.firmware_dir/'edk2-loongarch64-vars.fd', variables)
     log = root/'build/efi-probe-test.log'
-    command = [args.qemu, '-machine', 'virt', '-accel', 'tcg', '-cpu', 'la464',
+    command = [args.qemu, '-machine', 'virt', '-accel', 'kvm', '-cpu', 'host',
         '-m', '1024M', '-smp', '1', '-nographic', '-monitor', 'none', '-nic', 'none',
         '-no-reboot', '-drive',
         f'if=pflash,format=raw,readonly=on,file={args.firmware_dir}/edk2-loongarch64-code.fd',
@@ -54,6 +59,6 @@ with tempfile.TemporaryDirectory(prefix='efi-probe-', dir=root/'build') as tmp:
         assert b'EFI_FDT_OK:' in console, 'firmware did not publish a usable device tree'
     elif b'EFI_FDT_OK:' not in console:
         assert b'EFI_FDT_UNAVAILABLE:' in console and b'EFI_ACPI_RSDP_OK:' in console
-        print('LIMITATION: no published FDT; ACPI RSDP validated, kernel ACPI handoff remains unimplemented')
+        print('LIMITATION: no published FDT; ACPI RSDP validated by this firmware-entry probe')
 print('PASS: QEMU firmware loaded LoongArch EFI probe from GPT/FAT, '
       'verified relocation/BSS, read boot-volume data, checked the memory map and powered down')

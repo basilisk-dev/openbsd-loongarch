@@ -3713,8 +3713,18 @@ The cross-built BRINGUP kernel reached root selection with this registration
 at 256, 512 and 1024 MiB under KVM (`build/cpu-register-entry-validation.log`).
 `tools/check-kernel-entry.py` now uses KVM/host and requires the registration
 message. This test proves attachment and early kernel operation, not installed
-runtime or remote CPU delivery. Native GENERIC validation is running in
-`build/generic-cpu-register-native-test.log`; installed runtime remains pending.
+runtime or remote CPU delivery. Native GENERIC build and synced shutdown passed
+in `build/generic-cpu-register-native-test.log`. The retained checkpoint is
+`build/generic-cpu-register-result.img`, with kernel and 426 matching relink
+objects in `build/generic-cpu-register-export`. Installation/relink passed
+(`build/installed-cpu-register-update-test.log`), followed by an EFI boot that
+confirmed `TLB IPI ready` and passed native compilation, PF filtering/CARP
+interface creation, NFSv2/UDP and NFSv3/UDP/TCP, kernel symbols, and 64 native
+fork/COW/shared/protect/unmap cycles over 4,096 pages
+(`build/cpu-register-services-test.log`). The sndiod capture passed waveform
+validation (2.000 seconds, 479 central positive crossings, stereo correlation
+-1; `build/cpu-register-services-playback.wav`). This installed kernel still
+runs one CPU; secondary startup and full SMP remain unfinished.
 
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts

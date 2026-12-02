@@ -3689,9 +3689,18 @@ in `build/smp-iflush-repeat.log`; the full bootstrap/MMU probe also passed
 old local-only cache implementation failed with `missing instruction
 synchronization acknowledgement` (`build/smp-iflush-negative.log`). This catches
 omitted broadcasts even on machines where instruction coherence masks stale
-code. Native kernel validation is running in `build/generic-iflush-native-test.log`;
-installed runtime validation remains pending. The pmap-sync kernel above is
-still the latest validated installed checkpoint.
+code. Native GENERIC build and synced shutdown passed in
+`build/generic-iflush-native-test.log`; the retained build image is
+`build/generic-iflush-result.img`, with kernel and 426 matching relink objects
+in `build/generic-iflush-export`. Installation/relink passed in
+`build/installed-iflush-update-test.log`. The subsequent installed EFI boot
+passed native compilation, PF filtering/CARP interface creation, NFSv2/UDP and
+NFSv3/UDP/TCP, kernel symbols, and 64 fork/COW/shared/protect/unmap cycles over
+4,096 private pages (`build/iflush-services-test.log`). Its sndiod capture passed
+host waveform validation (2.000 seconds, 479 central positive crossings,
+stereo correlation -1; `build/iflush-services-playback.wav`). These installed
+checks remain single-CPU; the standalone tests establish remote instruction
+synchronization without claiming normal kernel SMP support.
 
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts

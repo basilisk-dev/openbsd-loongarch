@@ -214,6 +214,18 @@ The unmodified suite failures remain visible. Reproduce the diagnostic with
 `build/socket-timeout-runtime-test.log` records the measurements and individual
 nonzero test statuses. Its diagnostic completion marker is not a test pass.
 
+A separate socket-semantics check now exercises all descriptor/fork/exec
+paths from those timeout tests. Generate it with
+`tools/build-socket-timeout-check.py --scheduler-tolerance`. It additionally
+reads back SO_RCVTIMEO before each blocking read and checks exact configured
+values, while replacing the counter-resolution timing tolerance with two
+kernel clock ticks (20 ms in this guest). All three scenarios passed, including
+17 timed reads (`build/socket-semantics-fixed-runtime-test.log`). This is an
+explicitly adapted diagnostic, not a pass of the original tests or a proof of
+hard real-time deadlines. The initial diagnostic failed to compile due to
+header ordering; that harness issue was corrected. Original suite failures
+remain unchanged and visible.
+
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both
 QEMU `usb-ehci` and `pci-ohci` booted the storage fixture, delivered PCH INTx

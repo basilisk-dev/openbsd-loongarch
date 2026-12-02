@@ -64,8 +64,11 @@ for cpus in (2, 4):
             if args.mapped_entry and proc.poll() is None:
                 commands = [f'symbol-file -o 0xffff800000000000 {root}/build/{prefix}-{cpus}.elf',
                             f'target remote {tmp}/gdb', 'info threads',
+                            'monitor info registers -a',
                             'thread apply all x/8i $pc', 'p pmap_owner',
-                            'p shootdown_lock', 'p ready', 'p replies',
+                            'p shootdown_lock', 'p ready', 'p requests', 'p replies',
+                            'p expected_value', 'p expected_code',
+                            'p wake_requests', 'p wake_replies',
                             'p shootdown_done', 'p locked_count']
                 for cpu in range(cpus):
                     for field in ('ci_cpl', 'ci_idepth', 'ci_pmap_depth',

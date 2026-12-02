@@ -38,6 +38,9 @@ if test "${COMPILER_SELF_REBUILD:-0}" = 1; then
     cmp "$linker_obj/ld.lld" /usr/bin/ld
     /usr/bin/cc --version
     /usr/bin/ld --version
+    # Older retained compiler roots predate the native world installation.
+    # Build the release digest tool rather than requiring a host utility.
+    (cd /usr/src/bin/md5 && make obj && make NOMAN=yes all && make NOMAN=yes install)
     sha256 /usr/bin/cc /usr/bin/c++ /usr/bin/ld
     printf 'COMPILER_SELF_HOST_OK: installed exact first-stage native compiler and linker\n'
     make -j 2 cleandir

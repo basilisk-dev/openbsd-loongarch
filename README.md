@@ -11,7 +11,7 @@ Current milestone summary (2026-12-02):
 
 | Area | Verified state | Remaining gate |
 | --- | --- | --- |
-| Boot | Native GENERIC built with the installed compiler and relinked from its archive; the relinked kernel passed KVM boot/crypto/TCP and all six storage controllers (`build/release-generic-validation.log`). Refreshed sets passed fresh installation and installed EFI boot (`build/refreshed-release-runtime-test.log`). | Broader installed-system service coverage and current installer-media rebuild. |
+| Boot | Native GENERIC built with the installed compiler and relinked from its archive; the relinked kernel passed KVM boot/crypto/TCP and all six storage controllers (`build/release-generic-validation.log`). Refreshed sets passed fresh installation and installed EFI boot (`build/refreshed-release-runtime-test.log`). | Broader installed-system service coverage and upgrades. |
 | Storage | Persistent FFS and tested virtio, AHCI, NVMe and USB storage paths work in QEMU. | Upgrade and broader installation coverage. |
 | Networking | IPv4/IPv6 and TCP tests pass; virtio and em DHCP tests include resolvd configuration (`build/dhcp-resolver-{virtio,em}-validation.log`). | DHCP renewal/rebinding and complete multiuser service validation. |
 | Native Perl | Build, installation, selected runtime checks and shared-library export passed (`build/native-perl-export-test.log`). | Full upstream test suite. |
@@ -25,24 +25,30 @@ Current native artifacts are available in `build/release/8.0/loongarch64`:
 are unsigned. All eight artifact checksums passed. The installer image is
 64 MiB raw GPT media with a FAT16 ESP and an FFS1 installer partition, not an ISO.
 
-The current native RAMDISK build and installer filesystem assembly passed
-(`build/ramdisk-current-validation.log`, `build/installer-current-validation.log`).
-The media builder checked its filesystems and payloads
-(`build/installer-current-media-validation.log`). This media completed a fresh
-GPT/FFS2 installation of the current sets, including kernel relinking
-(`build/current-release-install-test.log`). The installed disk then passed EFI
-multiuser boot, DHCP routing, native C compilation/execution, PF/pflogd, CARP
-interface creation/removal, checksummed 256 KiB allow/block/restore traffic,
-and /dev/ksyms/nm/kvm_mkdb checks (`build/current-release-runtime-test.log`).
-CARP failover remains untested.
+The current native GENERIC and RAMDISK include EHCI, OHCI, UHCI and NFS
+(client in both kernels, server in GENERIC). Native builds, installer assembly,
+and media filesystem/payload checks passed
+(`build/{generic,ramdisk}-nfs-validation.log`,
+`build/installer-nfs-validation.log`, `build/installer-nfs-media-validation.log`).
+The refreshed sets passed exact file manifests and checksums
+(`build/release-nfs-validation.log`). The media completed a fresh GPT/FFS2
+installation, including kernel relinking (`build/nfs-release-install-test.log`).
+The installed disk passed EFI multiuser boot, DHCP routing, native C
+compilation/execution, PF/pflogd, CARP interface creation/removal, checksummed
+256 KiB allow/block/restore traffic, /dev/ksyms/nm/kvm_mkdb, and loopback
+NFSv2/UDP, NFSv3/UDP and NFSv3/TCP checks
+(`build/nfs-release-runtime-test.log`). CARP failover remains untested.
+The matching installer aliases are `build/installer-miniroot80.img` and
+`build/bsd.installer.native`. Release extraction and all eight checksums passed
+(`build/nfs-release-final-extraction.log`).
 
-A subsequent GENERIC/RAMDISK build adds the release PCI EHCI and OHCI drivers
+The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both
 QEMU `usb-ehci` and `pci-ohci` booted the storage fixture, delivered PCH INTx
 interrupts, passed fsck, wrote files/links and verified their contents after
 a second boot (`build/{ehci,ohci}-storage-{audit,write,read}-validation.log`).
 The xHCI/MSI-X audit also passed (`build/xhci-controllers-audit-validation.log`).
-These controller additions are not yet in the release artifacts above.
+These controller additions are included in the current release artifacts above.
 Tests use direct ELF boot and one CPU. The audit/write/reboot/read sequence
 also passed with 8 GiB RAM on both controllers
 (`build/{ehci,ohci}-highmem-{audit,write,read}-validation.log`), in addition to
@@ -61,7 +67,7 @@ the audit/write/reboot/read sequence with 512 MiB and 8 GiB RAM, using the
 PCI I/O-space register mapping and PCH INTx interrupts
 (`build/uhci-{storage,highmem}-{audit,write,read}-validation.log`). Use
 `--usb-controller uhci --kernel build/generic-uhci-export/bsd` with the same
-storage test phases. This addition is also pending release-media integration;
+storage test phases. This addition is included in the current release media;
 the firmware, physical-hardware and forced high-address DMA limits above apply.
 
 NFS client support is enabled in GENERIC and RAMDISK, with server support in
@@ -77,7 +83,7 @@ the test now bounds service-readiness retries. The cause of that initial
 failure is not established. The upstream nfsstat write-cache-hit subtraction
 also displayed an unsigned underflow; data checks passed, but the accounting
 needs investigation. Separate-machine interoperability, sustained network I/O
-and installer NFS installation remain unverified. Release integration is pending.
+and installer NFS installation remain unverified. The current release includes NFS.
 
 The matching GENERIC kernel supports crash dumps: a 192 MiB, one-CPU KVM
 guest wrote its RAM to the virtio-blk swap partition, rebooted, recovered it
@@ -123,6 +129,9 @@ been removed. On 2026-12-02, removing 21 superseded compiler/world images freed
 `world-llvm-tools-result.img` were retained. `check-user.py` now preserves sparse
 space and requests reflinks when copying guest disks. Check actual allocation
 with `du`, not only the logical sizes reported by `ls -l`.
+After the NFS release passed fresh installation and runtime checks, four older
+EHCI/OHCI/UHCI kernel-build snapshots were removed, reclaiming another 32 GiB.
+The current GENERIC/RAMDISK NFS build trees, exports and historical logs remain.
 
 Required host tools: Python 3.11+ with `cryptography`, GNU make, tar,
 Clang with LoongArch support, LLD, and qemu-system-loongarch64.
@@ -1071,8 +1080,8 @@ unlisted device or physical LoongArch machine is claimed supported.
 | AHCI | QEMU ich9-ahci root disk, FFS writes and reboot persistence, clean fsck | Sustained load, error recovery |
 | NVMe | QEMU NVMe 1.4 root disk, FFS writes and reboot persistence, clean fsck | Sustained load, error recovery |
 | USB xHCI / mass storage | USB 2 and USB 3 root boot, persistent FFS writes and clean fsck | Storage hotplug and error recovery |
-| USB EHCI / OHCI | Native GENERIC and RAMDISK builds; QEMU USB-root boot, PCH INTx, persistent FFS writes and clean fsck through each controller | Installer integration, firmware boot, high-memory DMA, hotplug and error recovery |
-| USB UHCI | Native GENERIC and RAMDISK builds; QEMU USB-root boot through PCI I/O space, PCH INTx, persistent FFS writes and clean fsck at 512 MiB and 8 GiB RAM | Installer integration, firmware boot, forced high-address DMA, hotplug and error recovery |
+| USB EHCI / OHCI | Native GENERIC and RAMDISK builds; QEMU USB-root boot, PCH INTx, persistent FFS writes and clean fsck through each controller | Firmware boot from USB, high-memory DMA, hotplug and error recovery |
+| USB UHCI | Native GENERIC and RAMDISK builds; QEMU USB-root boot through PCI I/O space, PCH INTx, persistent FFS writes and clean fsck at 512 MiB and 8 GiB RAM | Firmware boot from USB, forced high-address DMA, hotplug and error recovery |
 | USB keyboard / mouse | wscons input before and after detach/reattach | Unplug with open descriptors, layouts, graphical-console integration |
 | RTC / ACPI GED | LS7A boot time and hardware clock writes; GED poweroff after disk sync | RTC alarms, firmware/ACPI integration |
 | Display | None | Console framebuffer, then graphics/Xenocara |

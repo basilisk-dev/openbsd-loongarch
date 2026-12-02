@@ -119,6 +119,7 @@ route -n get default
 printf '#include <stdio.h>\\nint main(void) { puts("INSTALLED_COMPILER_OK"); return 0; }\\n' > /tmp/release-check.c
 cc /tmp/release-check.c -o /tmp/release-check
 /tmp/release-check
+# OPTIONAL_INSTALLED_CHECKS
 ps ax
 printf 'INSTALLED_RELEASE_OK\\n'
 CHECK_END
@@ -126,9 +127,9 @@ CHECK_END
 shutdown -p now
 '''
                     if update:
-                        answer = answer.replace(b'ps ax\n', update + b'ps ax\n')
+                        answer = answer.replace(b'# OPTIONAL_INSTALLED_CHECKS\n', update + b'# OPTIONAL_INSTALLED_CHECKS\n')
                     if args.require_pf:
-                        answer = answer.replace(b'ps ax\n', b'''pfctl -si
+                        answer = answer.replace(b'# OPTIONAL_INSTALLED_CHECKS\n', b'''pfctl -si
 pfctl -si | grep 'Status: Enabled'
 pfctl -sr
 rcctl check pflogd
@@ -136,7 +137,7 @@ ifconfig carp0 create
 ifconfig carp0
 ifconfig carp0 destroy
 printf 'INSTALLED_PF_CARP_OK\\n'
-ps ax
+# OPTIONAL_INSTALLED_CHECKS
 ''')
                     if args.require_pf_traffic:
                         port = server.server_port
@@ -159,19 +160,19 @@ ftp -w 5 -V -o /tmp/pf-after http://10.0.2.2:{port}/pf-after
 test "$(sha256 -q /tmp/pf-after)" = {digest}
 printf 'INSTALLED_PF_TRAFFIC_OK\\n'
 '''.encode()
-                        answer = answer.replace(b'ps ax\n', traffic + b'ps ax\n')
+                        answer = answer.replace(b'# OPTIONAL_INSTALLED_CHECKS\n', traffic + b'# OPTIONAL_INSTALLED_CHECKS\n')
                     if args.require_nfs:
                         nfs_script = (root/'bootstrap/user/nfs-check.sh').read_bytes()
-                        answer = answer.replace(b'ps ax\n', nfs_script + b'\nps ax\n')
+                        answer = answer.replace(b'# OPTIONAL_INSTALLED_CHECKS\n', nfs_script + b'\n# OPTIONAL_INSTALLED_CHECKS\n')
                     if args.require_ksyms:
-                        answer = answer.replace(b'ps ax\n', b'''dd if=/dev/ksyms of=/tmp/ksyms.elf bs=64k
+                        answer = answer.replace(b'# OPTIONAL_INSTALLED_CHECKS\n', b'''dd if=/dev/ksyms of=/tmp/ksyms.elf bs=64k
 nm /tmp/ksyms.elf > /tmp/ksyms.names
 grep ' main$' /tmp/ksyms.names
 mkdir -p /tmp/ksyms-db
 kvm_mkdb -v -o /tmp/ksyms-db /dev/ksyms
 test -s /tmp/ksyms-db/kvm_ksyms.db
 printf 'INSTALLED_KSYMS_OK\\n'
-ps ax
+# OPTIONAL_INSTALLED_CHECKS
 ''')
                     stage = 3
                 if answer is not None:

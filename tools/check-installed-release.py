@@ -63,31 +63,38 @@ update = b''
 server = None
 requests = []
 extra_script = args.check_script.read_bytes() if args.check_script else None
+installed_command = None
 payload = bytes((i * 37 + i // 251) & 255 for i in range(256 * 1024))
 if args.update_kernel:
     for name in ('bsd', 'kernel.tgz'):
         if not (args.update_kernel/name).is_file():
             parser.error('missing update artifact: '+name)
-if args.update_kernel or args.require_pf_traffic or args.check_script:
-    class Handler(SimpleHTTPRequestHandler):
-        def do_GET(self):
-            if self.path == '/extra-check.sh' and extra_script is not None:
-                self.send_response(200)
-                self.send_header('Content-Length', str(len(extra_script)))
-                self.end_headers()
-                self.wfile.write(extra_script)
-            elif self.path.startswith("/pf-"):
-                requests.append(self.path)
-                self.send_response(200)
-                self.send_header("Content-Length", str(len(payload)))
-                self.end_headers()
-                self.wfile.write(payload)
-            else:
-                super().do_GET()
-        def log_message(self, *_args):
-            pass
-    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(args.check_files or args.update_kernel or root/'build/generic-export')))
-    threading.Thread(target=server.serve_forever, daemon=True).start()
+# Large combined checks exceed the serial terminal input queue. Transfer the
+# generated command script over the guest network and verify it before running.
+class Handler(SimpleHTTPRequestHandler):
+    def do_GET(self):
+        if self.path == '/installed-command.sh' and installed_command is not None:
+            self.send_response(200)
+            self.send_header('Content-Length', str(len(installed_command)))
+            self.end_headers()
+            self.wfile.write(installed_command)
+        elif self.path == '/extra-check.sh' and extra_script is not None:
+            self.send_response(200)
+            self.send_header('Content-Length', str(len(extra_script)))
+            self.end_headers()
+            self.wfile.write(extra_script)
+        elif self.path.startswith("/pf-"):
+            requests.append(self.path)
+            self.send_response(200)
+            self.send_header("Content-Length", str(len(payload)))
+            self.end_headers()
+            self.wfile.write(payload)
+        else:
+            super().do_GET()
+    def log_message(self, *_args):
+        pass
+server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(args.check_files or args.update_kernel or root/'build/generic-export')))
+threading.Thread(target=server.serve_forever, daemon=True).start()
 if args.update_kernel:
     update = b'mkdir -p /tmp/kernel-refresh\n'
     for name in ('bsd', 'kernel.tgz'):
@@ -269,6 +276,12 @@ printf 'INSTALLED_KSYMS_OK\\n'
                         # terminal. Do not queue the shell's shutdown line yet.
                         assert answer.endswith(b'shutdown -p now\n')
                         answer = answer.removesuffix(b'shutdown -p now\n')
+                    installed_command = answer
+                    digest = hashlib.sha256(installed_command).hexdigest()
+                    answer = (f'ftp -w 10 -V -o /tmp/installed-command.sh '
+                              f'http://10.0.2.2:{server.server_port}/installed-command.sh && '
+                              f'test "$(sha256 -q /tmp/installed-command.sh)" = {digest} && '
+                              '/bin/sh /tmp/installed-command.sh\n').encode()
                     stage = 3
                 elif args.gpu_frame and stage == 3 and b'\nINSTALLED_RELEASE_OK\r\n' in output:
                     answer = b'shutdown -p now\n'

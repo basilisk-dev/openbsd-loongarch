@@ -5021,3 +5021,27 @@ and INTx disk reads behind nested PCI bridges
 (`build/msi-reservation-pci-validation.log`). This validates allocation
 bookkeeping, not concurrent device configuration/removal. The interrupt
 controller's MP guard remains pending handler-table synchronization.
+
+Native GENERIC has been rebuilt with the CPU identity, interrupt and PCI MSI
+reservation changes. The retained build is `build/generic-smp-prep-result.img`;
+`build/generic-smp-prep-export/` contains the matching kernel and 438 relink
+objects. Native build/export and direct crypto boot passed in the
+`generic-smp-prep-*` logs. `build/installed-refreshed-installer.img` was updated
+and relinked (`installed-smp-prep-update-validation.log`). Its subsequent EFI
+boot passed native compilation, PF/CARP and actual PF traffic filtering, NFS
+v2/UDP, v3/UDP and v3/TCP, kernel symbols, virtio framebuffer pixel checks and
+USB keyboard/mouse events (`installed-smp-prep-services-http-validation.log`).
+The capture is `build/installed-smp-prep-frame.png`. Four CPUs were exposed,
+but GENERIC still has one active scheduler CPU. A separate installed boot
+passed 64 fork/COW/shared/protect/unmap cycles over 4,096 private pages
+(`installed-smp-prep-vm-validation.log`). Release sets remain unchanged.
+
+The initial combined service test stopped while pasting the large command
+script into the serial shell (`installed-smp-prep-services-test.log`); the
+host harness was polling and the guest accepted an interrupt and clean
+shutdown command. The installed-system harness now serves the generated
+command script over its loopback HTTP server and verifies SHA256 in the guest
+before running it. This avoids pushing large source/script bodies through the
+serial terminal input queue. The identical combined test and the additional
+VM-script test passed using this transport. GPU acknowledgement and deferred
+shutdown remain interactive; the artifact download is completed first.

@@ -111,6 +111,14 @@ unmodified suite continues to report its original failures.
 The running suite also reports that `mkstemp` cannot execute its tracing check
 because the current GENERIC configuration lacks KTRACE; this is a kernel
 feature gap to address, not a passed or skipped regression.
+The completed libc portion of that baseline run reports eight unexpected
+failure entries: the rounding/header issue, locale handoff race, missing
+KTRACE, missing whole-disk and /dev/zero fixture nodes, and three setjmp/FPU
+variants. The latter report lost exception flags after longjmp; the port's
+restore macro currently replaces all of FCSR with its setjmp-time value.
+This requires a libc correction and regression validation. The mlock failure
+is marked XFAIL by upstream. Future regression fixtures create standard and
+sd0/sd1 device nodes; the running baseline predates that setup correction.
 
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both

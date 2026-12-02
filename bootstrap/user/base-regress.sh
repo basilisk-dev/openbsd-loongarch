@@ -5,6 +5,12 @@ export PATH=/bin:/sbin:/usr/bin:/usr/sbin MAKECONF=/etc/world-mk.conf
 mount -u -w /
 trap 'status=$?; sync; if test "$status" -ne 0; then echo BASE_REGRESS_FAILED: status "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 6291456
+# Retained bootstrap roots may only have sd0a/sd1a. Upstream mmap tests
+# inspect the whole-disk block devices reported by hw.disknames.
+(cd /dev && /bin/sh MAKEDEV std sd0 sd1)
+test -c /dev/zero
+test -b /dev/sd0c
+test -b /dev/sd1c
 ifconfig lo0 inet 127.0.0.1/8 up
 ifconfig lo0 inet6 ::1/128
 ifconfig lo0

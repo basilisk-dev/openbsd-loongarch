@@ -275,6 +275,17 @@ exported native loader, and confirming the newly installed loader differed and
 retained `_dl_bind_start`. This validates the native relink path as well as the
 native regression build; release integration still remains pending.
 
+A focused resolver ABI test also passed against the native loader after startup
+relinking (`build/lazy-abi-runtime-test.log`). Generate it with
+`tools/build-lazy-abi-check.py` and pass the resulting shell script to the
+installed checker. It builds a shared function with integer, floating-point and
+stack-passed arguments, starts eight threads at a barrier, and verifies argument
+values and return values over 1,000 calls per thread. Five fresh processes use
+lazy binding (the executable's dynamic tags are checked for accidental NOW
+flags), followed by one LD_BIND_NOW process: 48,000 calls total. This covers
+threaded first calls and repeated calls on the single-CPU KVM guest; it does not
+establish SMP safety or complete vector/aggregate ABI coverage.
+
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both
 QEMU `usb-ehci` and `pci-ohci` booted the storage fixture, delivered PCH INTx

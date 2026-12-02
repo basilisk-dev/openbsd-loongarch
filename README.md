@@ -3752,6 +3752,26 @@ fork/COW/shared/protect/unmap cycles across 4,096 pages
 `build/wake-services-playback.wav`). Installed checks remain single-CPU;
 these tests do not establish multiprocessor scheduling.
 
+Mainbus now discovers enabled CPUs from `/cpus`, parses one- or two-cell
+hardware IDs with zero size cells, retains their nodes/IDs, and matches the
+boot CPU independently of device-tree ordering. Disabled nodes are skipped;
+malformed IDs, duplicates, IDs outside the IOCSR IPI range, excessive counts,
+and a missing boot CPU are rejected. The boot CPU receives its matching node.
+Boot output distinguishes the number discovered from the one currently active;
+secondary CPU attachment remains guarded.
+
+KVM kernel-entry checks passed with one, two and four described CPUs, and at
+256/512/1024 MiB for one CPU (`build/cpu-topology-entry-validation.log`).
+`tools/check-cpu-topology.py` additionally passed six cases: two-cell IDs,
+disabled CPU, duplicate ID, out-of-range ID, missing boot CPU and short reg
+(`build/cpu-topology-fixtures-validation.log`). It requires host dtc and gdb,
+patches the direct-boot tree at physical 0x100000 while the guest is paused,
+and verifies every injected byte before continuing. Passing `-dtb` alone did
+not replace that tree in this QEMU setup; that initial test attempt was rejected.
+Per-case trees, console logs and debugger logs are in `build/cpu-topology/`.
+Native GENERIC validation is running in `build/generic-topology-native-test.log`;
+installed EFI validation remains pending.
+
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts
 disabled, and dispatch uses that same CPU's table. This permits future CPUs to

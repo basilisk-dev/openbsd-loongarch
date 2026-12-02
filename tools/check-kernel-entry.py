@@ -28,10 +28,10 @@ assert len(loads) == 3 and loads[0][2] == 5, loads
 assert all(a[1] <= b[0] for a, b in zip(loads, loads[1:])), loads
 assert not subprocess.check_output(["llvm-nm", "--undefined-only", kernel])
 
-for memory_mb in (256, 512, 1024):
+for memory_mb, cpus in ((256, 1), (512, 1), (1024, 1), (512, 2), (512, 4)):
     cmd = [sys.argv[1] if len(sys.argv) > 1 else "qemu-system-loongarch64",
            "-machine", "virt", "-accel", "kvm", "-cpu", "host", "-m", f"{memory_mb}M",
-           "-smp", "1", "-nographic", "-monitor", "none", "-nic", "none",
+           "-smp", str(cpus), "-nographic", "-monitor", "none", "-nic", "none",
            "-no-reboot", "-kernel", str(kernel)]
     try:
         result = subprocess.run(cmd, stdin=subprocess.DEVNULL, stdout=subprocess.PIPE,
@@ -40,15 +40,16 @@ for memory_mb in (256, 512, 1024):
         raise RuntimeError(f"Kernel exited unexpectedly: {result.returncode}: {output!r}")
     except subprocess.TimeoutExpired as error:
         output = error.stdout or b""
-    (root / f"build/kernel-entry-{memory_mb}M.log").write_bytes(output)
+    (root / f"build/kernel-entry-{memory_mb}M-{cpus}cpu.log").write_bytes(output)
     for marker in [b"OpenBSD/loongarch64: entered linked kernel",
                    b"OpenBSD/loongarch64: permanent pmap installed, tables end ",
                    b"OpenBSD/loongarch64: entering MI main",
                    f"real mem  = {memory_mb * 1024 * 1024} ({memory_mb}MB)".encode(),
                    b"mainbus0 at root: QEMU virt", b"cpu0 at mainbus0:", b"TLB IPI ready",
+                   f"CPU topology: {cpus} enabled, boot ID 0, 1 active".encode(),
                    b"com0: console",
                    b"root device: "]:
         assert marker in output, f"{memory_mb}M: missing milestone: {marker!r}: {output!r}"
     assert b"panic:" not in output and b"Upper boundary" not in output, output
-    print(f"PASS: {memory_mb}M discovered RAM, UVM, cpu_startup, autoconfiguration, root prompt")
+    print(f"PASS: {memory_mb}M, {cpus} described CPUs (one active), discovered RAM, UVM, cpu_startup, autoconfiguration, root prompt")
 print("Kernel reaches root selection; storage, root mount, and userland remain untested.")

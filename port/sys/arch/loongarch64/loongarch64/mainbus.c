@@ -7,7 +7,7 @@
 #include <machine/intc.h>
 
 #ifdef MULTIPROCESSOR
-#error "Mainbus CPU discovery and secondary startup are not implemented"
+#error "Mainbus secondary CPU attachment is not implemented"
 #endif
 
 static int mainbus_match(struct device *, void *, void *);
@@ -34,6 +34,69 @@ mainbus_print(void *aux, const char *parent)
 	return UNCONF;
 }
 
+struct mainbus_cpu {
+	void *node;
+	unsigned int id;
+};
+static struct mainbus_cpu mainbus_cpus[LOONGARCH_MAXCPUS];
+static unsigned int mainbus_ncpus;
+
+/* CPU reg values are hardware IDs, not translated bus addresses. Unlike
+ * MMIO nodes, /cpus has zero size cells, unsupported by fdt_get_reg().
+ */
+static void *
+mainbus_cpu_discover(unsigned int bootid)
+{
+	void *parent = fdt_find_node("/cpus"), *node, *boot = NULL;
+	char *data;
+	uint32_t cell;
+	unsigned int ac, i;
+	int len;
+
+	if (parent == NULL)
+		panic("mainbus: missing CPU topology");
+	if (fdt_node_property(parent, "#address-cells", &data) != sizeof(cell))
+		panic("mainbus: invalid CPU address cells");
+	memcpy(&cell, data, sizeof(cell));
+	ac = betoh32(cell);
+	if (ac != 1 && ac != 2)
+		panic("mainbus: unsupported CPU address cells");
+	if (fdt_node_property(parent, "#size-cells", &data) != sizeof(cell))
+		panic("mainbus: invalid CPU size cells");
+	memcpy(&cell, data, sizeof(cell));
+	if (betoh32(cell) != 0)
+		panic("mainbus: nonzero CPU size cells");
+	for (node = fdt_child_node(parent); node; node = fdt_next_node(node)) {
+		uint64_t id = 0;
+		if (fdt_node_property(node, "device_type", &data) != 4 ||
+		    memcmp(data, "cpu", 4) != 0)
+			continue;
+		len = fdt_node_property(node, "status", &data);
+		if (len > 0 && !((len == 3 && memcmp(data, "ok", 3) == 0) ||
+		    (len == 5 && memcmp(data, "okay", 5) == 0)))
+			continue;
+		if (fdt_node_property(node, "reg", &data) != ac * sizeof(cell))
+			panic("mainbus: invalid CPU reg");
+		for (i = 0; i < ac; i++) {
+			memcpy(&cell, data + i * sizeof(cell), sizeof(cell));
+			id = (id << 32) | betoh32(cell);
+		}
+		if (id >= 1024)
+			panic("mainbus: CPU ID exceeds IPI addressing");
+		for (i = 0; i < mainbus_ncpus; i++)
+			if (mainbus_cpus[i].id == id)
+				panic("mainbus: duplicate CPU ID");
+		if (mainbus_ncpus == nitems(mainbus_cpus))
+			panic("mainbus: too many CPUs");
+		mainbus_cpus[mainbus_ncpus++] = (struct mainbus_cpu){node, id};
+		if (id == bootid)
+			boot = node;
+	}
+	if (boot == NULL)
+		panic("mainbus: boot CPU missing from topology");
+	return boot;
+}
+
 static void
 mainbus_attach(struct device *parent, struct device *self, void *aux)
 {
@@ -49,6 +112,9 @@ mainbus_attach(struct device *parent, struct device *self, void *aux)
 	printf(": QEMU virt\n");
 	/* The boot CPU is already executing. */
 	ma.ma_cpuid = curcpu()->ci_cpuid;
+	ma.ma_node = mainbus_cpu_discover(ma.ma_cpuid);
+	printf("CPU topology: %u enabled, boot ID %u, 1 active\n",
+	    mainbus_ncpus, ma.ma_cpuid);
 	if (config_found(self, &ma, mainbus_print) == NULL)
 		panic("mainbus: primary CPU did not attach");
 	for (node = fdt_child_node(fdt_find_node("/")); node; node = fdt_next_node(node)) {

@@ -18,9 +18,12 @@ mode.add_argument('--interrupts', action='store_true', help='exercise kernel exc
 mode.add_argument('--atomics', action='store_true', help='exercise concurrent upstream atomic and lock primitives')
 mode.add_argument('--locks', action='store_true', help='exercise upstream mutex and recursive MP lock implementations')
 mode.add_argument('--mapped-entry', action='store_true', help='exercise kernel secondary MMU and virtual-stack entry')
+mode.add_argument('--fpu', action='store_true', help='exercise eager FPU ownership transfer between CPUs')
 args = parser.parse_args()
 qemu = args.qemu
 prefix = 'smp-lock' if args.locks else ('smp-atomic' if args.atomics else ('smp-irq' if args.interrupts else 'smp-start'))
+if args.fpu:
+    prefix = 'smp-fpu'
 if args.mapped_entry:
     prefix = 'smp-entry'
 for cpus in (2, 4):
@@ -112,6 +115,8 @@ for cpus in (2, 4):
             assert output.count(b'SMP_IPI_DRIVER_OK: per-CPU callbacks and reason bit 31\n') == 1, output
         if args.atomics:
             assert output.count(b'SMP_ATOMIC_OK: 20000 iterations per CPU, counters and lock invariants\n') == 1, output
+        if args.fpu:
+            assert output.count(b'SMP_FPU_OK: eager save and cross-CPU scalar/vector state transfer\n') == 1, output
         if args.locks:
             assert output.count(b'SMP_LOCK_OK: upstream mutex parking and recursive MP lock\n') == 1, output
         assert b'SMP_START_OK: hardware startup probe only\n' in output, output

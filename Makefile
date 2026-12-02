@@ -117,6 +117,17 @@ build/smp-lock-%.elf: build/smp-lock-%.o build/smp-lock-entry-%.o build/smp-kern
 .PHONY: check-smp-lock
 check-smp-lock: build/smp-lock-2.elf build/smp-lock-4.elf
 	python3 tools/check-smp-start.py $(QEMU) --locks
+build/smp-fpu-entry-%.o: bootstrap/smp-start.c | build
+	$(CLANG) $(PROBE_FLAGS) $(C_ONLY_FLAGS) -DPROBE_FPU -DPROBE_CPUS=$* -c $< -o $@
+build/smp-fpu-%.o: bootstrap/smp-fpu.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
+	$(CLANG) $(KERN_FLAGS) -DMULTIPROCESSOR -DPROBE_CPUS=$* -c $< -o $@
+build/smp-fpu-kernel.o: port/sys/arch/loongarch64/loongarch64/fpu.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
+	$(CLANG) $(KERN_FLAGS) -DMULTIPROCESSOR -ffunction-sections -fdata-sections -c $< -o $@
+build/smp-fpu-%.elf: build/smp-fpu-%.o build/smp-fpu-entry-%.o build/smp-fpu-kernel.o build/fpu_asm.o build/start.o build/smp-start-entry.o build/libkern/memset.o build/libkern/memcmp.o bootstrap/link.ld
+	$(LD_LLD) -m elf64loongarch --no-relax --gc-sections -T bootstrap/link.ld $(filter %.o,$^) -o $@
+.PHONY: check-smp-fpu
+check-smp-fpu: build/smp-fpu-2.elf build/smp-fpu-4.elf
+	python3 tools/check-smp-start.py $(QEMU) --fpu
 build/secondary.o: port/sys/arch/loongarch64/loongarch64/secondary.S $(wildcard $(MD_INCLUDE)/*.h) | build
 	$(CLANG) $(PROBE_FLAGS) -c $< -o $@
 build/smp-entry-%.o: bootstrap/smp-entry.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine

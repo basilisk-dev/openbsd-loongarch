@@ -4915,3 +4915,30 @@ preflight has checked shell syntax, archive integrity/source inclusion and
 the release wrapper's LoongArch GL/DRI choices. The native server build and
 runtime test are still pending. Even a successful Xvfb test will not establish
 Xorg device/input support; the separate virtio framebuffer test remains needed.
+
+The FPU-specific SMP compile guard has been removed after auditing the existing
+eager-save contract: `cpu_switchto()` saves/clears its local FP owner while the
+MI scheduler lock is held, before the outgoing process can migrate. Stopped
+processes have saved PCB state rather than a lazy remote FP owner. Remaining
+CPU attachment, scheduling, interrupt and pmap guards still prevent enabling a
+full MP kernel prematurely.
+
+`make build/smp-fpu-2.elf build/smp-fpu-4.elf` builds a new physical-entry
+fixture using the actual kernel `fpu_load()`, `fpu_save()` and scalar/vector
+assembly, compiled with `MULTIPROCESSOR`. Each CPU starts with unrelated live
+FP state, then receives a shared synthetic process in a release/acquire
+handoff. All scalar registers, supported vector lanes, condition codes and
+rounding modes are checked before changing and saving them for the next CPU.
+The fixture checks private-owner preservation, cleared ownership and disabled
+FP after each save. It passed 512 transfers per CPU with both two and four CPUs:
+
+```
+sg kvm -c 'python3 tools/check-smp-start.py --fpu --kernel-irqchip off'
+```
+
+Evidence is in `build/smp-fpu-validation.log`. This is explicit handoff, not
+scheduler-driven process migration. A rebuilt 389-object BRINGUP kernel also
+passed `build/smp-fpu-vector-validation.log`: four CPUs exposed, secondary
+timer/hatch checks, and the existing LASX userland signal/fork/scheduling/ptrace
+fixture on the single active scheduler CPU. Real multi-CPU scheduling and
+migration tests remain necessary before claiming SMP support.

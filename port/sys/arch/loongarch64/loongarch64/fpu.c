@@ -6,9 +6,6 @@
 #include <sys/user.h>
 #include <machine/fpu.h>
 
-#ifdef MULTIPROCESSOR
-#error "FPU state needs remote ownership synchronization for SMP"
-#endif
 CTASSERT(sizeof(struct fpreg) == FP_SIZE);
 CTASSERT(offsetof(struct fpreg, fp_fcc) == FP_FCC);
 CTASSERT(offsetof(struct fpreg, fp_fcsr) == FP_FCSR);
@@ -28,7 +25,10 @@ fpu_enables(void)
 	return enables;
 }
 
-/* Scheduler/exit/ptrace must relinquish ownership before reusing a process.
+/* cpu_switchto() eagerly saves and clears the outgoing owner before a
+ * process can migrate. Stopped processes therefore have no remote FP owner;
+ * ptrace/fork/exit operate on the saved PCB or the current CPU owner.
+ * Scheduler/exit/ptrace must relinquish ownership before reusing a process.
  * Save all supported vector lanes together with scalar FP state. LBT stays off.
  */
 void

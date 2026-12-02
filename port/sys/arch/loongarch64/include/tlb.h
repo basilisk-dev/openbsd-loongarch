@@ -25,4 +25,14 @@ loongarch_tlb_flush_page(unsigned int asid, unsigned long va)
 }
 
 void loongarch_tlb_refill(void);
+struct cpu_info;
+#define LOONGARCH_IPI_TLB (1U << 6)
+/* Caller retains a stable list of online CPUs, publishing page-table changes
+ * before calling. Targets must service IPI_TLB with loongarch_tlb_service().
+ * Callers waiting for a concurrent request service their own pending flush,
+ * allowing this primitive to operate with local interrupts disabled.
+ * This does not provide pmap mutation locking or CPU/pmap lifetime tracking.
+ */
+void loongarch_tlb_service(void);
+void loongarch_tlb_shootdown(struct cpu_info **, unsigned int);
 #endif

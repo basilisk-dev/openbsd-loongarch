@@ -73,6 +73,8 @@ struct cpu_info {
     unsigned int ci_ipi_mask;
     void (*ci_ipi_handler)(void *, unsigned int, struct trapframe *);
     void *ci_ipi_arg;
+    volatile unsigned long ci_tlb_request;
+    volatile unsigned long ci_tlb_done;
     struct cpu_intrhand ci_intrhand[13];
 };
 #define CPUF_PRIMARY 0x01

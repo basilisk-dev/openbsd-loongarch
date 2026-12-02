@@ -70,6 +70,7 @@ for cpus in (2, 4):
             if args.interrupts else b'SMP_CPU_OK: mailbox entry and bidirectional IPI\n')
         if args.mapped_entry:
             marker = b'SMP_ENTRY_CPU_OK: mapped stack, cpu_info and IPI exceptions\n'
+            assert output.count(b'SMP_SHOOTDOWN_OK: remote remapping and concurrent senders\n') == 1, output
         assert output.count(marker) == cpus - 1, output
         if args.interrupts:
             assert output.count(b'SMP_IPI_DRIVER_OK: per-CPU callbacks and reason bit 31\n') == 1, output

@@ -3580,6 +3580,27 @@ GENERIC includes the trampoline, but CPU attachment still does not start
 secondaries. Native integration is building in
 `build/generic-secondary-native-test.log`; build/export/reboot are pending.
 
+`tlb_shootdown.c` now provides a synchronous full-TLB invalidation primitive
+for a caller-retained list of online CPUs. Each CPU has request/completion
+generations; completion is published only after its local flush. Senders
+serialize publication and service their own pending request while waiting,
+so concurrent senders with interrupts disabled can make progress. Targets
+register LOONGARCH_IPI_TLB and call `loongarch_tlb_service()` from the IPI
+callback. This is not yet called by pmap: mutation locking, online-CPU
+lifetime, address-space lifetime and target-set policy remain to be integrated.
+Other waits with interrupts disabled must not prevent targets from servicing
+requests; this primitive does not make arbitrary kernel lock ordering safe.
+The mapped-entry test alternates a shared VA between two physical pages,
+waits for remote invalidation, then checks loads on every secondary. It also
+issues simultaneous shootdowns from all CPUs, including IPI callbacks.
+Fifty repetitions at both CPU counts passed (`build/smp-shootdown-repeat.log`):
+100 KVM boots, 12,800 mapping updates, 25,600 remote read checks and 4,800
+additional concurrent-sender requests. A separate build-only mutation that
+acknowledged requests without executing the flush was rejected with
+`stale remote mapping` (`build/smp-shootdown-negative.log`). Production
+sources were not modified for that negative control. This addition postdates
+the running native secondary-entry build; native integration is pending.
+
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts
 disabled, and dispatch uses that same CPU's table. This permits future CPUs to

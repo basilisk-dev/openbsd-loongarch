@@ -13,6 +13,12 @@ static struct loongarch_secondary records[4];
 static unsigned char stacks[4][16384] __aligned(16);
 static unsigned long tables[4][512] __aligned(4096);
 static volatile unsigned int ready[4], replies[4], requests[4];
+static unsigned long data_leaf[512] __aligned(4096);
+static unsigned long data_pages[2][512] __aligned(4096);
+static volatile unsigned long expected_value;
+static volatile unsigned int shootdown_done[4];
+#define DATA_VA (HIGH | 0x600000UL)
+#define IPI_SHOOTDOWN_TEST (1U << 7)
 extern void loongarch_exception(void);
 extern char __bss_end[];
 
@@ -65,9 +71,27 @@ callback(void *arg, unsigned int pending, struct trapframe *tf)
     unsigned int cpu = ci->ci_cpuid;
     if (arg != ci || ci->ci_cpl != IPL_IPI || ci->ci_idepth != 1)
         panic("mapped IPI context");
+    if (pending & LOONGARCH_IPI_TLB) {
+        loongarch_tlb_service();
+        pending &= ~LOONGARCH_IPI_TLB;
+    }
+    if (pending & IPI_SHOOTDOWN_TEST) {
+        struct cpu_info *targets[PROBE_CPUS];
+        for (unsigned int i = 0; i < PROBE_CPUS; i++)
+            targets[i] = &cpus[i];
+        for (unsigned int i = 0; i < 16; i++)
+            loongarch_tlb_shootdown(targets, PROBE_CPUS);
+        __asm__ volatile("dbar 0" ::: "memory");
+        shootdown_done[cpu] = 1;
+        pending &= ~IPI_SHOOTDOWN_TEST;
+    }
+    if (!pending)
+        return;
     if (cpu) {
         if ((tf->tf_era & HIGH) != HIGH || pending != (1U << 5))
             panic("mapped IPI frame");
+        if (*(volatile unsigned long *)DATA_VA != expected_value)
+            panic("stale remote mapping");
         requests[cpu]++;
         loongarch_ipi_send(0, 1U << cpu);
     } else {
@@ -111,7 +135,8 @@ secondary(struct cpu_info *ci)
         panic("secondary TCFG");
     if (csr_read(LA_CSR_ECFG) != 0)
         panic("secondary ECFG");
-    loongarch_ipi_init(1U << 5, callback, ci);
+    loongarch_ipi_init((1U << 5) | LOONGARCH_IPI_TLB | IPI_SHOOTDOWN_TEST,
+        callback, ci);
     __asm__ volatile("dbar 0" ::: "memory");
     ready[cpu] = cpu;
     intr_enable();
@@ -129,13 +154,19 @@ probe_main(void)
     tables[2][1] = (unsigned long)tables[3];
     for (unsigned int i = 0; i < 512; i++)
         tables[3][i] = (0x200000UL + i * 4096) | 0x53;
+    tables[2][3] = (unsigned long)data_leaf;
+    data_pages[0][0] = 0x1111222233334444UL;
+    data_pages[1][0] = 0xaaaabbbbccccddddUL;
+    data_leaf[0] = (unsigned long)data_pages[0] | 0x53;
+    expected_value = data_pages[0][0];
     cpus[0].ci_self = &cpus[0];
     __asm__ volatile("move $tp, %0" :: "r"(&cpus[0]) : "memory");
     csr_write(LA_CSR_KSAVE0, 0);
     csr_write(LA_CSR_KSAVE1, (unsigned long)&cpus[0]);
     csr_write(LA_CSR_EENTRY, (unsigned long)loongarch_exception);
     csr_write(LA_CSR_ECFG, 0);
-    loongarch_ipi_init((1U << PROBE_CPUS) - 2, callback, &cpus[0]);
+    loongarch_ipi_init(((1U << PROBE_CPUS) - 2) | LOONGARCH_IPI_TLB,
+        callback, &cpus[0]);
     intr_enable();
     for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
         cpus[cpu].ci_cpuid = cpu;
@@ -155,7 +186,15 @@ probe_main(void)
         if (ready[cpu] != cpu)
             panic("mapped startup timeout");
     }
+    struct cpu_info *targets[PROBE_CPUS];
+    for (unsigned int cpu = 0; cpu < PROBE_CPUS; cpu++)
+        targets[cpu] = &cpus[cpu];
     for (unsigned int round = 1; round <= 128; round++) {
+        /* The preceding round loaded this VA on every secondary. */
+        unsigned int page = round & 1;
+        data_leaf[0] = (unsigned long)data_pages[page] | 0x53;
+        expected_value = data_pages[page][0];
+        loongarch_tlb_shootdown(targets, PROBE_CPUS);
         for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
             loongarch_ipi_send(cpu, 1U << 5);
         for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
@@ -167,6 +206,21 @@ probe_main(void)
                 panic("mapped IPI timeout");
         }
     }
+    /* All CPUs issue requests concurrently, including from IPI context.
+     * The primitive must service incoming work while waiting for its lock.
+     */
+    for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
+        loongarch_ipi_send(cpu, IPI_SHOOTDOWN_TEST);
+    for (unsigned int i = 0; i < 16; i++)
+        loongarch_tlb_shootdown(targets, PROBE_CPUS);
+    for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
+        unsigned int retry;
+        for (retry = 0; !shootdown_done[cpu] && retry < 10000000; retry++)
+            CPU_BUSY_CYCLE();
+        if (!shootdown_done[cpu])
+            panic("concurrent shootdown timeout");
+    }
+    putstr("SMP_SHOOTDOWN_OK: remote remapping and concurrent senders\n");
     intr_disable();
     for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
         putstr("SMP_ENTRY_CPU_OK: mapped stack, cpu_info and IPI exceptions\n");

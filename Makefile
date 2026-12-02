@@ -121,7 +121,9 @@ build/secondary.o: port/sys/arch/loongarch64/loongarch64/secondary.S $(wildcard 
 	$(CLANG) $(PROBE_FLAGS) -c $< -o $@
 build/smp-entry-%.o: bootstrap/smp-entry.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
 	$(CLANG) $(KERN_FLAGS) -DPROBE_CPUS=$* -c $< -o $@
-build/smp-entry-%.elf: build/smp-entry-%.o build/start.o build/secondary.o build/exception.o build/tlb.o build/cpu_intr.o build/ipi.o build/intr.o build/idle_wait.o bootstrap/link.ld
+build/tlb_shootdown.o: port/sys/arch/loongarch64/loongarch64/tlb_shootdown.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
+	$(CLANG) $(KERN_FLAGS) -c $< -o $@
+build/smp-entry-%.elf: build/smp-entry-%.o build/start.o build/secondary.o build/exception.o build/tlb.o build/tlb_shootdown.o build/cpu_intr.o build/ipi.o build/intr.o build/idle_wait.o bootstrap/link.ld
 	$(LD_LLD) -m elf64loongarch --no-relax -T bootstrap/link.ld $(filter %.o,$^) -o $@
 .PHONY: check-smp-entry
 check-smp-entry: build/smp-entry-2.elf build/smp-entry-4.elf

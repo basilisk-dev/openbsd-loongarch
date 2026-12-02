@@ -3769,8 +3769,19 @@ patches the direct-boot tree at physical 0x100000 while the guest is paused,
 and verifies every injected byte before continuing. Passing `-dtb` alone did
 not replace that tree in this QEMU setup; that initial test attempt was rejected.
 Per-case trees, console logs and debugger logs are in `build/cpu-topology/`.
-Native GENERIC validation is running in `build/generic-topology-native-test.log`;
-installed EFI validation remains pending.
+Native GENERIC build and synced shutdown passed in
+`build/generic-topology-native-test.log`; the retained checkpoint is
+`build/generic-topology-result.img` and `build/generic-topology-export` contains
+the kernel and 426 matching relink objects. Installation/relink passed
+(`build/installed-topology-update-test.log`). The installed checker now accepts
+`--cpus 1|2|4` (default 1), which controls exposed QEMU CPUs, not kernel SMP.
+An EFI boot with `--cpus 4` discovered four enabled CPUs while verifying
+`hw.ncpu=1`. Native compilation, PF filtering/CARP interface creation,
+NFSv2/UDP and NFSv3/UDP/TCP, kernel symbols, and 64 fork/COW/shared/protect/unmap
+cycles over 4,096 pages passed (`build/topology-services-test.log`). The sndiod
+capture passed waveform validation (2.000 seconds, 479 central positive
+crossings, stereo correlation -1; `build/topology-services-playback.wav`).
+Secondary activation is still unfinished.
 
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts

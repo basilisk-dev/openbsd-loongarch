@@ -1,10 +1,12 @@
 # OpenBSD 8.0 / LoongArch64 port
 
 Work in progress. **This is a booting development port, not an installable
-release. The full base build, compiler self-build, SMP and full driver support
-are unfinished.** Release init runs as PID 1 and starts release ksh on the
+release. The full base build, compiler reproducibility checks, SMP and full
+driver support are unfinished.** Release init runs as PID 1 and starts release ksh on the
 serial console. The kernel and EFI loader have also been built inside OpenBSD
-using the bootstrap compiler; that does not establish compiler self-hosting.
+using the bootstrap compiler. The release compiler subtree now builds inside
+OpenBSD and passes native C/C++ runtime checks; rebuilding it with its own
+output remains unverified.
 
 Current milestone summary (2026-12-01):
 
@@ -15,7 +17,7 @@ Current milestone summary (2026-12-01):
 | Networking | IPv4/IPv6 and TCP tests pass; virtio and em DHCP tests include resolvd configuration (`build/dhcp-resolver-{virtio,em}-validation.log`). | DHCP renewal/rebinding and complete multiuser service validation. |
 | Native Perl | Build, installation, selected runtime checks and shared-library export passed (`build/native-perl-export-test.log`). | Full upstream test suite; integration into the completed world build. |
 | Base system | Native world build completed standard/profiled/shared libc and advanced to libcbor (`build/world-pax-fixed-test.log`). | Successful full build/install and a clean rebuild. |
-| Compiler | Native compiler recovery built full llvm-tblgen and is generating LLVM headers (`build/compiler-archive-tools-test.log`). | Complete self-build and native C/C++ runtime validation. |
+| Compiler | Release compiler subtree built under KVM; native Clang/LLD passed C and C++ containers/exceptions (`build/compiler-llvm-config-test.log`). | Installation into completed world, rebuild with the resulting compiler, and broader regressions. |
 | Platform | QEMU virt works with one CPU and the tested device configurations. | SMP, remaining drivers and broader platform coverage. |
 
 The detailed sections below retain historical test results and intermediate
@@ -944,8 +946,8 @@ OpenBSD executable identification and linker integration remain unresolved.
 
 The release includes LLVM LoongArch sources. Port overlays now add native
 backend selection, source lists, TableGen rules, and LoongArch in the cross-build
-LP64 list. These rules have been checked, but the complete native compiler
-build and runtime are still unverified.
+LP64 list. The native compiler subtree build and C/C++ runtime smoke tests
+now pass under KVM (see the native compiler validation below).
 
 ## Device acceptance matrix
 
@@ -3597,3 +3599,28 @@ syntax validation passed. The KVM retry (`build/world-share-test.log`) passed
 `WORLD_SHARE_GENERATORS_OK`, completed the `share` build traversal and advanced
 into `games`. Shared-data installation and complete world/release validation
 remain pending.
+
+### Native compiler build and runtime validation
+
+The resumed KVM run in `build/compiler-llvm-config-test.log` completed the
+release compiler subtree after the LoongArch llvm-config dependency metadata
+fix. `bootstrap/user/compiler-build.sh` runs `make -j 2 all` inside OpenBSD
+and explicitly invokes the resulting Clang and LLD for its runtime tests.
+The guest reported:
+
+```text
+COMPILER_BUILD_OBJECTS_OK: release compiler subtree built in OpenBSD
+OpenBSD clang version 22.1.6
+Target: loongarch64-unknown-openbsd8.0
+LLD 22.1.6 (compatible with GNU linkers)
+COMPILER_PROGRAM_OK: native Clang and LLD produced a runnable program
+COMPILER_CXX_PROGRAM_OK: native Clang and LLD passed C++ containers and exceptions
+COMPILER_BUILD_OK: native compiler subtree and linked runtime check passed
+```
+
+The C test links and executes a stdio program. The C++17 test uses vector and
+string, throws and catches `std::out_of_range`, and verifies the retained
+container contents. The guest then synced disks and powered down. This proves
+a native build and these runtime checks, not a clean compiler bootstrap cycle,
+the full compiler regression suite, or installation of a complete base system.
+The separate world build remains in progress in `build/world-share-test.log`.

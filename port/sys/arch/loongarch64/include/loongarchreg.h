@@ -39,6 +39,7 @@
 #define LA_CSR_DMW0      0x180
 #define LA_CSR_DMW1      0x181
 #define LA_CSR_DMW2      0x182
+#define LA_CSR_DMW3      0x183
 
 #define LA_CRMD_PLV      0x3
 #define LA_CRMD_IE       0x4

@@ -15,5 +15,6 @@ void loongarch_ipi_send(unsigned int, unsigned int);
  * acknowledges entry. This does not initialize MMU, stack or cpu_info.
  */
 void loongarch_ipi_boot(unsigned int, unsigned long);
+void loongarch_ipi_boot_arg(unsigned int, unsigned long, unsigned long);
 
 #endif

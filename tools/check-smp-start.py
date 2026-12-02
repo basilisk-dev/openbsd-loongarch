@@ -15,9 +15,12 @@ mode = parser.add_mutually_exclusive_group()
 mode.add_argument('--interrupts', action='store_true', help='exercise kernel exception/IPI dispatch')
 mode.add_argument('--atomics', action='store_true', help='exercise concurrent upstream atomic and lock primitives')
 mode.add_argument('--locks', action='store_true', help='exercise upstream mutex and recursive MP lock implementations')
+mode.add_argument('--mapped-entry', action='store_true', help='exercise kernel secondary MMU and virtual-stack entry')
 args = parser.parse_args()
 qemu = args.qemu
 prefix = 'smp-lock' if args.locks else ('smp-atomic' if args.atomics else ('smp-irq' if args.interrupts else 'smp-start'))
+if args.mapped_entry:
+    prefix = 'smp-entry'
 for cpus in (2, 4):
     events = []
     with tempfile.TemporaryDirectory(prefix='loong-'+prefix+'-') as tmp:
@@ -65,6 +68,8 @@ for cpus in (2, 4):
         assert b'SMP_START_FAILED:' not in output, output
         marker = (b'SMP_IRQ_CPU_OK: 128 IPI request/reply rounds through exception dispatch\n'
             if args.interrupts else b'SMP_CPU_OK: mailbox entry and bidirectional IPI\n')
+        if args.mapped_entry:
+            marker = b'SMP_ENTRY_CPU_OK: mapped stack, cpu_info and IPI exceptions\n'
         assert output.count(marker) == cpus - 1, output
         if args.interrupts:
             assert output.count(b'SMP_IPI_DRIVER_OK: per-CPU callbacks and reason bit 31\n') == 1, output

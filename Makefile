@@ -117,6 +117,15 @@ build/smp-lock-%.elf: build/smp-lock-%.o build/smp-lock-entry-%.o build/smp-kern
 .PHONY: check-smp-lock
 check-smp-lock: build/smp-lock-2.elf build/smp-lock-4.elf
 	python3 tools/check-smp-start.py $(QEMU) --locks
+build/secondary.o: port/sys/arch/loongarch64/loongarch64/secondary.S $(wildcard $(MD_INCLUDE)/*.h) | build
+	$(CLANG) $(PROBE_FLAGS) -c $< -o $@
+build/smp-entry-%.o: bootstrap/smp-entry.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
+	$(CLANG) $(KERN_FLAGS) -DPROBE_CPUS=$* -c $< -o $@
+build/smp-entry-%.elf: build/smp-entry-%.o build/start.o build/secondary.o build/exception.o build/tlb.o build/cpu_intr.o build/ipi.o build/intr.o build/idle_wait.o bootstrap/link.ld
+	$(LD_LLD) -m elf64loongarch --no-relax -T bootstrap/link.ld $(filter %.o,$^) -o $@
+.PHONY: check-smp-entry
+check-smp-entry: build/smp-entry-2.elf build/smp-entry-4.elf
+	python3 tools/check-smp-start.py $(QEMU) --mapped-entry
 build/probe.o: bootstrap/probe.c port/sys/arch/loongarch64/include/loongarchreg.h | build
 	$(CLANG) $(PROBE_FLAGS) $(C_ONLY_FLAGS) -c $< -o $@
 build/exception.o: port/sys/arch/loongarch64/loongarch64/exception.S $(wildcard $(MD_INCLUDE)/*.h) | build

@@ -3560,6 +3560,26 @@ deliveries) in `build/smp-kernel-mailbox-repeat.log`. This later helper is
 not yet in the native `generic-ipi-export`; its native integration remains
 pending with the secondary MMU/stack/cpu_info entry work.
 
+The next entry component is now implemented in `secondary.S`: mailbox 1
+points to an immutable physical startup record, published before mailbox 0
+and the wakeup by `loongarch_ipi_boot_arg()`. The trampoline initializes
+PGDH/PGDL, refill/exception entries, ASID, stack, thread pointer and KSAVE
+state; disables timer and FP/vector execution; enters paging through a
+temporary identity window; then removes that window before calling the
+provided kernel-virtual callback. Record offsets have compile-time checks.
+`sg kvm -c 'make check-smp-entry'` exercises that actual trampoline with
+code, stacks and cpu_info mapped at kernel virtual addresses. It verifies
+the entry registers, per-CPU identity, stack bounds, and IPI trap frames.
+The initial expanded test incorrectly compared the entire ASID CSR to zero;
+the corrected check excludes its read-only ASID-width field.
+Fifty repetitions at two and four CPUs passed: 100 KVM boots and 25,600
+request/reply rounds (`build/smp-mapped-entry-fixed-repeat.log`). The fixture
+uses a small RWX mapping for bring-up; this does not validate final kernel
+mapping protections, EFI secondary entry or scheduler/pmap concurrency.
+GENERIC includes the trampoline, but CPU attachment still does not start
+secondaries. Native integration is building in
+`build/generic-secondary-native-test.log`; build/export/reboot are pending.
+
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts
 disabled, and dispatch uses that same CPU's table. This permits future CPUs to

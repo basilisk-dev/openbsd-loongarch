@@ -1,0 +1,175 @@
+/* ISC license; Copyright (c) 2026 OpenBSD LoongArch port contributors. */
+/* Test kernel secondary entry with mapped code, stacks and per-CPU state. */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <machine/cpu.h>
+#include <machine/ipi.h>
+#include <machine/secondary.h>
+#include <machine/tlb.h>
+
+#define HIGH 0xffff800000000000UL
+static struct cpu_info cpus[4];
+static struct loongarch_secondary records[4];
+static unsigned char stacks[4][16384] __aligned(16);
+static unsigned long tables[4][512] __aligned(4096);
+static volatile unsigned int ready[4], replies[4], requests[4];
+extern void loongarch_exception(void);
+extern char __bss_end[];
+
+_Static_assert(sizeof(struct loongarch_secondary) == 48, "record size");
+_Static_assert(__builtin_offsetof(struct loongarch_secondary, entry) == SECONDARY_ENTRY, "entry offset");
+
+static void
+putstr(const char *s)
+{
+    /* Secondary callbacks run in paging mode; primary is in direct mode. */
+    unsigned long address = 0x1fe001e0UL;
+    if (csr_read(LA_CSR_CRMD) & LA_CRMD_PG)
+        address |= 0x9000000000000000UL;
+    volatile unsigned char *uart = (void *)address;
+    while (*s) {
+        while (!(uart[5] & 0x20))
+            ;
+        uart[0] = *s++;
+    }
+}
+
+void
+panic(const char *fmt, ...)
+{
+    intr_disable();
+    putstr("SMP_START_FAILED: "); putstr(fmt); putstr("\n");
+    unsigned long address = 0x100e001cUL;
+    if (csr_read(LA_CSR_CRMD) & LA_CRMD_PG)
+        address |= 0x9000000000000000UL;
+    *(volatile unsigned char *)address = 0x34;
+    for (;;)
+        __asm__ volatile("idle 0");
+}
+void softintr_dispatch(int si) { panic("unexpected soft interrupt"); }
+void loongarch_user_return(struct trapframe *tf) { panic("unexpected user return"); }
+void
+loongarch_trap(struct trapframe *tf)
+{
+    if ((tf->tf_estat >> LA_ESTAT_ECODE_SHIFT) & LA_ESTAT_ECODE_MASK)
+        panic("mapped secondary exception");
+    curcpu()->ci_idepth++;
+    loongarch_cpu_intr(tf);
+    curcpu()->ci_idepth--;
+}
+
+static void
+callback(void *arg, unsigned int pending, struct trapframe *tf)
+{
+    struct cpu_info *ci = curcpu();
+    unsigned int cpu = ci->ci_cpuid;
+    if (arg != ci || ci->ci_cpl != IPL_IPI || ci->ci_idepth != 1)
+        panic("mapped IPI context");
+    if (cpu) {
+        if ((tf->tf_era & HIGH) != HIGH || pending != (1U << 5))
+            panic("mapped IPI frame");
+        requests[cpu]++;
+        loongarch_ipi_send(0, 1U << cpu);
+    } else {
+        for (unsigned int i = 1; i < PROBE_CPUS; i++)
+            if (pending & (1U << i))
+                replies[i]++;
+    }
+}
+
+static void
+secondary(struct cpu_info *ci)
+{
+    unsigned int cpu = ci->ci_cpuid;
+    unsigned long sp;
+    __asm__ volatile("move %0, $sp" : "=r"(sp));
+    if (cpu == 0 || cpu >= PROBE_CPUS || ci != curcpu() || ci->ci_self != ci ||
+        ci != &cpus[cpu] || ((unsigned long)ci & HIGH) != HIGH ||
+        sp < (unsigned long)&stacks[cpu][0] || sp >= (unsigned long)&stacks[cpu][16384] ||
+        csr_read(LA_CSR_PGDH) != records[cpu].pgdh ||
+        csr_read(LA_CSR_PGDL) != 0 || csr_read(LA_CSR_DMW0) != 0 ||
+        csr_read(LA_CSR_KSAVE1) != (unsigned long)ci ||
+        csr_read(LA_CSR_EENTRY) != records[cpu].exception ||
+        (csr_read(LA_CSR_CRMD) & (LA_CRMD_IE | LA_CRMD_DA | LA_CRMD_PG)) != LA_CRMD_PG)
+        panic("secondary mapped entry state");
+    if (csr_read(LA_CSR_TLBRENTRY) != records[cpu].refill)
+        panic("secondary TLBRENTRY");
+    if (csr_read(LA_CSR_DMW1) != 0x9000000000000011UL)
+        panic("secondary DMW1");
+    if (csr_read(LA_CSR_DMW2) != 0)
+        panic("secondary DMW2");
+    if (csr_read(LA_CSR_DMW3) != 0)
+        panic("secondary DMW3");
+    /* Upper ASID CSR bits report implemented width; only low ten are ID. */
+    if ((csr_read(LA_CSR_ASID) & 0x3ff) != 0)
+        panic("secondary ASID");
+    if (csr_read(LA_CSR_STLBPS) != 12)
+        panic("secondary STLBPS");
+    if (csr_read(LA_CSR_EUEN) != 0)
+        panic("secondary EUEN");
+    if (csr_read(LA_CSR_TCFG) != 0)
+        panic("secondary TCFG");
+    if (csr_read(LA_CSR_ECFG) != 0)
+        panic("secondary ECFG");
+    loongarch_ipi_init(1U << 5, callback, ci);
+    __asm__ volatile("dbar 0" ::: "memory");
+    ready[cpu] = cpu;
+    intr_enable();
+    for (;;)
+        __asm__ volatile("idle 0" ::: "memory");
+}
+
+void
+probe_main(void)
+{
+    if ((unsigned long)__bss_end >= 0x400000)
+        panic("probe exceeds mapped fixture");
+    tables[0][256] = (unsigned long)tables[1];
+    tables[1][0] = (unsigned long)tables[2];
+    tables[2][1] = (unsigned long)tables[3];
+    for (unsigned int i = 0; i < 512; i++)
+        tables[3][i] = (0x200000UL + i * 4096) | 0x53;
+    cpus[0].ci_self = &cpus[0];
+    __asm__ volatile("move $tp, %0" :: "r"(&cpus[0]) : "memory");
+    csr_write(LA_CSR_KSAVE0, 0);
+    csr_write(LA_CSR_KSAVE1, (unsigned long)&cpus[0]);
+    csr_write(LA_CSR_EENTRY, (unsigned long)loongarch_exception);
+    csr_write(LA_CSR_ECFG, 0);
+    loongarch_ipi_init((1U << PROBE_CPUS) - 2, callback, &cpus[0]);
+    intr_enable();
+    for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
+        cpus[cpu].ci_cpuid = cpu;
+        cpus[cpu].ci_self = (void *)(HIGH | (unsigned long)&cpus[cpu]);
+        records[cpu] = (struct loongarch_secondary){
+            (unsigned long)tables[0], (unsigned long)loongarch_tlb_refill,
+            HIGH | (unsigned long)loongarch_exception,
+            HIGH | (unsigned long)&stacks[cpu][16384],
+            HIGH | (unsigned long)&cpus[cpu], HIGH | (unsigned long)secondary
+        };
+        for (unsigned int retry = 0; ready[cpu] != cpu && retry < 100000; retry++) {
+            loongarch_ipi_boot_arg(cpu, (unsigned long)loongarch_secondary_entry,
+                (unsigned long)&records[cpu]);
+            for (volatile unsigned int delay = 0; delay < 1000; delay++)
+                ;
+        }
+        if (ready[cpu] != cpu)
+            panic("mapped startup timeout");
+    }
+    for (unsigned int round = 1; round <= 128; round++) {
+        for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
+            loongarch_ipi_send(cpu, 1U << 5);
+        for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
+            unsigned int retry;
+            for (retry = 0; replies[cpu] < round && retry < 10000000; retry++)
+                CPU_BUSY_CYCLE();
+            __asm__ volatile("dbar 0" ::: "memory");
+            if (replies[cpu] != round || requests[cpu] != round)
+                panic("mapped IPI timeout");
+        }
+    }
+    intr_disable();
+    for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
+        putstr("SMP_ENTRY_CPU_OK: mapped stack, cpu_info and IPI exceptions\n");
+    putstr("SMP_START_OK: hardware startup probe only\n");
+    *(volatile unsigned char *)0x100e001cUL = 0x34;
+}

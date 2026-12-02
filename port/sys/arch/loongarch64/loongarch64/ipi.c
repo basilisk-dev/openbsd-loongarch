@@ -53,6 +53,21 @@ loongarch_ipi_boot(unsigned int cpuid, unsigned long entry)
 	loongarch_ipi_send(cpuid, 1);
 }
 
+void
+loongarch_ipi_boot_arg(unsigned int cpuid, unsigned long entry,
+    unsigned long record)
+{
+	unsigned long target = (unsigned long)cpuid << 16;
+
+	if (cpuid >= 1024 || entry == 0 || (entry & 3) ||
+	    record == 0 || (record & 7))
+		panic("ipi_boot_arg: invalid startup record");
+	ipi_write64(IPI_MAIL_SEND,
+	    (record & 0xffffffff00000000UL) | 0x8000000cUL | target);
+	ipi_write64(IPI_MAIL_SEND, (record << 32) | 0x80000008UL | target);
+	loongarch_ipi_boot(cpuid, entry);
+}
+
 static void
 ipi_intr(void *arg, struct trapframe *tf)
 {

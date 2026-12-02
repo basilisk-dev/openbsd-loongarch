@@ -4595,7 +4595,32 @@ or compiler rebuilds, and the upstream-style release directory is unchanged.
 
 GENERIC now enables viogpu/wsdisplay with `flags 0x0100`, matching the tested
 BRINGUP framebuffer configuration and retaining the serial console. Native
-GENERIC validation is running in `build/generic-viogpu-native-test.log`; the
-currently installed GENERIC checkpoint still predates GPU support. Export,
-framebuffer testing of the native binary, and installed-kernel validation
-remain pending.
+GENERIC validation completed in `build/generic-viogpu-native-test.log`. The
+matching kernel and 438 relink objects are exported in
+`build/generic-viogpu-export/`. The native kernel passed the framebuffer fixture
+in `build/native-viogpu-framebuffer-validation.log`, then was installed and
+relinked on `build/installed-refreshed-installer.img` using
+`build/installed-viogpu-update-validation.log`.
+
+The updated disk passed EFI multiuser boot, native compilation of the GPU
+client, complete host-visible framebuffer pixel verification, kernel symbol
+checks, PF traffic and NFS v2/UDP, v3/UDP and v3/TCP checks in
+`build/installed-viogpu-services-test.log`. Its verified capture is
+`build/installed-viogpu-frame.png`. To repeat on an installed disk with the
+GPU-enabled kernel, choosing a new capture filename:
+
+```sh
+sg kvm -c 'python3 tools/check-installed-release.py \
+  --disk build/installed-refreshed-installer.img \
+  --gpu-frame build/installed-viogpu-repeat.png \
+  --require-ksyms --require-pf-traffic --require-nfs \
+  --log-prefix installed-viogpu-repeat'
+```
+
+Both framebuffer harnesses share `tools/framebuffer_check.py`, which checks
+all pixels and geometry before acknowledging the guest. The installed harness
+waits for the guest's checks to finish before sending shutdown, so that the
+GPU client cannot consume the shutdown command as its acknowledgement.
+This establishes basic framebuffer operation in the installed native kernel;
+Xenocara, accelerated graphics and graphical boot-console operation remain
+unfinished. The release sets have not yet been refreshed.

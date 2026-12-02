@@ -1,6 +1,8 @@
 #!/usr/bin/env python3
 """Boot the fresh release installation through EFI and check native userland."""
 import argparse
+import json
+import socket
 from functools import partial
 import hashlib
 from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
@@ -18,6 +20,7 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--check-script', type=Path, help='additional shell checks to run inside the disposable installed guest')
 parser.add_argument('--check-files', type=Path, help='files served to the extra script at CHECK_HTTP_ROOT')
+parser.add_argument('--gpu-frame', type=Path, help='attach virtio GPU, compile/run framebuffer checks and save verified PNG')
 parser.add_argument('--audio-wav', type=Path, help='attach QEMU HD Audio and capture playback to a new host WAV file')
 parser.add_argument('--audio-debug', action='store_true', help='log QEMU HD Audio controller and codec diagnostics')
 parser.add_argument('--update-kernel', type=Path, help='install bsd and kernel.tgz from a matching native export, then relink')
@@ -32,6 +35,8 @@ parser.add_argument('--log-prefix', default='installed-release')
 parser.add_argument('--kernel-irqchip', choices=('on', 'off'), default='on',
                     help='KVM interrupt-controller location; CPU acceleration remains KVM')
 args = parser.parse_args()
+if args.gpu_frame and (args.gpu_frame.exists() or args.update_kernel):
+    parser.error('--gpu-frame requires a new output path and a separate post-update boot')
 if args.audio_wav and args.audio_wav.exists():
     parser.error('--audio-wav must name a new file')
 if args.audio_debug and not args.audio_wav:
@@ -105,6 +110,11 @@ with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
         command += ['-audiodev', f'wav,id=audio,path={args.audio_wav.resolve()},out.frequency=48000,out.channels=2,out.format=s16',
                     '-device', 'ich9-intel-hda,addr=4' + audio_debug,
                     '-device', 'hda-output,audiodev=audio' + audio_debug]
+    gpu_captured = False
+    if args.gpu_frame:
+        endpoint = str(Path(temp)/'qmp')
+        command += ['-device', 'virtio-gpu-pci,addr=5', '-qmp',
+                    f'unix:{endpoint},server=on,wait=off']
     proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     output = bytearray()
     stage = 0
@@ -199,6 +209,13 @@ test -s /tmp/ksyms-db/kvm_ksyms.db
 printf 'INSTALLED_KSYMS_OK\\n'
 # OPTIONAL_INSTALLED_CHECKS
 ''')
+                    if args.gpu_frame:
+                        gpu_source = (root/'bootstrap/user/gpu-check.c').read_bytes()
+                        gpu_script = (b'(cd /dev && sh MAKEDEV ttyC0)\n'
+                            b"cat > /tmp/gpu-check.c <<'GPU_SOURCE_END'\n" + gpu_source +
+                            b'GPU_SOURCE_END\ncc -O2 -Wall -Wextra -Werror /tmp/gpu-check.c -o /tmp/gpu-check\n'
+                            b'/tmp/gpu-check\n# OPTIONAL_INSTALLED_CHECKS\n')
+                        answer = answer.replace(b'# OPTIONAL_INSTALLED_CHECKS\n', gpu_script)
                     if args.check_script:
                         digest = hashlib.sha256(extra_script).hexdigest()
                         extra = (f'ftp -V -o /tmp/extra-check.sh http://10.0.2.2:{server.server_port}/extra-check.sh\n'
@@ -206,7 +223,36 @@ printf 'INSTALLED_KSYMS_OK\\n'
                                  f'CHECK_HTTP_ROOT=http://10.0.2.2:{server.server_port} /bin/sh -e /tmp/extra-check.sh\n'
                                  "printf 'INSTALLED_EXTRA_CHECK_OK\\n'\n").encode()
                         answer = answer.replace(b'# OPTIONAL_INSTALLED_CHECKS\n', extra)
+                    if args.gpu_frame:
+                        # The GPU client reads one host acknowledgement from the
+                        # terminal. Do not queue the shell's shutdown line yet.
+                        assert answer.endswith(b'shutdown -p now\n')
+                        answer = answer.removesuffix(b'shutdown -p now\n')
                     stage = 3
+                elif args.gpu_frame and stage == 3 and b'\nINSTALLED_RELEASE_OK\r\n' in output:
+                    answer = b'shutdown -p now\n'
+                    stage = 4
+                if args.gpu_frame and not gpu_captured and b'\nGPU_FRAME_READY\r\n' in output:
+                    from framebuffer_check import check_color_bars
+                    capture = Path(temp)/'gpu.ppm'
+                    with socket.socket(socket.AF_UNIX) as sock:
+                        sock.settimeout(10)
+                        sock.connect(endpoint)
+                        with sock.makefile('rb') as qmp_stream:
+                            assert 'QMP' in json.loads(qmp_stream.readline())
+                            for name, arguments in [('qmp_capabilities', {}),
+                                    ('screendump', {'filename': str(capture)})]:
+                                sock.sendall((json.dumps({'execute': name,
+                                    'arguments': arguments}) + '\n').encode())
+                                while True:
+                                    event = json.loads(qmp_stream.readline())
+                                    if 'error' in event:
+                                        raise RuntimeError(event)
+                                    if 'return' in event:
+                                        break
+                    check_color_bars(capture, args.gpu_frame)
+                    gpu_captured = True
+                    proc.stdin.write(b'\n'); proc.stdin.flush()
                 if answer is not None:
                     proc.stdin.write(answer); proc.stdin.flush()
             if proc.wait(timeout=5) != 0:
@@ -217,6 +263,9 @@ printf 'INSTALLED_KSYMS_OK\\n'
                 raise RuntimeError('missing '+repr(marker))
         if b'\nINSTALLED_RELEASE_FAILED\r\n' in output:
             raise RuntimeError('installed checks failed')
+        if args.gpu_frame and (not gpu_captured or
+                b'GPU_OK: wsdisplay identity, geometry, mmap and host-verified pixels' not in output):
+            raise RuntimeError('installed framebuffer checks did not complete')
         if args.audio_wav and b'audio0 at azalia0' not in output:
             raise RuntimeError('HD Audio device did not attach')
         if update and b'\nINSTALLED_UPDATE_OK\r\n' not in output:

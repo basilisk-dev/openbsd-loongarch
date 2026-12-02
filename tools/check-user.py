@@ -449,15 +449,10 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             elif log_name in ('gpu', 'compiler-build', 'makedev', 'installboot', 'futex', 'extent', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'toolchain', 'build-tools', 'native-libraries') and stage == len(prompts) and re.search(rb'(?:^|[\r\n])# $', output):
                 raise RuntimeError(f'{log_name} check returned to the shell before successful shutdown; see build/{log_prefix}-test.log')
             if log_name == 'gpu' and not gpu_captured and b'\nGPU_FRAME_READY\r\n' in output:
-                from PIL import Image
+                from framebuffer_check import check_color_bars
                 capture = root / f'build/{log_prefix}-frame.ppm'
                 qmp('screendump', {'filename': str(capture)})
-                with Image.open(capture) as frame:
-                    assert frame.size == (1280, 800), frame.size
-                    row = b''.join(bytes(rgb) * 320 for rgb in
-                        ((255, 0, 0), (0, 255, 0), (0, 0, 255), (255, 255, 255)))
-                    assert frame.convert('RGB').tobytes() == row * 800, 'GPU pixel mismatch'
-                    frame.save(root / f'build/{log_prefix}-frame.png')
+                check_color_bars(capture, root / f'build/{log_prefix}-frame.png')
                 gpu_captured = True
                 proc.stdin.write(b'\n')
             if log_name == 'balloon' and not balloon_done and b'\nBALLOON_READY\r\n' in output:

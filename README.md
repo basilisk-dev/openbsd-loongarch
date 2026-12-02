@@ -58,6 +58,17 @@ package builds and server deployment are deferred.
 
 ## Reproduce
 
+Guest build images can be large (16 GiB for world/kernel builds and 64 GiB for
+the compiler). Keep the latest completed compiler and world build images,
+current kernel/EFI build trees, and release/install validation images. Remove
+superseded intermediate snapshots after verifying their replacements; retain
+the logs. Historical commands below can reference snapshots that have since
+been removed. On 2026-12-02, removing 21 superseded compiler/world images freed
+528 GiB; the completed `native-compiler-llvm-config-result.img` and
+`world-llvm-tools-result.img` were retained. `check-user.py` now preserves sparse
+space and requests reflinks when copying guest disks. Check actual allocation
+with `du`, not only the logical sizes reported by `ls -l`.
+
 Required host tools: Python 3.11+ with `cryptography`, GNU make, tar,
 Clang with LoongArch support, LLD, and qemu-system-loongarch64.
 Building the host configuration generator additionally needs a host C compiler,

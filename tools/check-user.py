@@ -161,7 +161,11 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     # Keep large guest disks off /tmp, which may be a small RAM-backed filesystem.
     disk = Path(disk_tmp) / "root.img"
     if not args.ramdisk_root:
-        shutil.copyfile(args.image if args.image else root / "build/user-test.img", disk)
+        # Preserve zero-filled free space instead of allocating the full guest
+        # disk size on the host. Reflink when the host filesystem supports it.
+        subprocess.run(['cp', '--reflink=auto', '--sparse=always', '--',
+                        str(args.image if args.image else root / "build/user-test.img"),
+                        str(disk)], check=True)
     endpoint = str(Path(tmp) / "qmp")
     events = []
     cmd = [args.qemu,
@@ -480,7 +484,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             proc.terminate()
         proc.communicate(timeout=5)
         if args.save_image:
-            shutil.copyfile(disk, args.save_image)
+            subprocess.run(['cp', '--reflink=auto', '--sparse=always', '--',
+                            str(disk), str(args.save_image)], check=True)
         if args.save_fat_image:
             shutil.copyfile(fat_disk, args.save_fat_image)
     print(output.decode(errors="replace"), end="")

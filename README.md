@@ -184,6 +184,17 @@ fixtures: mmap used /dev/sd0c and retained access after close, while the
 that check with `tools/build-libc-device-check.py`. The complete suite still
 needs a fresh run.
 
+The corrected full-suite rerun has completed its libc portion
+(`build/base-regress-libc-fixed-test.log`): 672 SUCCESS entries, one FAIL
+(locale/uselocale) and one upstream XFAIL (sys/run-t_mlock-4), with no XPASS.
+SUCCESS counts include cleanup targets and are not a count of unique tests.
+Compared with the original eight libc failures, seven are now resolved:
+ieeefp/round, mkstemp, block-device mmap, read-fault and all three jump/FPU
+variants. The run confirmed installation of the tested native libc, used the
+KTRACE kernel and corrected headers/device fixtures, and kept upstream test
+sources unchanged. The pthread portion is still running; this is not a full
+suite pass, and the locale test remains a reported failure.
+
 The completed pthread baseline reports six failures: cancel/pcap/poll require
 missing PTY, BPF and zero-device fixtures; setsockopt/1 encountered a reused
 port, while setsockopt/2 and /3 rejected timeout timing. A fresh installed KVM

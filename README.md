@@ -129,6 +129,21 @@ This requires a libc correction and regression validation. The mlock failure
 is marked XFAIL by upstream. Future regression fixtures create standard and
 sd0/sd1 device nodes; the running baseline predates that setup correction.
 
+The completed pthread baseline reports six failures: cancel/pcap/poll require
+missing PTY, BPF and zero-device fixtures; setsockopt/1 encountered a reused
+port, while setsockopt/2 and /3 rejected timeout timing. A fresh installed KVM
+guest with instrumented tests (all assertions unchanged) reached the timing
+assertion in all three socket tests: requested 1.5/2.5-second timeouts returned
+1.75–9.95 ms late, against tolerances of only 9 ns (18 ns for test 1).
+The release kernel's socket wait uses the common sleep/timeout path, which
+rounds nanoseconds to clock ticks; clock_getres instead reports timecounter
+precision. These measurements are consistent with that mismatch and do not
+establish a LoongArch timer defect or a complete socket-semantics pass.
+The unmodified suite failures remain visible. Reproduce the diagnostic with
+`tools/build-socket-timeout-check.py` and the installed checker;
+`build/socket-timeout-runtime-test.log` records the measurements and individual
+nonzero test statuses. Its diagnostic completion marker is not a test pass.
+
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both
 QEMU `usb-ehci` and `pci-ohci` booted the storage fixture, delivered PCH INTx

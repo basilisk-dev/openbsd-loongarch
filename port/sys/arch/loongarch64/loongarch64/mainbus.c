@@ -5,6 +5,7 @@
 #include <machine/mainbus.h>
 #include <dev/ofw/fdt.h>
 #include <machine/intc.h>
+#include <machine/secondary.h>
 
 #ifdef MULTIPROCESSOR
 #error "Mainbus secondary CPU attachment is not implemented"
@@ -117,6 +118,12 @@ mainbus_attach(struct device *parent, struct device *self, void *aux)
 	    mainbus_ncpus, ma.ma_cpuid);
 	if (config_found(self, &ma, mainbus_print) == NULL)
 		panic("mainbus: primary CPU did not attach");
+#ifdef LOONGARCH_AP_HATCH
+	/* Test actual kernel entry and remote invalidations before SMP scheduling. */
+	for (unsigned int i = 0; i < mainbus_ncpus; i++)
+		if (mainbus_cpus[i].id != ma.ma_cpuid)
+			loongarch_secondary_boot(mainbus_cpus[i].id);
+#endif
 	for (node = fdt_child_node(fdt_find_node("/")); node; node = fdt_next_node(node)) {
 		if (fdt_is_compatible(node, "loongson,pch-pic-1.0"))
 			(void)fdt_get_reg(node, 0, &picreg);

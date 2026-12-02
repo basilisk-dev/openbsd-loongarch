@@ -3783,6 +3783,32 @@ capture passed waveform validation (2.000 seconds, 479 central positive
 crossings, stereo correlation -1; `build/topology-services-playback.wav`).
 Secondary activation is still unfinished.
 
+BRINGUP now enables the explicitly gated `LOONGARCH_AP_HATCH` kernel-entry
+stage. Each discovered secondary gets permanent page-rounded CPU state, a
+private USPACE stack, a page-contained startup record, and the actual kernel
+page-table root. After entering the real exception path it registers for TLB
+and instruction synchronization, publishes readiness, and waits at IPL_HIGH
+with only IPIs enabled. It performs no process, allocation, timer or scheduler
+work. GENERIC and RAMDISK do not enable this option; all SMP guards remain.
+
+Direct KVM boot reached root selection with two and four CPUs
+(`build/kernel-ap-hatch-validation.log`). Both counts then passed static/shared
+libcrypto userland execution from FFS and synced poweroff; ten repeated boots
+(five per count) passed in `build/kernel-ap-hatch-repeat.log`, with individual
+`kernel-ap-hatch-repeat-*-test.log` files retained. `tools/check-user.py` now
+accepts `--cpus` and `--require-secondary-hatch` to verify every secondary's
+entry marker. These are real-kernel secondary entries, not SMP scheduling.
+
+EFI secondary startup is unresolved: the four-CPU test reaches kernel mainbus
+but times out starting CPU3 (`build/kernel-ap-hatch-efi4-test.log`). The same
+mailbox startup works in direct boot; firmware handoff needs investigation.
+The first EFI media construction attempt failed on an obsolete FAT source;
+the recorded startup failure used newly assembled media based on the retained
+working EFI image and native loader. A normal GENERIC rebuild (without the
+hatch option) is running in `build/generic-ap-hatch-native-test.log`; its native
+and installed validation are pending. The installed topology kernel remains
+the validated default checkpoint.
+
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts
 disabled, and dispatch uses that same CPU's table. This permits future CPUs to

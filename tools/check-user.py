@@ -35,6 +35,10 @@ parser.add_argument('--disk-bridge', action='store_true', help='place the virtio
 parser.add_argument('--disk-readonly', action='store_true', help='prevent guest and firmware writes to the root fixture')
 parser.add_argument('--efi-boot-root', action='store_true', help='boot EFI from the test root disk itself')
 parser.add_argument('--efi-media', type=Path, help='boot loader/kernel from this read-only GPT disk using EDK2')
+parser.add_argument('--cpus', type=int, choices=(1, 2, 4), default=1,
+                    help='exposed QEMU CPUs; kernel scheduling support is separate')
+parser.add_argument('--require-secondary-hatch', action='store_true',
+                    help='require real-kernel secondary wait-loop entry on every AP')
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd', help='kernel ELF image to boot')
 parser.add_argument('--require-high-bars', action='store_true', help='enable high PCI MMIO and require mapped 64-bit BARs above 4 GiB')
 parser.add_argument('--log-prefix', help='independent console/QMP log filename prefix')
@@ -184,7 +188,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     events = []
     cmd = [args.qemu,
            "-machine", "virt,highmem-mmio=on" if args.require_high_bars else "virt", "-accel", args.accel, "-cpu", "host" if args.accel == 'kvm' else "la464", "-m", f"{memory_mib}M",
-           "-smp", "1", "-nographic", "-monitor", "none", "-nic", "none",
+           "-smp", str(args.cpus), "-nographic", "-monitor", "none", "-nic", "none",
            "-no-reboot", "-S", "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel", str(args.kernel.resolve()),
            "-drive", f"file={disk},format=raw,if=none,id=disk" + (",readonly=on" if args.disk_readonly else ""),
            "-device", "virtio-blk-pci,drive=disk,addr=2"]
@@ -858,6 +862,10 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                            b"UNEXPECTED INCONSISTENCY", b"CORRECT?", b"FIX?"):
             assert diagnostic not in output, output
         assert b"Phase 5 - Check Cyl groups" in output, output
+    if args.require_secondary_hatch:
+        assert args.cpus > 1, 'secondary hatch requires multiple exposed CPUs'
+        for cpu in range(1, args.cpus):
+            assert f"CPU {cpu}: kernel entry, TLB IPI ready, scheduler parked".encode() in output, output
     assert any(e.get("event") == "SHUTDOWN" and
                e.get("data", {}).get("guest") is True and
                e["data"].get("reason") == "guest-shutdown" for e in events), events

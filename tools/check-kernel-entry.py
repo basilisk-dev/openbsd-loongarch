@@ -50,6 +50,8 @@ for memory_mb, cpus in ((256, 1), (512, 1), (1024, 1), (512, 2), (512, 4)):
                    b"com0: console",
                    b"root device: "]:
         assert marker in output, f"{memory_mb}M: missing milestone: {marker!r}: {output!r}"
+    for cpu in range(1, cpus):
+        assert f"CPU {cpu}: kernel entry, TLB IPI ready, scheduler parked".encode() in output, output
     assert b"panic:" not in output and b"Upper boundary" not in output, output
     print(f"PASS: {memory_mb}M, {cpus} described CPUs (one active), discovered RAM, UVM, cpu_startup, autoconfiguration, root prompt")
 print("Kernel reaches root selection; storage, root mount, and userland remain untested.")

@@ -2,6 +2,8 @@
 machine loongarch64
 maxusers 32
 option DIAGNOSTIC
+# Exercise real-kernel secondary entry without enabling SMP scheduling.
+option LOONGARCH_AP_HATCH
 option PTRACE
 option FFS
 option FFS2

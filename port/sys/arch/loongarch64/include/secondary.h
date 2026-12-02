@@ -27,5 +27,6 @@ SECONDARY_ASSERT(cpu, SECONDARY_CPU);
 SECONDARY_ASSERT(entry, SECONDARY_ENTRY);
 #undef SECONDARY_ASSERT
 void loongarch_secondary_entry(void);
+void loongarch_secondary_boot(unsigned int);
 #endif
 #endif

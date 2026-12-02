@@ -76,6 +76,7 @@ struct cpu_info {
     volatile unsigned long ci_tlb_request;
     volatile unsigned long ci_tlb_done;
     unsigned int ci_pmap_depth;
+    volatile unsigned int ci_hatch_state;
     struct cpu_intrhand ci_intrhand[13];
 };
 #define CPUF_PRIMARY 0x01

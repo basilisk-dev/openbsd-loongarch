@@ -12,7 +12,7 @@ for name, kind, osabi in [("probe.o", 1, 12), ("boot-probe.elf", 2, 0)]:
             or struct.unpack_from("<HH", header, 16) != (kind, 258)):
         raise SystemExit(f"Unexpected ELF format or ABI: {name}")
 command = [sys.argv[1] if len(sys.argv) > 1 else "qemu-system-loongarch64",
-           "-machine", "virt", "-accel", "tcg", "-cpu", "la464", "-m", "512M",
+           "-machine", "virt", "-accel", "kvm", "-cpu", "host", "-m", "512M",
            "-smp", "1", "-nographic", "-monitor", "none", "-nic", "none",
            "-no-reboot", "-kernel", str(root / "build/boot-probe.elf")]
 try:

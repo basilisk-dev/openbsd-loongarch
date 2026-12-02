@@ -69,6 +69,7 @@ for cpus in (2, 4):
         marker = (b'SMP_IRQ_CPU_OK: 128 IPI request/reply rounds through exception dispatch\n'
             if args.interrupts else b'SMP_CPU_OK: mailbox entry and bidirectional IPI\n')
         if args.mapped_entry:
+            assert output.count(b'SMP_PMAP_SYNC_OK: registered CPUs and broadcast invalidation\n') == 1, output
             marker = b'SMP_ENTRY_CPU_OK: mapped stack, cpu_info and IPI exceptions\n'
             assert output.count(b'SMP_PMAP_LOCK_OK: nested locking and shootdowns under contention\n') == 1, output
             assert output.count(b'SMP_SHOOTDOWN_OK: remote remapping and concurrent senders\n') == 1, output

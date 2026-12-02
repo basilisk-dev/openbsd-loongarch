@@ -3640,6 +3640,36 @@ new native VM regression: 64 fork/COW/shared/protect/unmap cycles spanning
 (`build/pmap-vm-baseline-test.log`); regenerate its guest script with
 `tools/build-pmap-vm-check.py`. Installed-system checks remain single-CPU.
 
+Mapping mutations now use a shared-lock-protected invalidation helper that
+broadcasts to a startup-only registry of online CPUs. Registration requires a
+ready TLB IPI handler, flushes the joining CPU, and rejects duplicate CPU IDs.
+Registered CPUs must remain online and able to acknowledge requests. Destruction
+rejects a pmap active on a registered remote CPU and invalidates before freeing
+its tables. With no registered CPUs, the helper retains local invalidation for
+bootstrap and the current UP kernel. This is not full SMP integration: normal
+CPU attachment does not yet register/start secondary CPUs, and UVM/pool lock
+ordering and address-space lifetime integration still require validation.
+
+The mapped-entry fixture now runs CPU0 as well as secondaries at kernel virtual
+addresses, registers each CPU, and exercises the production broadcast helper.
+Fifty repetitions at both two and four CPUs passed (100 KVM boots) in
+`build/smp-pmap-sync-repeat.log`. Replacing broadcast with a local-only flush
+in a build-only negative control failed with `stale remote mapping`
+(`build/pmap-sync-negative.log`). The full bootstrap/MMU probe also passed
+under KVM (`build/pmap-sync-bootstrap-validation.log`); its runner now selects
+KVM and the host CPU. Native GENERIC build and synced shutdown passed in
+`build/generic-pmap-sync-native-test.log`; `build/generic-pmap-sync-export`
+contains the kernel and its 426 matching relink objects. The retained build disk
+is `build/generic-pmap-sync-result.img`. Kernel installation and relink passed
+in `build/installed-pmap-sync-update-test.log`. Subsequent EFI runtime checks
+passed in `build/pmap-sync-services-test.log`: native compilation, PF traffic
+filtering/CARP interface creation, NFSv2/UDP and NFSv3/UDP/TCP, kernel symbols,
+64 fork/COW/shared/protect/unmap cycles across 4,096 private pages, and sndiod
+playback. Host waveform analysis of `build/pmap-sync-services-playback.wav`
+passed (2.000 seconds, 479 central positive crossings, stereo correlation -1).
+These installed checks use one CPU; they do not establish full kernel SMP.
+The upstream baseline check still passes for all 50 overlaid files.
+
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts
 disabled, and dispatch uses that same CPU's table. This permits future CPUs to

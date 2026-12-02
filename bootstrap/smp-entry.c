@@ -69,9 +69,6 @@ loongarch_trap(struct trapframe *tf)
 static void
 locked_shootdowns(void)
 {
-    struct cpu_info *targets[PROBE_CPUS];
-    for (unsigned int i = 0; i < PROBE_CPUS; i++)
-        targets[i] = &cpus[i];
     for (unsigned int i = 0; i < 16; i++) {
         unsigned long outer = loongarch_pmap_lock();
         unsigned long inner = loongarch_pmap_lock();
@@ -79,7 +76,7 @@ locked_shootdowns(void)
             (csr_read(LA_CSR_CRMD) & LA_CRMD_IE))
             panic("pmap lock nesting");
         locked_count++;
-        loongarch_tlb_shootdown(targets, PROBE_CPUS);
+        loongarch_pmap_invalidate();
         loongarch_pmap_unlock(inner);
         if (curcpu()->ci_pmap_depth != 1 ||
             (csr_read(LA_CSR_CRMD) & LA_CRMD_IE))
@@ -165,6 +162,7 @@ secondary(struct cpu_info *ci)
         panic("secondary ECFG");
     loongarch_ipi_init((1U << 5) | LOONGARCH_IPI_TLB | IPI_SHOOTDOWN_TEST,
         callback, ci);
+    loongarch_pmap_cpu_register();
     __asm__ volatile("dbar 0" ::: "memory");
     ready[cpu] = cpu;
     intr_enable();
@@ -172,42 +170,23 @@ secondary(struct cpu_info *ci)
         __asm__ volatile("idle 0" ::: "memory");
 }
 
-void
-probe_main(void)
+static void
+primary(struct cpu_info *ci)
 {
-    if ((unsigned long)__bss_end >= 0x400000)
-        panic("probe exceeds mapped fixture");
-    tables[0][256] = (unsigned long)tables[1];
-    tables[1][0] = (unsigned long)tables[2];
-    tables[2][1] = (unsigned long)tables[3];
-    for (unsigned int i = 0; i < 512; i++)
-        tables[3][i] = (0x200000UL + i * 4096) | 0x53;
-    tables[2][3] = (unsigned long)data_leaf;
-    data_pages[0][0] = 0x1111222233334444UL;
-    data_pages[1][0] = 0xaaaabbbbccccddddUL;
-    data_leaf[0] = (unsigned long)data_pages[0] | 0x53;
-    expected_value = data_pages[0][0];
-    cpus[0].ci_self = &cpus[0];
-    __asm__ volatile("move $tp, %0" :: "r"(&cpus[0]) : "memory");
-    csr_write(LA_CSR_KSAVE0, 0);
-    csr_write(LA_CSR_KSAVE1, (unsigned long)&cpus[0]);
-    csr_write(LA_CSR_EENTRY, (unsigned long)loongarch_exception);
-    csr_write(LA_CSR_ECFG, 0);
+    unsigned long sp;
+    __asm__ volatile("move %0, $sp" : "=r"(sp));
+    if (ci != curcpu() || ci != &cpus[0] || ci->ci_self != ci ||
+        ((unsigned long)ci & HIGH) != HIGH || csr_read(LA_CSR_DMW0) != 0 ||
+        sp < (unsigned long)stacks[0] || sp >= (unsigned long)&stacks[0][16384])
+        panic("primary mapped entry");
     loongarch_ipi_init(((1U << PROBE_CPUS) - 2) | LOONGARCH_IPI_TLB,
         callback, &cpus[0]);
+    loongarch_pmap_cpu_register();
     intr_enable();
     for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
-        cpus[cpu].ci_cpuid = cpu;
-        cpus[cpu].ci_self = (void *)(HIGH | (unsigned long)&cpus[cpu]);
-        records[cpu] = (struct loongarch_secondary){
-            (unsigned long)tables[0], (unsigned long)loongarch_tlb_refill,
-            HIGH | (unsigned long)loongarch_exception,
-            HIGH | (unsigned long)&stacks[cpu][16384],
-            HIGH | (unsigned long)&cpus[cpu], HIGH | (unsigned long)secondary
-        };
         for (unsigned int retry = 0; ready[cpu] != cpu && retry < 100000; retry++) {
-            loongarch_ipi_boot_arg(cpu, (unsigned long)loongarch_secondary_entry,
-                (unsigned long)&records[cpu]);
+            loongarch_ipi_boot_arg(cpu, (unsigned long)loongarch_secondary_entry & ~HIGH,
+                (unsigned long)&records[cpu] & ~HIGH);
             for (volatile unsigned int delay = 0; delay < 1000; delay++)
                 ;
         }
@@ -219,10 +198,12 @@ probe_main(void)
         targets[cpu] = &cpus[cpu];
     for (unsigned int round = 1; round <= 128; round++) {
         /* The preceding round loaded this VA on every secondary. */
+        unsigned long state = loongarch_pmap_lock();
         unsigned int page = round & 1;
-        data_leaf[0] = (unsigned long)data_pages[page] | 0x53;
+        data_leaf[0] = ((unsigned long)data_pages[page] & ~HIGH) | 0x53;
         expected_value = data_pages[page][0];
-        loongarch_tlb_shootdown(targets, PROBE_CPUS);
+        loongarch_pmap_invalidate();
+        loongarch_pmap_unlock(state);
         for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
             loongarch_ipi_send(cpu, 1U << 5);
         for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
@@ -253,10 +234,46 @@ probe_main(void)
     if (locked_count != PROBE_CPUS * 16)
         panic("pmap lock protected count");
     putstr("SMP_PMAP_LOCK_OK: nested locking and shootdowns under contention\n");
+    putstr("SMP_PMAP_SYNC_OK: registered CPUs and broadcast invalidation\n");
     putstr("SMP_SHOOTDOWN_OK: remote remapping and concurrent senders\n");
     intr_disable();
     for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
         putstr("SMP_ENTRY_CPU_OK: mapped stack, cpu_info and IPI exceptions\n");
     putstr("SMP_START_OK: hardware startup probe only\n");
-    *(volatile unsigned char *)0x100e001cUL = 0x34;
+    *(volatile unsigned char *)0x90000000100e001cUL = 0x34;
+}
+
+void
+probe_main(void)
+{
+    if ((unsigned long)__bss_end >= 0x400000)
+        panic("probe exceeds mapped fixture");
+    tables[0][256] = (unsigned long)tables[1];
+    tables[1][0] = (unsigned long)tables[2];
+    tables[2][1] = (unsigned long)tables[3];
+    for (unsigned int i = 0; i < 512; i++)
+        tables[3][i] = (0x200000UL + i * 4096) | 0x53;
+    tables[2][3] = (unsigned long)data_leaf;
+    data_pages[0][0] = 0x1111222233334444UL;
+    data_pages[1][0] = 0xaaaabbbbccccddddUL;
+    data_leaf[0] = (unsigned long)data_pages[0] | 0x53;
+    expected_value = data_pages[0][0];
+    for (unsigned int cpu = 0; cpu < PROBE_CPUS; cpu++) {
+        cpus[cpu].ci_cpuid = cpu;
+        cpus[cpu].ci_self = (void *)(HIGH | (unsigned long)&cpus[cpu]);
+        records[cpu] = (struct loongarch_secondary){
+            (unsigned long)tables[0], (unsigned long)loongarch_tlb_refill,
+            HIGH | (unsigned long)loongarch_exception,
+            HIGH | (unsigned long)&stacks[cpu][16384],
+            HIGH | (unsigned long)&cpus[cpu],
+            HIGH | (unsigned long)(cpu ? secondary : primary)
+        };
+    }
+    /* Publish CPU0's record too, then enter the same mapped trampoline.
+     * Its startup bit is consumed when the mapped callback initializes IPIs.
+     */
+    loongarch_ipi_boot_arg(0, (unsigned long)loongarch_secondary_entry,
+        (unsigned long)&records[0]);
+    loongarch_secondary_entry();
+    panic("primary entry returned");
 }

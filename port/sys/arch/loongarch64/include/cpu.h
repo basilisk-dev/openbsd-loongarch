@@ -101,8 +101,9 @@ extern struct cpu_info *cpu_info_list;
 #define CPU_IS_PRIMARY(ci) ((ci) == &cpu_info_primary)
 #define CPU_INFO_ITERATOR int
 #define CPU_INFO_UNIT(ci) ((ci)->ci_dev ? (ci)->ci_dev->dv_unit : 0)
+#define LOONGARCH_MAXCPUS 64
 #ifdef MULTIPROCESSOR
-#define MAXCPUS 64
+#define MAXCPUS LOONGARCH_MAXCPUS
 #define cpu_number() (curcpu()->ci_cpuid)
 #define CPU_IS_RUNNING(ci) ((ci)->ci_flags & CPUF_RUNNING)
 #define CPU_INFO_FOREACH(cii, ci) \

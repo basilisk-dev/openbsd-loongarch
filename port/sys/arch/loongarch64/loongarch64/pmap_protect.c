@@ -46,7 +46,7 @@ pmap_fault_fixup(pmap_t pm, vaddr_t va, vm_prot_t access)
 		    ((access & PROT_WRITE) ? PG_PMAP_MOD : 0));
 	}
 	*pte = leaf;
-	loongarch_tlb_flush_all();
+	loongarch_pmap_invalidate();
 	fixed = 1;
 out:
 	loongarch_pmap_unlock(state);
@@ -84,7 +84,7 @@ clear_page_bit(struct vm_page *pg, unsigned int flag, pt_entry_t bits)
 		KASSERT(pte != NULL && (*pte & LA_PTE_MANAGED));
 		*pte &= ~bits;
 	}
-	loongarch_tlb_flush_all();
+	loongarch_pmap_invalidate();
 	loongarch_pmap_unlock(state);
 	splx(s);
 	return was_set;
@@ -156,7 +156,7 @@ pmap_protect(pmap_t pm, vaddr_t start, vaddr_t end, vm_prot_t prot)
 		}
 		start += PAGE_SIZE;
 	}
-	loongarch_tlb_flush_all();
+	loongarch_pmap_invalidate();
 	loongarch_pmap_unlock(state);
 	splx(s);
 }

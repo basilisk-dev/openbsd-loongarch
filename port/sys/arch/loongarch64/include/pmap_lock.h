@@ -7,4 +7,13 @@
  */
 unsigned long loongarch_pmap_lock(void);
 void loongarch_pmap_unlock(unsigned long);
+/* Register boot CPU first, then each secondary after its TLB IPI handler is
+ * ready and before it can run kernel work. Registered CPUs cannot be offlined.
+ * Every registered CPU must remain able to service TLB requests.
+ */
+void loongarch_pmap_cpu_register(void);
+/* Caller holds the shared pmap lock. */
+void loongarch_pmap_invalidate(void);
+struct pmap;
+int loongarch_pmap_remote_active(struct pmap *);
 #endif

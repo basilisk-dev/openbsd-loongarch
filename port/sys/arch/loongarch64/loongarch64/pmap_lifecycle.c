@@ -103,10 +103,11 @@ pmap_destroy(pmap_t pm)
 	for (i = LA_PT_ENTRIES / 2; i < LA_PT_ENTRIES; i++)
 		KASSERT(pm->pm_root[i] == 0);
 	state = loongarch_pmap_lock();
+	if (loongarch_pmap_remote_active(pm))
+		panic("pmap_destroy: active on a remote CPU");
 	if (curcpu()->ci_curpm == pm)
 		pmap_switch(pmap_kernel());
-	else
-		loongarch_tlb_flush_all();
+	loongarch_pmap_invalidate();
 	loongarch_pmap_unlock(state);
 	pmap_release_tables(pm, free_table, NULL);
 	pool_put(&pmap_pool, pm);

@@ -54,7 +54,7 @@ pmap_kenter_pa(vaddr_t va, paddr_t pa, vm_prot_t prot)
 	*pair |= LA_PTE_G;
 	*pte = leaf;
 	/* Prior misses can leave non-global invalid pairs under any ASID. */
-	loongarch_tlb_flush_all();
+	loongarch_pmap_invalidate();
 	loongarch_pmap_unlock(state);
 }
 
@@ -80,7 +80,7 @@ pmap_kremove(vaddr_t va, vsize_t len)
 		if (*pte & LA_PTE_WIRED)
 			pm->pm_stats.wired_count--;
 		*pte = LA_PTE_G;
-		loongarch_tlb_flush_all();
+		loongarch_pmap_invalidate();
 	}
 	loongarch_pmap_unlock(state);
 }
@@ -88,7 +88,9 @@ pmap_kremove(vaddr_t va, vsize_t len)
 void
 pmap_update(pmap_t pm)
 {
-	/* Conservative local synchronization until targeted batching exists. */
+	/* Conservative broadcast synchronization until targeted batching exists. */
+	unsigned long state = loongarch_pmap_lock();
 	(void)pm;
-	loongarch_tlb_flush_all();
+	loongarch_pmap_invalidate();
+	loongarch_pmap_unlock(state);
 }

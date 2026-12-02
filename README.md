@@ -3740,8 +3740,17 @@ at two and four CPUs passed (100 KVM boots, 25,600 remote work acknowledgements)
 in `build/smp-wake-repeat.log`. A build-only negative control removing the wake
 IPI failed with `idle wakeup timeout` (`build/smp-wake-negative.log`). The full
 bootstrap/MMU probe also passed (`build/smp-wake-validation.log`). Native GENERIC
-validation is running in `build/generic-wake-native-test.log`; installed runtime
-validation is pending. These tests do not establish multiprocessor scheduling.
+build and synced shutdown passed in `build/generic-wake-native-test.log`;
+`build/generic-wake-result.img` is the retained build image and
+`build/generic-wake-export` contains the kernel and 426 matching relink objects.
+Installation/relink passed (`build/installed-wake-update-test.log`). Subsequent
+EFI runtime checks passed native compilation, PF filtering/CARP interface
+creation, NFSv2/UDP and NFSv3/UDP/TCP, kernel/wakeup symbols, and 64 native
+fork/COW/shared/protect/unmap cycles across 4,096 pages
+(`build/wake-services-test.log`). The sndiod capture passed waveform validation
+(2.000 seconds, 479 central positive crossings, stereo correlation -1;
+`build/wake-services-playback.wav`). Installed checks remain single-CPU;
+these tests do not establish multiprocessor scheduling.
 
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts

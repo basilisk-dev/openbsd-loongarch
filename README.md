@@ -4976,3 +4976,25 @@ fixture reruns passed, so the initial failure's cause remains unresolved.
 The final fixture now distinguishes mapping/content failures, fault-count
 mismatches and a stale recovery handler instead of reporting only one aggregate
 MMU failure. No check has been relaxed.
+
+The intermittent aggregate MMU failure above was reproduced in
+`build/mmu-repeat-validation.log` (fourth run). Temporary per-assertion
+diagnostics then isolated a failure to the expectation that switching back to
+ASID 1 must recover an old cached translation (original line 164;
+`build/mmu-lines-validation.log`, third run). That expectation is invalid if
+the entry has been evicted. Linux's LoongArch KVM `__kvm_check_vpid()` also
+explicitly discards the stored VPID after migration between host CPUs:
+https://github.com/torvalds/linux/blob/master/arch/loongarch/kvm/main.c
+The exact host event in the failed run was not traced.
+
+The three pre-invalidation checks now accept either the previous cached
+mapping or the current page-table mapping. They still reject faults or any
+other value. Every post-invalidation check continues to require exactly the
+current mapping. This corrects a retention assumption rather than changing
+kernel invalidation code. Six consecutive KVM bootstrap runs passed
+(`build/mmu-eviction-validation.log`). A separate build of the MMU fixture
+with `PROBE_TLB_EVICT` defined deliberately flushes before those three reads;
+it also passed (`build/mmu-forced-eviction-validation.log`). Temporary
+per-line diagnostics were removed; the committed aggregate failure categories
+remain. These tests do not prove that host migration caused every earlier
+failure, but they reproduce and correct the observed invalid assertion.

@@ -84,6 +84,22 @@ read_value(unsigned long address, uint64_t expected)
     return kcopy((void *)address, &value, sizeof(value)) == 0 && value == expected;
 }
 
+/* A TLB entry may be evicted without guest invalidation, including when KVM
+ * moves this vCPU to another host CPU. Before invalidation either translation
+ * is legal; after invalidation callers still require the new value exactly.
+ */
+static int
+read_unflushed_value(unsigned long address, uint64_t cached, uint64_t current)
+{
+    uint64_t value = 0;
+#ifdef PROBE_TLB_EVICT
+    /* Fault injection: exercise the permitted early-eviction case. */
+    loongarch_tlb_flush_all();
+#endif
+    return kcopy((void *)address, &value, sizeof(value)) == 0 &&
+        (value == cached || value == current);
+}
+
 int
 probe_mmu_body(void)
 {
@@ -153,7 +169,7 @@ probe_mmu_body(void)
     ok &= kcopy(&value, (void *)(TEST_VA + 128), 8) == 0;
     ok &= *(volatile uint64_t *)(pages[0] + 128) == 999;
     tables[3][0] = pa1 | RW;
-    ok &= read_value(TEST_VA + 128, 999); /* cached old translation */
+    ok &= read_unflushed_value(TEST_VA + 128, 999, 222);
     loongarch_tlb_flush_page(1, TEST_VA);
     ok &= read_value(TEST_VA + 128, 222);
 
@@ -161,7 +177,7 @@ probe_mmu_body(void)
     csr_write(LA_CSR_ASID, 2);
     ok &= read_value(TEST_VA + 128, 999);
     csr_write(LA_CSR_ASID, 1);
-    ok &= read_value(TEST_VA + 128, 222);
+    ok &= read_unflushed_value(TEST_VA + 128, 222, 999);
     loongarch_tlb_flush_asid(1);
     ok &= read_value(TEST_VA + 128, 999);
 
@@ -171,8 +187,8 @@ probe_mmu_body(void)
     ok &= read_value(TEST_VA + 128, 222);
     tables[3][0] = pa0 | RW | LA_PTE_G;
     csr_write(LA_CSR_ASID, 2);
-    loongarch_tlb_flush_asid(2); /* must not invalidate a global entry */
-    ok &= read_value(TEST_VA + 128, 222);
+    loongarch_tlb_flush_asid(2); /* Global entries may still be evicted. */
+    ok &= read_unflushed_value(TEST_VA + 128, 222, 999);
     loongarch_tlb_flush_page(2, TEST_VA);
     ok &= read_value(TEST_VA + 128, 999);
 

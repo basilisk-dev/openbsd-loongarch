@@ -3911,9 +3911,21 @@ registration completed with synced shutdown in
 `build/generic-percpu-clock-native-validation.log`. Its retained image is
 `build/generic-percpu-clock-result.img`; `build/generic-percpu-clock-export`
 contains the kernel and 427 matching relink objects, with SHA256 checksums.
-Installation/relink validation is running in
-`build/installed-percpu-clock-update-validation.log`; the subsequent service
-regression boot is still pending.
+Installation/relink validation passed in
+`build/installed-percpu-clock-update-validation.log`. The subsequent installed
+service boot passed with four exposed CPUs and one active CPU, KVM and the
+userspace IRQ controller (`build/percpu-clock-services-test.log`): PF traffic,
+NFSv2/v3, native compilation, kernel symbols, 64 VM/COW/protection cycles and
+sndiod playback. Audio waveform validation passed (2.000 seconds, 479 central
+positive crossings, stereo correlation -1). This is the current installed
+GENERIC checkpoint; it still does not enable the experimental AP hatch option.
+
+Cleanup removed six superseded native kernel result disks (pmap-lock,
+pmap-sync, iflush, cpu-register, wake and topology), reclaiming 48.11 GiB.
+The current generic-percpu-clock and prior generic-ap-hatch images, exports
+and logs were retained. The deletion manifest is
+`build/superseded-kernel-cleanup-20261202-second.json`; historical README paths
+to those deleted result disks are no longer available.
 
 
 Local timer interrupt registration now occurs in `cpu_startclock()`, alongside

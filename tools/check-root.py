@@ -14,7 +14,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp:
     disk = Path(tmp) / "root.img"
     shutil.copyfile(root / "build/root-test.img", disk)
     cmd = [sys.argv[1] if len(sys.argv) > 1 else "qemu-system-loongarch64",
-           "-machine", "virt", "-accel", "tcg", "-cpu", "la464", "-m", "512M",
+           "-machine", "virt", "-accel", "kvm", "-cpu", "host", "-m", "512M",
            "-smp", "1", "-nographic", "-monitor", "none", "-nic", "none",
            "-no-reboot", "-kernel", str(root / "build/kernel/BRINGUP/bsd"),
            "-drive", f"file={disk},format=raw,if=none,id=disk",

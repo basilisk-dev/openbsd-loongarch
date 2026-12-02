@@ -14,7 +14,7 @@ for mode, reason in [("reset", "guest-reset"), ("powerdown", "guest-shutdown")]:
     events = []
     with tempfile.TemporaryDirectory(prefix="loong-platform-") as tmp:
         endpoint = str(Path(tmp) / "qmp")
-        cmd = [qemu, "-machine", "virt", "-accel", "tcg", "-cpu", "la464",
+        cmd = [qemu, "-machine", "virt", "-accel", "kvm", "-cpu", "host",
                "-m", "512M", "-smp", "1", "-display", "none", "-serial", "none",
                "-monitor", "none", "-nic", "none", "-no-reboot", "-S",
                "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel",

@@ -3878,9 +3878,13 @@ The main `check-user.py` runner now defaults to KVM and fails when KVM is
 unavailable; it never falls back automatically to TCG. An invocation without
 `--accel` passed crypto and synced shutdown in
 `build/default-kvm-crypto-validation.log`. Explicit `--accel tcg` remains
-available for deliberate emulator debugging. Some older standalone platform,
-PCI, root-only and firmware-probe scripts still specify TCG internally and
-must be adapted before use in the current KVM-only workflow.
+available for deliberate emulator debugging. The standalone platform, PCI and root-only probes also now use KVM with the
+host CPU. Reset/poweroff, FFS root lookup (expected no-init panic), and all five
+PCI modes passed in `build/kvm-{platform,root,pci}-validation.log` and
+`build/kvm-pci-{high,allocate-high,bridge,nested}-validation.log`. These cover
+low/high BAR assignment, preservation of high BARs, bridges and completed disk
+reads. The older firmware-probe script still specifies TCG internally and must
+be adapted before use in the current KVM-only workflow.
 
 The full-system checkers also accept `--kernel-irqchip off`; `check-user.py`
 requires `--accel kvm` with that option. Four-CPU real-kernel EFI entry,
@@ -3890,6 +3894,13 @@ static/shared crypto, and synced shutdown passed in
 VM protection/COW tests and audio playback in
 `build/userspace-irqchip-services-test.log`; captured audio passed waveform
 validation (2.000 seconds, 479 central positive crossings, correlation -1).
+The real BRINGUP kernel also passed an 8 GiB guest / 5 GiB allocation test
+with four exposed CPUs and required AP entry markers
+(`build/userspace-irqchip-memory4-validation.log`). It checked newly allocated
+page contents, writes across the allocation, fork copy-on-write isolation,
+unmapping and synced poweroff. Only CPU0 scheduled processes; secondary CPUs
+serviced synchronization IPIs throughout the workload.
+
 The native rebuild incorporating current EFI startup records and local clock
 registration is running in `build/generic-percpu-clock-native-test.log`.
 

@@ -14,7 +14,7 @@ parser.add_argument("qemu", nargs="?", default="qemu-system-loongarch64")
 parser.add_argument("--kernel", type=Path, help="override the kernel image")
 mode = parser.add_mutually_exclusive_group()
 mode.add_argument("--high-bars", action="store_true",
-                    help="seed firmware-like BARs in QEMU la464 high MMIO")
+                    help="seed firmware-like BARs in QEMU high MMIO")
 mode.add_argument("--allocate-high", action="store_true",
                   help="require new modern BAR assignments in high MMIO")
 mode.add_argument("--bridge", action="store_true",
@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(prefix="loong-pci-") as tmp:
         stream.truncate(16 * 1024 * 1024)
     cmd = [args.qemu,
            "-machine", "virt,highmem-mmio=on" if high else "virt",
-           "-accel", "tcg", "-cpu", "la464", "-m", "512M",
+           "-accel", "kvm", "-cpu", "host", "-m", "512M",
            "-smp", "1", "-display", "none", "-serial", f"file:{serial}",
            "-monitor", "none", "-nic", "none", "-qmp", "stdio",
            "-no-reboot", "-kernel", str(args.kernel or root / "build/kernel/BRINGUP/bsd"),

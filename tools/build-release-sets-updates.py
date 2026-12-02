@@ -9,11 +9,14 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--stage-log', type=Path, required=True)
 parser.add_argument('--kernel-export', type=Path, help='validated matching bsd and kernel.tgz export')
+parser.add_argument('--headers', type=Path, help='architecture headers matching the refreshed kernel')
 parser.add_argument('--loader', type=Path, help='validated native EFI loader to include in base')
 parser.add_argument('--output', type=Path, default=root/'build/release-sets-updates.img')
 args = parser.parse_args()
 if bool(args.kernel_export) != bool(args.loader):
     parser.error("refresh requires both --kernel-export and --loader")
+if args.headers and not args.kernel_export:
+    parser.error("--headers requires a refreshed kernel and loader")
 log = args.stage_log.read_bytes()
 for marker in (b'RELEASE_KERNEL_RELINK_OK:', b'RELEASE_STAGE_OK:',
                b'syncing disks... done', b'Attempting to power down...'):
@@ -35,6 +38,12 @@ if args.kernel_export:
 install -m 644 /mnt/kernel.tgz /release-dest/usr/share/relink/kernel.tgz
 install -m 555 /mnt/BOOTLOONGARCH64.EFI /usr/mdec/BOOTLOONGARCH64.EFI
 install -m 555 /mnt/BOOTLOONGARCH64.EFI /release-dest/usr/mdec/BOOTLOONGARCH64.EFI
+'''
+if args.headers:
+    shutil.copytree(args.headers, stage/'headers')
+    prepare += '''for header in /mnt/headers/*.h; do
+    install -m 444 "$header" "/release-dest/usr/include/loongarch64/${header##*/}"
+done
 '''
 (stage/'check.sh').write_text('#!/bin/sh\nset -eu\n' + prepare +
                              'exec /bin/sh /mnt/release-sets.sh\n')

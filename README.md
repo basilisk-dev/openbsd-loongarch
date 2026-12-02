@@ -35,8 +35,13 @@ CARP failover remains untested. Native kernel/loader symbol support now passes
 installed-system /dev/ksyms export, nm lookup and kvm_mkdb checks
 (`build/installed-ksyms-runtime-test.log`). The new kernel also booted with the
 version-3 loader (`build/installed-ksyms-v3-test.log`). Symbol-aware artifacts
-are not yet incorporated into the release sets above. Crash dumps and the
-savecore _dumplo symbol diagnostic remain incomplete.
+and matching architecture headers are now incorporated into the release sets
+above (`build/release-symbols-validation.log`). A fresh installation of these
+sets passed the normal installer, including kernel relinking
+(`build/symbols-release-install-test.log`), then booted through EFI and passed
+native compilation, PF allow/block/restore traffic, and /dev/ksyms/nm/kvm_mkdb
+checks (`build/symbols-release-runtime-test.log`). Crash dumps and the savecore
+_dumplo symbol diagnostic remain incomplete.
 
 The detailed sections below retain historical test results and intermediate
 failures. A passing component test does not imply completion of the entire OS.

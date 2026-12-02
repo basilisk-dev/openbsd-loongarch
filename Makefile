@@ -127,7 +127,7 @@ build/pmap_lock.o: port/sys/arch/loongarch64/loongarch64/pmap_lock.c $(wildcard 
 	$(CLANG) $(KERN_FLAGS) -c $< -o $@
 build/pmap_sync.o: port/sys/arch/loongarch64/loongarch64/pmap_sync.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
 	$(CLANG) $(KERN_FLAGS) -c $< -o $@
-build/smp-entry-%.elf: build/pmap_sync.o build/smp-entry-%.o build/start.o build/secondary.o build/exception.o build/tlb.o build/tlb_shootdown.o build/pmap_lock.o build/cpu_intr.o build/ipi.o build/intr.o build/idle_wait.o bootstrap/link.ld
+build/smp-entry-%.elf: build/cache.o build/pmap_sync.o build/smp-entry-%.o build/start.o build/secondary.o build/exception.o build/tlb.o build/tlb_shootdown.o build/pmap_lock.o build/cpu_intr.o build/ipi.o build/intr.o build/idle_wait.o bootstrap/link.ld
 	$(LD_LLD) -m elf64loongarch --no-relax -T bootstrap/link.ld $(filter %.o,$^) -o $@
 .PHONY: check-smp-entry
 check-smp-entry: build/smp-entry-2.elf build/smp-entry-4.elf

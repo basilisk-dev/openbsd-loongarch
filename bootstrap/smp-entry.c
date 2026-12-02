@@ -2,6 +2,7 @@
 /* Test kernel secondary entry with mapped code, stacks and per-CPU state. */
 #include <sys/param.h>
 #include <sys/systm.h>
+#include <uvm/uvm_extern.h>
 #include <machine/cpu.h>
 #include <machine/ipi.h>
 #include <machine/secondary.h>
@@ -19,6 +20,13 @@ static unsigned long data_pages[2][512] __aligned(4096);
 static volatile unsigned long expected_value;
 static volatile unsigned int shootdown_done[4];
 #define DATA_VA (HIGH | 0x600000UL)
+#define IPI_CODE_TEST (1U << 8)
+static volatile unsigned int expected_code;
+static unsigned int code_buffer[2] __aligned(64);
+extern const unsigned int code_one[], code_two[];
+__asm__(".text\n.balign 4\n"
+    "code_one: addi.d $a0, $zero, 1\n jirl $zero, $ra, 0\n"
+    "code_two: addi.d $a0, $zero, 2\n jirl $zero, $ra, 0\n");
 #define IPI_SHOOTDOWN_TEST (1U << 7)
 static unsigned int locked_count;
 extern void loongarch_exception(void);
@@ -30,7 +38,7 @@ _Static_assert(__builtin_offsetof(struct loongarch_secondary, entry) == SECONDAR
 static void
 putstr(const char *s)
 {
-    /* Secondary callbacks run in paging mode; primary is in direct mode. */
+    /* Early setup runs direct; all CPU callbacks run in paging mode. */
     unsigned long address = 0x1fe001e0UL;
     if (csr_read(LA_CSR_CRMD) & LA_CRMD_PG)
         address |= 0x9000000000000000UL;
@@ -59,8 +67,17 @@ void loongarch_user_return(struct trapframe *tf) { panic("unexpected user return
 void
 loongarch_trap(struct trapframe *tf)
 {
-    if ((tf->tf_estat >> LA_ESTAT_ECODE_SHIFT) & LA_ESTAT_ECODE_MASK)
+    if ((tf->tf_estat >> LA_ESTAT_ECODE_SHIFT) & LA_ESTAT_ECODE_MASK) {
+        unsigned long values[] = {tf->tf_estat, tf->tf_era, tf->tf_badv};
+        for (unsigned int i = 0; i < 3; i++) {
+            char hex[18];
+            for (unsigned int n = 0; n < 16; n++)
+                hex[n] = "0123456789abcdef"[(values[i] >> (60 - n * 4)) & 15];
+            hex[16] = ' '; hex[17] = 0;
+            putstr(hex);
+        }
         panic("mapped secondary exception");
+    }
     curcpu()->ci_idepth++;
     loongarch_cpu_intr(tf);
     curcpu()->ci_idepth--;
@@ -109,6 +126,12 @@ callback(void *arg, unsigned int pending, struct trapframe *tf)
         __asm__ volatile("dbar 0" ::: "memory");
         shootdown_done[cpu] = 1;
         pending &= ~IPI_SHOOTDOWN_TEST;
+    }
+    if (pending & IPI_CODE_TEST) {
+        if (((unsigned long (*)(void))code_buffer)() != expected_code)
+            panic("stale remote instruction");
+        loongarch_ipi_send(0, 1U << cpu);
+        pending &= ~IPI_CODE_TEST;
     }
     if (!pending)
         return;
@@ -160,7 +183,7 @@ secondary(struct cpu_info *ci)
         panic("secondary TCFG");
     if (csr_read(LA_CSR_ECFG) != 0)
         panic("secondary ECFG");
-    loongarch_ipi_init((1U << 5) | LOONGARCH_IPI_TLB | IPI_SHOOTDOWN_TEST,
+    loongarch_ipi_init((1U << 5) | LOONGARCH_IPI_TLB | IPI_SHOOTDOWN_TEST | IPI_CODE_TEST,
         callback, ci);
     loongarch_pmap_cpu_register();
     __asm__ volatile("dbar 0" ::: "memory");
@@ -231,6 +254,36 @@ primary(struct cpu_info *ci)
             panic("concurrent shootdown timeout");
     }
     __asm__ volatile("dbar 0" ::: "memory");
+    /* Replace code already executed remotely, without changing mappings.
+     * Check acknowledgements as well as returned instructions: coherent
+     * emulation or hardware must not hide a missing remote synchronization.
+     */
+    for (unsigned int round = 1; round <= 128; round++) {
+        unsigned long done[PROBE_CPUS];
+        const unsigned int *source = (const unsigned int *)(HIGH |
+            (unsigned long)((round & 1) ? code_one : code_two));
+        expected_code = (round & 1) ? 1 : 2;
+        for (unsigned int cpu = 0; cpu < PROBE_CPUS; cpu++)
+            done[cpu] = cpus[cpu].ci_tlb_done;
+        code_buffer[0] = source[0];
+        code_buffer[1] = source[1];
+        pmap_proc_iflush(NULL, (vaddr_t)code_buffer, sizeof(code_buffer));
+        for (unsigned int cpu = 0; cpu < PROBE_CPUS; cpu++)
+            if (cpus[cpu].ci_tlb_done != done[cpu] + 1)
+                panic("missing instruction synchronization acknowledgement");
+        if (((unsigned long (*)(void))code_buffer)() != expected_code)
+            panic("stale local instruction");
+        for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
+            loongarch_ipi_send(cpu, IPI_CODE_TEST);
+        for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
+            unsigned long spins = 0;
+            while (replies[cpu] != 128 + round && ++spins < 100000000)
+                __asm__ volatile("dbar 0" ::: "memory");
+            if (replies[cpu] != 128 + round)
+                panic("remote instruction timeout");
+        }
+    }
+    putstr("SMP_IFLUSH_OK: remote code replacement and acknowledgements\n");
     if (locked_count != PROBE_CPUS * 16)
         panic("pmap lock protected count");
     putstr("SMP_PMAP_LOCK_OK: nested locking and shootdowns under contention\n");

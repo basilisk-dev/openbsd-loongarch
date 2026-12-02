@@ -3670,6 +3670,23 @@ passed (2.000 seconds, 479 central positive crossings, stereo correlation -1).
 These installed checks use one CPU; they do not establish full kernel SMP.
 The upstream baseline check still passes for all 50 overlaid files.
 
+`pmap_proc_iflush()` now uses the acknowledged registered-CPU invalidation
+path under the shared pmap lock. Each receiver executes IBAR before publishing
+completion; bootstrap and unregistered UP operation retain local synchronization.
+The cache SMP guard remains until normal kernel CPU registration is integrated.
+The mapped fixture replaces a two-instruction function 128 times without
+changing its mappings, checks each CPU's acknowledgement generation, and executes
+it locally and remotely after every replacement. Fifty repetitions at two and
+four CPUs passed (100 KVM boots, 12,800 replacements, 25,600 remote executions)
+in `build/smp-iflush-repeat.log`; the full bootstrap/MMU probe also passed
+(`build/smp-iflush-validation.log`). A build-only negative control linking the
+old local-only cache implementation failed with `missing instruction
+synchronization acknowledgement` (`build/smp-iflush-negative.log`). This catches
+omitted broadcasts even on machines where instruction coherence masks stale
+code. Native kernel validation is running in `build/generic-iflush-native-test.log`;
+installed runtime validation remains pending. The pmap-sync kernel above is
+still the latest validated installed checkpoint.
+
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts
 disabled, and dispatch uses that same CPU's table. This permits future CPUs to

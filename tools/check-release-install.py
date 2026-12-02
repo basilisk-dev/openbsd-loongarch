@@ -15,6 +15,7 @@ import time
 
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--upgrade-from', type=Path, help='copy an existing installed disk and exercise the installer upgrade path')
 parser.add_argument('--release', type=Path, default=root/'build/release')
 parser.add_argument('--media', type=Path, default=root/'build/installer-miniroot80.img')
 parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
@@ -24,6 +25,10 @@ if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
     parser.error('invalid log prefix')
 if args.disk.exists():
     parser.error('target disk already exists; select a new test disk')
+if args.upgrade_from and not args.upgrade_from.is_file():
+    parser.error('upgrade source disk does not exist')
+mode = 'upgrade' if args.upgrade_from else 'install'
+result = 'RELEASE_' + mode.upper()
 release = args.release/'8.0/loongarch64'
 files = ('bsd', 'base80.tgz', 'comp80.tgz', 'man80.tgz', 'game80.tgz')
 for name in files:
@@ -62,8 +67,12 @@ Location of sets = done
 '''
     variables = Path(temp)/'vars.fd'
     shutil.copyfile('/usr/share/qemu/edk2-loongarch64-vars.fd', variables)
-    with args.disk.open('xb') as stream:
-        stream.truncate(8 * 1024**3)
+    if args.upgrade_from:
+        subprocess.run(['cp', '--reflink=auto', '--sparse=always', '--',
+                        str(args.upgrade_from), str(args.disk)], check=True)
+    else:
+        with args.disk.open('xb') as stream:
+            stream.truncate(8 * 1024**3)
     command = ['qemu-system-loongarch64', '-machine', 'virt', '-accel', 'kvm', '-cpu', 'host',
                '-m', '2048M', '-smp', '1', '-nographic', '-monitor', 'none', '-no-reboot',
                '-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/qemu/edk2-loongarch64-code.fd',
@@ -97,14 +106,14 @@ Location of sets = done
                     proc.stdin.write(b's\n'); proc.stdin.flush(); menu = True
                 if menu and not started and re.search(rb'(?:^|[\r\n])# $', output):
                     script = "cat > /tmp/install.conf <<'RESPONSE_END'\n"+response+"RESPONSE_END\n"
-                    script += "if /install -a -f /tmp/install.conf; then echo RELEASE_INSTALL_OK; else echo RELEASE_INSTALL_FAILED; fi\nhalt -p\n"
+                    script += f"if /{mode} -a -f /tmp/install.conf; then echo {result}_OK; else echo {result}_FAILED; fi\nhalt -p\n"
                     proc.stdin.write(script.encode()); proc.stdin.flush(); started = True
             if proc.wait(timeout=5) != 0:
                 raise RuntimeError('QEMU did not exit cleanly')
-        for marker in (b'\nRELEASE_INSTALL_OK\r\n', b'CONGRATULATIONS!', b'syncing disks... done', b'Attempting to power down...'):
+        for marker in (('\n'+result+'_OK\r\n').encode(), b'CONGRATULATIONS!', b'syncing disks... done', b'Attempting to power down...'):
             if marker not in output:
                 raise RuntimeError('missing '+repr(marker))
-        print('RELEASE_INSTALL_OK: normal installer completed on', args.disk)
+        print(result+'_OK: normal '+mode+' completed on', args.disk)
     finally:
         if proc.poll() is None:
             proc.kill(); proc.wait()

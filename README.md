@@ -42,6 +42,26 @@ The matching installer aliases are `build/installer-miniroot80.img` and
 `build/bsd.installer.native`. Release extraction and all eight checksums passed
 (`build/nfs-release-final-extraction.log`).
 
+The installer upgrade path has also passed a same-version 8.0 exercise on a
+copy of the installed disk. The normal /upgrade script installed all four
+sets and bsd, relinked the kernel and shut down successfully
+(`build/release-upgrade-test.log`). The upgraded disk passed EFI multiuser
+boot, native compilation, PF/CARP and allow/block/restore traffic, ksyms, and
+NFSv2/UDP, NFSv3/UDP and NFSv3/TCP checks. A 1 MiB random data file, fstab,
+hostname/network configuration, master.passwd, GPT and BSD disklabel matched
+pre-upgrade records (`build/upgraded-release-runtime-test.log`). This tests
+same-version upgrade mechanics, not an 8.1 migration or sysupgrade download
+and signature verification. The development sets remain unsigned.
+
+To repeat, copy a stopped installed guest to a separate fixture disk and run
+`bootstrap/user/upgrade-prepare.sh` through the installed checker's
+`--check-script`. Then use `check-release-install.py --upgrade-from <fixture>
+--disk <new-output>` with the release/media arguments. It copies the input
+and refuses an existing output. After completion, boot the output with
+`check-installed-release.py --check-script bootstrap/user/upgrade-check.sh`
+and the desired runtime gates. Keep both source and output guests stopped
+while copying or upgrading their disks.
+
 The clean compiler self-rebuild is now available as an explicit validation
 mode; completion is not yet established. Prepare its payload with
 `python3 tools/build-compiler-updates.py --self-rebuild --output

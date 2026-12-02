@@ -36,6 +36,21 @@ interface creation/removal, checksummed 256 KiB allow/block/restore traffic,
 and /dev/ksyms/nm/kvm_mkdb checks (`build/current-release-runtime-test.log`).
 CARP failover remains untested.
 
+A subsequent GENERIC/RAMDISK build adds the release PCI EHCI and OHCI drivers
+(`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both
+QEMU `usb-ehci` and `pci-ohci` booted the storage fixture, delivered PCH INTx
+interrupts, passed fsck, wrote files/links and verified their contents after
+a second boot (`build/{ehci,ohci}-storage-{audit,write,read}-validation.log`).
+The xHCI/MSI-X audit also passed (`build/xhci-controllers-audit-validation.log`).
+These controller additions are not yet in the release artifacts above.
+Tests use direct ELF boot, one CPU and 512 MiB RAM; physical controllers,
+firmware boot from these USB controllers and high-memory DMA remain untested.
+Select a controller with `tools/check-user.py --disk-device usb
+--usb-controller ehci` (or `ohci`), using
+`--kernel build/generic-usb-controllers-export/bsd --accel kvm` and the
+existing storage audit/write/read phases. The `--usb2` option continues to
+mean USB 2 devices attached through xHCI.
+
 The matching GENERIC kernel supports crash dumps: a 192 MiB, one-CPU KVM
 guest wrote its RAM to the virtio-blk swap partition, rebooted, recovered it
 with normal early-boot savecore, and read the saved kernel log with
@@ -1018,6 +1033,7 @@ unlisted device or physical LoongArch machine is claimed supported.
 | AHCI | QEMU ich9-ahci root disk, FFS writes and reboot persistence, clean fsck | Sustained load, error recovery |
 | NVMe | QEMU NVMe 1.4 root disk, FFS writes and reboot persistence, clean fsck | Sustained load, error recovery |
 | USB xHCI / mass storage | USB 2 and USB 3 root boot, persistent FFS writes and clean fsck | Storage hotplug and error recovery |
+| USB EHCI / OHCI | Native GENERIC and RAMDISK builds; QEMU USB-root boot, PCH INTx, persistent FFS writes and clean fsck through each controller | Installer integration, firmware boot, high-memory DMA, hotplug and error recovery |
 | USB keyboard / mouse | wscons input before and after detach/reattach | Unplug with open descriptors, layouts, graphical-console integration |
 | RTC / ACPI GED | LS7A boot time and hardware clock writes; GED poweroff after disk sync | RTC alarms, firmware/ACPI integration |
 | Display | None | Console framebuffer, then graphics/Xenocara |

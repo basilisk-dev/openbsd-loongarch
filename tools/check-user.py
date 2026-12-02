@@ -66,6 +66,7 @@ parser.add_argument('--entropy', action='store_true')
 parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 25))
 parser.add_argument('--require-interrupt', choices=['intx', 'msi', 'msix'])
 parser.add_argument('--virtio-intx', action='store_true')
+parser.add_argument('--usb-controller', choices=('xhci', 'ehci', 'ohci'), default='xhci', help='USB PCI controller for storage tests')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'vioscsi', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
@@ -122,6 +123,8 @@ if args.disk_bridge and (args.disk_device != 'virtio' or args.preceding_disk or 
     parser.error('--disk-bridge requires a virtio disk without preceding disks or high-BAR assertions')
 if args.virtio_intx and args.disk_device != 'virtio':
     parser.error('--virtio-intx requires --disk-device virtio')
+if args.usb_controller != 'xhci' and (args.disk_device != 'usb' or args.usb2):
+    parser.error('--usb-controller requires USB storage and cannot be combined with --usb2')
 if args.usb2 and args.disk_device != 'usb':
     parser.error('--usb2 requires --disk-device usb')
 if args.preceding_disk and (args.disk_device not in ('virtio', 'vioscsi') or args.library_sources or args.entropy or
@@ -143,7 +146,10 @@ if args.library_sources:
 if args.storage_phase:
     log_name = 'storage-' + args.storage_phase
 if args.disk_device != 'virtio' and args.storage_phase:
-    log_name = ('usb2' if args.usb2 else args.disk_device) + '-' + log_name
+    storage_name = args.disk_device
+    if args.disk_device == 'usb':
+        storage_name = ('usb2' if args.usb2 else 'usb') if args.usb_controller == 'xhci' else args.usb_controller
+    log_name = storage_name + '-' + log_name
 if args.filesystem_media:
     log_name = 'filesystems'
 if args.network_port:
@@ -189,8 +195,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.disk_device == 'nvme':
         cmd[-2:] = ['-device', 'nvme,drive=disk,serial=loongarch-test,addr=2']
     if args.disk_device == 'usb':
-        cmd[-2:] = ['-device', 'qemu-xhci,id=xhci,addr=2' + (',p3=0' if args.usb2 else ''),
-                     '-device', 'usb-storage,drive=disk,bus=xhci.0']
+        usb_device = {'xhci': 'qemu-xhci', 'ehci': 'usb-ehci', 'ohci': 'pci-ohci'}[args.usb_controller]
+        cmd[-2:] = ['-device', usb_device + ',id=usbctl,addr=2' + (',p3=0' if args.usb2 else ''),
+                     '-device', 'usb-storage,drive=disk,bus=usbctl.0']
     if args.efi_boot_root:
         cmd[-1] += ',bootindex=1'
     if args.virtio_intx:
@@ -514,10 +521,10 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
             assert b"sd0 at" not in output, output
         assert b"RAMDISK_WRITE_OK" in output, output
     if args.disk_device == "usb":
-        assert b"xhci0 at pci0" in output, output
+        assert (args.usb_controller + "0 at pci0").encode() in output, output
         assert b"umass0 at uhub" in output, output
         assert (f"scsibus{root_unit} at umass0").encode() in output, output
-        if args.usb2:
+        if args.usb2 or args.usb_controller == 'ehci':
             assert re.search(rb'umass0 at uhub[^\r\n]*rev 2.00/', output), output
     if args.disk_device == "vioscsi":
         assert b"vioscsi0 at virtio0" in output, output
@@ -535,7 +542,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     assert b"syncing disks... done" in output, output
     assert b"Attempting to power down..." in output, output
     if args.require_interrupt:
-        controller = {'virtio': 'virtio0', 'vioscsi': 'virtio0', 'ahci': 'ahci0', 'nvme': 'nvme0', 'usb': 'xhci0'}[args.disk_device]
+        controller = {'virtio': 'virtio0', 'vioscsi': 'virtio0', 'ahci': 'ahci0', 'nvme': 'nvme0', 'usb': args.usb_controller + '0'}[args.disk_device]
         token = {'intx': 'PCH irq', 'msi': 'msi,', 'msix': 'msix'}[args.require_interrupt]
         assert re.search(controller.encode() + rb'[^\r\n]*: ' + token.encode(), output), output
         if args.network_port and args.nic_device == 'virtio' and args.require_interrupt == 'msix':

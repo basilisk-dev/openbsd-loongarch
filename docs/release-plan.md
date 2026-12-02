@@ -10,9 +10,11 @@ devices, SMP, regression coverage, and complete installation/upgrade tests.
 Package builds and public server deployment are deferred until the OS is built,
 as requested by the user. Do not divert OS work into a ports bulk build.
 
-A guest-built kernel has booted and passed crypto and IPv4 checks. A complete
-native base build, installable release, and full driver support remain unfinished.
-Individual bootstrap images and passing component tests are not release sets.
+Native compiler and base builds, development release sets, and fresh installation
+with EFI multiuser boot have passed. The README milestone summary records the
+current artifacts and tests. Clean self-hosting rebuilds, broader regression and
+driver coverage, SMP, and release acceptance remain unfinished. Individual
+component tests do not establish complete OS or hardware support.
 
 ## Driver compatibility scope
 

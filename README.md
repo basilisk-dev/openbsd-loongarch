@@ -27,9 +27,14 @@ native-built multiuser-default fix allowed EFI boot, multiuser root login, DHCP,
 native C compilation/execution and clean shutdown
 (`build/installed-native-multiuser-test.log`; native build evidence in
 `build/efi-multiuser-test.log`). The published-layout build artifacts
-still contain the earlier loader and must be regenerated. PF/CARP are missing
-from GENERIC and pflogd fails during startup. Missing /dev/ksyms and a savecore
-_dumplo symbol diagnostic also remain OS integration gaps.
+still contain the earlier loader and must be regenerated. The installed test
+system has since been updated to native GENERIC with PF/CARP and matching
+relink objects. The normal reorder_kernel command succeeded, and its resulting
+kernel booted with PF enabled, pflogd running and CARP interface creation/removal
+working (`build/installed-pf-update-test.log`,
+`build/installed-pf-runtime-test.log`). Packet-filter traffic behavior and CARP
+failover remain untested. Missing /dev/ksyms and a savecore _dumplo symbol
+diagnostic remain OS integration gaps.
 
 The detailed sections below retain historical test results and intermediate
 failures. A passing component test does not imply completion of the entire OS.

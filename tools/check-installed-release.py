@@ -16,6 +16,7 @@ import time
 
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--check-script', type=Path, help='additional shell checks to run inside the disposable installed guest')
 parser.add_argument('--update-kernel', type=Path, help='install bsd and kernel.tgz from a matching native export, then relink')
 parser.add_argument('--require-nfs', action='store_true', help='test native NFSv2/v3 server and client over loopback')
 parser.add_argument('--require-ksyms', action='store_true', help='require EFI symbol handoff, /dev/ksyms and kvm_mkdb')
@@ -33,15 +34,21 @@ if not args.disk.is_file():
 update = b''
 server = None
 requests = []
+extra_script = args.check_script.read_bytes() if args.check_script else None
 payload = bytes((i * 37 + i // 251) & 255 for i in range(256 * 1024))
 if args.update_kernel:
     for name in ('bsd', 'kernel.tgz'):
         if not (args.update_kernel/name).is_file():
             parser.error('missing update artifact: '+name)
-if args.update_kernel or args.require_pf_traffic:
+if args.update_kernel or args.require_pf_traffic or args.check_script:
     class Handler(SimpleHTTPRequestHandler):
         def do_GET(self):
-            if self.path.startswith("/pf-"):
+            if self.path == '/extra-check.sh' and extra_script is not None:
+                self.send_response(200)
+                self.send_header('Content-Length', str(len(extra_script)))
+                self.end_headers()
+                self.wfile.write(extra_script)
+            elif self.path.startswith("/pf-"):
                 requests.append(self.path)
                 self.send_response(200)
                 self.send_header("Content-Length", str(len(payload)))
@@ -174,6 +181,13 @@ test -s /tmp/ksyms-db/kvm_ksyms.db
 printf 'INSTALLED_KSYMS_OK\\n'
 # OPTIONAL_INSTALLED_CHECKS
 ''')
+                    if args.check_script:
+                        digest = hashlib.sha256(extra_script).hexdigest()
+                        extra = (f'ftp -V -o /tmp/extra-check.sh http://10.0.2.2:{server.server_port}/extra-check.sh\n'
+                                 f'test "$(sha256 -q /tmp/extra-check.sh)" = {digest}\n'
+                                 '/bin/sh -e /tmp/extra-check.sh\n'
+                                 "printf 'INSTALLED_EXTRA_CHECK_OK\\n'\n").encode()
+                        answer = answer.replace(b'# OPTIONAL_INSTALLED_CHECKS\n', extra)
                     stage = 3
                 if answer is not None:
                     proc.stdin.write(answer); proc.stdin.flush()
@@ -197,6 +211,8 @@ printf 'INSTALLED_KSYMS_OK\\n'
                            b'\nNFS_PROTOCOL_OK: v3-tcp\r\n', b'\nINSTALLED_NFS_OK\r\n'):
                 if marker not in output:
                     raise RuntimeError('missing NFS verification: ' + repr(marker))
+        if args.check_script and b'\nINSTALLED_EXTRA_CHECK_OK\r\n' not in output:
+            raise RuntimeError('additional installed guest checks did not finish')
         if args.require_ksyms:
             for marker in (b'EFI_SYMBOLS_OK:', b'\nINSTALLED_KSYMS_OK\r\n'):
                 if marker not in output:

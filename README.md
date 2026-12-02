@@ -68,6 +68,19 @@ The initial running suite (`build/base-regress-fixed-test.log`) has exposed
 an `ieeefp/round` failure (`FLT_ROUNDS == 2` after setting upward rounding)
 and a `locale/uselocale` condition-variable timeout. Their causes remain under
 investigation; earlier focused smoke tests do not supersede these failures.
+Follow-up on the installed release passed the unmodified `ieeefp/round` test
+but reproduced the `locale/uselocale` timeout
+(`build/release-regress-http-test.log`). Direct probes at both -O0 and -O2
+show correct FCSR, libc `__flt_rounds()` and installed `FLT_ROUNDS`, while
+Clang's `__builtin_flt_rounds()` always returns 1
+(`build/rounding-diagnostic-test.log`). The retained world disk contains
+bootstrap resource headers mapping FLT_ROUNDS to that unsupported builtin;
+LLVM's LoongArch backend currently falls back to constant rounding mode 1.
+The builtin implementation and bootstrap header contamination both need work.
+Use `check-installed-release.py --check-script PATH` for focused guest checks;
+scripts are fetched over local HTTP with a checksum check, avoiding serial
+console quoting and large-input deadlocks. Diagnostic scripts that collect
+failures must be interpreted separately from the runner completion marker.
 
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both

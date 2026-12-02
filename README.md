@@ -20,6 +20,15 @@ Current milestone summary (2026-12-02):
 | Compiler | Release compiler subtree built under KVM; native Clang/LLD passed C and C++ containers/exceptions (`build/compiler-llvm-config-test.log`). | Installed by the completed world build; self-rebuild and broader regressions remain. |
 | Platform | QEMU virt works with one CPU and the tested device configurations. | SMP, remaining drivers and broader platform coverage. |
 
+Fresh installation now completes through the normal installer, including all four
+sets, GPT/FFS2 layout and EFI bootloader installation
+(`build/release-install-test.log`). Replacing the installed ESP loader with the
+cross-built multiuser-default fix allowed EFI boot, multiuser root login, DHCP,
+native C compilation/execution and clean shutdown
+(`build/installed-multiuser-test.log`). The published-layout build artifacts
+still contain the earlier loader and must be regenerated. PF/CARP are missing
+from GENERIC and pflogd fails during startup; these remain OS integration gaps.
+
 The detailed sections below retain historical test results and intermediate
 failures. A passing component test does not imply completion of the entire OS.
 

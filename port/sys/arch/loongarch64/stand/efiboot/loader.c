@@ -78,6 +78,47 @@ done:
     return status;
 }
 
+/* EFI load options may explicitly request -a or -s. An ordinary firmware
+ * boot has no options and must enter multiuser mode. Reject malformed or
+ * unsupported options rather than silently changing the requested mode. */
+static EFI_STATUS
+read_boot_options(EFI_HANDLE image, char *cmdline, UINTN capacity)
+{
+    EFI_LOADED_IMAGE *loaded;
+    EFI_STATUS status;
+    const CHAR16 *options;
+    UINTN count, i, out = 0;
+    int in_flags = 0;
+
+    status = st->BootServices->HandleProtocol(image, &loaded_guid, (VOID **)&loaded);
+    if (EFI_ERROR(status)) return status;
+    if (loaded->LoadOptionsSize == 0) return EFI_SUCCESS;
+    if (loaded->LoadOptions == NULL || loaded->LoadOptionsSize % sizeof(CHAR16))
+        return EFI_INVALID_PARAMETER;
+    count = loaded->LoadOptionsSize / sizeof(CHAR16);
+    if (count >= capacity) return EFI_BAD_BUFFER_SIZE;
+    options = loaded->LoadOptions;
+    for (i = 0; i < count; i++) {
+        CHAR16 c = options[i];
+        if (c == 0) {
+            while (++i < count)
+                if (options[i] != 0) return EFI_INVALID_PARAMETER;
+            break;
+        }
+        if (c == ' ' || c == '\t') {
+            in_flags = 0;
+            cmdline[out++] = ' ';
+        } else if (c == '-' && !in_flags) {
+            in_flags = 1;
+            cmdline[out++] = '-';
+        } else if (in_flags && (c == 'a' || c == 's')) {
+            cmdline[out++] = c;
+        } else return EFI_UNSUPPORTED;
+    }
+    cmdline[out] = 0;
+    return EFI_SUCCESS;
+}
+
 /* QEMU 11 virt-fdt-build.c installs this real platform tree as a ROM
  * at FDT_BASE, including firmware boots. Preserve it in loader-owned RAM;
  * EDK2 does not currently publish the standard FDT configuration table. */
@@ -200,7 +241,8 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     info->system_table = (UINTN)system;
     info->random_seeded = random_seeded;
     memcpy(info->bootduid, bootduid, sizeof(bootduid));
-    info->cmdline[0] = '-'; info->cmdline[1] = 's';
+    status = read_boot_options(image, info->cmdline, sizeof(info->cmdline));
+    if (EFI_ERROR(status)) return fail(L"boot options", status);
     for (i = 0; i < st->NumberOfTableEntries; i++)
         if (!memcmp(&st->ConfigurationTable[i].VendorGuid, &acpi_guid, sizeof(acpi_guid)))
             info->acpi_rsdp = (UINTN)st->ConfigurationTable[i].VendorTable;

@@ -44,6 +44,7 @@ __asm__(".text\n.balign 4\n"
 #define IPI_SHOOTDOWN_TEST (1U << 7)
 static unsigned int locked_count;
 static volatile unsigned int wake_requests[4], wake_replies[4];
+static volatile unsigned int idle_pending_checked[4];
 void cpu_idle_cycle(void);
 extern void loongarch_exception(void);
 extern char __bss_end[];
@@ -268,6 +269,25 @@ secondary(struct cpu_info *ci)
         panic("secondary TCFG");
     if (csr_read(LA_CSR_ECFG) != 0)
         panic("secondary ECFG");
+    /* No timer or IPI handler is enabled yet: sleeping here cannot be
+     * rescued by an unrelated interrupt. Check every scheduler work gate
+     * and the caller's interrupt-state contract before publishing ready.
+     */
+    splx(IPL_NONE);
+    for (unsigned int gate = 0; gate < 3; gate++) {
+        ci->ci_schedstate.spc_whichqs = gate == 0 ? 1U << 31 : 0;
+        ci->ci_want_resched = gate == 1;
+        ci->ci_ipending = gate == 2 ? 1 : 0;
+        cpu_idle_cycle();
+        if (!(csr_read(LA_CSR_CRMD) & LA_CRMD_IE))
+            panic("pending-work idle returned with interrupts disabled");
+        intr_disable();
+    }
+    ci->ci_schedstate.spc_whichqs = 0;
+    ci->ci_want_resched = 0;
+    ci->ci_ipending = 0;
+    idle_pending_checked[cpu] = 1;
+    splhigh();
     loongarch_ipi_init((1U << 5) | LOONGARCH_IPI_TLB | IPI_SHOOTDOWN_TEST |
         IPI_CODE_TEST | IPI_TIMER_TEST | IPI_IOCSR_TEST | IPI_EIO_ACK_TEST |
         LOONGARCH_IPI_WAKE,
@@ -488,6 +508,10 @@ primary(struct cpu_info *ci)
                 panic("idle wakeup timeout");
         }
     }
+    for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
+        if (idle_pending_checked[cpu] != 1)
+            panic("missing pending-work idle check");
+    putstr("SMP_IDLE_PENDING_OK: run queue, reschedule and software interrupt gates\n");
     putstr("SMP_WAKE_OK: remote work and idle wakeups\n");
     if (locked_count != PROBE_CPUS * 16)
         panic("pmap lock protected count");

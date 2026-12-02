@@ -5218,3 +5218,14 @@ frame capture is `build/installed-intc-sync-frame.png`. Four CPUs were exposed
 under KVM with userspace interrupt controllers; GENERIC still schedules on one
 CPU. This checkpoint updates the retained installed test system, not release
 sets, the installer image, or the other running build roots.
+
+
+The mapped secondary-entry probe now checks the production idle routine before
+installing any IPI or timer handler. On each AP, a nonempty run queue, pending
+reschedule, and pending software interrupt must independently prevent sleep;
+each return must have interrupts enabled. With no wake source installed, an
+incorrect sleep cannot be hidden by periodic interrupts. The two- and four-CPU
+KVM runs passed (`smp-idle-pending-validation.log`) and require the new
+`SMP_IDLE_PENDING_OK` marker in addition to the existing remote-wakeup and
+memory/interrupt checks. This is prerequisite validation, not evidence of MI
+scheduler integration or a fully multiprocessor GENERIC kernel.

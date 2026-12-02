@@ -5100,3 +5100,14 @@ objects and refreshes sources from the hash-pinned payload. The Xenocara
 library runner now accepts `XENOCARA_LIBRARY_START=mesa` after prerequisite
 libraries have been installed; it rejects invalid resume points and checks the
 Mesa prerequisite pkg-config entries before starting.
+
+
+The resumed runtime build successfully staged libc++abi and is compiling
+libc++. Once its native `CXX_DLOPEN_OK` test passes, an installation payload can
+be prepared with `tools/build-cxx-emutls-check.py --output NEW_DIRECTORY
+--resume /usr/obj/cxx-emutls.HcklrwHs --install` (on one command line). The
+installer repeats the staged test, backs up all replaced compiler/runtime
+files, installs the compiler aliases and libraries, and repeats the test using
+installed paths. A failed installation/test restores that backup. This
+installation path is prepared but has not yet been run; source/object and
+backup directories are retained until qualification completes.

@@ -11,7 +11,11 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', type=Path, required=True)
 parser.add_argument('--resume', help='retained guest /usr/obj/cxx-emutls.* directory')
+parser.add_argument('--install', action='store_true',
+                    help='qualify and install the retained compiler/runtime instead of building')
 args = parser.parse_args()
+if args.install and not args.resume:
+    parser.error('--install requires --resume')
 if args.resume and not re.fullmatch(r'/usr/obj/cxx-emutls\.[A-Za-z0-9]+', args.resume):
     parser.error('--resume must name a private cxx-emutls work directory')
 args.output.mkdir(parents=True, exist_ok=False)
@@ -30,6 +34,6 @@ for name, variable in [('clang', 'CXX_COMPILER_SHA256'),
                        ('runtime.tgz', 'CXX_SOURCE_SHA256')]:
     digest = hashlib.sha256((args.output/name).read_bytes()).hexdigest()
     prefix += f'export {variable}={digest}\n'
-(args.output/'check.sh').write_text(prefix +
-    (root/'bootstrap/user/cxx-emutls-build.sh').read_text())
+script = 'cxx-emutls-install.sh' if args.install else 'cxx-emutls-build.sh'
+(args.output/'check.sh').write_text(prefix + (root/'bootstrap/user'/script).read_text())
 print(f'Use --check-files {args.output} --check-script {args.output}/check.sh')

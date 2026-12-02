@@ -54,9 +54,11 @@ com* at mainbus0
 
 lsrtc0 at mainbus0
 
+uhci* at pci?
 ohci* at pci?
 ehci* at pci?
 xhci* at pci?
+usb* at uhci?
 usb* at ohci?
 usb* at ehci?
 usb* at xhci?

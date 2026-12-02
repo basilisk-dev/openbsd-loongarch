@@ -66,7 +66,7 @@ parser.add_argument('--entropy', action='store_true')
 parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 25))
 parser.add_argument('--require-interrupt', choices=['intx', 'msi', 'msix'])
 parser.add_argument('--virtio-intx', action='store_true')
-parser.add_argument('--usb-controller', choices=('xhci', 'ehci', 'ohci'), default='xhci', help='USB PCI controller for storage tests')
+parser.add_argument('--usb-controller', choices=('xhci', 'ehci', 'ohci', 'uhci'), default='xhci', help='USB PCI controller for storage tests')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'vioscsi', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
@@ -195,7 +195,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if args.disk_device == 'nvme':
         cmd[-2:] = ['-device', 'nvme,drive=disk,serial=loongarch-test,addr=2']
     if args.disk_device == 'usb':
-        usb_device = {'xhci': 'qemu-xhci', 'ehci': 'usb-ehci', 'ohci': 'pci-ohci'}[args.usb_controller]
+        usb_device = {'xhci': 'qemu-xhci', 'ehci': 'usb-ehci', 'ohci': 'pci-ohci', 'uhci': 'piix3-usb-uhci'}[args.usb_controller]
         cmd[-2:] = ['-device', usb_device + ',id=usbctl,addr=2' + (',p3=0' if args.usb2 else ''),
                      '-device', 'usb-storage,drive=disk,bus=usbctl.0']
     if args.efi_boot_root:

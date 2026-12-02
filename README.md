@@ -55,6 +55,15 @@ Select a controller with `tools/check-user.py --disk-device usb
 existing storage audit/write/read phases. The `--usb2` option continues to
 mean USB 2 devices attached through xHCI.
 
+UHCI is also enabled in GENERIC and RAMDISK; both native builds passed
+(`build/{generic,ramdisk}-uhci-validation.log`). QEMU `piix3-usb-uhci` passed
+the audit/write/reboot/read sequence with 512 MiB and 8 GiB RAM, using the
+PCI I/O-space register mapping and PCH INTx interrupts
+(`build/uhci-{storage,highmem}-{audit,write,read}-validation.log`). Use
+`--usb-controller uhci --kernel build/generic-uhci-export/bsd` with the same
+storage test phases. This addition is also pending release-media integration;
+the firmware, physical-hardware and forced high-address DMA limits above apply.
+
 The matching GENERIC kernel supports crash dumps: a 192 MiB, one-CPU KVM
 guest wrote its RAM to the virtio-blk swap partition, rebooted, recovered it
 with normal early-boot savecore, and read the saved kernel log with
@@ -1048,6 +1057,7 @@ unlisted device or physical LoongArch machine is claimed supported.
 | NVMe | QEMU NVMe 1.4 root disk, FFS writes and reboot persistence, clean fsck | Sustained load, error recovery |
 | USB xHCI / mass storage | USB 2 and USB 3 root boot, persistent FFS writes and clean fsck | Storage hotplug and error recovery |
 | USB EHCI / OHCI | Native GENERIC and RAMDISK builds; QEMU USB-root boot, PCH INTx, persistent FFS writes and clean fsck through each controller | Installer integration, firmware boot, high-memory DMA, hotplug and error recovery |
+| USB UHCI | Native GENERIC and RAMDISK builds; QEMU USB-root boot through PCI I/O space, PCH INTx, persistent FFS writes and clean fsck at 512 MiB and 8 GiB RAM | Installer integration, firmware boot, forced high-address DMA, hotplug and error recovery |
 | USB keyboard / mouse | wscons input before and after detach/reattach | Unplug with open descriptors, layouts, graphical-console integration |
 | RTC / ACPI GED | LS7A boot time and hardware clock writes; GED poweroff after disk sync | RTC alarms, firmware/ACPI integration |
 | Display | None | Console framebuffer, then graphics/Xenocara |

@@ -43,8 +43,12 @@ interrupts, passed fsck, wrote files/links and verified their contents after
 a second boot (`build/{ehci,ohci}-storage-{audit,write,read}-validation.log`).
 The xHCI/MSI-X audit also passed (`build/xhci-controllers-audit-validation.log`).
 These controller additions are not yet in the release artifacts above.
-Tests use direct ELF boot, one CPU and 512 MiB RAM; physical controllers,
-firmware boot from these USB controllers and high-memory DMA remain untested.
+Tests use direct ELF boot and one CPU. The audit/write/reboot/read sequence
+also passed with 8 GiB RAM on both controllers
+(`build/{ehci,ohci}-highmem-{audit,write,read}-validation.log`), in addition to
+the initial 512 MiB tests. These tests do not establish which physical pages
+each DMA transfer used. Forced high-address/bounce-buffer transfers, physical
+controllers and firmware boot from these USB controllers remain untested.
 Select a controller with `tools/check-user.py --disk-device usb
 --usb-controller ehci` (or `ohci`), using
 `--kernel build/generic-usb-controllers-export/bsd --accel kvm` and the

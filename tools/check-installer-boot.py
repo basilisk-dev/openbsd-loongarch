@@ -13,6 +13,7 @@ import time
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
+parser.add_argument('--accel', choices=('kvm', 'tcg'), default='kvm')
 parser.add_argument('--kernel', type=Path, default=root / 'build/bsd.installer.native')
 parser.add_argument('--efi-media', type=Path)
 parser.add_argument('--prepare-disk', action='store_true', help='exercise installer disk/boot hooks on a fresh disposable disk')
@@ -38,7 +39,7 @@ if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
     parser.error('--log-prefix must be a filename prefix')
 log = root / 'build' / f'{args.log_prefix}-test.log'
 with tempfile.TemporaryDirectory(prefix='installer-boot-') as temp:
-    command = [args.qemu, '-machine', 'virt', '-accel', 'tcg', '-cpu', 'la464',
+    command = [args.qemu, '-machine', 'virt', '-accel', args.accel, '-cpu', 'host' if args.accel == 'kvm' else 'la464',
                '-m', '1024M', '-smp', '1', '-nographic', '-monitor', 'none',
                '-nic', 'none', '-no-reboot']
     if args.https_port:

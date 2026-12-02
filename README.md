@@ -3577,8 +3577,17 @@ request/reply rounds (`build/smp-mapped-entry-fixed-repeat.log`). The fixture
 uses a small RWX mapping for bring-up; this does not validate final kernel
 mapping protections, EFI secondary entry or scheduler/pmap concurrency.
 GENERIC includes the trampoline, but CPU attachment still does not start
-secondaries. Native integration is building in
-`build/generic-secondary-native-test.log`; build/export/reboot are pending.
+secondaries. Native compilation/link and synced shutdown passed in
+`build/generic-secondary-native-test.log`; matching kernel/relink export is
+`build/generic-secondary-export` (423 objects), retained build disk
+`build/generic-secondary-result.img`. Installation/relink passed in
+`build/installed-secondary-update-test.log`. The subsequent EFI boot passed
+native compilation, PF allow/block/restore and CARP interface creation,
+NFSv2/UDP and NFSv3/UDP/TCP, kernel-symbol access, trampoline/mailbox-argument
+symbol checks and sndiod playback (`build/secondary-services-test.log`).
+The captured two-second stereo signal passed host verification, and the
+guest synced and powered off. These installed-system checks use one CPU;
+the mapped secondary execution evidence comes from the standalone tests.
 
 `tlb_shootdown.c` now provides a synchronous full-TLB invalidation primitive
 for a caller-retained list of online CPUs. Each CPU has request/completion
@@ -3599,7 +3608,9 @@ additional concurrent-sender requests. A separate build-only mutation that
 acknowledged requests without executing the flush was rejected with
 `stale remote mapping` (`build/smp-shootdown-negative.log`). Production
 sources were not modified for that negative control. This addition postdates
-the running native secondary-entry build; native integration is pending.
+the validated native secondary-entry build; native integration is now
+building in `build/generic-shootdown-native-test.log`, with export/reboot
+still pending.
 
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts

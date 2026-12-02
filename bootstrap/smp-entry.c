@@ -67,6 +67,13 @@ panic(const char *fmt, ...)
 {
     intr_disable();
     putstr("SMP_START_FAILED: "); putstr(fmt); putstr("\n");
+    unsigned int status, enabled;
+    __asm__ volatile("iocsrrd.w %0, %1" : "=r"(status) : "r"(0x1000) : "memory");
+    __asm__ volatile("iocsrrd.w %0, %1" : "=r"(enabled) : "r"(0x1004) : "memory");
+    putstr("IPI_FAILURE status/enabled/estat/ecfg: ");
+    puthex(status); puthex(enabled);
+    puthex(csr_read(LA_CSR_ESTAT)); puthex(csr_read(LA_CSR_ECFG));
+    putstr("\n");
     unsigned long address = 0x100e001cUL;
     if (csr_read(LA_CSR_CRMD) & LA_CRMD_PG)
         address |= 0x9000000000000000UL;

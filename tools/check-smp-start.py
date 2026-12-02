@@ -11,6 +11,8 @@ import time
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
+parser.add_argument('--kernel-irqchip', choices=('on', 'off'), default='on',
+                    help='KVM interrupt-controller location; CPU acceleration remains KVM')
 mode = parser.add_mutually_exclusive_group()
 mode.add_argument('--interrupts', action='store_true', help='exercise kernel exception/IPI dispatch')
 mode.add_argument('--atomics', action='store_true', help='exercise concurrent upstream atomic and lock primitives')
@@ -26,7 +28,7 @@ for cpus in (2, 4):
     with tempfile.TemporaryDirectory(prefix='loong-'+prefix+'-') as tmp:
         endpoint = str(Path(tmp)/'qmp')
         debug_args = ['-gdb', f'unix:{tmp}/gdb,server=on,wait=off'] if args.mapped_entry else []
-        proc = subprocess.Popen([qemu, '-machine', 'virt', '-accel', 'kvm',
+        proc = subprocess.Popen([qemu, '-machine', 'virt', '-accel', f'kvm,kernel-irqchip={args.kernel_irqchip}',
             '-cpu', 'host', '-m', '512M', '-smp', str(cpus), '-nographic',
             '-monitor', 'none', '-nic', 'none', '-no-reboot', '-S',
             '-qmp', f'unix:{endpoint},server=on,wait=off',

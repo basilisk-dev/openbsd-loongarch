@@ -3852,6 +3852,25 @@ free. The captured secondary CPUs were idle with interrupts enabled, and
 CPU0 reported no pending interrupt. The missing replies remain unexplained;
 this is evidence for further IPI/controller investigation, not a resolved bug.
 
+The next instrumented failure captured an enabled controller reason with no
+CPU interrupt: `IPI_STATUS=0x8`, `IPI_ENABLE=0x4e`, `ESTAT=0`, `ECFG=0x1000`
+on CPU0 after a missing CPU3 instruction-test reply
+(`build/ipi-controller-pending-without-interrupt.log` and its `-state.log`).
+This is consistent with a host interrupt-controller race rather than a
+secondary CPU failing to execute the request. The running host reports
+`7.1.13-aosc-main-4k`. In the upstream
+[Linux 7.1.13 IPI implementation](https://github.com/gregkh/linux/blob/v7.1.13/arch/loongarch/kvm/intc/ipi.c),
+status changes are locked but interrupt assertion/deassertion follows unlock;
+newer upstream code keeps these operations under the same lock. Exact AOSC
+patch correspondence and causality remain to be established.
+
+`tools/check-smp-start.py --kernel-irqchip off` selects QEMU's userspace
+interrupt controller while retaining `-accel kvm -cpu host`. A two-/four-CPU
+smoke test passed (`build/ipi-userspace-controller-validation.log`); a bounded
+comparison stress run is in progress in
+`build/ipi-userspace-controller-stress.log`. The default remains the host
+controller, and no host kernel changes have been made.
+
 Local timer interrupt registration now occurs in `cpu_startclock()`, alongside
 per-CPU clockintr initialization, rather than in the boot CPU's global
 `cpu_initclocks()`. This prepares the per-CPU start path without enabling AP

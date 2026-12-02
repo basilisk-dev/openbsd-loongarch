@@ -1,0 +1,35 @@
+.Dd December 2, 2026
+.Dt STRINGS 1
+.Os
+.Sh NAME
+.Nm strings
+.Nd print readable strings from files
+.Sh SYNOPSIS
+.Nm
+.Op Fl af
+.Op Fl n Ar length
+.Op Fl t Ar radix
+.Op Ar file ...
+.Sh DESCRIPTION
+.Nm
+prints sequences of printable characters and tabs from each input file.
+With no files, it reads standard input.
+The default minimum sequence length is four bytes.
+This LoongArch version uses LLVM and scans the entire input.
+.Bl -tag -width Ds
+.It Fl a
+Accepted for compatibility; the entire input is always scanned.
+.It Fl f
+Prefix each string with the file name.
+.It Fl n Ar length
+Set the minimum string length to a positive integer.
+.It Fl t Ar radix
+Prefix each string with its byte offset in octal
+.Pq Cm o ,
+decimal
+.Pq Cm d ,
+or hexadecimal
+.Pq Cm x .
+.El
+.Sh SEE ALSO
+.Xr od 1

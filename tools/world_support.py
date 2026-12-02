@@ -36,6 +36,7 @@ def install(stage, *, seed_generators=True):
         shutil.copy2(ROOT/'upstream/openbsd-8.0/lib/libcrypto'/name, stage/'etc/ssl'/name)
     (stage/'etc/world-mk.conf').write_text('BUILDUSER=root\nWOBJGROUP=wheel\n')
     shutil.copy2(ROOT/'bootstrap/user/world-build.sh', stage/'etc/world-build.sh')
+    shutil.copy2(ROOT/'bootstrap/user/binary-tools-check.sh', stage/'etc/binary-tools-check.sh')
     # The bundled Texinfo predates LoongArch. Adapt its CPU whitelist without
     # modifying the authenticated release tree.
     texinfo = Path('gnu/usr.bin/texinfo')

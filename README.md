@@ -3624,3 +3624,30 @@ container contents. The guest then synced disks and powered down. This proves
 a native build and these runtime checks, not a clean compiler bootstrap cycle,
 the full compiler regression suite, or installation of a complete base system.
 The separate world build remains in progress in `build/world-share-test.log`.
+
+The LoongArch binary utilities now use release LLVM implementations for
+`objcopy`, `objdump`, `readelf`, `addr2line`, `strings`, and `c++filt`, alongside
+LLVM `ar`/`ranlib`/`strip` and the native BSD `nm`. LoongArch excludes the old
+binutils utility subtree, which has no LoongArch BFD target. Other architectures
+retain their existing selection. This does not provide a native debugger.
+LLVM command options are not identical to GNU binutils; the installed manuals
+describe the selected implementations.
+
+`build/binary-tools-runtime-test.log` records a successful native KVM build,
+installation, and `BINARY_TOOLS_OK` runtime check. The check preserves ELF
+relocations across objcopy, links and runs the copied object, decodes LoongArch
+instructions, resolves a source line, demangles a C++ symbol, extracts strings,
+separates debug data, and executes the stripped program. The LLVM shared library
+must be installed before replacing `strip`, which installation itself invokes.
+This validates these utility operations, not the entire base build or all GNU
+command-line compatibility. Reproduce on a retained compiler/world disk with:
+
+```sh
+python3 tools/build-world-updates.py --binary-tools-only \
+    --output build/binary-tools-updates.img
+sg kvm -c 'python3 tools/check-user.py qemu-system-loongarch64 \
+    build/world-llvm-config-result.img --kernel build/bsd.native-efi \
+    --source-image build/binary-tools-updates.img --require-binary-tools \
+    --accel kvm --save-image build/binary-tools-result.img \
+    --log-prefix binary-tools'
+```

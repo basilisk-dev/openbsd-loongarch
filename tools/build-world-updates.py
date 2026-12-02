@@ -8,6 +8,8 @@ from world_support import install, install_perl
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--perl-archive', type=Path, help='validated native Perl runtime archive')
+parser.add_argument('--binary-tools-only', action='store_true',
+    help='build and validate binary utilities on a retained compiler/world disk')
 parser.add_argument('--resume-after-clean', type=Path, metavar='BUILD_LOG',
     help='reuse a retained build after its log proves generator/object setup and clean completed')
 parser.add_argument('--output', type=Path, default=root/'build/world-updates.img',
@@ -46,6 +48,17 @@ set -eu
 cp -Rp /mnt/root/. /
 exec /bin/sh /etc/world-build.sh MODE
 '''.replace('MODE', '--resume-after-clean' if args.resume_after_clean else ''))
+if args.binary_tools_only:
+    (stage/'check.sh').write_text('''#!/bin/sh
+set -eu
+export MAKECONF=/etc/world-mk.conf
+ulimit -d 6291456
+trap 'status=$?; sync; if test "$status" -ne 0; then echo BINARY_TOOLS_FAILED: status $status; /sbin/halt -p; fi' EXIT
+cp -Rp /mnt/root/. /
+/sbin/ldconfig
+/bin/sh /etc/binary-tools-check.sh --build
+sync
+''')
 size = sum(p.stat().st_size for p in stage.rglob('*') if p.is_file() and not p.is_symlink())
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),
     '--output', str(args.output), '--size-mib', str(max(64, (size*2+(1<<20)-1)//(1<<20)))], check=True)

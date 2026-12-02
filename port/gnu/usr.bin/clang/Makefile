@@ -26,7 +26,7 @@ SUBDIR+=include/llvm/${arch}
 SUBDIR+=libLLVM
 SUBDIR+=llvm-config
 .if ${MACHINE_ARCH} == "loongarch64"
-SUBDIR+=llvm-size
+SUBDIR+=llvm-size llvm-strings llvm-cxxfilt
 .endif
 
 SUBDIR+=libclangSupport

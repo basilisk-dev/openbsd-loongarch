@@ -22,7 +22,10 @@ SUBDIR+=	binutils
       ${MACHINE_CPU} != "riscv64" && ${MACHINE_CPU} != "loongarch64"
 SUBDIR+=	binutils
 .endif
+# LoongArch uses the release LLVM binary utilities.
+.if ${MACHINE_CPU} != "loongarch64" || make(obj)
 SUBDIR+=	binutils-2.17
+.endif
 
 # Do these last; texinfo builds the info 'dir' file, perl must be after binutils
 SUBDIR+=	perl texinfo

@@ -1,0 +1,30 @@
+.Dd December 2, 2026
+.Dt C++FILT 1
+.Os
+.Sh NAME
+.Nm c++filt
+.Nd demangle C++ symbol names
+.Sh SYNOPSIS
+.Nm
+.Op Fl npt
+.Op Ar symbol ...
+.Sh DESCRIPTION
+.Nm
+uses the LLVM demangler to translate encoded symbol names into readable names.
+Unrecognized names are printed unchanged.
+If no symbols are specified, it reads standard input and demangles names
+within each line, preserving surrounding text.
+.Bl -tag -width Ds
+.It Fl n
+Do not remove a leading underscore before demangling.
+.It Fl p
+Omit function parameters and return types.
+.It Fl t
+Attempt to demangle type encodings as well as symbol names.
+.El
+.Pp
+The
+.Fl -help
+option lists additional options.
+.Sh SEE ALSO
+.Xr nm 1

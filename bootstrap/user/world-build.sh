@@ -125,13 +125,19 @@ fresh) ;;
     (cd /usr/src/sbin/disklabel && make clean)
     # Likewise, missing xargs can leave an empty magic database fragment.
     (cd /usr/src/usr.bin/file && make clean)
+    # Add object directories for new LLVM tools in a retained world build.
+    for tool in llvm-strings llvm-cxxfilt; do
+        (cd /usr/src/gnu/usr.bin/clang/$tool && make obj)
+    done
     cd /usr/src
     test -d /usr/obj/lib
     for tool in yacc tsort awk m4 lex nm mktemp sort join lorder; do
         command -v "$tool" > /dev/null
     done
     printf 'WORLD_RESUME_PREPARED_OK: reuse prior generator and object setup\n'
+    /bin/sh /etc/binary-tools-check.sh --build
     make build
+    /bin/sh /etc/binary-tools-check.sh
     printf 'WORLD_BUILD_OK: resumed release make build completed\n'
     sync
     exit 0
@@ -151,5 +157,6 @@ cd /usr/src
 make -j 2 obj
 printf 'WORLD_OBJECTS_OK: release source object-directory traversal\n'
 make build
+/bin/sh /etc/binary-tools-check.sh
 printf 'WORLD_BUILD_OK: release make build completed\n'
 sync

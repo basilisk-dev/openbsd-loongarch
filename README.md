@@ -81,6 +81,15 @@ Use `check-installed-release.py --check-script PATH` for focused guest checks;
 scripts are fetched over local HTTP with a checksum check, avoiding serial
 console quoting and large-input deadlocks. Diagnostic scripts that collect
 failures must be interpreted separately from the runner completion marker.
+The locale timeout was isolated to the upstream test's handoff race:
+tracing shows the main thread's step-3 signal completing before the child
+enters its step-2 wait. The original and traced tests each timed out three
+times; keeping all locale assertions but protecting a shared handoff predicate
+with the mutex passed three times (`build/locale-handoff-trace-test.log`).
+Generate this comparison with `tools/build-locale-handoff-check.py`, then use
+its output with the installed guest's `--check-script` option. This diagnoses
+the observed missed wakeup, not comprehensive pthread correctness; the full
+unmodified suite continues to report its original failures.
 
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both

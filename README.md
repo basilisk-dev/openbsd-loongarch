@@ -4720,3 +4720,12 @@ reported `libpng passes test` and `XENOCARA_PNG_OK` in
 `build/xenocara-png-test.log`; the installed-system harness completed synced
 shutdown (`build/xenocara-png-validation.log`). No libpng source adaptations
 were needed. This is a library checkpoint, not completion of Xenocara.
+
+Native FreeType built and passed glyph rasterization checks on the Xenocara
+checkpoint. `bootstrap/user/xenocara-freetype-check.sh` links a native client
+against the installed shared library, loads the release DejaVu Sans font,
+and renders A through Z at 32 pixels. All 26 glyphs had valid advances and
+nonempty grayscale coverage (total 1104017). See
+`build/xenocara-freetype-test.log` and
+`build/xenocara-freetype-validation.log` for the successful build, runtime
+checks and synced shutdown. No FreeType source adaptations were needed.

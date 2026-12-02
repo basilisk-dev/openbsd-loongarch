@@ -28,6 +28,9 @@ with tarfile.open(archive, 'w:gz') as stream:
                  'gnu/llvm/libcxxabi', 'gnu/llvm/libunwind', 'gnu/llvm/libc']:
         stream.add(root/'upstream/openbsd-8.0'/name, arcname=name)
 prefix = ''
+check = args.output/'runtime-check.sh'
+check.write_bytes((root/'bootstrap/user/cxx-dlopen-check.sh').read_bytes())
+prefix += 'export CXX_CHECK_SHA256=' + hashlib.sha256(check.read_bytes()).hexdigest() + '\n'
 if args.resume:
     prefix += f'export CXX_REBUILD_WORK={args.resume}\n'
 for name, variable in [('clang', 'CXX_COMPILER_SHA256'),

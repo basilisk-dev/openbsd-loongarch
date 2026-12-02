@@ -5111,3 +5111,12 @@ files, installs the compiler aliases and libraries, and repeats the test using
 installed paths. A failed installation/test restores that backup. This
 installation path is prepared but has not yet been run; source/object and
 backup directories are retained until qualification completes.
+
+
+Runtime qualification now also links ordinary shared and fully static C++
+executables against the candidate libraries. Both use `std::thread`, throw and
+catch exceptions, verify independent nontrivial TLS values, and require both
+TLS destructors after joining. All three variants passed the Linux host
+preflight; their OpenBSD results remain pending. Installation payloads pin and
+fetch the current fixture separately, so a retained runtime build is tested
+with the latest checks before and after installation.

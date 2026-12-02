@@ -76,3 +76,35 @@ int main(void)
 SOURCE_END
 "$CC" -O2 -Wall -Wextra -Werror -pthread main.c -o check
 LD_LIBRARY_PATH="$CXX_RUNTIME_DIR" ./check
+# Exercise the ordinary shared and static C++ runtime entry paths as well.
+# The plugin test above intentionally used a pure C host to avoid preloading
+# libc++abi; these executables additionally cover std::thread startup/join.
+cat > linked.cpp <<'SOURCE_END'
+#include <atomic>
+#include <cassert>
+#include <cstdio>
+#include <thread>
+extern "C" int probe(const char *, const char *);
+extern "C" int destructors(void);
+static std::atomic<int> changed(0);
+static void worker(const char *value)
+{
+    assert(probe("initial", value) == 0);
+    ++changed;
+    while (changed.load() != 2) std::this_thread::yield();
+    assert(probe(value, "finished") == 0);
+}
+int main()
+{
+    std::thread a(worker, "first"), b(worker, "second");
+    a.join();
+    b.join();
+    assert(destructors() == 2);
+    std::puts("CXX_LINKED_OK: std::thread, exceptions, isolated TLS and destructors");
+}
+SOURCE_END
+"$CXX" -O2 -std=c++17 -pthread plugin.cpp linked.cpp -L"$CXX_RUNTIME_DIR" -o linked
+LD_LIBRARY_PATH="$CXX_RUNTIME_DIR" ./linked
+"$CXX" -O2 -std=c++17 -pthread -static plugin.cpp linked.cpp \
+    -L"$CXX_RUNTIME_DIR" -o linked-static
+./linked-static

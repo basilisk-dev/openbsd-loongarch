@@ -3548,6 +3548,18 @@ passed the full two-second stereo signal check, and shutdown synced cleanly.
 This validates inclusion in the working single-CPU kernel; it does not
 establish full SMP. The public-style release sets still need regeneration.
 
+The subsequent `loongarch_ipi_boot()` addition moves the tested QEMU direct
+boot mailbox protocol into the same kernel driver. It validates the target
+and entry alignment, publishes high/low entry words in order, clears only
+the startup bit remotely, and sends a fresh wakeup. The caller must retry
+until shared state acknowledges secondary entry; this is not a complete
+CPU-start API or an EFI startup claim. The interrupt probe now uses this
+kernel helper for all secondary starts. Fifty repetitions at two and four
+CPUs passed (100 KVM boots, 25,600 ordinary IPI rounds plus 200 high-bit
+deliveries) in `build/smp-kernel-mailbox-repeat.log`. This later helper is
+not yet in the native `generic-ipi-export`; its native integration remains
+pending with the secondary MMU/stack/cpu_info entry work.
+
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts
 disabled, and dispatch uses that same CPU's table. This permits future CPUs to

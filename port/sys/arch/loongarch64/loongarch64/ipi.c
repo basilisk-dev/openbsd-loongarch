@@ -9,6 +9,8 @@
 #define IPI_ENABLE 0x1004
 #define IPI_CLEAR  0x100c
 #define IPI_SEND   0x1040
+#define IPI_MAIL_SEND 0x1048
+#define IPI_ANY_SEND  0x1158
 
 static unsigned int
 ipi_read(unsigned int reg)
@@ -22,6 +24,33 @@ static void
 ipi_write(unsigned int reg, unsigned int value)
 {
 	__asm__ volatile("iocsrwr.w %0, %1" :: "r"(value), "r"(reg) : "memory");
+}
+
+static void
+ipi_write64(unsigned int reg, unsigned long value)
+{
+	__asm__ volatile("iocsrwr.d %0, %1" :: "r"(value), "r"(reg) : "memory");
+}
+
+void
+loongarch_ipi_boot(unsigned int cpuid, unsigned long entry)
+{
+	unsigned long target = (unsigned long)cpuid << 16;
+
+	if (cpuid >= 1024 || entry == 0 || (entry & 3))
+		panic("ipi_boot: invalid CPU or entry");
+	/* ROM polls the low mailbox word. Publish the high half first. */
+	ipi_write64(IPI_MAIL_SEND,
+	    (entry & 0xffffffff00000000UL) | 0x80000004UL | target);
+	ipi_write64(IPI_MAIL_SEND, (entry << 32) | 0x80000000UL | target);
+	__asm__ volatile("dbar 0" ::: "memory");
+	/* A retry must create a fresh transition if the earlier startup bit
+	 * stayed pending while the ROM entered IDLE. Only clear bit 0;
+	 * other reasons can belong to a CPU that has just acknowledged entry.
+	 */
+	ipi_write64(IPI_ANY_SEND, (1UL << 32) | 0x80000000UL |
+	    IPI_CLEAR | target);
+	loongarch_ipi_send(cpuid, 1);
 }
 
 static void

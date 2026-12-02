@@ -35,11 +35,13 @@ iowrite(unsigned int reg, unsigned int value)
     __asm__ volatile("iocsrwr.w %0, %1" :: "r"(value), "r"(reg) : "memory");
 }
 #endif
+#ifndef PROBE_IRQ
 static void
 mailwrite(u64 value)
 {
     __asm__ volatile("iocsrwr.d %0, %1" :: "r"(value), "r"(0x1048UL) : "memory");
 }
+#endif
 static void
 barrier(void)
 {
@@ -65,6 +67,7 @@ send(unsigned int cpu, unsigned int bit)
 #endif
 }
 
+#ifndef PROBE_IRQ
 static void
 startup_send(unsigned int cpu)
 {
@@ -78,6 +81,7 @@ startup_send(unsigned int cpu)
     barrier();
     send(cpu, 0);
 }
+#endif
 
 static void
 hex(unsigned int value)
@@ -232,10 +236,14 @@ probe_main(void)
         /* Retry until the ROM has cleared its mailbox and entered its wait.
          * High word precedes the low word observed by the ROM wait loop. */
         for (unsigned int retry = 0; ready[cpu] != cpu && retry < 100000; retry++) {
+#ifdef PROBE_IRQ
+            loongarch_ipi_boot(cpu, entry);
+#else
             mailwrite((entry & 0xffffffff00000000UL) | 0x80000004UL | (u64)cpu << 16);
             mailwrite((entry << 32) | 0x80000000UL | (u64)cpu << 16);
             barrier();
             startup_send(cpu);
+#endif
             for (volatile unsigned int delay = 0; delay < 1000; delay++)
                 ;
         }

@@ -10,5 +10,10 @@ struct trapframe;
 void loongarch_ipi_init(unsigned int,
     void (*)(void *, unsigned int, struct trapframe *), void *);
 void loongarch_ipi_send(unsigned int, unsigned int);
+/* One attempt at the QEMU direct-boot ROM mailbox protocol. The caller
+ * supplies a stable entry address and retries until shared startup state
+ * acknowledges entry. This does not initialize MMU, stack or cpu_info.
+ */
+void loongarch_ipi_boot(unsigned int, unsigned long);
 
 #endif

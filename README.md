@@ -55,6 +55,16 @@ cleans compiler objects and archives, rebuilds with those installed tools,
 and requires the rebuilt compiler's C/C++ runtime checks. This does not by
 itself prove a clean world rebuild or bit-for-bit compiler reproducibility.
 
+Upstream libc and pthread regression coverage is being established separately.
+`tools/build-base-regress-updates.py` stages unmodified release test sources;
+run its `build/base-regress-updates.img` payload on a disposable copy of the
+completed world disk with `tools/check-user.py --require-base-regress`, KVM,
+the current GENERIC kernel, and separate result/log paths. The guest runs both
+suites with `REGRESS_FULL=yes`, records `/var/regress/{libc,libpthread}.log`,
+and fails on build errors, unexpected failures or unexpected passes. Review
+SKIP/XFAIL entries explicitly; a suite-completion marker does not mean every
+test ran or passed. No complete regression pass is claimed yet.
+
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both
 QEMU `usb-ehci` and `pci-ohci` booted the storage fixture, delivered PCH INTx

@@ -46,8 +46,11 @@ virtio-blk swap partition, rebooted, recovered it with normal early-boot
 savecore, and read the saved kernel log with libkvm/dmesg
 (`build/crash-dump-early-validation.log`). The native build and installed
 kernel relink passed (`build/generic-dump-fixed-validation.log` and
-`build/installed-dump-recovery-update-test.log`). Dump support is not yet in
-the release sets above. Dumps after an actual panic, other storage controllers,
+`build/installed-dump-recovery-update-test.log`). The release sets above now
+include this matching kernel and relink archive; contents, SHA256 checks and
+extraction passed (`build/release-dump-validation.log` and
+`build/release-dump-extraction.log`). Fresh installation of this refresh and
+the current installer-media rebuild are pending. Dumps after an actual panic, other storage controllers,
 larger guests and SMP remain unverified.
 
 To repeat the dump test, use a disposable copy of the installed test disk,

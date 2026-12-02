@@ -52,6 +52,16 @@ putstr(const char *s)
     }
 }
 
+static void
+puthex(unsigned long value)
+{
+    char hex[18];
+    for (unsigned int n = 0; n < 16; n++)
+        hex[n] = "0123456789abcdef"[(value >> (60 - n * 4)) & 15];
+    hex[16] = ' '; hex[17] = 0;
+    putstr(hex);
+}
+
 void
 panic(const char *fmt, ...)
 {
@@ -291,8 +301,12 @@ primary(struct cpu_info *ci)
             unsigned long spins = 0;
             while (replies[cpu] != 128 + round && ++spins < 100000000)
                 __asm__ volatile("dbar 0" ::: "memory");
-            if (replies[cpu] != 128 + round)
+            if (replies[cpu] != 128 + round) {
+                putstr("IFLUSH_TIMEOUT cpu/round/replies/request/done: ");
+                puthex(cpu); puthex(round); puthex(replies[cpu]);
+                puthex(cpus[cpu].ci_tlb_request); puthex(cpus[cpu].ci_tlb_done);
                 panic("remote instruction timeout");
+            }
         }
     }
     putstr("SMP_IFLUSH_OK: remote code replacement and acknowledgements\n");

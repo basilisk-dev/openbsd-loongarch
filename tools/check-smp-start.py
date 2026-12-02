@@ -25,11 +25,12 @@ for cpus in (2, 4):
     events = []
     with tempfile.TemporaryDirectory(prefix='loong-'+prefix+'-') as tmp:
         endpoint = str(Path(tmp)/'qmp')
+        debug_args = ['-gdb', f'unix:{tmp}/gdb,server=on,wait=off'] if args.mapped_entry else []
         proc = subprocess.Popen([qemu, '-machine', 'virt', '-accel', 'kvm',
             '-cpu', 'host', '-m', '512M', '-smp', str(cpus), '-nographic',
             '-monitor', 'none', '-nic', 'none', '-no-reboot', '-S',
             '-qmp', f'unix:{endpoint},server=on,wait=off',
-            '-kernel', str(root/'build'/f'{prefix}-{cpus}.elf')],
+            '-kernel', str(root/'build'/f'{prefix}-{cpus}.elf')] + debug_args,
             stdin=subprocess.DEVNULL, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
         try:
             with socket.socket(socket.AF_UNIX) as sock:
@@ -59,6 +60,28 @@ for cpus in (2, 4):
                             assert event['data']['reason'] == 'guest-shutdown', event
                             break
             assert proc.wait(timeout=5) == 0
+        except (TimeoutError, RuntimeError):
+            if args.mapped_entry and proc.poll() is None:
+                commands = [f'symbol-file -o 0xffff800000000000 {root}/build/{prefix}-{cpus}.elf',
+                            f'target remote {tmp}/gdb', 'info threads',
+                            'thread apply all x/8i $pc', 'p pmap_owner',
+                            'p shootdown_lock', 'p ready', 'p replies',
+                            'p shootdown_done', 'p locked_count']
+                for cpu in range(cpus):
+                    for field in ('ci_cpl', 'ci_idepth', 'ci_pmap_depth',
+                                  'ci_tlb_request', 'ci_tlb_done'):
+                        commands.append(f'p cpus[{cpu}].{field}')
+                commands.append('detach')
+                command = ['gdb', '-nx', '-batch']
+                for item in commands:
+                    command += ['-ex', item]
+                try:
+                    debug = subprocess.run(command, stdout=subprocess.PIPE,
+                        stderr=subprocess.STDOUT, timeout=15)
+                    (root/'build'/f'{prefix}-{cpus}-stall.log').write_bytes(debug.stdout)
+                except (OSError, subprocess.TimeoutExpired) as error:
+                    (root/'build'/f'{prefix}-{cpus}-stall.log').write_text(str(error))
+            raise
         finally:
             if proc.poll() is None:
                 proc.kill()

@@ -3822,7 +3822,17 @@ The normal GENERIC rebuild (without the hatch option) completed in
 `build/generic-ap-hatch-native-validation.log`, with 427 exported objects in
 `build/generic-ap-hatch-export`. Its installed EFI update passed in
 `build/installed-ap-hatch-update-validation.log`. This native snapshot predates
-the physical-record table fix; installed service regression testing is pending.
+the physical-record table fix. Installed service regression testing passed in
+`build/ap-hatch-services-test.log`: four exposed CPUs with one active, PF
+traffic checks, NFSv2/UDP and NFSv3/UDP/TCP, native compilation, kernel symbols,
+and 64 fork/COW/shared/protect/unmap cycles. Audio waveform validation passed
+on `build/ap-hatch-services-playback.wav` (2.000 seconds, 479 central positive
+crossings, stereo correlation -1).
+
+The standalone mapped-entry checker now collects GDB CPU/lock/generation
+state if a live guest times out. Its instruction-replacement failure message
+also includes the CPU, round, reply count and TLB generations. These are
+diagnostics, not a fix for the intermittent failure.
 
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts

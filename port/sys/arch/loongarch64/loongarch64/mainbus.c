@@ -7,10 +7,6 @@
 #include <machine/intc.h>
 #include <machine/secondary.h>
 
-#ifdef MULTIPROCESSOR
-#error "Mainbus secondary CPU attachment is not implemented"
-#endif
-
 static int mainbus_match(struct device *, void *, void *);
 static void mainbus_attach(struct device *, struct device *, void *);
 static int mainbus_print(void *, const char *);
@@ -118,7 +114,16 @@ mainbus_attach(struct device *parent, struct device *self, void *aux)
 	    mainbus_ncpus, ma.ma_cpuid);
 	if (config_found(self, &ma, mainbus_print) == NULL)
 		panic("mainbus: primary CPU did not attach");
-#ifdef LOONGARCH_AP_HATCH
+#ifdef MULTIPROCESSOR
+	for (unsigned int i = 0; i < mainbus_ncpus; i++) {
+		if (mainbus_cpus[i].id == curcpu()->ci_hwid)
+			continue;
+		ma.ma_cpuid = mainbus_cpus[i].id;
+		ma.ma_node = mainbus_cpus[i].node;
+		if (config_found(self, &ma, mainbus_print) == NULL)
+			panic("mainbus: secondary CPU did not attach");
+	}
+#elif defined(LOONGARCH_AP_HATCH)
 	/* Test actual kernel entry and remote invalidations before SMP scheduling. */
 	for (unsigned int i = 0; i < mainbus_ncpus; i++)
 		if (mainbus_cpus[i].id != ma.ma_cpuid)

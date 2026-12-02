@@ -8,14 +8,15 @@
 #include <machine/tlb.h>
 #include <machine/timer.h>
 
-#ifdef LOONGARCH_AP_HATCH
-/* Controlled kernel-entry stage. Secondary CPUs check their local timer, then service only IPIs; they are
- * deliberately excluded from the MI scheduler until full SMP integration.
- * CPU state, startup record and stack remain allocated for the CPU lifetime.
+#if defined(LOONGARCH_AP_HATCH) || defined(MULTIPROCESSOR)
+/* Shared firmware-to-kernel entry for parked bring-up CPUs and scheduler
+ * startup. CPU state, record and stack remain allocated for the CPU lifetime.
  */
 extern void loongarch_exception(void);
 extern void loongarch_idle_wait(void);
 
+#ifdef LOONGARCH_AP_HATCH
+/* Check local timers, then park with only IPIs admitted; no MI scheduling. */
 static void
 secondary_ipi(void *arg, unsigned int pending, struct trapframe *tf)
 {
@@ -82,6 +83,8 @@ secondary_wait(struct cpu_info *ci)
 	}
 }
 
+#endif
+
 static paddr_t
 secondary_pa(vaddr_t va)
 {
@@ -92,23 +95,27 @@ secondary_pa(vaddr_t va)
 }
 
 void
-loongarch_secondary_boot(unsigned int id)
+loongarch_secondary_start(struct cpu_info *ci,
+    void (*entry_callback)(struct cpu_info *))
 {
-	struct cpu_info *ci;
+	unsigned int id = ci->ci_hwid;
 	struct loongarch_secondary *record;
 	void *stack;
 	paddr_t entry, recordpa;
 	unsigned int retry;
 
 	KASSERT(id != curcpu()->ci_hwid);
+	KASSERT(entry_callback != NULL && ci->ci_hatch_state == 0);
 	/* Publish timer conversion parameters before starting any AP. */
 	if (loongarch_timer_frequency == 0)
 		loongarch_timer_init();
-	ci = km_alloc(round_page(sizeof(*ci)), &kv_any, &kp_zero, &kd_waitok);
 	stack = km_alloc(USPACE, &kv_any, &kp_zero, &kd_waitok);
 	/* One page ensures the physically read record never straddles pages. */
 	record = km_alloc(PAGE_SIZE, &kv_any, &kp_zero, &kd_waitok);
 	ci->ci_self = ci;
+#ifdef MULTIPROCESSOR
+	ci->ci_initstack_end = (vaddr_t)stack + USPACE - 16;
+#endif
 	ci->ci_hwid = id;
 	ci->ci_cpl = IPL_HIGH;
 	ci->ci_curpm = pmap_kernel();
@@ -117,7 +124,7 @@ loongarch_secondary_boot(unsigned int id)
 	    secondary_pa((vaddr_t)loongarch_tlb_refill),
 	    (vaddr_t)loongarch_exception,
 	    (vaddr_t)stack + USPACE - 16,
-	    (vaddr_t)ci, (vaddr_t)secondary_wait
+	    (vaddr_t)ci, (vaddr_t)entry_callback
 	};
 	entry = secondary_pa((vaddr_t)loongarch_secondary_entry);
 	recordpa = secondary_pa((vaddr_t)record);
@@ -129,7 +136,19 @@ loongarch_secondary_boot(unsigned int id)
 	if (ci->ci_hatch_state == 0)
 		panic("secondary_boot: CPU %u entry timeout", id);
 	__asm__ volatile("dbar 0" ::: "memory");
+}
+
+#ifdef LOONGARCH_AP_HATCH
+void
+loongarch_secondary_boot(unsigned int id)
+{
+	struct cpu_info *ci;
+
+	ci = km_alloc(round_page(sizeof(*ci)), &kv_any, &kp_zero, &kd_waitok);
+	ci->ci_hwid = id;
+	loongarch_secondary_start(ci, secondary_wait);
 	printf("CPU %u: local timer checked, 4 interrupts at IPL_CLOCK\n", id);
 	printf("CPU %u: kernel entry, TLB IPI ready, scheduler parked\n", id);
 }
+#endif
 #endif

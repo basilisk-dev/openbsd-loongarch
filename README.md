@@ -5244,3 +5244,24 @@ as did the UP bootstrap suite (`pmap-switch-probe-validation.log`) and an
 explicit MULTIPROCESSOR compilation of the switching implementation. These
 checks do not run MI scheduler migration or free pmaps concurrently; the
 pmap-destruction and remaining SMP integration guards are retained.
+
+
+Scheduler-facing CPU attachment is now implemented behind MULTIPROCESSOR.
+Mainbus attaches enabled secondary CPUs; CPU attachment initializes their
+clock queues, scheduler state, CPU list/array entries and permanent startup
+records. Secondary entry registers TLB/wakeup IPIs and stays responsive to
+shootdowns while waiting for MI startup to create idle processes. The
+`cpu_boot_secondary_processors` hook publishes GO, sends wakeups, and waits
+for RUNNING; APs start their local clock and enter `sched_toidle`. Firmware
+entry allocation is shared with the existing parked-AP bring-up path. CPU
+configuration entries now allow multiple attachments; UP matching still
+attaches only the primary.
+
+The CPU, mainbus and shared startup sources compile with MULTIPROCESSOR.
+A rebuilt BRINGUP kernel passed four-CPU KVM AP hatch/local timer checks and
+static/shared crypto on FFS with clean shutdown
+(`secondary-scheduler-wildcard-validation.log`). This validates the shared
+entry refactor, not the scheduler-facing branch: remaining pmap/cache/idle
+integration guards still prevent a complete MP kernel. Full scheduler,
+migration, UVM and concurrent device-detach validation remain required before
+claiming SMP support. Installed GENERIC and release artifacts are unchanged.

@@ -19,7 +19,7 @@ option MSDOSFS
 option CD9660
 config bsd swap generic
 mainbus0 at root
-cpu0 at mainbus0
+cpu* at mainbus0
 pseudo-device loop 1
 pseudo-device bpfilter 1
 pseudo-device ksyms 1

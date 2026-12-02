@@ -83,6 +83,7 @@ struct cpu_info {
 #define CPUF_PRIMARY 0x01
 #define CPUF_PRESENT 0x02
 #define CPUF_RUNNING 0x04
+#define CPUF_GO 0x08
 #define CI_DDB_RUNNING 0
 #define CI_DDB_SHOULDSTOP 1
 #define CI_DDB_STOPPED 2

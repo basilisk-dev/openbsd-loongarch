@@ -17,25 +17,41 @@ import time
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--update-kernel', type=Path, help='install bsd and kernel.tgz from a matching native export, then relink')
+parser.add_argument('--require-pf-traffic', action='store_true', help='verify allowed, blocked and restored TCP transfers through PF')
 parser.add_argument('--require-pf', action='store_true', help='require enabled PF, pflogd and CARP interface creation')
 parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
 parser.add_argument('--log-prefix', default='installed-release')
 args = parser.parse_args()
+if args.require_pf_traffic:
+    args.require_pf = True
 if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
     parser.error('invalid log prefix')
 if not args.disk.is_file():
     parser.error('installed disk does not exist')
 update = b''
 server = None
+requests = []
+payload = bytes((i * 37 + i // 251) & 255 for i in range(256 * 1024))
 if args.update_kernel:
     for name in ('bsd', 'kernel.tgz'):
         if not (args.update_kernel/name).is_file():
             parser.error('missing update artifact: '+name)
+if args.update_kernel or args.require_pf_traffic:
     class Handler(SimpleHTTPRequestHandler):
+        def do_GET(self):
+            if self.path.startswith("/pf-"):
+                requests.append(self.path)
+                self.send_response(200)
+                self.send_header("Content-Length", str(len(payload)))
+                self.end_headers()
+                self.wfile.write(payload)
+            else:
+                super().do_GET()
         def log_message(self, *_args):
             pass
-    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(args.update_kernel)))
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(args.update_kernel or root/'build/generic-export')))
     threading.Thread(target=server.serve_forever, daemon=True).start()
+if args.update_kernel:
     update = b'mkdir -p /tmp/kernel-refresh\n'
     for name in ('bsd', 'kernel.tgz'):
         digest = hashlib.sha256((args.update_kernel/name).read_bytes()).hexdigest()
@@ -120,6 +136,28 @@ ifconfig carp0 destroy
 printf 'INSTALLED_PF_CARP_OK\\n'
 ps ax
 ''')
+                    if args.require_pf_traffic:
+                        port = server.server_port
+                        digest = hashlib.sha256(payload).hexdigest()
+                        traffic = f'''ftp -w 5 -V -o /tmp/pf-before http://10.0.2.2:{port}/pf-before
+test "$(sha256 -q /tmp/pf-before)" = {digest}
+trap 'pfctl -f /etc/pf.conf' EXIT
+printf 'set skip on lo\\nblock return out quick on vio0 proto tcp to 10.0.2.2 port {port} label "loong-pf-block"\\npass out all\\n' > /tmp/pf-traffic.conf
+pfctl -nf /tmp/pf-traffic.conf
+pfctl -f /tmp/pf-traffic.conf
+pfctl -k 10.0.2.15 -k 10.0.2.2
+if ftp -w 3 -V -o /tmp/pf-blocked http://10.0.2.2:{port}/pf-blocked; then
+    echo 'PF incorrectly allowed blocked connection'
+    exit 1
+fi
+pfctl -vvsr
+pfctl -f /etc/pf.conf
+trap - EXIT
+ftp -w 5 -V -o /tmp/pf-after http://10.0.2.2:{port}/pf-after
+test "$(sha256 -q /tmp/pf-after)" = {digest}
+printf 'INSTALLED_PF_TRAFFIC_OK\\n'
+'''.encode()
+                        answer = answer.replace(b'ps ax\n', traffic + b'ps ax\n')
                     stage = 3
                 if answer is not None:
                     proc.stdin.write(answer); proc.stdin.flush()
@@ -135,6 +173,9 @@ ps ax
             raise RuntimeError('kernel update/relink did not complete')
         if args.require_pf and b'\nINSTALLED_PF_CARP_OK\r\n' not in output:
             raise RuntimeError('PF/CARP checks did not complete')
+        if args.require_pf_traffic:
+            if b'\nINSTALLED_PF_TRAFFIC_OK\r\n' not in output or requests != ['/pf-before', '/pf-after']:
+                raise RuntimeError('PF traffic checks failed: ' + repr(requests))
         print('INSTALLED_RELEASE_OK: EFI disk boot, multiuser login, network route and native compiler')
     finally:
         if server is not None:

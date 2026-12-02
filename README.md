@@ -32,8 +32,10 @@ system has since been updated to native GENERIC with PF/CARP and matching
 relink objects. The normal reorder_kernel command succeeded, and its resulting
 kernel booted with PF enabled, pflogd running and CARP interface creation/removal
 working (`build/installed-pf-update-test.log`,
-`build/installed-pf-runtime-test.log`). Packet-filter traffic behavior and CARP
-failover remain untested. Missing /dev/ksyms and a savecore _dumplo symbol
+`build/installed-pf-runtime-test.log`). PF traffic filtering passed a 256 KiB
+allow/block/restore test, including host request verification and a matching
+blocked-packet counter (`build/installed-pf-traffic-test.log`). CARP failover
+remains untested. Missing /dev/ksyms and a savecore _dumplo symbol
 diagnostic remain OS integration gaps.
 
 The detailed sections below retain historical test results and intermediate

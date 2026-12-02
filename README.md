@@ -3907,7 +3907,13 @@ unmapping and synced poweroff. Only CPU0 scheduled processes; secondary CPUs
 serviced synchronization IPIs throughout the workload.
 
 The native rebuild incorporating current EFI startup records and local clock
-registration is running in `build/generic-percpu-clock-native-test.log`.
+registration completed with synced shutdown in
+`build/generic-percpu-clock-native-validation.log`. Its retained image is
+`build/generic-percpu-clock-result.img`; `build/generic-percpu-clock-export`
+contains the kernel and 427 matching relink objects, with SHA256 checksums.
+Installation/relink validation is running in
+`build/installed-percpu-clock-update-validation.log`; the subsequent service
+regression boot is still pending.
 
 
 Local timer interrupt registration now occurs in `cpu_startclock()`, alongside

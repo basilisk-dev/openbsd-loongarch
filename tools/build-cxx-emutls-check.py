@@ -2,6 +2,7 @@
 """Package a native, staged C++ runtime rebuild with the candidate compiler."""
 import argparse
 import hashlib
+import re
 from pathlib import Path
 import subprocess
 import tarfile
@@ -9,7 +10,10 @@ import tarfile
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', type=Path, required=True)
+parser.add_argument('--resume', help='retained guest /usr/obj/cxx-emutls.* directory')
 args = parser.parse_args()
+if args.resume and not re.fullmatch(r'/usr/obj/cxx-emutls\.[A-Za-z0-9]+', args.resume):
+    parser.error('--resume must name a private cxx-emutls work directory')
 args.output.mkdir(parents=True, exist_ok=False)
 subprocess.run(['llvm-strip', '--strip-debug', '-o', str(args.output/'clang'),
                 str(root/'build/native-llvm/bin/clang')], check=True)
@@ -20,6 +24,8 @@ with tarfile.open(archive, 'w:gz') as stream:
                  'gnu/llvm/libcxxabi', 'gnu/llvm/libunwind', 'gnu/llvm/libc']:
         stream.add(root/'upstream/openbsd-8.0'/name, arcname=name)
 prefix = ''
+if args.resume:
+    prefix += f'export CXX_REBUILD_WORK={args.resume}\n'
 for name, variable in [('clang', 'CXX_COMPILER_SHA256'),
                        ('runtime.tgz', 'CXX_SOURCE_SHA256')]:
     digest = hashlib.sha256((args.output/name).read_bytes()).hexdigest()

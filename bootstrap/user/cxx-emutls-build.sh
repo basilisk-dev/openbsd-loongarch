@@ -6,16 +6,22 @@ set -eu
 : "${CXX_SOURCE_SHA256:?}"
 test "$(machine -a)" = loongarch64
 # Retain sources, objects and staged libraries for subsequent runtime tests.
-work=$(mktemp -d /usr/obj/cxx-emutls.XXXXXXXX)
+if test -n "${CXX_REBUILD_WORK:-}"; then
+    work=$CXX_REBUILD_WORK
+    test -d "$work/source"
+    test "$(sha256 -q "$work/clang")" = "$CXX_COMPILER_SHA256"
+else
+    work=$(mktemp -d /usr/obj/cxx-emutls.XXXXXXXX)
+fi
 printf 'CXX_EMUTLS_WORK: %s\n' "$work"
 cd "$work"
 ftp -V -o clang "$CHECK_HTTP_ROOT/clang"
 test "$(sha256 -q clang)" = "$CXX_COMPILER_SHA256"
 chmod 755 clang
-ln -s clang clang++
+ln -sf clang clang++
 ftp -V -o runtime.tgz "$CHECK_HTTP_ROOT/runtime.tgz"
 test "$(sha256 -q runtime.tgz)" = "$CXX_SOURCE_SHA256"
-mkdir source obj stage
+mkdir -p source obj stage
 mkdir -p stage/usr/lib
 tar -xzf runtime.tgz -C source
 rm runtime.tgz

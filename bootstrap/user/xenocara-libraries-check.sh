@@ -12,12 +12,36 @@ loong-library-list:
 MAKE_END
 cd /usr/xenocara/lib
 libraries=$(make -f "$work/list.mk" loong-library-list)
+# An interrupted run can resume at a named library after its prerequisites
+# have been installed. Validate the requested suffix before building anything.
+start=${XENOCARA_LIBRARY_START:-}
+if test -n "$start"; then
+    found=no
+    after_xlib=no
+    for directory in $libraries; do
+        if test "$after_xlib" = yes && test "$directory" = "$start"; then
+            found=yes
+        fi
+        test "$directory" != libX11 || after_xlib=yes
+    done
+    if test "$found" != yes; then
+        echo "invalid library resume point after libX11: $start" >&2
+        exit 1
+    fi
+    if test "$start" = mesa; then
+        pkg-config --exists x11 pixman-1 libdrm libva
+    fi
+fi
 # Continue the release order after the separately validated core Xlib stage.
 after_xlib=no
 for directory in $libraries; do
     if test "$after_xlib" = no; then
         test "$directory" != libX11 || after_xlib=yes
         continue
+    fi
+    if test -n "$start"; then
+        test "$directory" = "$start" || continue
+        start=
     fi
     (
         cd "/usr/xenocara/lib/$directory"

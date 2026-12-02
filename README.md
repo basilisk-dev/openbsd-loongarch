@@ -5089,3 +5089,14 @@ directories explicitly. The current native build uses the retained work area
 `/usr/obj/cxx-emutls.HcklrwHs` on the Xenocara guest; its already-started runner
 predates the staging-directory fix, so installation must be resumed after
 creating `stage/usr/lib` if it stops there. Installed libraries are unchanged.
+
+
+The staged libc++abi build completed its static, profiled and shared libraries,
+then the old runner stopped at installation because `stage/usr/lib` did not
+exist (`cxx-emutls-staged-test.log`). The corrected runner is resuming the same
+work directory via `build/cxx-emutls-resume-payload`; no successful runtime test
+is claimed yet. `--resume` checks the retained compiler digest before reusing
+objects and refreshes sources from the hash-pinned payload. The Xenocara
+library runner now accepts `XENOCARA_LIBRARY_START=mesa` after prerequisite
+libraries have been installed; it rejects invalid resume points and checks the
+Mesa prerequisite pkg-config entries before starting.

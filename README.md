@@ -3833,6 +3833,14 @@ The standalone mapped-entry checker now collects GDB CPU/lock/generation
 state if a live guest times out. Its instruction-replacement failure message
 also includes the CPU, round, reply count and TLB generations. These are
 diagnostics, not a fix for the intermittent failure.
+A subsequent bounded run completed 500 two-/four-CPU pairs (1,000 boots) in
+`build/ap-record-all-panic-debug.log` without reproducing the failure. Its
+four-CPU build-only diagnostic variant retained CPU state on panic rather than
+powering down; the normal ELF was restored afterward. This passing run does
+not resolve the earlier timeouts. GDB capture of all four CPUs' control
+registers was separately verified in
+`build/smp-gdb-register-capture-check.log`.
+
 
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts

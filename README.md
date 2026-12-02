@@ -316,6 +316,14 @@ that check with `tools/build-audio-check.py --sndiod` and use
 `build/audio-sndiod-check.sh`. Recording, physical codecs, other audio
 controllers and release-set integration remain unvalidated.
 
+The audio kernel also passed the combined installed-service check in
+`build/hda-services-test.log`: EFI multiuser boot, native compilation, PF
+allow/block/restore traffic, CARP interface creation, NFSv2/UDP and
+NFSv3/UDP/TCP loopback I/O, kernel symbols, and sndiod playback. The host
+capture independently passed the two-second stereo signal check, and the
+guest synced and powered off. These checks run sequentially in one guest;
+they do not establish concurrent service stress or CARP failover.
+
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both
 QEMU `usb-ehci` and `pci-ohci` booted the storage fixture, delivered PCH INTx
@@ -1359,6 +1367,7 @@ unlisted device or physical LoongArch machine is claimed supported.
 | USB keyboard / mouse | wscons input before and after detach/reattach | Unplug with open descriptors, layouts, graphical-console integration |
 | RTC / ACPI GED | LS7A boot time and hardware clock writes; GED poweroff after disk sync | RTC alarms, firmware/ACPI integration |
 | Display | None | Console framebuffer, then graphics/Xenocara |
+| HD Audio | QEMU ich9-intel-hda with hda-output, MSI, direct sndio and sndiod playback; captured two-second stereo signal verified | Recording, physical codecs/controllers, sustained concurrent I/O and release integration |
 | SMP | None | Multiple CPUs, scheduler and shootdown stress |
 
 Architecture reference:

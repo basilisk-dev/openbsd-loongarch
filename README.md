@@ -3492,6 +3492,21 @@ IPI exception handling, followed by memory-management and scheduler work.
 
 ## Per-CPU local interrupt registrations (2026-12-01)
 
+Concurrent atomic prerequisite (2026-12-02): `sg kvm -c 'make check-smp-atomic'`
+boots two and four CPUs and uses the pristine release `sys/atomic.h` with
+the port's machine barriers. Each CPU performs 20,000 iterations of 32-bit
+and 64-bit increments, disjoint bit updates, and a CAS-protected critical
+section. The test checks counter wrap/high bits, protected count/checksum,
+owner exclusion, completion from every CPU, final bit state, and nonzero
+lock contention. It uses the port's barriers around lock acquisition/release
+and publication; it does not replace the actual MI mutex or MP-lock tests
+needed when kernel SMP is enabled. The linked ELF has no unresolved symbols;
+disassembly contains native AM instructions and LL/SC for CAS.
+Twenty repetitions passed at both CPU counts (40 boots and 2.4 million
+iterations) in `build/smp-atomic-contention-repeat.log`. This is concurrent
+primitive evidence under KVM, not scheduler, pmap, interrupt-lock nesting,
+physical-hardware or full memory-model validation.
+
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts
 disabled, and dispatch uses that same CPU's table. This permits future CPUs to

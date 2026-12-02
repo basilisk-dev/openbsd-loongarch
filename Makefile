@@ -95,6 +95,15 @@ build/smp-irq-%.elf: build/smp-irq-%.o build/start.o build/smp-start-entry.o bui
 .PHONY: check-smp-irq
 check-smp-irq: build/smp-irq-2.elf build/smp-irq-4.elf
 	python3 tools/check-smp-start.py $(QEMU) --interrupts
+build/smp-atomic-entry-%.o: bootstrap/smp-start.c | build
+	$(CLANG) $(PROBE_FLAGS) $(C_ONLY_FLAGS) -DPROBE_ATOMIC -DPROBE_CPUS=$* -c $< -o $@
+build/smp-atomic-%.o: bootstrap/smp-atomic.c $(wildcard $(MD_INCLUDE)/*.h) upstream/openbsd-8.0/sys/sys/atomic.h | build/include/machine
+	$(CLANG) $(KERN_FLAGS) -DPROBE_CPUS=$* -c $< -o $@
+build/smp-atomic-%.elf: build/smp-atomic-%.o build/smp-atomic-entry-%.o build/start.o build/smp-start-entry.o bootstrap/link.ld
+	$(LD_LLD) -m elf64loongarch --no-relax -T bootstrap/link.ld $(filter %.o,$^) -o $@
+.PHONY: check-smp-atomic
+check-smp-atomic: build/smp-atomic-2.elf build/smp-atomic-4.elf
+	python3 tools/check-smp-start.py $(QEMU) --atomics
 build/probe.o: bootstrap/probe.c port/sys/arch/loongarch64/include/loongarchreg.h | build
 	$(CLANG) $(PROBE_FLAGS) $(C_ONLY_FLAGS) -c $< -o $@
 build/exception.o: port/sys/arch/loongarch64/loongarch64/exception.S $(wildcard $(MD_INCLUDE)/*.h) | build

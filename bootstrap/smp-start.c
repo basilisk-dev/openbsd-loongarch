@@ -11,6 +11,10 @@
 typedef unsigned long u64;
 static volatile unsigned int ready[4], done[4], entered[4];
 extern void probe_secondary_entry(void);
+#ifdef PROBE_ATOMIC
+extern void probe_atomic_secondary(unsigned int);
+extern int probe_atomic_primary(void);
+#endif
 
 static unsigned int
 ioread(unsigned int reg)
@@ -193,6 +197,9 @@ probe_secondary(unsigned int cpu)
     done[cpu] = cpu;
     barrier();
     send(0, 6);
+#ifdef PROBE_ATOMIC
+    probe_atomic_secondary(cpu);
+#endif
 #endif
 }
 
@@ -266,6 +273,13 @@ probe_main(void)
         panic("IPI return context");
     for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
         puts("SMP_IRQ_CPU_OK: 128 IPI request/reply rounds through exception dispatch\n");
+#endif
+#ifdef PROBE_ATOMIC
+    if (!probe_atomic_primary()) {
+        puts("SMP_START_FAILED: concurrent atomic invariants\n");
+        return;
+    }
+    puts("SMP_ATOMIC_OK: 20000 iterations per CPU, counters and lock invariants\n");
 #endif
     puts("SMP_START_OK: hardware startup probe only\n");
     barrier();

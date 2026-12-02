@@ -62,6 +62,17 @@ and refuses an existing output. After completion, boot the output with
 and the desired runtime gates. Keep both source and output guests stopped
 while copying or upgrading their disks.
 
+The upgraded installed system also passed three consecutive DHCP lease
+reacquisitions requested through release dhcpleasectl. Each cycle captured a
+DHCP REQUEST and ACK with matching transaction IDs, reached Bound state and
+verified its IPv4 address, default gateway, resolver configuration and ping
+connectivity (`build/dhcp-reacquire-full-runtime-test.log`). Run
+`bootstrap/user/dhcp-reacquire-check.sh` through the installed checker's
+`--check-script` to repeat on QEMU's default user network with vio0. Full packet
+capture is required: the initial diagnostic's default snap length truncated
+DHCP options. These checks cover explicit reacquisition, not timed renewal,
+lease expiry, server loss/rebinding or physical NIC behavior.
+
 The clean compiler self-rebuild is now available as an explicit validation
 mode; completion is not yet established. Prepare its payload with
 `python3 tools/build-compiler-updates.py --self-rebuild --output

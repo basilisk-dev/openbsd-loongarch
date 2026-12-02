@@ -10,8 +10,8 @@
 #endif
 
 /* Kernel page-table pages must be preallocated by bootstrap/growkernel.
- * These unmanaged, wired mappings neither allocate nor sleep. On a single
- * CPU, disabling interrupts serializes their leaf and statistics updates.
+ * These unmanaged, wired mappings neither allocate nor sleep. The shared
+ * pmap lock serializes leaf and statistics updates across CPUs.
  */
 void
 pmap_kenter_pa(vaddr_t va, paddr_t pa, vm_prot_t prot)
@@ -23,7 +23,7 @@ pmap_kenter_pa(vaddr_t va, paddr_t pa, vm_prot_t prot)
 	if ((va & PAGE_MASK) != 0 ||
 	    (pa & ~(LA_PTE_PA_MASK | PMAP_NOCACHE | PMAP_DEVICE)) != 0)
 		panic("pmap_kenter_pa: invalid address");
-	state = intr_disable();
+	state = loongarch_pmap_lock();
 	pte = pmap_pte_lookup(pm, va);
 	if (pte == NULL)
 		panic("pmap_kenter_pa: page table not preallocated");
@@ -55,7 +55,7 @@ pmap_kenter_pa(vaddr_t va, paddr_t pa, vm_prot_t prot)
 	*pte = leaf;
 	/* Prior misses can leave non-global invalid pairs under any ASID. */
 	loongarch_tlb_flush_all();
-	intr_restore(state);
+	loongarch_pmap_unlock(state);
 }
 
 void
@@ -69,7 +69,7 @@ pmap_kremove(vaddr_t va, vsize_t len)
 	    va < VM_MIN_KERNEL_ADDRESS || va > VM_MAX_KERNEL_ADDRESS ||
 	    len > VM_MAX_KERNEL_ADDRESS - va)
 		panic("pmap_kremove: invalid range");
-	state = intr_disable();
+	state = loongarch_pmap_lock();
 	for (; len != 0; va += PAGE_SIZE, len -= PAGE_SIZE) {
 		pte = pmap_pte_lookup(pm, va);
 		if (pte == NULL || !(*pte & LA_PTE_PRESENT))
@@ -82,7 +82,7 @@ pmap_kremove(vaddr_t va, vsize_t len)
 		*pte = LA_PTE_G;
 		loongarch_tlb_flush_all();
 	}
-	intr_restore(state);
+	loongarch_pmap_unlock(state);
 }
 
 void

@@ -23,13 +23,13 @@ pmap_switch(pmap_t pm)
 	if (pm != pmap_kernel() &&
 	    (root == 0 || (root & ~LA_PTE_PA_MASK) != 0))
 		panic("pmap_switch: invalid user root");
-	state = intr_disable();
+	state = loongarch_pmap_lock();
 	__asm__ volatile("dbar 0" ::: "memory");
 	csr_write(LA_CSR_PGDL, root);
 	csr_write(LA_CSR_ASID, 0);
 	loongarch_tlb_flush_all();
 	curcpu()->ci_curpm = pm;
-	intr_restore(state);
+	loongarch_pmap_unlock(state);
 }
 
 void

@@ -53,6 +53,7 @@ file arch/loongarch64/loongarch64/tlb.S
 file arch/loongarch64/loongarch64/tlb_shootdown.c
 file arch/loongarch64/loongarch64/pmap_page.c
 file arch/loongarch64/loongarch64/pmap.c
+file arch/loongarch64/loongarch64/pmap_lock.c
 file arch/loongarch64/loongarch64/pmap_bootstrap.c
 file arch/loongarch64/loongarch64/pmap_enter.c
 file arch/loongarch64/loongarch64/pmap_protect.c

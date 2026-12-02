@@ -14,10 +14,8 @@ pmap_extract(pmap_t pm, vaddr_t va, paddr_t *pap)
 	int found;
 	unsigned long state;
 
-	mtx_enter(&pm->pm_mtx);
-	state = intr_disable();
+	state = loongarch_pmap_lock();
 	found = pmap_extract_locked(pm, va, pap);
-	intr_restore(state);
-	mtx_leave(&pm->pm_mtx);
+	loongarch_pmap_unlock(state);
 	return found;
 }

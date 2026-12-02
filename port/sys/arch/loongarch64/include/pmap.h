@@ -16,6 +16,7 @@ struct vm_page_md {
 } while (0)
 
 #ifdef _KERNEL
+#include <machine/pmap_lock.h>
 typedef struct pmap *pmap_t;
 struct pv_entry {
     LIST_ENTRY(pv_entry) pv_link;
@@ -50,7 +51,9 @@ extern struct pmap kernel_pmap_;
 /* No CPU register retains a translation of the user stack. Keep PGDL active:
  * exec may reuse this pmap without another pmap_activate call. */
 #define pmap_unuse_final(p) ((void)(p))
-/* Internal walkers: caller holds pm_mtx or exclusively owns the pmap. */
+/* Internal walkers: caller holds the shared pmap lock or owns an unpublished
+ * pmap exclusively. The lock also protects PV lists and statistics.
+ */
 uint64_t *pmap_pte_lookup(pmap_t, vaddr_t);
 int pmap_extract_locked(pmap_t, vaddr_t, paddr_t *);
 extern vaddr_t pmap_maxkvaddr;

@@ -31,9 +31,9 @@ pmap_growkernel(vaddr_t end)
 	int s;
 
 	s = splvm();
-	state = intr_disable();
+	state = loongarch_pmap_lock();
 	covered = pmap_growkernel_alloc(end, pmap_alloc_kernel_table, NULL);
-	intr_restore(state);
+	loongarch_pmap_unlock(state);
 	splx(s);
 	return covered;
 }

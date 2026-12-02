@@ -75,6 +75,7 @@ struct cpu_info {
     void *ci_ipi_arg;
     volatile unsigned long ci_tlb_request;
     volatile unsigned long ci_tlb_done;
+    unsigned int ci_pmap_depth;
     struct cpu_intrhand ci_intrhand[13];
 };
 #define CPUF_PRIMARY 0x01

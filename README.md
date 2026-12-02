@@ -3609,8 +3609,36 @@ acknowledged requests without executing the flush was rejected with
 `stale remote mapping` (`build/smp-shootdown-negative.log`). Production
 sources were not modified for that negative control. This addition postdates
 the validated native secondary-entry build; native integration is now
-building in `build/generic-shootdown-native-test.log`, with export/reboot
-still pending.
+complete in `build/generic-shootdown-native-test.log`, with matching export
+`build/generic-shootdown-export` (424 objects). Installed integration is
+covered by the subsequent pmap-lock kernel below.
+
+Shared pmap synchronization now uses a recursive per-CPU ownership lock
+around extraction, mapping/protection/PV/statistics changes, table growth,
+address-space switching and the destruction transition. Waiting CPUs service
+pending TLB requests with interrupts disabled, permitting the owner to wait
+for remote acknowledgements. Internal walkers require this lock or exclusive
+ownership of an unpublished pmap. The SMP guards remain: mapping mutations
+still need remote invalidation calls, active-address-space lifetime tracking,
+and full UVM/pool lock-order validation before enabling multiple kernel CPUs.
+The mapped test retains simultaneous shootdown senders and adds nested pmap
+locking across shootdowns, protected-count checks, and interrupt-state
+restoration. Fifty repetitions at both CPU counts passed (100 KVM boots;
+4,800 nested lock sequences) in `build/smp-pmap-lock-combined-repeat.log`.
+The full bootstrap probe also cross-linked with the new dependencies.
+
+Native GENERIC build and clean shutdown passed in
+`build/generic-pmap-lock-native-test.log`; matching export is
+`build/generic-pmap-lock-export` (425 objects), retained build disk
+`build/generic-pmap-lock-result.img`. Installation/relink and subsequent EFI
+boot passed (`build/installed-pmap-lock-update-test.log`,
+`build/pmap-lock-services-test.log`). The latter checks native compilation,
+PF allow/block/restore and CARP interface creation, NFSv2/UDP and NFSv3/UDP/TCP,
+kernel symbols, pmap/shootdown entry points, verified sndiod output, and the
+new native VM regression: 64 fork/COW/shared/protect/unmap cycles spanning
+4,096 private pages. That regression also passed on the preceding kernel
+(`build/pmap-vm-baseline-test.log`); regenerate its guest script with
+`tools/build-pmap-vm-check.py`. Installed-system checks remain single-CPU.
 
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts

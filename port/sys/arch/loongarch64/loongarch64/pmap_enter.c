@@ -73,7 +73,7 @@ pmap_enter(pmap_t pm, vaddr_t va, paddr_t pa, vm_prot_t prot, int flags)
 	    va >= VM_MAXUSER_ADDRESS))
 		panic("pmap_enter: invalid address");
 	s = splvm();
-	state = intr_disable();
+	state = loongarch_pmap_lock();
 	pg = PHYS_TO_VM_PAGE(pa & LA_PTE_PA_MASK);
 	if (pg != NULL) {
 		pv = pool_get(&pmap_pv_pool, PR_NOWAIT);
@@ -128,11 +128,11 @@ pmap_enter(pmap_t pm, vaddr_t va, paddr_t pa, vm_prot_t prot, int flags)
 		leaf |= LA_PTE_D;
 	*pte = leaf;
 	loongarch_tlb_flush_all();
-	intr_restore(state);
+	loongarch_pmap_unlock(state);
 	splx(s);
 	return 0;
 nomem:
-	intr_restore(state);
+	loongarch_pmap_unlock(state);
 	splx(s);
 	if (!(flags & PMAP_CANFAIL))
 		panic("pmap_enter: allocation failed");
@@ -152,7 +152,7 @@ pmap_remove(pmap_t pm, vaddr_t start, vaddr_t end)
 	    end > VM_MAXUSER_ADDRESS))
 		panic("pmap_remove: invalid range");
 	s = splvm();
-	state = intr_disable();
+	state = loongarch_pmap_lock();
 	while (start < end) {
 		pte = pmap_pte_lookup(pm, start);
 		if (pte == NULL) {
@@ -185,6 +185,6 @@ pmap_remove(pmap_t pm, vaddr_t start, vaddr_t end)
 		start += PAGE_SIZE;
 	}
 	loongarch_tlb_flush_all();
-	intr_restore(state);
+	loongarch_pmap_unlock(state);
 	splx(s);
 }

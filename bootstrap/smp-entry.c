@@ -6,6 +6,7 @@
 #include <machine/ipi.h>
 #include <machine/secondary.h>
 #include <machine/tlb.h>
+#include <machine/pmap_lock.h>
 
 #define HIGH 0xffff800000000000UL
 static struct cpu_info cpus[4];
@@ -19,6 +20,7 @@ static volatile unsigned long expected_value;
 static volatile unsigned int shootdown_done[4];
 #define DATA_VA (HIGH | 0x600000UL)
 #define IPI_SHOOTDOWN_TEST (1U << 7)
+static unsigned int locked_count;
 extern void loongarch_exception(void);
 extern char __bss_end[];
 
@@ -65,6 +67,31 @@ loongarch_trap(struct trapframe *tf)
 }
 
 static void
+locked_shootdowns(void)
+{
+    struct cpu_info *targets[PROBE_CPUS];
+    for (unsigned int i = 0; i < PROBE_CPUS; i++)
+        targets[i] = &cpus[i];
+    for (unsigned int i = 0; i < 16; i++) {
+        unsigned long outer = loongarch_pmap_lock();
+        unsigned long inner = loongarch_pmap_lock();
+        if (curcpu()->ci_pmap_depth != 2 ||
+            (csr_read(LA_CSR_CRMD) & LA_CRMD_IE))
+            panic("pmap lock nesting");
+        locked_count++;
+        loongarch_tlb_shootdown(targets, PROBE_CPUS);
+        loongarch_pmap_unlock(inner);
+        if (curcpu()->ci_pmap_depth != 1 ||
+            (csr_read(LA_CSR_CRMD) & LA_CRMD_IE))
+            panic("pmap inner unlock");
+        loongarch_pmap_unlock(outer);
+        if (curcpu()->ci_pmap_depth != 0 ||
+            (csr_read(LA_CSR_CRMD) & LA_CRMD_IE) != (outer & LA_CRMD_IE))
+            panic("pmap outer unlock");
+    }
+}
+
+static void
 callback(void *arg, unsigned int pending, struct trapframe *tf)
 {
     struct cpu_info *ci = curcpu();
@@ -81,6 +108,7 @@ callback(void *arg, unsigned int pending, struct trapframe *tf)
             targets[i] = &cpus[i];
         for (unsigned int i = 0; i < 16; i++)
             loongarch_tlb_shootdown(targets, PROBE_CPUS);
+        locked_shootdowns();
         __asm__ volatile("dbar 0" ::: "memory");
         shootdown_done[cpu] = 1;
         pending &= ~IPI_SHOOTDOWN_TEST;
@@ -213,6 +241,7 @@ probe_main(void)
         loongarch_ipi_send(cpu, IPI_SHOOTDOWN_TEST);
     for (unsigned int i = 0; i < 16; i++)
         loongarch_tlb_shootdown(targets, PROBE_CPUS);
+    locked_shootdowns();
     for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
         unsigned int retry;
         for (retry = 0; !shootdown_done[cpu] && retry < 10000000; retry++)
@@ -220,6 +249,10 @@ probe_main(void)
         if (!shootdown_done[cpu])
             panic("concurrent shootdown timeout");
     }
+    __asm__ volatile("dbar 0" ::: "memory");
+    if (locked_count != PROBE_CPUS * 16)
+        panic("pmap lock protected count");
+    putstr("SMP_PMAP_LOCK_OK: nested locking and shootdowns under contention\n");
     putstr("SMP_SHOOTDOWN_OK: remote remapping and concurrent senders\n");
     intr_disable();
     for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)

@@ -102,12 +102,12 @@ pmap_destroy(pmap_t pm)
 		panic("pmap_destroy: nonempty or kernel pmap");
 	for (i = LA_PT_ENTRIES / 2; i < LA_PT_ENTRIES; i++)
 		KASSERT(pm->pm_root[i] == 0);
-	state = intr_disable();
+	state = loongarch_pmap_lock();
 	if (curcpu()->ci_curpm == pm)
 		pmap_switch(pmap_kernel());
 	else
 		loongarch_tlb_flush_all();
-	intr_restore(state);
+	loongarch_pmap_unlock(state);
 	pmap_release_tables(pm, free_table, NULL);
 	pool_put(&pmap_pool, pm);
 }

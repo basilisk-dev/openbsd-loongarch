@@ -10,7 +10,7 @@
 #error "Pmap protection requires SMP locking and remote TLB shootdowns"
 #endif
 
-/* All PV and leaf mutations are serialized with interrupts disabled on UP.
+/* The shared pmap lock serializes PV and leaf mutations.
  * Hardware never writes these PTEs: reference and dirty bits are emulated.
  */
 int
@@ -22,7 +22,7 @@ pmap_fault_fixup(pmap_t pm, vaddr_t va, vm_prot_t access)
 	int s, fixed = 0;
 
 	s = splvm();
-	state = intr_disable();
+	state = loongarch_pmap_lock();
 	pte = pmap_pte_lookup(pm, va);
 	if (pte == NULL)
 		goto out;
@@ -49,7 +49,7 @@ pmap_fault_fixup(pmap_t pm, vaddr_t va, vm_prot_t access)
 	loongarch_tlb_flush_all();
 	fixed = 1;
 out:
-	intr_restore(state);
+	loongarch_pmap_unlock(state);
 	splx(s);
 	return fixed;
 }
@@ -76,7 +76,7 @@ clear_page_bit(struct vm_page *pg, unsigned int flag, pt_entry_t bits)
 	int s;
 
 	s = splvm();
-	state = intr_disable();
+	state = loongarch_pmap_lock();
 	was_set = (pg->pg_flags & flag) != 0;
 	atomic_clearbits_int(&pg->pg_flags, flag);
 	LIST_FOREACH(pv, &pg->mdpage.pv_list, pv_link) {
@@ -85,7 +85,7 @@ clear_page_bit(struct vm_page *pg, unsigned int flag, pt_entry_t bits)
 		*pte &= ~bits;
 	}
 	loongarch_tlb_flush_all();
-	intr_restore(state);
+	loongarch_pmap_unlock(state);
 	splx(s);
 	return was_set;
 }
@@ -119,7 +119,7 @@ pmap_protect(pmap_t pm, vaddr_t start, vaddr_t end, vm_prot_t prot)
 	    end > VM_MAXUSER_ADDRESS))
 		panic("pmap_protect: invalid range");
 	s = splvm();
-	state = intr_disable();
+	state = loongarch_pmap_lock();
 	while (start < end) {
 		pte = pmap_pte_lookup(pm, start);
 		if (pte == NULL) {
@@ -157,7 +157,7 @@ pmap_protect(pmap_t pm, vaddr_t start, vaddr_t end, vm_prot_t prot)
 		start += PAGE_SIZE;
 	}
 	loongarch_tlb_flush_all();
-	intr_restore(state);
+	loongarch_pmap_unlock(state);
 	splx(s);
 }
 
@@ -169,11 +169,11 @@ pmap_page_protect(struct vm_page *pg, vm_prot_t prot)
 	int s;
 
 	s = splvm();
-	state = intr_disable();
+	state = loongarch_pmap_lock();
 	/* Removal frees the current PV; retain its successor before calling. */
 	LIST_FOREACH_SAFE(pv, &pg->mdpage.pv_list, pv_link, next)
 		pmap_protect(pv->pv_pmap, pv->pv_va, pv->pv_va + PAGE_SIZE, prot);
-	intr_restore(state);
+	loongarch_pmap_unlock(state);
 	splx(s);
 }
 
@@ -185,13 +185,13 @@ pmap_unwire(pmap_t pm, vaddr_t va)
 	int s;
 
 	s = splvm();
-	state = intr_disable();
+	state = loongarch_pmap_lock();
 	pte = pmap_pte_lookup(pm, va);
 	KASSERT(pte != NULL && (*pte & LA_PTE_PRESENT));
 	if (*pte & LA_PTE_WIRED) {
 		*pte &= ~LA_PTE_WIRED;
 		pm->pm_stats.wired_count--;
 	}
-	intr_restore(state);
+	loongarch_pmap_unlock(state);
 	splx(s);
 }

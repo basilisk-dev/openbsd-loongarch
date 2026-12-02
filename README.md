@@ -4676,3 +4676,17 @@ The serial-only configuration without a GPU also passed
 (`build/installed-usb-input-serial-validation.log`), validating input
 independently of framebuffer attachment. Both runs completed native compiler
 checks and synced shutdown.
+
+Xenocara 8.0 sources can now be fetched separately with:
+
+```sh
+python3 tools/fetch-source.py --component xenocara
+```
+
+This verifies the archive against the Ed25519-authenticated release
+`SHA256.sig` using the base key published at
+https://www.openbsd.org/80.html, then extracts pristine sources into
+`upstream/xenocara-8.0/`. The verified archive digest is
+`755a5df31871b07681599307c48582a04b8ff12d0f33bd6713227d995d0252c4`;
+`build/xenocara-source-authentication.log` records the completed check.
+The default source-fetch command still selects only base sources.

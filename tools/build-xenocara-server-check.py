@@ -20,6 +20,7 @@ with tempfile.TemporaryDirectory(prefix='xenocara-server-check-') as temporary:
     with tarfile.open(archive, 'w:gz') as stream:
         stream.add(overlay, arcname='overlay')
         stream.add(root/'bootstrap/user/x11-draw-check.c', arcname='x11-draw-check.c')
+        stream.add(root/'bootstrap/user/glx-draw-check.c', arcname='glx-draw-check.c')
     digest = hashlib.sha256(archive.read_bytes()).hexdigest()
     (args.output/'check.sh').write_text('export XSERVER_PAYLOAD_SHA256=' + digest + '\n' +
         (root/'bootstrap/user/xenocara-server-check.sh').read_text())

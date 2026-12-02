@@ -5102,3 +5102,14 @@ checks Mesa prerequisite pkg-config entries. The resumed native run is
 `xenocara-mesa-emutls-*` on `installed-xenocara.img` plus `xenocara-usr.img`, using
 the newly installed compiler/runtime. Mesa, libGLU and libepoxy remain pending;
 the X server build has not yet started.
+
+
+The prepared X server check now includes `bootstrap/user/glx-draw-check.c`.
+It creates a GLX pbuffer/context, rasterizes four colored quadrilaterals and
+checks every RGB channel returned by `glReadPixels`, while reporting the GL
+vendor, renderer, version and direct-context status. Linux Xvfb/software-Mesa
+preflight passed (`build/glx-host-preflight.log`); native OpenBSD rendering is
+not yet qualified. `build/xenocara-server-glx-payload` contains this check and
+the existing six-file X server architecture overlay. The native runner will
+require both the X11 drawing and software GLX pixel checks after the server
+build. Hardware GPU acceleration remains a separate unverified requirement.

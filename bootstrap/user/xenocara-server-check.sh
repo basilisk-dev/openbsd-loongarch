@@ -44,6 +44,8 @@ Xorg -version
 cd "$work"
 cc -O2 -Wall -Wextra -Werror -I/usr/X11R6/include x11-draw-check.c \
     -L/usr/X11R6/lib -Wl,-rpath,/usr/X11R6/lib -lX11 -o draw-check
+cc -O2 -Wall -Wextra -Werror -I/usr/X11R6/include glx-draw-check.c \
+    -L/usr/X11R6/lib -Wl,-rpath,/usr/X11R6/lib -lGL -lX11 -o glx-check
 export DISPLAY=:93
 # A private test display, Unix sockets only; no listener on the guest network.
 Xvfb "$DISPLAY" -screen 0 1280x800x24 -nolisten tcp -ac > Xvfb.log 2>&1 &
@@ -60,7 +62,8 @@ done
 test "$ready" = yes
 cat display.txt
 ./draw-check
+LIBGL_ALWAYS_SOFTWARE=1 ./glx-check
 kill "$server_pid"
 wait "$server_pid"
 server_pid=
-printf 'XENOCARA_SERVER_OK: native Xorg build and Xvfb pixel roundtrip\n'
+printf 'XENOCARA_SERVER_OK: native Xorg build, X11 and GLX pixel roundtrips\n'

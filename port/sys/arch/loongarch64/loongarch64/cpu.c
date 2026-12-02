@@ -5,6 +5,9 @@
 #include <sys/device.h>
 #include <uvm/uvm_extern.h>
 #include <machine/mainbus.h>
+#include <machine/ipi.h>
+#include <machine/pmap_lock.h>
+#include <machine/tlb.h>
 
 #ifdef MULTIPROCESSOR
 #error "CPU attachment currently supports only the boot CPU"
@@ -36,6 +39,19 @@ cpu_match(struct device *parent, void *match, void *aux)
 	    cpu_info_primary.ci_dev == NULL;
 }
 
+/* Registered before publishing this CPU to the pmap invalidation registry.
+ * Additional scheduler/FPU IPI reasons belong here when their protocols exist.
+ */
+static void
+cpu_ipi(void *arg, unsigned int pending, struct trapframe *tf)
+{
+	struct cpu_info *ci = arg;
+
+	KASSERT(ci == curcpu());
+	KASSERT(pending == LOONGARCH_IPI_TLB);
+	loongarch_tlb_service();
+}
+
 static void
 cpu_attach(struct device *parent, struct device *self, void *aux)
 {
@@ -45,5 +61,10 @@ cpu_attach(struct device *parent, struct device *self, void *aux)
 	ci->ci_dev = self;
 	snprintf(cpu_model, sizeof(cpu_model), "LoongArch64 processor 0x%08x",
 	    cpucfg(0));
-	printf(": %s\n", cpu_model);
+	/* CPU interrupt registration is static and safe at attachment IPL.
+	 * Keep bootstrap on local flushes until this handler is installed.
+	 */
+	loongarch_ipi_init(LOONGARCH_IPI_TLB, cpu_ipi, ci);
+	loongarch_pmap_cpu_register();
+	printf(": %s, TLB IPI ready\n", cpu_model);
 }

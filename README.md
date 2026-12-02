@@ -3702,6 +3702,20 @@ stereo correlation -1; `build/iflush-services-playback.wav`). These installed
 checks remain single-CPU; the standalone tests establish remote instruction
 synchronization without claiming normal kernel SMP support.
 
+Normal boot-CPU attachment now installs the TLB IPI callback and registers the
+CPU with the pmap invalidation registry. Before attachment, bootstrap still
+uses local flushes; afterward mapping and instruction synchronization use the
+acknowledged registry path, including self acknowledgement. The attachment
+prints `TLB IPI ready` only after both registration steps complete. Secondary
+attachment/startup and the remaining SMP guards are unchanged.
+
+The cross-built BRINGUP kernel reached root selection with this registration
+at 256, 512 and 1024 MiB under KVM (`build/cpu-register-entry-validation.log`).
+`tools/check-kernel-entry.py` now uses KVM/host and requires the registration
+message. This test proves attachment and early kernel operation, not installed
+runtime or remote CPU delivery. Native GENERIC validation is running in
+`build/generic-cpu-register-native-test.log`; installed runtime remains pending.
+
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts
 disabled, and dispatch uses that same CPU's table. This permits future CPUs to

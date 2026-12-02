@@ -30,7 +30,7 @@ assert not subprocess.check_output(["llvm-nm", "--undefined-only", kernel])
 
 for memory_mb in (256, 512, 1024):
     cmd = [sys.argv[1] if len(sys.argv) > 1 else "qemu-system-loongarch64",
-           "-machine", "virt", "-accel", "tcg", "-cpu", "la464", "-m", f"{memory_mb}M",
+           "-machine", "virt", "-accel", "kvm", "-cpu", "host", "-m", f"{memory_mb}M",
            "-smp", "1", "-nographic", "-monitor", "none", "-nic", "none",
            "-no-reboot", "-kernel", str(kernel)]
     try:
@@ -45,7 +45,7 @@ for memory_mb in (256, 512, 1024):
                    b"OpenBSD/loongarch64: permanent pmap installed, tables end ",
                    b"OpenBSD/loongarch64: entering MI main",
                    f"real mem  = {memory_mb * 1024 * 1024} ({memory_mb}MB)".encode(),
-                   b"mainbus0 at root: QEMU virt", b"cpu0 at mainbus0:",
+                   b"mainbus0 at root: QEMU virt", b"cpu0 at mainbus0:", b"TLB IPI ready",
                    b"com0: console",
                    b"root device: "]:
         assert marker in output, f"{memory_mb}M: missing milestone: {marker!r}: {output!r}"

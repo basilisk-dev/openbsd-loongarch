@@ -309,8 +309,12 @@ validates the fixed PCM header and analyzes complete frames in memory without
 altering the capture. Silence, wrong frequency and same-polarity channels are
 rejected. The first playback test stopped before the hardware buffer drained;
 the corrected fixture waits before stopping, matching audio(4)'s documented
-direct-device behavior. Recording, sndiod-client playback, physical codecs,
-other audio controllers and release-set integration remain unvalidated.
+direct-device behavior. Normal client playback through sndiod also passed
+(`build/hda-sndiod-playback-test.log`): the host capture contains the full
+two-second signal with 479 crossings and channel correlation -1.0. Generate
+that check with `tools/build-audio-check.py --sndiod` and use
+`build/audio-sndiod-check.sh`. Recording, physical codecs, other audio
+controllers and release-set integration remain unvalidated.
 
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both

@@ -14,9 +14,9 @@ onmove(void *arg, int delta)
 }
 
 int
-main(void)
+main(int argc, char **argv)
 {
-    struct sio_hdl *hdl = sio_open("rsnd/0", SIO_PLAY, 0);
+    struct sio_hdl *hdl = sio_open(argc > 1 ? argv[1] : "rsnd/0", SIO_PLAY, 0);
     struct sio_par par;
     int16_t samples[96000 * 2];
     assert(hdl != NULL);

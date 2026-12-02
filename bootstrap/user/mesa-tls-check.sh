@@ -21,9 +21,10 @@ if "$CC" -shared pie.o -o invalid.so > rejected.log 2>&1; then
     echo 'unexpected acceptance of default-PIE TLS in a DSO'; exit 1
 fi
 grep 'R_LARCH_TLS_LE_' rejected.log
-# Emulated TLS follows the OpenBSD model and permits post-startup dlopen.
-"$CC" -O2 -femulated-tls -fPIC -fvisibility=hidden -c c.c -o c.o
-"$CXX" -O2 -femulated-tls -fPIC -fvisibility=hidden -c cxx.cpp -o cxx.o
+# Default compilation must use OpenBSD emulated TLS, including non-PIC
+# archive objects as used by Mesa, and permit post-startup dlopen.
+"$CC" -O2 -fvisibility=hidden -c c.c -o c.o
+"$CXX" -O2 -fvisibility=hidden -c cxx.cpp -o cxx.o
 ar cr libcheck.a c.o cxx.o
 # These C-ABI functions need only compiler-rt; isolate them from libc++abi,
 # whose retained native-TLS build needs a separate emulated-TLS rebuild.

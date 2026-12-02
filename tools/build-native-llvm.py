@@ -152,18 +152,13 @@ for component in components:
             component_flags += shlex.split(line.split('=', 1)[1])
     if any('$' in flag for flag in component_flags):
         raise SystemExit(f'unresolved compiler flags for {component}: {component_flags}')
-    # The release defaults all OpenBSD targets to emulated TLS, which the
-    # LoongArch backend rejects. Use the native static TLS ABI supported by
-    # this port's loader; explicit user TLS-model options still take priority.
+    # Preserve upstream OpenBSD's emulated-TLS default now that the backend
+    # supports it. Explicit -fno-emulated-tls retains the initial-exec fallback
+    # for the port's static native TLS ABI; explicit TLS models take priority.
     clang_driver_override = None
     if component == 'libclangDriver':
         original = clang/'lib/Driver/ToolChains/Clang.cpp'
         contents = original.read_text()
-        old = 'Triple.hasDefaultEmulatedTLS()))'
-        new = ('Triple.hasDefaultEmulatedTLS() &&\n'
-               '                   !(Triple.isOSOpenBSD() && Triple.isLoongArch64())))')
-        assert contents.count(old) == 1
-        contents = contents.replace(old, new)
         old = '  Args.AddLastArg(CmdArgs, options::OPT_ftlsmodel_EQ);'
         new = ('  if (Triple.isOSOpenBSD() && Triple.isLoongArch64() &&\n'
                '      !Args.hasArg(options::OPT_ftlsmodel_EQ))\n'

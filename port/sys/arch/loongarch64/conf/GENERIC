@@ -52,6 +52,9 @@ vioscsi* at virtio?
 vio* at virtio?
 viornd* at virtio?
 viomb* at virtio?
+# Keep serial as the boot console; expose the virtio framebuffer to userland.
+viogpu* at virtio? flags 0x0100
+wsdisplay* at viogpu?
 scsibus* at scsi?
 sd* at scsibus?
 

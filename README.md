@@ -4577,3 +4577,25 @@ LoongArch shell, embedded-root writes and clean shutdown in
 `build/installer-percpu-clock-boot-validation.log`. EFI media refresh and
 installation with this kernel remain pending; published-layout artifacts have
 not yet been replaced.
+
+
+The refreshed installer media is
+`build/installer-miniroot80-percpu-clock.img` (64 MiB raw GPT/FAT16/FFS1).
+Guest creation verified filesystem consistency and both payloads in
+`build/miniroot-percpu-clock-validation.log`. EFI boot and disposable-disk
+preparation passed in `build/installer-percpu-clock-efi-prepare-validation.log`,
+including GPT/ESP hooks, FFS2, loader hashes, persistence and clean shutdown.
+It then completed an unmodified-installer installation using the retained
+unsigned development sets (`build/refreshed-installer-install-validation.log`).
+The resulting `build/installed-refreshed-installer.img` passed EFI multiuser
+boot, network, kernel symbols and native compilation checks in
+`build/refreshed-installer-services-validation.log`. This validates the new
+installer against existing sets; it does not complete the ongoing clean base
+or compiler rebuilds, and the upstream-style release directory is unchanged.
+
+GENERIC now enables viogpu/wsdisplay with `flags 0x0100`, matching the tested
+BRINGUP framebuffer configuration and retaining the serial console. Native
+GENERIC validation is running in `build/generic-viogpu-native-test.log`; the
+currently installed GENERIC checkpoint still predates GPU support. Export,
+framebuffer testing of the native binary, and installed-kernel validation
+remain pending.

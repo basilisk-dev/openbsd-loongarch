@@ -27,6 +27,7 @@
     "distrib/special/installboot/Makefile": "6cedfedb67474cedb0da2a1311cb5fc00371ac8703a2cd77f8735978a82566c6",
     "etc/mtree/4.4BSD.dist": "583d178ced0e3ee72bf3710ba276b67d81142b78654fbfcaa597be4ab33fa659",
     "gnu/lib/libcompiler_rt/Makefile": "600c07c2d5059e44e62be21b8d64557922c161cfbe32dfbc6f293c9133297b05",
+    "gnu/llvm/clang/lib/Sema/SemaChecking.cpp": "10b1d3c4a876dc72a62b58821c3d179001287f1a520451f8e6cb41ed493d5a65",
     "gnu/llvm/llvm/lib/Target/LoongArch/LoongArchISelLowering.cpp": "3e4f3a2458e07cf9c8817aa9f13424ae7651eb1350132e3b091e3990091b8dfb",
     "gnu/usr.bin/Makefile": "feb28f431e7e4ab1dbd90b9602aedea3017577701bee4ade414a98fbf2782148",
     "gnu/usr.bin/clang/Makefile": "6fd3e95783adeaabc09546ad9bd68cf31591422009515ce19a22ef6c9baa5053",

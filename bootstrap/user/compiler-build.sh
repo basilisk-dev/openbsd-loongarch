@@ -104,7 +104,7 @@ for optimization in 0 2; do
         /etc/rounding-builtin-check.c -o /tmp/rounding-builtin-check-static
     /tmp/rounding-builtin-check-static
 done
-printf 'COMPILER_ROUNDING_OK: native builtin reads all rounding modes without altering FCSR\n'
+printf 'COMPILER_ROUNDING_OK: native rounding query/set preserve unrelated FCSR fields\n'
 printf 'COMPILER_BUILD_OK: native compiler subtree and linked runtime check passed\n'
 if test "${COMPILER_SELF_REBUILD:-0}" = 1; then
     printf 'COMPILER_SELF_REBUILD_OK: clean rebuild with first-stage native compiler passed\n'

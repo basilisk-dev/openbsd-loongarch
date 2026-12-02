@@ -215,6 +215,7 @@ LoongArchTargetLowering::LoongArchTargetLowering(const TargetMachine &TM,
 
   if (Subtarget.hasBasicF()) {
     setOperationAction(ISD::GET_ROUNDING, GRLenVT, Custom);
+    setOperationAction(ISD::SET_ROUNDING, MVT::Other, Custom);
     if (Subtarget.is64Bit())
       setOperationAction(ISD::GET_ROUNDING, MVT::i32, Custom);
     setLoadExtAction(ISD::EXTLOAD, MVT::f32, MVT::f16, Expand);
@@ -528,6 +529,26 @@ bool LoongArchTargetLowering::isOffsetFoldingLegal(
 SDValue LoongArchTargetLowering::LowerOperation(SDValue Op,
                                                 SelectionDAG &DAG) const {
   switch (Op.getOpcode()) {
+  case ISD::SET_ROUNDING: {
+    SDLoc DL(Op);
+    MVT VT = Subtarget.getGRLenVT();
+    SDValue Mode = DAG.getZExtOrTrunc(Op.getOperand(1), DL, VT);
+    // Convert C's 0, 1, 2, 3 to FCSR0.RM's 1, 0, 2, 3.
+    SDValue Shift = DAG.getNode(ISD::SHL, DL, VT, Mode,
+                                DAG.getConstant(1, DL, VT));
+    SDValue RM = DAG.getNode(ISD::SRL, DL, VT,
+                             DAG.getConstant(0xe1, DL, VT), Shift);
+    RM = DAG.getNode(ISD::AND, DL, VT, RM, DAG.getConstant(3, DL, VT));
+    RM = DAG.getNode(ISD::SHL, DL, VT, RM, DAG.getConstant(8, DL, VT));
+    SDValue FCSR = DAG.getNode(
+        LoongArchISD::MOVFCSR2GR, DL, {VT, MVT::Other},
+        {Op.getOperand(0), DAG.getConstant(0, DL, VT)});
+    SDValue Preserved = DAG.getNode(ISD::AND, DL, VT, FCSR,
+                                    DAG.getConstant(~uint64_t(0x300), DL, VT));
+    SDValue Updated = DAG.getNode(ISD::OR, DL, VT, Preserved, RM);
+    return DAG.getNode(LoongArchISD::MOVGR2FCSR, DL, MVT::Other,
+                       FCSR.getValue(1), DAG.getConstant(0, DL, VT), Updated);
+  }
   case ISD::GET_ROUNDING: {
     SDLoc DL(Op);
     MVT VT = Subtarget.getGRLenVT();

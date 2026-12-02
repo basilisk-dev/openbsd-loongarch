@@ -89,8 +89,12 @@ headers with the native make rule's selection. A KVM check planted a stale
 float.h, removed it through the native installer, then passed the original
 rounding regression and a C++ vector program
 (`build/clang-resource-runtime-test.log`). Already-running jobs predate this
-cleanup and must be interpreted accordingly. This
-change does not implement LLVM's separate rounding-mode setter builtin.
+cleanup and must be interpreted accordingly. LLVM's `SET_ROUNDING` and the
+Clang setter builtin are now implemented too. The test compiler passed
+query/set, repeated mode changes, positive/negative rounding and preservation
+of other FCSR fields at -O0/-O2 with static/dynamic linking
+(`build/rounding-setter-runtime-test.log`). Native rebuild and release
+integration of these compiler corrections remain pending.
 Use `check-installed-release.py --check-script PATH` for focused guest checks;
 scripts are fetched over local HTTP with a checksum check, avoiding serial
 console quoting and large-input deadlocks. Diagnostic scripts that collect
@@ -104,6 +108,9 @@ Generate this comparison with `tools/build-locale-handoff-check.py`, then use
 its output with the installed guest's `--check-script` option. This diagnoses
 the observed missed wakeup, not comprehensive pthread correctness; the full
 unmodified suite continues to report its original failures.
+The running suite also reports that `mkstemp` cannot execute its tracing check
+because the current GENERIC configuration lacks KTRACE; this is a kernel
+feature gap to address, not a passed or skipped regression.
 
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both

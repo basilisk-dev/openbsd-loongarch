@@ -226,6 +226,19 @@ hard real-time deadlines. The initial diagnostic failed to compile due to
 header ordering; that harness issue was corrected. Original suite failures
 remain unchanged and visible.
 
+The pristine upstream dynamic-loader suite also ran on the installed release:
+61 SUCCESS entries and one FAIL in lazy/prog
+(`build/ldso-regress-runtime-test.log`). The port currently forces eager PLT
+resolution, so RTLD_LAZY cannot load this test's library before its unresolved
+dependency becomes available. A resolver trampoline and proper lazy binding
+remain required. This is not a loader-suite pass. The first runner incorrectly
+accepted the failure because its shell check used a negated command under
+errexit; the explicit failure branch is corrected and a KVM rerun is pending.
+Generate the check with `python3 tools/build-ldso-check.py`, then use the
+installed checker with `--check-script build/ldso-check.sh --check-files
+build/ldso-check-files`. The archive preserves upstream test contents and its
+SHA256 is checked in the guest before compilation.
+
 The earlier GENERIC/RAMDISK build added the release PCI EHCI and OHCI drivers
 (`build/{generic,ramdisk}-usb-controllers-validation.log`). Under KVM, both
 QEMU `usb-ehci` and `pci-ohci` booted the storage fixture, delivered PCH INTx

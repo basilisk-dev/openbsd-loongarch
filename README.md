@@ -4840,3 +4840,20 @@ geometry, key-symbol and Xau authorization-file round-trip checks. Evidence:
 `XENOCARA_XLIB_OK`, and its validation log confirms synced shutdown. The next
 37-library stage is running in `build/xenocara-libraries-test.log`; it has not
 yet completed. No X server/display connection was tested by the core stage.
+
+The staged Xorg overlay now includes `apply.sh`, which validates every source
+and payload hash before installing any adaptation. It accepts either pristine
+or already-staged source hashes to support repeat application, and preserves
+the release file modes (the release configure script is mode 644 and is run
+through sh). Unknown source edits or corrupted payloads fail before writes.
+
+`tools/build-xenocara-overlay-check.py --output NEW_DIRECTORY` packages a
+native test with a checksum-pinned payload and generates `check.sh` for the
+installed-system harness. The corrected test passed in
+`build/xenocara-overlay-fixed-test.log`: initial application, repeat
+application, mode preservation, rejection of an altered source and rejection
+of an altered payload without replacing earlier files. Its validation log
+confirms synced shutdown. An earlier test incorrectly required executable
+configure permissions; that fixture assertion was corrected to compare with
+the pristine release. These tests used temporary source copies; the real Xorg
+guest source has not yet been adapted or built.

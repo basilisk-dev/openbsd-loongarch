@@ -47,6 +47,36 @@ def adaptations():
     return outputs, inputs
 
 
+
+def apply_script(outputs, inputs):
+    lines = ['#!/bin/sh', 'set -eu', 'source=${1:-/usr/xenocara}',
+             'overlay=$(CDPATH= cd "$(dirname "$0")" && pwd)']
+    # Validate the entire source and payload before replacing any file. Allow
+    # known staged contents so interrupted applications can be repeated.
+    for name, digest in inputs.items():
+        allowed = [digest]
+        if name in outputs:
+            allowed.append(hashlib.sha256(outputs[name]).hexdigest())
+        lines += [f'actual=$(sha256 -q "$source/{name}")',
+                  f'case "$actual" in {"|".join(allowed)}) ;;',
+                  f'*) echo "unrecognized source: {name}" >&2; exit 1;; esac']
+    for name, data in outputs.items():
+        digest = hashlib.sha256(data).hexdigest()
+        lines += [f'test "$(sha256 -q "$overlay/{name}")" = {digest}']
+        if name not in inputs:
+            lines += [f'if test -e "$source/{name}"; then',
+                      f'  test "$(sha256 -q "$source/{name}")" = {digest}', 'fi']
+    for name in outputs:
+        original = SOURCE/name
+        if not original.exists():
+            original = SOURCE/name.replace('generic64_video', 'arm64_video')
+        mode = original.stat().st_mode & 0o777
+        lines += [f'mkdir -p "$source/{Path(name).parent}"',
+                  f'install -m {mode:o} "$overlay/{name}" "$source/{name}"']
+    lines += ["printf 'XENOCARA_OVERLAY_OK: verified source and payload, installed adaptations\\n'"]
+    return '\n'.join(lines) + '\n'
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--output', type=Path, default=ROOT/'build/xenocara-overlay')
@@ -61,6 +91,12 @@ def main():
         target = output/name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
+        original = SOURCE/name
+        if not original.exists():
+            original = SOURCE/name.replace('generic64_video', 'arm64_video')
+        target.chmod(original.stat().st_mode & 0o777)
+    (output/'apply.sh').write_text(apply_script(outputs, inputs))
+    (output/'apply.sh').chmod(0o755)
     manifest = {'release': '8.0', 'upstream_sha256': inputs,
                 'overlay_sha256': {name: hashlib.sha256(data).hexdigest()
                                    for name, data in outputs.items()}}

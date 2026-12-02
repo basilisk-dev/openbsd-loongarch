@@ -4819,3 +4819,15 @@ code-generation checks passed along with the existing architecture-selection
 checks (`build/xenocara-stage-validation.log`). This does not yet validate
 Xorg execution or physical GPU ordering; native server testing remains
 pending.
+
+The follow-on library driver is
+`bootstrap/user/xenocara-libraries-check.sh`. It asks the release Makefile
+for the expanded SUBDIR order, continues after Xlib, and retains the enabled
+DRI/GL libraries, including Mesa. It then checks a known premultiplied-alpha
+pixman composite and installed package metadata. The script passed shell
+syntax checks; host OpenBSD-make evaluation with the release's enabled
+GL/DRI settings selected 37 remaining libraries from libXext through
+libepoxy. Its pixel fixture also passed against Linux-host pixman 0.46.4.
+Those are preflight checks only: the native OpenBSD library stage has not
+started, and native compositing is unverified. Run it only after the core
+XCB/Xlib stage finishes, using the two-disk checkpoint and `--timeout 0`.

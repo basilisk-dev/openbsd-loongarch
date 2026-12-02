@@ -125,8 +125,20 @@ failure entries: the rounding/header issue, locale handoff race, missing
 KTRACE, missing whole-disk and /dev/zero fixture nodes, and three setjmp/FPU
 variants. The latter report lost exception flags after longjmp; the port's
 restore macro currently replaces all of FCSR with its setjmp-time value.
-This requires a libc correction and regression validation. The mlock failure
-is marked XFAIL by upstream. Future regression fixtures create standard and
+The restore macro now restores rounding and exception enables while retaining
+current exception status. A native libc rebuild passed all four upstream FPU
+checks (fpu, _setjmp, setjmp and sigsetjmp) with both shared and static linking,
+along with shared-library identity, errno/allocation, signal-mask longjmp,
+SDK and stack-protection checks (`build/libc-jump-test.log`). Reproduce with
+`tools/build-libc-jump-updates.py`, then `tools/check-user.py` on the retained
+world disk with its payload, KVM, `--require-native-libc --require-libc-jump`,
+and a separate saved result. The tested library is staged under
+/tmp/native-tools in that result; release integration remains pending.
+`build-base-regress-updates.py --install-native-libc` installs that retained
+native build using the release make rules and compares installed libraries
+against the tested copies before running the full original suites. Use only
+a successfully validated libc-jump result as its input guest.
+The mlock failure is marked XFAIL by upstream. Future regression fixtures create standard and
 sd0/sd1 device nodes; the running baseline predates that setup correction.
 
 Future full-suite runs now create all architecture device nodes plus sd1,

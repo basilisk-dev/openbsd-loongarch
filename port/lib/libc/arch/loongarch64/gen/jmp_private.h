@@ -51,6 +51,13 @@
     fld.d $fs6, $a0, 152
     fld.d $fs7, $a0, 160
     ld.wu $t0, $a0, 168
+    /* Restore rounding/enables, but retain current exception status. */
+    andi $t0, $t0, 0x31f
+    movfcsr2gr $t1, $fcsr0
+    li.w $t2, 0x31f
+    nor $t2, $t2, $zero
+    and $t1, $t1, $t2
+    or $t0, $t0, $t1
     movgr2fcsr $fcsr0, $t0
 #endif
     addi.w $a0, $a1, 0

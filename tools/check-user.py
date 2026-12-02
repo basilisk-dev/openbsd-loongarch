@@ -43,6 +43,7 @@ parser.add_argument('--library-sources', '--source-image', dest='library_sources
 parser.add_argument('--native-kernel-config', choices=('BRINGUP', 'RAMDISK', 'GENERIC'), default='BRINGUP', help='expected configuration for a native kernel build')
 parser.add_argument('--require-perl-export', action='store_true', help='also require a packaged native Perl runtime')
 parser.add_argument('--require-compiler-self-rebuild', action='store_true', help='also require native compiler installation and clean self-rebuild evidence')
+parser.add_argument('--require-libc-jump', action='store_true', help='also require native libc FPU jump regressions')
 library_checks = parser.add_mutually_exclusive_group()
 library_checks.add_argument('--require-base-regress', action='store_true', help='require upstream libc and pthread regression suite checks')
 library_checks.add_argument('--require-installer-assembly', action='store_true', help='require native installer filesystem assembly and chroot checks')
@@ -72,6 +73,8 @@ parser.add_argument('--usb-controller', choices=('xhci', 'ehci', 'ohci', 'uhci')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'vioscsi', 'ahci', 'nvme', 'usb'], default='virtio')
 args = parser.parse_args()
+if args.require_libc_jump and not args.require_native_libc:
+    parser.error('--require-libc-jump requires --require-native-libc')
 if args.require_compiler_self_rebuild and not args.require_native_compiler:
     parser.error('--require-compiler-self-rebuild requires --require-native-compiler')
 network_interface = {'virtio': 'vio0', 'e1000': 'em0', 'e1000e': 'em0',
@@ -641,6 +644,11 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                     assert b'PERL_EXPORT_OK:' in output, output
                     assert b'PERL_SHARED_LIBRARY_EXPORT_OK:' in output, output
             elif args.require_native_libc:
+                if args.require_libc_jump:
+                    for linkage in ('dynamic', 'static'):
+                        for test in ('fpu', '_setjmp', 'setjmp', 'sigsetjmp'):
+                            assert ('LIBC_JUMP_FPU_OK:' + linkage + ':' + test).encode() in output, output
+                    assert b'LIBC_JUMP_FAILED:' not in output, output
                 for marker in (b'NATIVE_LIBC_OK:', b'NATIVE_LIBC_LOADED_OK:', b'NATIVE_LIBC_STATIC_OK:'):
                     assert marker in output, output
                 assert output.count(b'SDK_OK:') == 2, output

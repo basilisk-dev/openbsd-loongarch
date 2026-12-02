@@ -64,6 +64,21 @@ PCI I/O-space register mapping and PCH INTx interrupts
 storage test phases. This addition is also pending release-media integration;
 the firmware, physical-hardware and forced high-address DMA limits above apply.
 
+NFS client support is enabled in GENERIC and RAMDISK, with server support in
+GENERIC. Both native builds passed (`build/{generic,ramdisk}-nfs-validation.log`).
+The installed GENERIC passed loopback NFSv2/UDP, NFSv3/UDP and NFSv3/TCP
+mounts, checksummed writes, links, renames, truncation, removal and persistence
+across remounts (`build/installed-nfs-ready-test.log`). Repeat with
+`tools/check-installed-release.py --disk DISPOSABLE.img --require-nfs` using
+the matching installed kernel from `build/generic-nfs-export`. The fixture
+temporarily configures exports and starts services; use an isolated test guest.
+An initial immediate nfsd service check failed; subsequent boots passed, and
+the test now bounds service-readiness retries. The cause of that initial
+failure is not established. The upstream nfsstat write-cache-hit subtraction
+also displayed an unsigned underflow; data checks passed, but the accounting
+needs investigation. Separate-machine interoperability, sustained network I/O
+and installer NFS installation remain unverified. Release integration is pending.
+
 The matching GENERIC kernel supports crash dumps: a 192 MiB, one-CPU KVM
 guest wrote its RAM to the virtio-blk swap partition, rebooted, recovered it
 with normal early-boot savecore, and read the saved kernel log with

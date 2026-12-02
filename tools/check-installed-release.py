@@ -17,6 +17,7 @@ import time
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--update-kernel', type=Path, help='install bsd and kernel.tgz from a matching native export, then relink')
+parser.add_argument('--require-nfs', action='store_true', help='test native NFSv2/v3 server and client over loopback')
 parser.add_argument('--require-ksyms', action='store_true', help='require EFI symbol handoff, /dev/ksyms and kvm_mkdb')
 parser.add_argument('--require-pf-traffic', action='store_true', help='verify allowed, blocked and restored TCP transfers through PF')
 parser.add_argument('--require-pf', action='store_true', help='require enabled PF, pflogd and CARP interface creation')
@@ -159,6 +160,9 @@ test "$(sha256 -q /tmp/pf-after)" = {digest}
 printf 'INSTALLED_PF_TRAFFIC_OK\\n'
 '''.encode()
                         answer = answer.replace(b'ps ax\n', traffic + b'ps ax\n')
+                    if args.require_nfs:
+                        nfs_script = (root/'bootstrap/user/nfs-check.sh').read_bytes()
+                        answer = answer.replace(b'ps ax\n', nfs_script + b'\nps ax\n')
                     if args.require_ksyms:
                         answer = answer.replace(b'ps ax\n', b'''dd if=/dev/ksyms of=/tmp/ksyms.elf bs=64k
 nm /tmp/ksyms.elf > /tmp/ksyms.names
@@ -187,6 +191,11 @@ ps ax
         if args.require_pf_traffic:
             if b'\nINSTALLED_PF_TRAFFIC_OK\r\n' not in output or requests != ['/pf-before', '/pf-after']:
                 raise RuntimeError('PF traffic checks failed: ' + repr(requests))
+        if args.require_nfs:
+            for marker in (b'\nNFS_PROTOCOL_OK: v2-udp\r\n', b'\nNFS_PROTOCOL_OK: v3-udp\r\n',
+                           b'\nNFS_PROTOCOL_OK: v3-tcp\r\n', b'\nINSTALLED_NFS_OK\r\n'):
+                if marker not in output:
+                    raise RuntimeError('missing NFS verification: ' + repr(marker))
         if args.require_ksyms:
             for marker in (b'EFI_SYMBOLS_OK:', b'\nINSTALLED_KSYMS_OK\r\n'):
                 if marker not in output:

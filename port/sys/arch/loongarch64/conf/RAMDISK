@@ -6,6 +6,7 @@ option PTRACE
 option FFS
 option FFS2
 option MFS
+option NFSCLIENT
 option INET
 option INET6
 option SYSVMSG

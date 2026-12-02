@@ -66,6 +66,8 @@ for cpus in (2, 4):
         marker = (b'SMP_IRQ_CPU_OK: 128 IPI request/reply rounds through exception dispatch\n'
             if args.interrupts else b'SMP_CPU_OK: mailbox entry and bidirectional IPI\n')
         assert output.count(marker) == cpus - 1, output
+        if args.interrupts:
+            assert output.count(b'SMP_IPI_DRIVER_OK: per-CPU callbacks and reason bit 31\n') == 1, output
         if args.atomics:
             assert output.count(b'SMP_ATOMIC_OK: 20000 iterations per CPU, counters and lock invariants\n') == 1, output
         if args.locks:

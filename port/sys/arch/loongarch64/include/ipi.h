@@ -1,0 +1,14 @@
+/* ISC license; Copyright (c) 2026 OpenBSD LoongArch port contributors. */
+#ifndef _MACHINE_IPI_H_
+#define _MACHINE_IPI_H_
+
+struct trapframe;
+/* Initialize on the receiving CPU. Bit 0 is reserved for firmware startup.
+ * Reasons coalesce: callers must publish work before sending and drain all
+ * published work in the callback. This interface is not a counted queue.
+ */
+void loongarch_ipi_init(unsigned int,
+    void (*)(void *, unsigned int, struct trapframe *), void *);
+void loongarch_ipi_send(unsigned int, unsigned int);
+
+#endif

@@ -70,6 +70,9 @@ struct cpu_info {
     struct clockintr ci_gmonclock;
 #endif
     char ci_panicbuf[512];
+    unsigned int ci_ipi_mask;
+    void (*ci_ipi_handler)(void *, unsigned int, struct trapframe *);
+    void *ci_ipi_arg;
     struct cpu_intrhand ci_intrhand[13];
 };
 #define CPUF_PRIMARY 0x01

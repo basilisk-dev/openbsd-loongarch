@@ -90,7 +90,9 @@ check-smp-start: build/smp-start-2.elf build/smp-start-4.elf
 	python3 tools/check-smp-start.py $(QEMU)
 build/smp-irq-%.o: bootstrap/smp-start.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
 	$(CLANG) $(KERN_FLAGS) -DPROBE_IRQ -DPROBE_CPUS=$* -c $< -o $@
-build/smp-irq-%.elf: build/smp-irq-%.o build/start.o build/smp-start-entry.o build/exception.o build/cpu_intr.o build/intr.o build/idle_wait.o bootstrap/link.ld
+build/ipi.o: port/sys/arch/loongarch64/loongarch64/ipi.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
+	$(CLANG) $(KERN_FLAGS) -c $< -o $@
+build/smp-irq-%.elf: build/smp-irq-%.o build/start.o build/smp-start-entry.o build/exception.o build/cpu_intr.o build/ipi.o build/intr.o build/idle_wait.o bootstrap/link.ld
 	$(LD_LLD) -m elf64loongarch --no-relax -T bootstrap/link.ld $(filter %.o,$^) -o $@
 .PHONY: check-smp-irq
 check-smp-irq: build/smp-irq-2.elf build/smp-irq-4.elf

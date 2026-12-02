@@ -22,6 +22,7 @@ file arch/loongarch64/loongarch64/sigcode.S
 file arch/loongarch64/loongarch64/trap.c
 file arch/loongarch64/loongarch64/intr.c
 file arch/loongarch64/loongarch64/cpu_intr.c
+file arch/loongarch64/loongarch64/ipi.c
 file arch/loongarch64/loongarch64/idle.c
 file arch/loongarch64/loongarch64/idle_wait.S
 file arch/loongarch64/loongarch64/timer.c

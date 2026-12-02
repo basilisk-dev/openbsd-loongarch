@@ -1,0 +1,76 @@
+/* ISC license; Copyright (c) 2026 OpenBSD LoongArch port contributors. */
+/* Loongson IOCSR IPI controller used by QEMU virt. */
+#include <sys/param.h>
+#include <sys/systm.h>
+#include <machine/cpu.h>
+#include <machine/ipi.h>
+
+#define IPI_STATUS 0x1000
+#define IPI_ENABLE 0x1004
+#define IPI_CLEAR  0x100c
+#define IPI_SEND   0x1040
+
+static unsigned int
+ipi_read(unsigned int reg)
+{
+	unsigned int value;
+	__asm__ volatile("iocsrrd.w %0, %1" : "=r"(value) : "r"(reg) : "memory");
+	return value;
+}
+
+static void
+ipi_write(unsigned int reg, unsigned int value)
+{
+	__asm__ volatile("iocsrwr.w %0, %1" :: "r"(value), "r"(reg) : "memory");
+}
+
+static void
+ipi_intr(void *arg, struct trapframe *tf)
+{
+	struct cpu_info *ci = arg;
+	unsigned int pending;
+
+	KASSERT(ci == curcpu());
+	pending = ipi_read(IPI_STATUS);
+	/* Clear before dispatch so a new request during the callback remains
+	 * pending. Also consume a late firmware startup retry on bit 0.
+	 */
+	ipi_write(IPI_CLEAR, pending);
+	__asm__ volatile("dbar 0" ::: "memory");
+	pending &= ci->ci_ipi_mask;
+	if (pending)
+		ci->ci_ipi_handler(ci->ci_ipi_arg, pending, tf);
+}
+
+void
+loongarch_ipi_init(unsigned int mask,
+    void (*handler)(void *, unsigned int, struct trapframe *), void *arg)
+{
+	struct cpu_info *ci = curcpu();
+	unsigned long state;
+
+	if (mask == 0 || (mask & 1) || handler == NULL || ci->ci_ipi_handler)
+		panic("ipi_init: invalid or duplicate registration");
+	state = intr_disable();
+	ci->ci_ipi_mask = mask;
+	ci->ci_ipi_handler = handler;
+	ci->ci_ipi_arg = arg;
+	ipi_write(IPI_CLEAR, ~0U);
+	ipi_write(IPI_ENABLE, mask);
+	loongarch_cpu_intr_establish(12, IPL_IPI, ipi_intr, ci);
+	intr_restore(state);
+}
+
+void
+loongarch_ipi_send(unsigned int cpuid, unsigned int reasons)
+{
+	unsigned int bit;
+
+	if (cpuid >= 1024 || reasons == 0)
+		panic("ipi_send: invalid CPU or empty reasons");
+	/* Publish shared work before the target observes the interrupt. */
+	__asm__ volatile("dbar 0" ::: "memory");
+	for (bit = 0; bit < 32; bit++)
+		if (reasons & (1U << bit))
+			ipi_write(IPI_SEND, 0x80000000U | cpuid << 16 | bit);
+}

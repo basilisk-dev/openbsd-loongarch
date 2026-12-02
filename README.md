@@ -3523,6 +3523,22 @@ Twenty repetitions at both CPU counts passed (40 boots, 480,000 iterations
 through each lock family) in `build/smp-lock-repeat-validation.log`.
 Full scheduler, interrupt and pmap integration remain required.
 
+The IOCSR IPI receive/send path now lives in the port's kernel `ipi.c`, with
+per-CPU callback state and an interface in `machine/ipi.h`. It registers the
+local CPU input at IPL_IPI, clears pending reasons before dispatch, filters
+firmware startup bit 0, and orders shared work before sending. Reasons
+coalesce; clients must drain published work rather than count interrupts.
+The interrupt probe uses this driver instead of its own acknowledgement and
+send implementation. Twenty repetitions at two and four CPUs passed in
+`build/smp-ipi-driver-repeat.log`: 40 boots, 10,240 ordinary request/reply
+rounds, and 80 additional reason-bit-31 deliveries. Callback CPU, argument,
+IPL, trap frame and interrupt-mask checks remain enabled. The upstream lock
+probe also passed after the CPU layout change.
+The driver is listed in kernel configuration, but normal CPU attachment does
+not initialize it yet: secondary kernel startup and actual scheduler/TLB
+clients remain unfinished. Native GENERIC integration is being rebuilt in
+`build/generic-ipi-native-test.log`; its build and reboot gates are pending.
+
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts
 disabled, and dispatch uses that same CPU's table. This permits future CPUs to

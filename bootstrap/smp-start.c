@@ -7,6 +7,7 @@
 #include <sys/param.h>
 #include <sys/systm.h>
 #include <machine/cpu.h>
+#include <machine/ipi.h>
 #endif
 typedef unsigned long u64;
 static volatile unsigned int ready[4], done[4], entered[4];
@@ -20,6 +21,7 @@ extern void probe_atomic_secondary(unsigned int);
 extern int probe_atomic_primary(void);
 #endif
 
+#ifndef PROBE_IRQ
 static unsigned int
 ioread(unsigned int reg)
 {
@@ -32,6 +34,7 @@ iowrite(unsigned int reg, unsigned int value)
 {
     __asm__ volatile("iocsrwr.w %0, %1" :: "r"(value), "r"(reg) : "memory");
 }
+#endif
 static void
 mailwrite(u64 value)
 {
@@ -55,7 +58,11 @@ puts(const char *s)
 static void
 send(unsigned int cpu, unsigned int bit)
 {
+#ifdef PROBE_IRQ
+    loongarch_ipi_send(cpu, 1U << bit);
+#else
     iowrite(0x1040, 0x80000000U | cpu << 16 | bit);
+#endif
 }
 
 static void
@@ -87,6 +94,7 @@ hex(unsigned int value)
 static struct cpu_info cpus[4];
 static volatile unsigned int replies[4], irq_passed[4];
 static volatile unsigned int irq_errors[4];
+static volatile unsigned int high_reason[4];
 extern void loongarch_exception(void);
 
 __attribute__((noreturn)) void
@@ -115,11 +123,10 @@ loongarch_trap(struct trapframe *tf)
 }
 
 static void
-ipi_callback(void *arg, struct trapframe *tf)
+ipi_callback(void *arg, unsigned int pending, struct trapframe *tf)
 {
     unsigned int cpu = curcpu()->ci_cpuid;
-    unsigned int pending = ioread(0x1000);
-    unsigned int expected = cpu ? 1U << 5 : (1U << PROBE_CPUS) - 2;
+    unsigned int expected = cpu ? (1U << 5) | (1U << 31) : (1U << PROBE_CPUS) - 2;
     unsigned int errors = (arg != &cpus[cpu]) |
         (curcpu()->ci_idepth != 1) << 1 |
         (curcpu()->ci_cpl != IPL_IPI) << 2 |
@@ -129,14 +136,16 @@ ipi_callback(void *arg, struct trapframe *tf)
         ((pending & ~(expected | 1U)) != 0) << 6;
     irq_errors[cpu] |= errors;
     irq_passed[cpu] &= errors == 0;
-    iowrite(0x100c, pending);
     /* A startup retry can assert bit 0 while the ROM's all-bits enable mask
      * is still installed. Changing the enable mask need not lower that IRQ.
      * Acknowledge the stale wakeup without inventing a request/reply. */
     if (!(pending & expected))
         return;
     if (cpu) {
-        done[cpu]++;
+        if (pending & (1U << 5))
+            done[cpu]++;
+        if (pending & (1U << 31))
+            high_reason[cpu] = 1;
         barrier();
         send(0, cpu);
     } else {
@@ -160,9 +169,8 @@ irq_setup(unsigned int cpu)
     csr_write(LA_CSR_KSAVE1, (u64)ci);
     csr_write(LA_CSR_EENTRY, (u64)loongarch_exception);
     csr_write(LA_CSR_ECFG, 0);
-    iowrite(0x100c, ~0U);
-    iowrite(0x1004, cpu ? 1U << 5 : (1U << PROBE_CPUS) - 2);
-    loongarch_cpu_intr_establish(12, IPL_IPI, ipi_callback, ci);
+    loongarch_ipi_init(cpu ? (1U << 5) | (1U << 31) : (1U << PROBE_CPUS) - 2,
+        ipi_callback, ci);
     intr_enable();
 }
 #endif
@@ -275,6 +283,17 @@ probe_main(void)
             }
         }
     }
+    for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
+        send(cpu, 31);
+        unsigned int retry;
+        for (retry = 0; retry < 10000000 && replies[cpu] < 129; retry++)
+            CPU_BUSY_CYCLE();
+        barrier();
+        if (replies[cpu] != 129 || !high_reason[cpu] || done[cpu] != 128 ||
+            !irq_passed[cpu] || !irq_passed[0])
+            panic("IPI high reason delivery");
+    }
+    puts("SMP_IPI_DRIVER_OK: per-CPU callbacks and reason bit 31\n");
     intr_disable();
     if (curcpu()->ci_idepth != 0 || curcpu()->ci_cpl != IPL_NONE)
         panic("IPI return context");

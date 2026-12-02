@@ -5,6 +5,11 @@
 #include <machine/cpu.h>
 #include <machine/ipi.h>
 
+/* Physical entry reads this table PC-relatively before using a stack.
+ * Firmware may clear argument mailboxes before jumping to mailbox 0.
+ */
+volatile unsigned long loongarch_secondary_records[1024];
+
 #define IPI_STATUS 0x1000
 #define IPI_ENABLE 0x1004
 #define IPI_CLEAR  0x100c
@@ -57,14 +62,11 @@ void
 loongarch_ipi_boot_arg(unsigned int cpuid, unsigned long entry,
     unsigned long record)
 {
-	unsigned long target = (unsigned long)cpuid << 16;
-
 	if (cpuid >= 1024 || entry == 0 || (entry & 3) ||
 	    record == 0 || (record & 7))
 		panic("ipi_boot_arg: invalid startup record");
-	ipi_write64(IPI_MAIL_SEND,
-	    (record & 0xffffffff00000000UL) | 0x8000000cUL | target);
-	ipi_write64(IPI_MAIL_SEND, (record << 32) | 0x80000008UL | target);
+	loongarch_secondary_records[cpuid] = record;
+	__asm__ volatile("dbar 0" ::: "memory");
 	loongarch_ipi_boot(cpuid, entry);
 }
 

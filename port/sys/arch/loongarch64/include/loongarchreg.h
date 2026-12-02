@@ -21,6 +21,7 @@
 #define LA_CSR_PGDH      0x01a
 #define LA_CSR_PGD       0x01b
 #define LA_CSR_STLBPS    0x01e
+#define LA_CSR_CPUID     0x020
 #define LA_CSR_PRCFG1    0x021
 #define LA_CSR_KSAVE0    0x030
 #define LA_CSR_KSAVE1    0x031

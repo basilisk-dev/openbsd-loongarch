@@ -3799,15 +3799,30 @@ libcrypto userland execution from FFS and synced poweroff; ten repeated boots
 accepts `--cpus` and `--require-secondary-hatch` to verify every secondary's
 entry marker. These are real-kernel secondary entries, not SMP scheduling.
 
-EFI secondary startup is unresolved: the four-CPU test reaches kernel mainbus
-but times out starting CPU3 (`build/kernel-ap-hatch-efi4-test.log`). The same
-mailbox startup works in direct boot; firmware handoff needs investigation.
-The first EFI media construction attempt failed on an obsolete FAT source;
-the recorded startup failure used newly assembled media based on the retained
-working EFI image and native loader. A normal GENERIC rebuild (without the
-hatch option) is running in `build/generic-ap-hatch-native-test.log`; its native
-and installed validation are pending. The installed topology kernel remains
-the validated default checkpoint.
+EFI secondary startup now uses a permanent physical-record table indexed by
+hardware CPU ID, reached PC-relatively before enabling the MMU. This avoids
+relying on argument mailbox contents surviving firmware handoff. The initial
+EFI failure reached the trampoline but loaded zero startup fields; the table
+fix passed direct boot/root-selection checks and six EFI crypto boots (three
+each with two and four exposed CPUs) in
+`build/kernel-ap-record-efi-repeat.log`. Every secondary entered its parked
+IPI loop; static/shared libcrypto and synced poweroff passed.
+`tools/build-ap-hatch-efi-test.py` assembles the dedicated EFI fixture;
+`check-user.py --efi-multiuser-crypto --require-secondary-hatch` validates its
+normal multiuser boot and each secondary entry.
+
+Repeated standalone mapped multicore stress testing remains intermittent:
+`build/ap-record-stall-debug.log` recorded an instruction-replacement reply
+timeout with matching TLB request/done generations, and
+`build/ap-record-frozen-debug.log` later recorded a mapped IPI timeout.
+These failures remain unresolved; passing EFI boots do not establish SMP
+reliability or scheduler readiness.
+
+The normal GENERIC rebuild (without the hatch option) completed in
+`build/generic-ap-hatch-native-validation.log`, with 427 exported objects in
+`build/generic-ap-hatch-export`. Its installed EFI update passed in
+`build/installed-ap-hatch-update-validation.log`. This native snapshot predates
+the physical-record table fix; installed service regression testing is pending.
 
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts

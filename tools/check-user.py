@@ -37,6 +37,8 @@ parser.add_argument('--efi-boot-root', action='store_true', help='boot EFI from 
 parser.add_argument('--efi-media', type=Path, help='boot loader/kernel from this read-only GPT disk using EDK2')
 parser.add_argument('--cpus', type=int, choices=(1, 2, 4), default=1,
                     help='exposed QEMU CPUs; kernel scheduling support is separate')
+parser.add_argument('--efi-multiuser-crypto', action='store_true',
+                    help='run the dedicated EFI crypto fixture through /etc/rc')
 parser.add_argument('--require-secondary-hatch', action='store_true',
                     help='require real-kernel secondary wait-loop entry on every AP')
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd', help='kernel ELF image to boot')
@@ -565,8 +567,15 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         assert b"\nOpenBSD loongarch64\r\n" in output, output
     if log_name == "shell":
         assert b"OpenBSD release shell: PASS" in output, output
+    if args.efi_multiuser_crypto:
+        assert efi_boot and log_name == 'crypto', 'requires EFI crypto fixture'
+        assert b'EFI_MULTIUSER_CRYPTO_START' in output, output
+        assert b'bootargs: -s' not in output, output
+        assert b'Enter pathname of shell' not in output, output
     if interactive:
-        if log_name == 'login':
+        if args.efi_multiuser_crypto:
+            pass
+        elif log_name == 'login':
             assert b"Enter pathname of shell" not in output, output
             assert re.search(rb"(?:^|[\r\n])ACCOUNT_DATABASE_OK\r\n", output), output
             assert b"Login incorrect" in output, output

@@ -8,7 +8,8 @@
 #define SECONDARY_CPU 32
 #define SECONDARY_ENTRY 40
 #ifndef __ASSEMBLER__
-/* Record is physically addressed by mailbox 1, immutable until CPU entry.
+/* Record is physically addressed by a CPU-ID-indexed table, immutable until
+ * CPU entry. loongarch_ipi_boot_arg() publishes the physical record pointer.
  * pgdh/refill are physical; exception/stack/cpu/entry are kernel virtual.
  * The caller supplies a valid root, aligned stack, initialized cpu_info,
  * and a nonreturning entry callback taking cpu_info as its first argument.

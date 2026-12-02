@@ -11,9 +11,15 @@ loongarch_secondary_entry:
     csrwr $zero, LA_CSR_TCFG
     ori $t0, $zero, LA_TICLR_CLR
     csrwr $t0, LA_CSR_TICLR
-    li.w $t0, 0x1028
-    iocsrrd.d $t0, $t0
+    /* EDK2 can consume/clear mailbox arguments before entering the kernel.
+     * The stable table is reachable physically via this PC-relative address.
+     */
+    csrrd $t1, LA_CSR_CPUID
+    andi $t1, $t1, 0x3ff
+    slli.d $t1, $t1, 3
+    la.pcrel $t0, loongarch_secondary_records
     dbar 0
+    ldx.d $t0, $t0, $t1
     ld.d $t1, $t0, SECONDARY_PGDH
     csrwr $t1, LA_CSR_PGDH
     ld.d $t1, $t0, SECONDARY_REFILL

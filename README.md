@@ -4791,3 +4791,20 @@ The current run has built libxtrans; remaining libraries and final runtime
 checks are still pending. These checks do not open a display or prove an X
 server. Source inspection also found that Xorg's BSD platform selection lacks
 a LoongArch case; that server adaptation remains to be implemented and built.
+
+`tools/stage-xenocara.py` now stages an Xorg platform adaptation into
+`build/xenocara-overlay/` without changing the pristine release tree. The
+architecture-neutral arm64 BSD video backend is reused under the shared name
+`generic64_video.c`; both aarch64 and loongarch64 select it with 64-bit GLX
+alignment. The script updates configure.ac, the shipped configure script,
+and the automake/generated BSD build rules together, preserving the backend's
+copyright and original provenance. A manifest records upstream and staged
+file hashes so the transformation is inspectable for future release updates.
+
+`python3 tools/check-xenocara-stage.py` passed shell syntax and executable
+architecture-selection checks for LoongArch, arm64 and RISC-V, plus source
+preservation and backend/rule consistency checks
+(`build/xenocara-stage-validation.log`). This verifies staging and selection,
+not compilation or operation of Xorg. The overlay has not yet been applied
+to the active guest; the native X server build and display validation remain
+pending after its libraries finish.

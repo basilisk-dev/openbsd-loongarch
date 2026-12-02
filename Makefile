@@ -104,6 +104,17 @@ build/smp-atomic-%.elf: build/smp-atomic-%.o build/smp-atomic-entry-%.o build/st
 .PHONY: check-smp-atomic
 check-smp-atomic: build/smp-atomic-2.elf build/smp-atomic-4.elf
 	python3 tools/check-smp-start.py $(QEMU) --atomics
+build/smp-lock-entry-%.o: bootstrap/smp-start.c | build
+	$(CLANG) $(PROBE_FLAGS) $(C_ONLY_FLAGS) -DPROBE_LOCK -DPROBE_CPUS=$* -c $< -o $@
+build/smp-lock-%.o: bootstrap/smp-lock.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
+	$(CLANG) $(KERN_FLAGS) -DMULTIPROCESSOR -DPROBE_CPUS=$* -c $< -o $@
+build/smp-kern-lock.o: $(OPENBSD_SYS)/kern/kern_lock.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
+	$(CLANG) $(KERN_FLAGS) -DMULTIPROCESSOR -ffunction-sections -fdata-sections -c $< -o $@
+build/smp-lock-%.elf: build/smp-lock-%.o build/smp-lock-entry-%.o build/smp-kern-lock.o build/start.o build/smp-start-entry.o build/libkern/memset.o bootstrap/link.ld
+	$(LD_LLD) -m elf64loongarch --no-relax --gc-sections -T bootstrap/link.ld $(filter %.o,$^) -o $@
+.PHONY: check-smp-lock
+check-smp-lock: build/smp-lock-2.elf build/smp-lock-4.elf
+	python3 tools/check-smp-start.py $(QEMU) --locks
 build/probe.o: bootstrap/probe.c port/sys/arch/loongarch64/include/loongarchreg.h | build
 	$(CLANG) $(PROBE_FLAGS) $(C_ONLY_FLAGS) -c $< -o $@
 build/exception.o: port/sys/arch/loongarch64/loongarch64/exception.S $(wildcard $(MD_INCLUDE)/*.h) | build

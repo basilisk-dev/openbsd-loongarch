@@ -3507,6 +3507,22 @@ iterations) in `build/smp-atomic-contention-repeat.log`. This is concurrent
 primitive evidence under KVM, not scheduler, pmap, interrupt-lock nesting,
 physical-hardware or full memory-model validation.
 
+`sg kvm -c 'make check-smp-lock'` additionally links pristine release
+`kern_lock.c` with `MULTIPROCESSOR` enabled. Each CPU runs 4,000 iterations
+through the actual MI mutex and recursive MP-lock implementations. Checks
+cover mutex ownership and protected counts, observed parking-path contention,
+recursive depth/ownership, release-all and reacquire-count, and balanced
+per-CPU spinning state. A preliminary uncontended try-lock also passes.
+Per-CPU device units and thread pointers are initialized by the fixture.
+Hardware interrupts remain disabled; fixture-only splraise/splx bookkeeping
+checks the required IPL_MPFLOOR raise and restoration. This does not test the
+port's interrupt masking or nested interrupt interaction with those locks.
+The first fixture incorrectly assumed IPL_NONE would not raise priority;
+that failed as expected and was corrected without changing upstream code.
+Twenty repetitions at both CPU counts passed (40 boots, 480,000 iterations
+through each lock family) in `build/smp-lock-repeat-validation.log`.
+Full scheduler, interrupt and pmap integration remain required.
+
 CPU interrupt callbacks now belong to each `cpu_info` instead of one global
 table. Establish/disestablish selects the current CPU's table with interrupts
 disabled, and dispatch uses that same CPU's table. This permits future CPUs to

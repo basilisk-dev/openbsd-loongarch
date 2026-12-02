@@ -11,6 +11,10 @@
 typedef unsigned long u64;
 static volatile unsigned int ready[4], done[4], entered[4];
 extern void probe_secondary_entry(void);
+#ifdef PROBE_LOCK
+extern void probe_lock_secondary(unsigned int);
+extern int probe_lock_primary(void);
+#endif
 #ifdef PROBE_ATOMIC
 extern void probe_atomic_secondary(unsigned int);
 extern int probe_atomic_primary(void);
@@ -197,6 +201,9 @@ probe_secondary(unsigned int cpu)
     done[cpu] = cpu;
     barrier();
     send(0, 6);
+#ifdef PROBE_LOCK
+    probe_lock_secondary(cpu);
+#endif
 #ifdef PROBE_ATOMIC
     probe_atomic_secondary(cpu);
 #endif
@@ -280,6 +287,13 @@ probe_main(void)
         return;
     }
     puts("SMP_ATOMIC_OK: 20000 iterations per CPU, counters and lock invariants\n");
+#endif
+#ifdef PROBE_LOCK
+    if (!probe_lock_primary()) {
+        puts("SMP_START_FAILED: upstream lock invariants\n");
+        return;
+    }
+    puts("SMP_LOCK_OK: upstream mutex parking and recursive MP lock\n");
 #endif
     puts("SMP_START_OK: hardware startup probe only\n");
     barrier();

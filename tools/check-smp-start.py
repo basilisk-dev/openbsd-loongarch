@@ -14,9 +14,10 @@ parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 mode = parser.add_mutually_exclusive_group()
 mode.add_argument('--interrupts', action='store_true', help='exercise kernel exception/IPI dispatch')
 mode.add_argument('--atomics', action='store_true', help='exercise concurrent upstream atomic and lock primitives')
+mode.add_argument('--locks', action='store_true', help='exercise upstream mutex and recursive MP lock implementations')
 args = parser.parse_args()
 qemu = args.qemu
-prefix = 'smp-atomic' if args.atomics else ('smp-irq' if args.interrupts else 'smp-start')
+prefix = 'smp-lock' if args.locks else ('smp-atomic' if args.atomics else ('smp-irq' if args.interrupts else 'smp-start'))
 for cpus in (2, 4):
     events = []
     with tempfile.TemporaryDirectory(prefix='loong-'+prefix+'-') as tmp:
@@ -67,6 +68,8 @@ for cpus in (2, 4):
         assert output.count(marker) == cpus - 1, output
         if args.atomics:
             assert output.count(b'SMP_ATOMIC_OK: 20000 iterations per CPU, counters and lock invariants\n') == 1, output
+        if args.locks:
+            assert output.count(b'SMP_LOCK_OK: upstream mutex parking and recursive MP lock\n') == 1, output
         assert b'SMP_START_OK: hardware startup probe only\n' in output, output
         print(f'PASS: {prefix}, {cpus} CPUs, secondary startup, IPI exchange, guest poweroff')
 print('This probe does not establish OpenBSD kernel SMP support.')

@@ -1,8 +1,7 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Work in progress. **This is a booting development port, not an installable
-release. End-to-end installation, compiler reproducibility checks, SMP and full
-driver support are unfinished.** Release init runs as PID 1 and starts release ksh on the
+Work in progress. **This is an installable development port, not a finished
+release. Compiler reproducibility checks, SMP and full driver support are unfinished.** Release init runs as PID 1 and starts release ksh on the
 serial console. The kernel and EFI loader have also been built inside OpenBSD
 using the bootstrap compiler. The release compiler subtree now builds inside
 OpenBSD and passes native C/C++ runtime checks; rebuilding it with its own
@@ -12,31 +11,28 @@ Current milestone summary (2026-12-02):
 
 | Area | Verified state | Remaining gate |
 | --- | --- | --- |
-| Boot | Native GENERIC built with the installed compiler and relinked from its archive; the relinked kernel passed KVM boot/crypto/TCP and all six storage controllers (`build/release-generic-validation.log`). EFI was validated separately with the earlier kernel. | Complete installed-system and release-media boot validation. |
-| Storage | Persistent FFS and tested virtio, AHCI, NVMe and USB storage paths work in QEMU. | Full release installation and upgrade coverage. |
+| Boot | Native GENERIC built with the installed compiler and relinked from its archive; the relinked kernel passed KVM boot/crypto/TCP and all six storage controllers (`build/release-generic-validation.log`). Refreshed sets passed fresh installation and installed EFI boot (`build/refreshed-release-runtime-test.log`). | Broader installed-system service coverage and current installer-media rebuild. |
+| Storage | Persistent FFS and tested virtio, AHCI, NVMe and USB storage paths work in QEMU. | Upgrade and broader installation coverage. |
 | Networking | IPv4/IPv6 and TCP tests pass; virtio and em DHCP tests include resolvd configuration (`build/dhcp-resolver-{virtio,em}-validation.log`). | DHCP renewal/rebinding and complete multiuser service validation. |
 | Native Perl | Build, installation, selected runtime checks and shared-library export passed (`build/native-perl-export-test.log`). | Full upstream test suite. |
-| Base system | Resumed native world build/install completed (`build/world-llvm-tools-test.log`); clean release destination and relink archive passed the file audit (`build/release-kernel-test.log`). Base/comp/game/man archives passed contents and checksum checks (`build/release-sets-test.log`). | Extract saved archives, fresh installation/reboot validation, and a clean rebuild. |
+| Base system | Resumed native world build/install completed (`build/world-llvm-tools-test.log`); clean release destination and relink archive passed the file audit (`build/release-kernel-test.log`). Base/comp/game/man archives passed contents and checksum checks (`build/release-sets-test.log`). | Clean rebuild, upgrades and broader base-system regressions. |
 | Compiler | Release compiler subtree built under KVM; native Clang/LLD passed C and C++ containers/exceptions (`build/compiler-llvm-config-test.log`). | Installed by the completed world build; self-rebuild and broader regressions remain. |
 | Platform | QEMU virt works with one CPU and the tested device configurations. | SMP, remaining drivers and broader platform coverage. |
 
-Fresh installation now completes through the normal installer, including all four
-sets, GPT/FFS2 layout and EFI bootloader installation
-(`build/release-install-test.log`). Replacing the installed ESP loader with the
-native-built multiuser-default fix allowed EFI boot, multiuser root login, DHCP,
-native C compilation/execution and clean shutdown
-(`build/installed-native-multiuser-test.log`; native build evidence in
-`build/efi-multiuser-test.log`). The published-layout build artifacts
-still contain the earlier loader and must be regenerated. The installed test
-system has since been updated to native GENERIC with PF/CARP and matching
-relink objects. The normal reorder_kernel command succeeded, and its resulting
-kernel booted with PF enabled, pflogd running and CARP interface creation/removal
-working (`build/installed-pf-update-test.log`,
-`build/installed-pf-runtime-test.log`). PF traffic filtering passed a 256 KiB
-allow/block/restore test, including host request verification and a matching
-blocked-packet counter (`build/installed-pf-traffic-test.log`). CARP failover
-remains untested. Missing /dev/ksyms and a savecore _dumplo symbol
-diagnostic remain OS integration gaps.
+Refreshed native artifacts are available in `build/release/8.0/loongarch64`:
+`bsd`, `BOOTLOONGARCH64.EFI`, `base80.tgz`, `comp80.tgz`, `game80.tgz`,
+`man80.tgz` and `SHA256`. These development sets are unsigned. The normal
+installer completed a fresh GPT/FFS2 installation from them, and the resulting
+disk booted through EFI without post-install file replacements
+(`build/refreshed-release-install-test.log`). Multiuser login, DHCP routing,
+native C compilation/execution, PF/pflogd, CARP interface creation/removal and
+checksummed 256 KiB allow/block/restore traffic tests passed
+(`build/refreshed-release-runtime-test.log`). The matching kernel relink archive
+was also exercised on the earlier installed test disk with the normal
+reorder_kernel command (`build/installed-pf-update-test.log`).
+
+CARP failover remains untested. Missing /dev/ksyms and a savecore _dumplo symbol
+diagnostic remain OS integration gaps; symbol support is under development.
 
 The detailed sections below retain historical test results and intermediate
 failures. A passing component test does not imply completion of the entire OS.

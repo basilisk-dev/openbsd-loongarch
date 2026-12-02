@@ -5068,3 +5068,24 @@ without libc++abi to isolate compiler TLS lowering from the retained runtime
 library problem. Restoring the compiler's upstream OpenBSD emulated-TLS default,
 rebuilding the C++ runtime, and retrying Mesa remain necessary; a successful
 isolated test is not complete Mesa support.
+
+
+The compiler now preserves upstream OpenBSD's emulated-TLS default. The rebuilt
+candidate passed the same native fixture with ordinary C/C++ flags, including
+Mesa-style non-PIC archive objects (`mesa-emutls-default-validation.log`). The
+negative explicit-native-TLS link still fails as expected. This change is
+committed separately from the runtime rebuild.
+
+`tools/build-cxx-emutls-check.py` packages the authenticated release C++ runtime
+sources and candidate compiler for a native rebuild into a private staging
+root. `bootstrap/user/cxx-dlopen-check.sh` loads a C++ plugin from a C executable
+after creating two threads, checks exception unwinding and independent
+nontrivial thread-local strings, and verifies both thread-local destructors
+before unloading. Its Linux host preflight passed; native runtime qualification
+is pending. The first native build stopped before compilation because the
+private scratch directory was inaccessible to the default build user. The
+runner now uses root for this private build and creates staging library
+directories explicitly. The current native build uses the retained work area
+`/usr/obj/cxx-emutls.HcklrwHs` on the Xenocara guest; its already-started runner
+predates the staging-directory fix, so installation must be resumed after
+creating `stage/usr/lib` if it stops there. Installed libraries are unchanged.

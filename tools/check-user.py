@@ -79,7 +79,11 @@ parser.add_argument('--virtio-intx', action='store_true')
 parser.add_argument('--usb-controller', choices=('xhci', 'ehci', 'ohci', 'uhci'), default='xhci', help='USB PCI controller for storage tests')
 parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed ports for USB storage')
 parser.add_argument('--disk-device', choices=['virtio', 'vioscsi', 'ahci', 'nvme', 'usb'], default='virtio')
+parser.add_argument('--kernel-irqchip', choices=('on', 'off'), default='on',
+                    help='KVM interrupt-controller location; CPU acceleration remains KVM')
 args = parser.parse_args()
+if args.kernel_irqchip == 'off' and args.accel != 'kvm':
+    parser.error('--kernel-irqchip off requires --accel kvm')
 if args.require_libc_jump and not args.require_native_libc:
     parser.error('--require-libc-jump requires --require-native-libc')
 if args.require_compiler_self_rebuild and not args.require_native_compiler:
@@ -189,7 +193,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     endpoint = str(Path(tmp) / "qmp")
     events = []
     cmd = [args.qemu,
-           "-machine", "virt,highmem-mmio=on" if args.require_high_bars else "virt", "-accel", args.accel, "-cpu", "host" if args.accel == 'kvm' else "la464", "-m", f"{memory_mib}M",
+           "-machine", "virt,highmem-mmio=on" if args.require_high_bars else "virt", "-accel", f"kvm,kernel-irqchip={args.kernel_irqchip}" if args.accel == "kvm" else args.accel, "-cpu", "host" if args.accel == 'kvm' else "la464", "-m", f"{memory_mib}M",
            "-smp", str(args.cpus), "-nographic", "-monitor", "none", "-nic", "none",
            "-no-reboot", "-S", "-qmp", f"unix:{endpoint},server=on,wait=off", "-kernel", str(args.kernel.resolve()),
            "-drive", f"file={disk},format=raw,if=none,id=disk" + (",readonly=on" if args.disk_readonly else ""),

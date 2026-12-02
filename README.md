@@ -3870,6 +3870,21 @@ smoke test passed (`build/ipi-userspace-controller-validation.log`); a bounded
 comparison stress run is in progress in
 `build/ipi-userspace-controller-stress.log`. The default remains the host
 controller, and no host kernel changes have been made.
+The corresponding upstream change is
+[ab382eae730e](https://github.com/torvalds/linux/commit/ab382eae730e231021667e26a520ef2fe58f4b33),
+which explicitly moves IPI injection and acknowledgement under the lock.
+
+The full-system checkers also accept `--kernel-irqchip off`; `check-user.py`
+requires `--accel kvm` with that option. Four-CPU real-kernel EFI entry,
+static/shared crypto, and synced shutdown passed in
+`build/userspace-irqchip-efi4-validation.log`. The installed GENERIC kernel
+(one active CPU, four exposed) passed PF traffic, NFSv2/v3, native compilation,
+VM protection/COW tests and audio playback in
+`build/userspace-irqchip-services-test.log`; captured audio passed waveform
+validation (2.000 seconds, 479 central positive crossings, correlation -1).
+The native rebuild incorporating current EFI startup records and local clock
+registration is running in `build/generic-percpu-clock-native-test.log`.
+
 
 Local timer interrupt registration now occurs in `cpu_startclock()`, alongside
 per-CPU clockintr initialization, rather than in the boot CPU's global

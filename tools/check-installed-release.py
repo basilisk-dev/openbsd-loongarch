@@ -29,6 +29,8 @@ parser.add_argument('--cpus', type=int, choices=(1, 2, 4), default=1,
                     help='exposed QEMU CPUs; does not enable kernel SMP')
 parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
 parser.add_argument('--log-prefix', default='installed-release')
+parser.add_argument('--kernel-irqchip', choices=('on', 'off'), default='on',
+                    help='KVM interrupt-controller location; CPU acceleration remains KVM')
 args = parser.parse_args()
 if args.audio_wav and args.audio_wav.exists():
     parser.error('--audio-wav must name a new file')
@@ -90,7 +92,7 @@ printf 'INSTALLED_UPDATE_OK\\n'
 with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
     variables = Path(temp)/'vars.fd'
     shutil.copyfile('/usr/share/qemu/edk2-loongarch64-vars.fd', variables)
-    command = ['qemu-system-loongarch64', '-machine', 'virt', '-accel', 'kvm', '-cpu', 'host',
+    command = ['qemu-system-loongarch64', '-machine', 'virt', '-accel', f'kvm,kernel-irqchip={args.kernel_irqchip}', '-cpu', 'host',
                '-m', '2048M', '-smp', str(args.cpus), '-nographic', '-monitor', 'none', '-no-reboot',
                '-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/qemu/edk2-loongarch64-code.fd',
                '-drive', f'if=pflash,format=raw,file={variables}',

@@ -3919,7 +3919,7 @@ LoongArchTargetLowering::lowerGlobalTLSAddress(SDValue Op,
   assert(N->getOffset() == 0 && "unexpected offset in global node");
 
   if (DAG.getTarget().useEmulatedTLS())
-    reportFatalUsageError("the emulated TLS is prohibited");
+    return LowerToTLSEmulatedModel(N, DAG);
 
   bool IsDesc = DAG.getTarget().useTLSDESC();
 

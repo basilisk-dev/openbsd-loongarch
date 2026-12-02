@@ -5045,3 +5045,26 @@ before running it. This avoids pushing large source/script bodies through the
 serial terminal input queue. The identical combined test and the additional
 VM-script test passed using this transport. GPU acknowledgement and deferred
 shutdown remain interactive; the artifact download is completed first.
+
+The remaining Xenocara library run reached Mesa's `libgallium_dri.so` link,
+then failed on `R_LARCH_TLS_LE_*` relocations from default-PIE static archive
+objects. A native minimal reproducer confirmed that explicit PIC fixes the
+link but does not suffice for runtime use: the upstream loader rejects a new
+PT_TLS object during post-startup `dlopen()`. The retained libc++abi also has
+native TLS and fails when first loaded this way. The failed logs are
+`mesa-tls-native-test.log` and `mesa-emutls-native-test.log`; Mesa and the
+remaining-library run have stopped, and the X server build has not started.
+
+LoongArch LLVM lowering now uses `LowerToTLSEmulatedModel()` for explicitly
+requested emulated TLS, following the release RISC-V backend. The bootstrap
+compiler/toolchain rebuild passed (`build/llvm-emutls-build.log`). The native
+fixture `bootstrap/user/mesa-tls-check.sh` accepts CC/CXX overrides, reproduces
+rejection of native local-exec TLS in a shared object, then builds C and C++
+emulated-TLS objects into an archive and a shared library. It creates a thread
+before `dlopen()` and verifies distinct initial values and updates in both
+threads. This passed on the retained Xenocara guest with the candidate compiler
+(`build/mesa-emutls-isolated-validation.log`). Its C-ABI functions are linked
+without libc++abi to isolate compiler TLS lowering from the retained runtime
+library problem. Restoring the compiler's upstream OpenBSD emulated-TLS default,
+rebuilding the C++ runtime, and retrying Mesa remain necessary; a successful
+isolated test is not complete Mesa support.

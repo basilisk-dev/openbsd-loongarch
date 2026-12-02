@@ -76,7 +76,15 @@ Clang's `__builtin_flt_rounds()` always returns 1
 (`build/rounding-diagnostic-test.log`). The retained world disk contains
 bootstrap resource headers mapping FLT_ROUNDS to that unsupported builtin;
 LLVM's LoongArch backend currently falls back to constant rounding mode 1.
-The builtin implementation and bootstrap header contamination both need work.
+A LoongArch LLVM `GET_ROUNDING` overlay now reads FCSR0 and translates its
+rounding-mode field. The modified backend cross-compiled and linked into a
+test native Clang; generated programs passed in the installed KVM guest at
+-O0 and -O2, with both dynamic and static linking, repeated mode changes and
+FCSR preservation (`build/rounding-backend-runtime-test.log`). Native compiler
+validation now requires this check. The active clean compiler rebuild began
+before the overlay, so follow-up native compilation and release integration
+remain pending. Bootstrap header contamination still needs cleanup. This
+change does not implement LLVM's separate rounding-mode setter builtin.
 Use `check-installed-release.py --check-script PATH` for focused guest checks;
 scripts are fetched over local HTTP with a checksum check, avoiding serial
 console quoting and large-input deadlocks. Diagnostic scripts that collect

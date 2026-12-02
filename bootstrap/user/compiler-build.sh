@@ -95,6 +95,15 @@ CXX
 "$compiler_obj/clang" --driver-mode=g++ --ld-path="$linker_obj/ld.lld" \
     -std=c++17 /tmp/native-compiler.cc -o /tmp/native-compiler-cxx
 /tmp/native-compiler-cxx
+for optimization in 0 2; do
+    "$compiler_obj/clang" --ld-path="$linker_obj/ld.lld" -O"$optimization" \
+        /etc/rounding-builtin-check.c -o /tmp/rounding-builtin-check
+    /tmp/rounding-builtin-check
+    "$compiler_obj/clang" --ld-path="$linker_obj/ld.lld" -O"$optimization" -static \
+        /etc/rounding-builtin-check.c -o /tmp/rounding-builtin-check-static
+    /tmp/rounding-builtin-check-static
+done
+printf 'COMPILER_ROUNDING_OK: native builtin reads all rounding modes without altering FCSR\n'
 printf 'COMPILER_BUILD_OK: native compiler subtree and linked runtime check passed\n'
 if test "${COMPILER_SELF_REBUILD:-0}" = 1; then
     printf 'COMPILER_SELF_REBUILD_OK: clean rebuild with first-stage native compiler passed\n'

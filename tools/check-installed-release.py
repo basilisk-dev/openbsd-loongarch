@@ -17,6 +17,7 @@ import time
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--check-script', type=Path, help='additional shell checks to run inside the disposable installed guest')
+parser.add_argument('--check-files', type=Path, help='files served to the extra script at CHECK_HTTP_ROOT')
 parser.add_argument('--update-kernel', type=Path, help='install bsd and kernel.tgz from a matching native export, then relink')
 parser.add_argument('--require-nfs', action='store_true', help='test native NFSv2/v3 server and client over loopback')
 parser.add_argument('--require-ksyms', action='store_true', help='require EFI symbol handoff, /dev/ksyms and kvm_mkdb')
@@ -25,6 +26,8 @@ parser.add_argument('--require-pf', action='store_true', help='require enabled P
 parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
 parser.add_argument('--log-prefix', default='installed-release')
 args = parser.parse_args()
+if args.check_files and (not args.check_script or args.update_kernel):
+    parser.error('--check-files requires --check-script and cannot accompany --update-kernel')
 if args.require_pf_traffic:
     args.require_pf = True
 if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
@@ -58,7 +61,7 @@ if args.update_kernel or args.require_pf_traffic or args.check_script:
                 super().do_GET()
         def log_message(self, *_args):
             pass
-    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(args.update_kernel or root/'build/generic-export')))
+    server = ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(args.check_files or args.update_kernel or root/'build/generic-export')))
     threading.Thread(target=server.serve_forever, daemon=True).start()
 if args.update_kernel:
     update = b'mkdir -p /tmp/kernel-refresh\n'
@@ -185,7 +188,7 @@ printf 'INSTALLED_KSYMS_OK\\n'
                         digest = hashlib.sha256(extra_script).hexdigest()
                         extra = (f'ftp -V -o /tmp/extra-check.sh http://10.0.2.2:{server.server_port}/extra-check.sh\n'
                                  f'test "$(sha256 -q /tmp/extra-check.sh)" = {digest}\n'
-                                 '/bin/sh -e /tmp/extra-check.sh\n'
+                                 f'CHECK_HTTP_ROOT=http://10.0.2.2:{server.server_port} /bin/sh -e /tmp/extra-check.sh\n'
                                  "printf 'INSTALLED_EXTRA_CHECK_OK\\n'\n").encode()
                         answer = answer.replace(b'# OPTIONAL_INSTALLED_CHECKS\n', extra)
                     stage = 3

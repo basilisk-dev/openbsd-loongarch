@@ -1,5 +1,4 @@
 {
-  "release": "8.0",
   "archives": {
     "src.tar.gz": "9984c74ff875b5ff041e4676a7f3e4e1ead2cc47a284d705eb9f37cbec4fe795",
     "sys.tar.gz": "964b1aed7839b86f4e010a0fdd03dcd409e6f569e69fe85f95e5fceb740c2aaf"
@@ -28,6 +27,7 @@
     "distrib/special/installboot/Makefile": "6cedfedb67474cedb0da2a1311cb5fc00371ac8703a2cd77f8735978a82566c6",
     "etc/mtree/4.4BSD.dist": "583d178ced0e3ee72bf3710ba276b67d81142b78654fbfcaa597be4ab33fa659",
     "gnu/lib/libcompiler_rt/Makefile": "600c07c2d5059e44e62be21b8d64557922c161cfbe32dfbc6f293c9133297b05",
+    "gnu/llvm/llvm/lib/Target/LoongArch/LoongArchISelLowering.cpp": "3e4f3a2458e07cf9c8817aa9f13424ae7651eb1350132e3b091e3990091b8dfb",
     "gnu/usr.bin/Makefile": "feb28f431e7e4ab1dbd90b9602aedea3017577701bee4ade414a98fbf2782148",
     "gnu/usr.bin/clang/Makefile": "6fd3e95783adeaabc09546ad9bd68cf31591422009515ce19a22ef6c9baa5053",
     "gnu/usr.bin/clang/Makefile.arch": "1166f07bf8229da5038fc348ed46452f6bf4a4117105fcc03da5e56e6e0786ff",
@@ -52,5 +52,6 @@
     "usr.sbin/installboot/Makefile": "d1cdef27a37a419ba60d632776bf29f0731e63ff23ebe1588838abe232e7d7ef",
     "usr.sbin/installboot/efi_installboot.c": "50a700baf9d6832fd4de3444c912ae1078b930092103dd5e7ca095c750d7b4c4",
     "usr.sbin/pcidump/Makefile": "0f525e554933d3c438b690feb6ef8c6711dbbad30561743ff50cee94d0420dfb"
-  }
+  },
+  "release": "8.0"
 }

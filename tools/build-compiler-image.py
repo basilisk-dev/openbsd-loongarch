@@ -14,6 +14,7 @@ shutil.copy2(root/'build/native-llvm/libclangDriver/Clang.cpp',
     stage/'usr/src/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp')
 install(stage)
 shutil.copy2(root/'bootstrap/user/compiler-build.sh', stage/'etc/compiler-build.sh')
+shutil.copy2(root/'bootstrap/user/rounding-builtin-check.c', stage/'etc/rounding-builtin-check.c')
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),
     '--output', str(root/'build/compiler-build-test.img'), '--size-mib', '65536'], check=True,
     env=dict(os.environ, OPENBSD_MAKEFS_DEVICE_MANIFEST=str(root/'build/storage-devices.txt')))

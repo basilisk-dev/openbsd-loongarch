@@ -605,7 +605,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 if args.require_compiler_self_rebuild:
                     for marker in (b'COMPILER_SELF_HOST_OK:', b'COMPILER_CLEAN_OK:', b'COMPILER_SELF_REBUILD_OK:'):
                         assert marker in output, output
-                for marker in (b'COMPILER_ARCHIVE_TOOLS_OK:', b'COMPILER_BUILD_OBJECTS_OK:', b'COMPILER_PROGRAM_OK:', b'COMPILER_CXX_PROGRAM_OK:', b'COMPILER_BUILD_OK:'):
+                for marker in (b'COMPILER_ARCHIVE_TOOLS_OK:', b'COMPILER_BUILD_OBJECTS_OK:', b'COMPILER_PROGRAM_OK:', b'COMPILER_CXX_PROGRAM_OK:', b'COMPILER_ROUNDING_OK:', b'COMPILER_BUILD_OK:'):
                     assert marker in output, output
                 assert b'COMPILER_BUILD_FAILED:' not in output, output
             elif args.require_base_regress:

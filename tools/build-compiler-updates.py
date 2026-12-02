@@ -18,6 +18,7 @@ if stage.exists():
 payload = stage/'root'
 (payload/'etc').mkdir(parents=True)
 shutil.copy2(root/'bootstrap/user/compiler-build.sh', payload/'etc/compiler-build.sh')
+shutil.copy2(root/'bootstrap/user/rounding-builtin-check.c', payload/'etc/rounding-builtin-check.c')
 shutil.copytree(root/'port/gnu', payload/'usr/src/gnu', symlinks=True)
 driver = payload/'usr/src/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp'
 driver.parent.mkdir(parents=True, exist_ok=True)

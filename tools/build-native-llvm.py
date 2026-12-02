@@ -180,6 +180,11 @@ for component in components:
         lang = ['-std=c++17'] if name.endswith('.cpp') else ['-x','c']
         deps = obj.with_suffix('.d')
         local_flags = []
+        if path.is_relative_to(release):
+            overlay = root/'port'/path.relative_to(release)
+            if overlay.is_file():
+                local_flags += ['-iquote'+str(path.parent)]
+                path = overlay
         if clang_driver_override is not None and name == 'Clang.cpp':
             path = clang_driver_override
             local_flags = ['-iquote'+str(clang/'lib/Driver/ToolChains')]

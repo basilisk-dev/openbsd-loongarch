@@ -8,8 +8,12 @@ import subprocess
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--stage-log', type=Path, required=True)
+parser.add_argument('--kernel-export', type=Path, help='validated matching bsd and kernel.tgz export')
+parser.add_argument('--loader', type=Path, help='validated native EFI loader to include in base')
 parser.add_argument('--output', type=Path, default=root/'build/release-sets-updates.img')
 args = parser.parse_args()
+if bool(args.kernel_export) != bool(args.loader):
+    parser.error("refresh requires both --kernel-export and --loader")
 log = args.stage_log.read_bytes()
 for marker in (b'RELEASE_KERNEL_RELINK_OK:', b'RELEASE_STAGE_OK:',
                b'syncing disks... done', b'Attempting to power down...'):
@@ -22,9 +26,17 @@ if stage.exists():
     shutil.rmtree(stage)
 stage.mkdir()
 shutil.copy2(root/'bootstrap/user/release-sets.sh', stage/'release-sets.sh')
-(stage/'check.sh').write_text('''#!/bin/sh
-set -eu
-exec /bin/sh /mnt/release-sets.sh
-''')
+prepare = ''
+if args.kernel_export:
+    shutil.copy2(args.kernel_export/'bsd', stage/'bsd')
+    shutil.copy2(args.kernel_export/'kernel.tgz', stage/'kernel.tgz')
+    shutil.copy2(args.loader, stage/'BOOTLOONGARCH64.EFI')
+    prepare = '''install -m 700 /mnt/bsd /bsd.release
+install -m 644 /mnt/kernel.tgz /release-dest/usr/share/relink/kernel.tgz
+install -m 555 /mnt/BOOTLOONGARCH64.EFI /usr/mdec/BOOTLOONGARCH64.EFI
+install -m 555 /mnt/BOOTLOONGARCH64.EFI /release-dest/usr/mdec/BOOTLOONGARCH64.EFI
+'''
+(stage/'check.sh').write_text('#!/bin/sh\nset -eu\n' + prepare +
+                             'exec /bin/sh /mnt/release-sets.sh\n')
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),
-                '--output', str(args.output), '--size-mib', '32'], check=True)
+                '--output', str(args.output), '--size-mib', '64'], check=True)

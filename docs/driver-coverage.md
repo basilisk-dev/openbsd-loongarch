@@ -108,6 +108,10 @@ A local copy is retained as `build/bsd.drivers-dma-alias-tested`.
 
 The native `drivers-gpu-native` build was started before this correction. Its
 output must receive the correction and be rebuilt before native release use.
+A separate `build/drivers-gpu-dma-alias-updates.img` is prepared for that step;
+its embedded `bus_dma.c` was extracted and compared byte-for-byte with the
+current overlay. Use `tools/build-kernel-updates.py --config DRIVERS.GPU
+--output <new-image>` to prepare updates without overwriting mounted media.
 
 ## Native candidate build
 

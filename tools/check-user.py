@@ -35,6 +35,8 @@ parser.add_argument('--disk-bridge', action='store_true', help='place the virtio
 parser.add_argument('--disk-readonly', action='store_true', help='prevent guest and firmware writes to the root fixture')
 parser.add_argument('--efi-boot-root', action='store_true', help='boot EFI from the test root disk itself')
 parser.add_argument('--efi-media', type=Path, help='boot loader/kernel from this read-only GPT disk using EDK2')
+parser.add_argument('--gdb-wait', action='store_true', help='leave CPUs stopped until the debugger resumes them')
+parser.add_argument('--gdb-socket', type=Path, help='optional local UNIX socket for kernel debugging')
 parser.add_argument('--cpus', type=int, choices=(1, 2, 4), default=1,
                     help='exposed QEMU CPUs; kernel scheduling support is separate')
 parser.add_argument('--efi-multiuser-crypto', action='store_true',
@@ -82,6 +84,8 @@ parser.add_argument('--disk-device', choices=['virtio', 'vioscsi', 'ahci', 'nvme
 parser.add_argument('--kernel-irqchip', choices=('on', 'off'), default='on',
                     help='KVM interrupt-controller location; CPU acceleration remains KVM')
 args = parser.parse_args()
+if args.gdb_wait and not args.gdb_socket:
+    parser.error('--gdb-wait requires --gdb-socket')
 if args.kernel_irqchip == 'off' and args.accel != 'kvm':
     parser.error('--kernel-irqchip off requires --accel kvm')
 if args.require_libc_jump and not args.require_native_libc:
@@ -274,6 +278,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 '-device', 'usb-kbd,id=kbd,bus=xhci.0', '-device', 'usb-mouse,id=mouse,bus=xhci.0']
     if log_name == 'gpu':
         cmd += ['-device', 'virtio-gpu-pci,addr=3']
+    if args.gdb_socket:
+        cmd += ['-gdb', f'unix:{args.gdb_socket.resolve()},server=on,wait=off']
     proc = subprocess.Popen(cmd, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, bufsize=0)
     sock = socket.socket(socket.AF_UNIX)
@@ -293,7 +299,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     assert "QMP" in json.loads(stream.readline())
     sock.sendall(b'{"execute":"qmp_capabilities"}\n')
     assert "return" in json.loads(stream.readline())
-    sock.sendall(b'{"execute":"cont"}\n')
+    if not args.gdb_wait:
+        sock.sendall(b'{"execute":"cont"}\n')
     output = b""
     prompts = [(rb"root device[^\r\n]*: $", (root_disk+"a\n").encode()),
                (rb"swap device[^\r\n]*: $", b"\n")]

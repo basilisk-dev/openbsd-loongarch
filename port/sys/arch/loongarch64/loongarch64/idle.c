@@ -3,10 +3,6 @@
 #include <sys/systm.h>
 #include <machine/ipi.h>
 
-#ifdef MULTIPROCESSOR
-#error "Idle requires secondary-CPU wakeup/IPI integration for SMP"
-#endif
-
 void loongarch_idle_wait(void);
 
 void

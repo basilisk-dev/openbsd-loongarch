@@ -7,10 +7,6 @@
 #include <machine/pte.h>
 #include <machine/tlb.h>
 
-#ifdef MULTIPROCESSOR
-#error "Pmap destruction needs remote active-CPU tracking"
-#endif
-
 static struct pool pmap_pool;
 
 /* User page-table pages come from pglistalloc, independent of kernel VA.

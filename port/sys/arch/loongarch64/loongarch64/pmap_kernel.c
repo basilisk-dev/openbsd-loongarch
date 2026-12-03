@@ -5,10 +5,6 @@
 #include <machine/pte.h>
 #include <machine/tlb.h>
 
-#ifdef MULTIPROCESSOR
-#error "Kernel pmap mutations require remote TLB shootdowns before SMP support"
-#endif
-
 /* Kernel page-table pages must be preallocated by bootstrap/growkernel.
  * These unmanaged, wired mappings neither allocate nor sleep. The shared
  * pmap lock serializes leaf and statistics updates across CPUs.

@@ -3,10 +3,6 @@
 #include <uvm/uvm_extern.h>
 #include <machine/pmap_lock.h>
 
-#ifdef MULTIPROCESSOR
-#error "Instruction synchronization needs kernel CPU registration before SMP"
-#endif
-
 void
 pmap_proc_iflush(struct process *pr, vaddr_t va, vsize_t len)
 {

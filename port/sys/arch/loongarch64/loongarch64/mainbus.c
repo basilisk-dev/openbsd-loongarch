@@ -110,6 +110,11 @@ mainbus_attach(struct device *parent, struct device *self, void *aux)
 	/* The boot CPU is already executing. */
 	ma.ma_cpuid = curcpu()->ci_hwid;
 	ma.ma_node = mainbus_cpu_discover(ma.ma_cpuid);
+#ifdef MULTIPROCESSOR
+	/* MI allocates per-CPU counter arrays after autoconfiguration using
+	 * this count, independently of the number of running CPUs. */
+	ncpusfound = mainbus_ncpus;
+#endif
 	printf("CPU topology: %u enabled, boot ID %u, 1 active\n",
 	    mainbus_ncpus, ma.ma_cpuid);
 	if (config_found(self, &ma, mainbus_print) == NULL)

@@ -6,10 +6,6 @@
 #include <machine/pte.h>
 #include <machine/tlb.h>
 
-#ifdef MULTIPROCESSOR
-#error "Pmap protection requires SMP locking and remote TLB shootdowns"
-#endif
-
 /* The shared pmap lock serializes PV and leaf mutations.
  * Hardware never writes these PTEs: reference and dirty bits are emulated.
  */

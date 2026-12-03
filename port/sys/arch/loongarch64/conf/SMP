@@ -1,0 +1,3 @@
+# Experimental full scheduler integration; not a release kernel.
+include "arch/loongarch64/conf/BRINGUP"
+option MULTIPROCESSOR

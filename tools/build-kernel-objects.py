@@ -9,10 +9,11 @@ import subprocess
 
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--config", choices=("BRINGUP", "RAMDISK"), default="BRINGUP")
+parser.add_argument("--config", choices=("BRINGUP", "SMP", "RAMDISK"), default="BRINGUP")
 args = parser.parse_args()
 out = root / "build/kernel" / args.config
-log = root / ("build/kernel-objects.log" if args.config == "BRINGUP" else "build/ramdisk-kernel-objects.log")
+log = root / ("build/kernel-objects.log" if args.config == "BRINGUP" else
+              f"build/{args.config.lower()}-kernel-objects.log")
 subprocess.run(["python3", str(root / "tools/build-version.py"), "--config", args.config], check=True)
 swap = "swapbsd.o" if (out / "swapbsd.c").exists() else "swapgeneric.o"
 with log.open("w") as stream:

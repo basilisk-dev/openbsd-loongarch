@@ -5,10 +5,6 @@
 #include <machine/pte.h>
 #include <machine/tlb.h>
 
-#ifdef MULTIPROCESSOR
-#error "Bootstrap is implemented for a single CPU only"
-#endif
-
 #define BOOTSTRAP_KVA_RESERVE (16UL << 20)
 static vaddr_t virtual_avail;
 struct bootstrap_arena {

@@ -5265,3 +5265,31 @@ entry refactor, not the scheduler-facing branch: remaining pmap/cache/idle
 integration guards still prevent a complete MP kernel. Full scheduler,
 migration, UVM and concurrent device-detach validation remain required before
 claiming SMP support. Installed GENERIC and release artifacts are unchanged.
+
+
+An experimental `make smp-kernel` target now builds and links all 389 objects
+with MULTIPROCESSOR into `build/kernel/SMP/bsd`. The remaining obsolete compile
+guards were removed after reviewing shared pmap locking, CPU registration,
+broadcast invalidations, active-pmap checking and wakeup integration. This is
+an integration target, not the installed/release kernel or a qualified SMP
+configuration. The UP bootstrap suite still passes
+(`smp-enable-probe-validation.log`). The runtime harness accepts a local
+`--gdb-socket` and optional `--gdb-wait` for startup debugging.
+
+Initial full-SMP KVM boots exposed two integration defects. Mainbus now sets
+`ncpusfound` from discovered topology before MI per-CPU allocation; previously
+secondary timer counters accessed an array allocated for one CPU. A temporary
+first-fault diagnostic localized this to `counters_enter`/`evcount_inc`
+(`smp-fault-diag-test.log`); that instrumentation has been removed. New process
+trampolines now enable CRMD interrupts before entering MI startup, preserving
+the scheduler IPL mask. Unlike resumed processes, new processes have no saved
+`cpu_switchto` continuation to restore interrupts; waiting for the kernel lock
+with interrupts disabled prevented TLB acknowledgements.
+
+The latest four-CPU run reaches user mode and secondary idle scheduling, but
+still deadlocks before the shell (`smp-trampoline-registers.log`). CPU0 is in
+TLB synchronization while a secondary waits for a mutex with CRMD interrupts
+disabled. Generic lock-spin paths need a way to service synchronous TLB
+requests, as the dedicated pmap lock already does. The diagnostic guest was
+stopped after capture; no full SMP boot/crypto pass is claimed. Other native
+builds and installed/release kernels are unaffected.

@@ -4,10 +4,6 @@
 #include <uvm/uvm_extern.h>
 #include <uvm/uvm.h>
 
-#ifdef MULTIPROCESSOR
-#error "Kernel pmap growth needs SMP serialization"
-#endif
-
 static int
 pmap_alloc_kernel_table(void *arg, paddr_t *pa)
 {

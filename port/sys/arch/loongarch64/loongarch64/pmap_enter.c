@@ -7,10 +7,6 @@
 #include <machine/pte.h>
 #include <machine/tlb.h>
 
-#ifdef MULTIPROCESSOR
-#error "Managed pmap mutations need SMP locking and shootdowns"
-#endif
-
 struct pool pmap_pv_pool;
 
 void

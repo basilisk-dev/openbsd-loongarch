@@ -33,6 +33,9 @@ def compile(name):
     path = builtins/'loongarch64'/name
     if not path.exists():
         path = builtins/name
+    overlay = root/'port'/path.relative_to(release)
+    if overlay.is_file():
+        path = overlay
     obj = out/(Path(name).stem+'.o')
     result = subprocess.run(flags+['-c', str(path), '-o', str(obj)],
                             stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)

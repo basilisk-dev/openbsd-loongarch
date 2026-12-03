@@ -5497,3 +5497,21 @@ its failure status; success still removes temporary files. Host shell checks
 validated both cleanup outcomes. The instrumented GLX fixture passed its full
 pixel test under Linux Xvfb with an explicit 1280x800x24 screen; this does not
 resolve or qualify the native OpenBSD GLX failure.
+
+
+GLX context creation's abort is confirmed in the installed libLLVM disassembly:
+its hidden `__clear_cache` calls `__compilerrt_abort_impl` with the fallback
+line 212 (`glx-inspect-llvm-*`). A preload could not replace that hidden helper.
+The compiler-rt overlay now enables LoongArch `ibar 0` on OpenBSD as on Linux,
+with a compiler memory clobber. The host compiler-rt builder also honors source
+overlays; all 150 objects rebuilt successfully and all 52 upstream overlay
+baselines match authenticated release files.
+
+`bootstrap/user/cache-sync-check.c` repeatedly rewrites an executable mapping,
+synchronizes it and calls alternating native instruction sequences. A native
+OpenBSD build of the patched helper passed all 100 iterations and clean shutdown
+(`cache-sync-native-*`); the Linux host check also passed. The installed LLVM
+library still contains the old helper. Native shared objects are being exported
+from the retained completed base build for a proper relink and GLX retest;
+software OpenGL is not yet qualified. Existing running clean/compiler builds
+predate this fix and require consolidation before release sets are regenerated.

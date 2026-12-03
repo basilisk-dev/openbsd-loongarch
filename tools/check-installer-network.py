@@ -13,7 +13,10 @@ import threading
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
-parser.add_argument('--efi-media', type=Path, default=root / 'build/installer-miniroot80.img')
+media = parser.add_mutually_exclusive_group()
+media.add_argument('--efi-media', type=Path, default=root / 'build/installer-miniroot80.img')
+media.add_argument('--kernel', type=Path, help='direct-boot an installer kernel instead of EFI media')
+parser.add_argument('--nic-device', choices=('virtio', 'e1000', 'e1000e', 'rtl8139'), default='virtio')
 parser.add_argument('--log-prefix', default='installer-network')
 args = parser.parse_args()
 payload = bytes((i * 37 + i // 251) & 255 for i in range(256 * 1024))
@@ -48,7 +51,9 @@ with tempfile.TemporaryDirectory(prefix='installer-tls-') as temp:
         thread.start()
         try:
             subprocess.run([sys.executable, str(root / 'tools/check-installer-boot.py'),
-                            args.qemu, '--efi-media', str(args.efi_media),
+                            args.qemu, *(['--kernel', str(args.kernel)] if args.kernel else
+                                         ['--efi-media', str(args.efi_media)]),
+                            '--nic-device', args.nic_device,
                             '--https-port', str(server.server_port), '--tls-ca', str(cert),
                             '--payload-sha256', hashlib.sha256(payload).hexdigest(),
                             '--log-prefix', args.log_prefix], check=True)

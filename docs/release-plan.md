@@ -454,12 +454,12 @@ remain required.
 
 `build/world-expanded-current-updates.img` replaces the earlier prepared world
 payload for the next clean build. It includes the expanded GENERIC/GENERIC.MP
-selection and matching larger EFI file/symbol bounds. It retains installed
+selection, installer RTL8139 support and matching larger EFI file/symbol bounds. It retains installed
 native tools, requests four make jobs and retains upstream's full clean-build
 recipe without a resume bypass. Extraction from the actual FFS payload matched
 200 current GNU, loader and kernel overlay files and build prerequisites
 byte-for-byte; details are in `build/world-expanded-current-payload-audit.json`.
-Its SHA256 is `2b47aa917fed552d5a0333f172fc92cc80627b1245a0088bd886dd549fd60b7e`.
+Its SHA256 is `7823e6318792a4c9844d9cef2d21143a2f4469a2abac7d3f2138266d3351d8c3`.
 The upstream baseline check also passed for all 56 adapted upstream files.
 
 This is prepared input, not completed world-build evidence. The corrected

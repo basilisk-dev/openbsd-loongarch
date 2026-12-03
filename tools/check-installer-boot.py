@@ -21,8 +21,15 @@ parser.add_argument('--save-disk', type=Path, help='retain the prepared test dis
 parser.add_argument('--https-port', type=int, help='local host HTTPS payload server reached through QEMU networking')
 parser.add_argument('--tls-ca', type=Path)
 parser.add_argument('--payload-sha256')
+parser.add_argument('--nic-device', choices=('virtio', 'e1000', 'e1000e', 'rtl8139'), default='virtio')
 parser.add_argument('--log-prefix', default='installer-boot')
 args = parser.parse_args()
+nic_model, nic_interface = {
+    'virtio': ('virtio-net-pci', 'vio0'),
+    'e1000': ('e1000', 'em0'),
+    'e1000e': ('e1000e', 'em0'),
+    'rtl8139': ('rtl8139', 're0'),
+}[args.nic_device]
 if args.prepare_disk and not args.efi_media:
     parser.error('--prepare-disk requires the GPT/FFS installer --efi-media')
 if args.save_disk and not args.prepare_disk:
@@ -43,7 +50,7 @@ with tempfile.TemporaryDirectory(prefix='installer-boot-') as temp:
                '-m', '1024M', '-smp', '1', '-nographic', '-monitor', 'none',
                '-nic', 'none', '-no-reboot']
     if args.https_port:
-        command += ['-netdev', 'user,id=net0', '-device', 'virtio-net-pci,netdev=net0,addr=3']
+        command += ['-netdev', 'user,id=net0', '-device', f'{nic_model},netdev=net0,addr=3']
     if args.prepare_disk:
         disk = Path(temp) / 'target.img'
         with disk.open('wb') as stream:
@@ -80,6 +87,8 @@ with tempfile.TemporaryDirectory(prefix='installer-boot-') as temp:
                 stream.write(data)
                 if b'panic:' in output:
                     raise RuntimeError('installer kernel panic')
+                if b'splassert:' in output:
+                    raise RuntimeError('installer kernel interrupt-priority assertion')
                 if not shell_answered and b'Enter pathname of shell or RETURN for sh:' in output:
                     proc.stdin.write(b'\n'); proc.stdin.flush()
                     shell_answered = True
@@ -89,13 +98,13 @@ with tempfile.TemporaryDirectory(prefix='installer-boot-') as temp:
                 if menu_answered and not checked and re.search(rb'(?:^|[\r\n])# $', output):
                     commands = b"set -e; test \"$(arch -s)\" = loongarch64; test \"$(sysctl -n kern.osrelease)\" = 8.0; test -c /dev/console; test -b /dev/rd0a; test -s /install.sub; print -r -- 'installer root write' > /tmp/boot-check; test \"$(cat /tmp/boot-check)\" = 'installer root write'; print -r -- INSTALLER_SHELL_OK\n"
                     if args.https_port:
-                        commands += b'''ifconfig vio0 inet autoconf
-tries=0; while ! ifconfig vio0 | grep -q 'inet 10.0.2.15 '; do tries=$((tries+1)); test "$tries" -lt 30; sleep 1; done
+                        commands += b'''ifconfig @NIC@ inet autoconf
+tries=0; while ! ifconfig @NIC@ | grep -q 'inet 10.0.2.15 '; do tries=$((tries+1)); test "$tries" -lt 30; sleep 1; done
 tries=0; while ! route -n get default > /tmp/route-check; do tries=$((tries+1)); test "$tries" -lt 30; sleep 1; done
 grep 'gateway: 10.0.2.2' /tmp/route-check
 print -r -- INSTALLER_DHCP_OK
 cat > /tmp/test-ca.pem <<'INSTALLER_TEST_CA_END'
-''' + certificate + b'INSTALLER_TEST_CA_END\n'
+'''.replace(b'@NIC@', nic_interface.encode()) + certificate + b'INSTALLER_TEST_CA_END\n'
                         url = f'https://10.0.2.2:{args.https_port}/8.0/loongarch64/port-check'
                         commands += (f"if ftp -V -o /tmp/untrusted '{url}'; then print -r -- INSTALLER_TLS_UNEXPECTED_TRUST; halt -p; fi\n"
                                      "print -r -- INSTALLER_TLS_REJECT_OK\n"

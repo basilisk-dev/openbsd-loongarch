@@ -651,3 +651,26 @@ Validation:
 The earlier descriptor-stage limitation above is superseded by this packet
 conversion. Release GENERIC/GENERIC.MP remain unchanged pending integration and
 hardware qualification. Other legacy-driver conversions are still required.
+
+## Installer network-model coverage
+
+RAMDISK now selects `rl`, `re` and `rlphy`, matching the release kernel's
+Realtek PCI support. The installer network harness accepts VirtIO, e1000,
+e1000e and RTL8139 models and tests their actual interface names. Its default
+remains VirtIO over EFI media; a new direct-kernel option supports isolated
+installer-kernel validation. Kernel interrupt-priority assertions are failures.
+
+The updated RAMDISK cross-build compiled/verified 395 objects and linked. The
+existing native installer filesystem was extracted, embedded in the new kernel
+and extracted again byte-for-byte. Direct KVM installer boots passed DHCP,
+rejection of an unknown TLS certificate, trusted HTTPS retrieval and the digest
+of a 256 KiB payload on all four NIC models. Logs are
+`installer-{rtl8139,virtio,e1000,e1000e}-network`. RTL8139 attaches as `re`; this
+does not establish physical `rl` or Realtek hardware validation. A new 64 MiB
+GPT/FAT16/FFS1 image was then assembled in a guest, checked with fsck and exact
+loader/kernel comparisons, and exported as
+`build/installer-miniroot80-nic-cross.img`. Its EFI RTL8139 boot repeated the
+DHCP/TLS/digest checks successfully and shut down cleanly
+(`installer-rtl8139-efi-network`). This combines a cross-built RAMDISK kernel
+with native installer programs and the native EFI loader; native installer-kernel
+rebuilding and final release integration remain pending.

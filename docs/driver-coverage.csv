@@ -1,46 +1,46 @@
 driver,parent,configuration,build,virtual_hardware,physical_hardware
-mainbus0,root,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-cpu,mainbus0,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-pcie0,mainbus0,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-pci,pcie,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-ppb,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-pci,ppb,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-ahci,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed,not validated
-nvme,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed,not validated
-em,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,QEMU e1000e MSI TCP with DRIVERS.GPU; drivers-gpu-network-e1000e,not validated
-rl,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-re,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,QEMU rtl8139 INTx TCP; drivers-network-rtl8139,not validated
-rlphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+mainbus0,root,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+cpu,mainbus0,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+pcie0,mainbus0,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+pci,pcie,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+ppb,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+pci,ppb,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+ahci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed,not validated
+nvme,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed,not validated
+em,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,"QEMU e1000e MSI TCP with DRIVERS.GPU; drivers-gpu-network-e1000e; installer KVM DHCP and verified HTTPS passed (installer-{rtl8139,e1000,e1000e,virtio}-network; model-specific logs)",not validated
+rl,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+re,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,"QEMU rtl8139 INTx TCP; drivers-network-rtl8139; installer KVM DHCP and verified HTTPS passed (installer-{rtl8139,e1000,e1000e,virtio}-network; model-specific logs)",not validated
+rlphy,mii,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
 azalia,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
 audio,azalia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-virtio,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,QEMU FFS root read and synced shutdown; drivers-network-virtio,not validated
-vioblk,virtio,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,QEMU FFS root read and synced shutdown; drivers-network-virtio,not validated
-vioscsi,virtio,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed,not validated
-vio,virtio,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,QEMU virtio TCP; drivers-network-virtio; UP GENERIC KVM ping and bidirectional TCP passed (generic-expanded-up-network),not validated
-viornd,virtio,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-viomb,virtio,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+virtio,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,QEMU FFS root read and synced shutdown; drivers-network-virtio,not validated
+vioblk,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,QEMU FFS root read and synced shutdown; drivers-network-virtio,not validated
+vioscsi,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed,not validated
+vio,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,"QEMU virtio TCP; drivers-network-virtio; UP GENERIC KVM ping and bidirectional TCP passed (generic-expanded-up-network); installer KVM DHCP and verified HTTPS passed (installer-{rtl8139,e1000,e1000e,virtio}-network; model-specific logs)",not validated
+viornd,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+viomb,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
 viogpu,virtio,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,QEMU virtio framebuffer identity mmap and host pixels; drivers-gpu-framebuffer; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
 wsdisplay,viogpu,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,QEMU virtio framebuffer identity mmap and host pixels; drivers-gpu-framebuffer; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
-scsibus,scsi,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-sd,scsibus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,QEMU FFS root read and synced shutdown; drivers-network-virtio,not validated
-com,mainbus0,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-lsrtc0,mainbus0,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-uhci,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM DRIVERS with DMA alias fix: 512 MiB/8 GiB persistence and fsck passed without splassert,not validated
-ohci,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: USB storage write/reboot/read and fsck passed,not validated
-ehci,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: USB storage write/reboot/read and fsck passed,not validated
-xhci,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
-usb,uhci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-usb,ohci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-usb,ehci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-usb,xhci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
-uhub,usb,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-uhub,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
-umass,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed,not validated
-uhidev,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM xHCI: keyboard/mouse events and detach/reattach passed; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
-ukbd,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM xHCI: keyboard/mouse events and detach/reattach passed; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
-wskbd,ukbd,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
-ums,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM xHCI: keyboard/mouse events and detach/reattach passed; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
-wsmouse,ums,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
+scsibus,scsi,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+sd,scsibus,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,QEMU FFS root read and synced shutdown; drivers-network-virtio,not validated
+com,mainbus0,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+lsrtc0,mainbus0,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+uhci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM DRIVERS with DMA alias fix: 512 MiB/8 GiB persistence and fsck passed without splassert,not validated
+ohci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: USB storage write/reboot/read and fsck passed,not validated
+ehci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: USB storage write/reboot/read and fsck passed,not validated
+xhci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
+usb,uhci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+usb,ohci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+usb,ehci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+usb,xhci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
+uhub,usb,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+uhub,uhub,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
+umass,uhub,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed,not validated
+uhidev,uhub,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM xHCI: keyboard/mouse events and detach/reattach passed; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
+ukbd,uhidev,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM xHCI: keyboard/mouse events and detach/reattach passed; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
+wskbd,ukbd,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
+ums,uhidev,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,4-CPU KVM xHCI: keyboard/mouse events and detach/reattach passed; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
+wsmouse,ums,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel; native expanded installed KVM: framebuffer/USB/Xorg/GLX integration passed (expanded-native-xorg-final),not validated
 bge,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
 oce,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated
 aq,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; release-name rebuild pending,not tested in expanded kernel,not validated

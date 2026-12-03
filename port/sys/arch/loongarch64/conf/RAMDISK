@@ -1,4 +1,4 @@
-# Embedded-root bring-up configuration; installer contents remain pending.
+# Embedded-root installer configuration.
 machine loongarch64
 maxusers 4
 option DIAGNOSTIC
@@ -35,6 +35,9 @@ pci* at ppb?
 ahci* at pci?
 nvme* at pci?
 em* at pci?
+rl* at pci?
+re* at pci?
+rlphy* at mii?
 
 virtio* at pci?
 vioblk* at virtio?

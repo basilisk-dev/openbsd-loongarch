@@ -631,3 +631,29 @@ applying a hardware-independent pass threshold. Python/shell syntax checks and
 rejection of a non-QEMU PID passed; a repeat baseline run on the old kernel is
 in progress (`generic-idle-baseline-repeat`). Corrected-kernel measurement
 remains pending export and installation.
+
+
+The native corrected GENERIC.MP build has now passed, including synced guest
+poweroff and a completed saved checkpoint
+`build/generic-mp-idle-native-result.img`. Its saved `idle.c` matches the current
+port byte-for-byte. The input media audit verified 163 source/script files
+(`build/generic-mp-idle-payload-audit.json`). The export
+`build/generic-mp-idle-native-export` contains 1,526 matching relink objects:
+
+- `bsd`: SHA256 `af60d795a40e1cc5e56e4d1e3abfe392ee7361a88f5271af2d1c292d5394b516`
+- `kernel.tgz`: SHA256 `c4302cfe3f8259a6efdb9ddc7987e9020b3d4ae6ca76edd281a725517bbf2f64`
+
+The tracked sampler completed its old-kernel repeat baseline: 274.44% host CPU
+over 10.002 seconds while guest interval samples reported 100% idle. All four
+KVM CPU threads survived the measurement; some worker threads exited and are
+listed explicitly in the JSON. The total is the sum for surviving threads,
+not CPU accounting for exited workers. Evidence:
+`build/generic-idle-baseline-repeat-host-cpu.json` and matching guest logs.
+The installed runner passed and shut down cleanly. This independently
+reproduces the original excessive idle CPU observation.
+
+The corrected kernel update/relink is now running on
+`build/installed-generic-expanded.img` (`generic-idle-update` logs). A separate
+boot and idle measurement are still required; neither successful native linking
+nor the old-kernel baseline proves the correction effective in the installed
+system.

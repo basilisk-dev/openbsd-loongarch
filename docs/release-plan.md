@@ -563,3 +563,33 @@ The runner creates a private copy of the world checkpoint and requires the
 import/runtime/resource-header markers and synced poweroff before accepting the
 result. Only after those checks should the prepared clean-world source payload
 start the full rebuild on `world-current-compiler-result.img`.
+
+
+### Idle CPU investigation (2026-12-03)
+
+An installed four-CPU, 8 GiB KVM guest reports 99–100% idle after its
+background kernel relink finishes, but a ten-second host thread sample consumes
+300.26% CPU. Evidence is in `build/generic-idle-host-cpu.json` and the
+`generic-idle` logs. This is an unresolved efficiency defect, not a passing
+idle qualification.
+
+The installed runner now accepts `--debug-qmp`, printing a temporary local QMP
+socket path for register and memory inspection. The diagnostic run
+`generic-idle-qmp` completed the normal installed-release checks and shutdown.
+Five register snapshots per CPU and disassembly are saved in
+`build/generic-idle-qmp-{registers,disassembly,pending}.json`. CPU 0 had an empty
+run queue, no pending software interrupt, and `ci_want_resched == 1`; sampled
+execution on CPUs 0, 1 and 3 repeatedly occupied the early-return path of
+`cpu_idle_cycle`. CPU 2 was mostly at the return following IDLE. AP memory
+inspection failed through QMP, so their flag values have not been established.
+
+The upstream 8.0 `sched_idle` loop tests `spc_whichqs`, whereas the port also
+rejects sleep for `ci_want_resched`. Upstream `mi_switch` clears the reschedule
+flag after returning from a switch; the idle loop does not clear it on every
+iteration. The evidence points to the extra idle gate as the cause of spinning.
+No fix is claimed yet: revise the gate only with the scheduler contract and
+interrupt race handling preserved, update the mapped-entry probe (which
+currently expects that gate), and validate both remote wakeups and actual
+installed-guest idle CPU consumption. Current running native builds still
+contain the old idle implementation and will need a subsequent rebuild if it
+changes.

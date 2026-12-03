@@ -61,6 +61,8 @@ parser.add_argument('--gpu-frame', type=Path, help='attach virtio GPU, compile/r
 parser.add_argument('--x11-frame', type=Path, help='also verify Xorg scanout from an extra script running x11-draw-check --hold')
 parser.add_argument('--x11-input', action='store_true', help='verify QMP keyboard/mouse events delivered through Xorg')
 parser.add_argument('--audio-wav', type=Path, help='attach QEMU HD Audio and capture playback to a new host WAV file')
+parser.add_argument('--debug-qmp', action='store_true',
+                    help='expose a temporary local QMP socket for diagnostic queries')
 parser.add_argument('--audio-debug', action='store_true', help='log QEMU HD Audio controller and codec diagnostics')
 parser.add_argument('--update-kernel', type=Path, help='install a native kernel export; relink now if the running configuration matches, otherwise on next boot')
 parser.add_argument('--require-nfs', action='store_true', help='test native NFSv2/v3 server and client over loopback')
@@ -193,9 +195,11 @@ with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
                     '-device', 'hda-output,audiodev=audio' + audio_debug]
     gpu_captured = False
     x11_captured = False
-    if args.gpu_frame or args.usb_input:
+    if args.gpu_frame or args.usb_input or args.debug_qmp:
         endpoint = str(Path(temp)/'qmp')
         command += ['-qmp', f'unix:{endpoint},server=on,wait=off']
+        if args.debug_qmp:
+            print('INSTALLED_QMP_SOCKET:', endpoint, flush=True)
     if args.gpu_frame:
         command += ['-device', 'virtio-gpu-pci,addr=5']
     if args.usb_input:

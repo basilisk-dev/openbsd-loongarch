@@ -266,14 +266,14 @@ drm,amdgpu,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU
 wsdisplay,amdgpu,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU,not validated
 mtd,pci,DRIVERS,candidate; full build pending,not tested,not validated
 vte,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-tl,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not validated
+tl,pci,excluded by user request,outside deployment scope; see network-driver-exclusions.csv,not tested,not validated
 nxe,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
 nep,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-wb,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not validated
-ste,pci,DRIVERS,driver object compiled; bus-DMA host tests passed; full candidate build incomplete,not tested,not validated
+wb,pci,excluded by user request,outside deployment scope; see network-driver-exclusions.csv,not tested,not validated
+ste,pci,excluded by user request,outside deployment scope; see network-driver-exclusions.csv,not tested,not validated
 ipw,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-nge,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not validated
-lge,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not validated
+nge,pci,excluded by user request,outside deployment scope; see network-driver-exclusions.csv,not tested,not validated
+lge,pci,excluded by user request,outside deployment scope; see network-driver-exclusions.csv,not tested,not validated
 mwx,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
 uaq,uhub,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
 vga,pci,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated

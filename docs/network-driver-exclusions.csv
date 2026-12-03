@@ -33,18 +33,23 @@ le,ledma,current LoongArch platform infrastructure,Requires the Sun SBus LANCE D
 le,mainbus,current LoongArch platform infrastructure,"This declaration is the LUNA-88K-specific LANCE attachment, not the LoongArch mainbus; its board register/interrupt platform is unavailable.",arch/luna88k/conf/files.luna88k:17
 le,sbus,current LoongArch platform infrastructure,"Requires Sun SBus enumeration, bus-space translation and interrupts; unavailable on this platform.",dev/sbus/files.sbus:21
 le,tc,current LoongArch platform infrastructure,Requires DEC TURBOchannel enumeration and interrupts; unavailable on this machine.,dev/tc/files.tc:23
+lge,pci,user-requested deployment scope,Legacy PCI hardware excluded at user request because it is unlikely in the intended LoongArch deployments; not inherently incompatible with LoongArch.,dev/pci/files.pci:608
 mc,macobio,current LoongArch platform infrastructure,Requires Apple MacIO/Open Firmware platform attachment; unavailable on the supported LoongArch machine.,arch/macppc/conf/files.macppc:120
 mvneta,fdt,current LoongArch platform infrastructure,Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.,dev/fdt/files.fdt:536
 mvpp,mvppc,current LoongArch platform infrastructure,Requires the Marvell PPv2 controller parent and its SoC/FDT integration; unavailable on the supported platform.,dev/fdt/files.fdt:542
 ne,cbus,current LoongArch platform infrastructure,Requires the LUNA-88K C-bus attachment and board resources; unavailable on LoongArch.,arch/luna88k/conf/files.luna88k:75
 ne,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:128
 ne,isapnp,current LoongArch platform infrastructure,No ISA Plug-and-Play enumerator or underlying ISA interrupt/DMA platform exists in this port.,dev/isa/files.isapnp:54
+nge,pci,user-requested deployment scope,Legacy PCI hardware excluded at user request because it is unlikely in the intended LoongArch deployments; not inherently incompatible with LoongArch.,dev/pci/files.pci:598
 ogx,ogxnexus,current LoongArch platform infrastructure,Requires Octeon III BGX/PKI/PKO nexus infrastructure; unavailable on this platform.,arch/octeon/conf/files.octeon:180
 qe,qec,current LoongArch platform infrastructure,Requires the Sun QEC parent controller on SBus; this platform has no SBus/QEC infrastructure.,dev/sbus/files.sbus:37
 sm,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:179
 smte,fdt,current LoongArch platform infrastructure,Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.,arch/riscv64/conf/files.riscv64:151
+ste,pci,user-requested deployment scope,Legacy PCI hardware excluded at user request because it is unlikely in the intended LoongArch deployments; not inherently incompatible with LoongArch.,dev/pci/files.pci:460
 sxie,fdt,current LoongArch platform infrastructure,Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.,arch/armv7/sunxi/files.sunxi:16
 ti,sbus,current LoongArch platform infrastructure,"Requires Sun SBus enumeration, bus-space translation and interrupts; unavailable on this platform.",dev/sbus/files.sbus:47
+tl,pci,user-requested deployment scope,Legacy PCI hardware excluded at user request because it is unlikely in the intended LoongArch deployments; not inherently incompatible with LoongArch.,dev/pci/files.pci:306
+wb,pci,user-requested deployment scope,Legacy PCI hardware excluded at user request because it is unlikely in the intended LoongArch deployments; not inherently incompatible with LoongArch.,dev/pci/files.pci:441
 we,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:135
 we,isapnp,current LoongArch platform infrastructure,No ISA Plug-and-Play enumerator or underlying ISA interrupt/DMA platform exists in this port.,dev/isa/files.isapnp:57
 wi,macobio,current LoongArch platform infrastructure,Requires Apple MacIO/Open Firmware platform attachment; unavailable on the supported LoongArch machine.,arch/macppc/conf/files.macppc:234

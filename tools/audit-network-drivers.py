@@ -77,7 +77,9 @@ with args.output.open('w', newline='') as stream:
                      'candidate_configuration', 'audit_status'))
     writer.writerows(rows)
 missing = [(driver, parent) for driver, parent, _, configs, _ in rows
-           if parent in ('pci', 'uhub') and not configs]
+           if parent in ('pci', 'uhub') and not configs
+           and (driver, parent) not in exclusions]
 print(f'{len(rows)} network attachments inventoried; '
       f'{sum(bool(row[3]) for row in rows)} configured')
-print('Unconfigured PCI/USB network attachments:', missing)
+print('Reviewed exclusions:', len(exclusions))
+print('Unexplained missing PCI/USB network attachments:', missing)

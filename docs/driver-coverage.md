@@ -1,6 +1,14 @@
 # LoongArch driver coverage
 
-**Current scope:** Intel graphics is excluded at the user's explicit request.
+**Current scope:** `ste`, `wb`, `tl`, `nge`, and `lge` are excluded at the
+user’s request: these legacy PCI NICs are unlikely in the intended deployments.
+This is a deployment choice, not inherent LoongArch incompatibility. Their
+candidate entries and the `ste` adaptations/tests have been removed. Earlier
+DMA failures and `ste` conversion results below are historical, not outstanding
+requirements. The network inventory now has 134 configured attachments and
+55 reviewed exclusions.
+
+Intel graphics is excluded at the user's explicit request.
 `inteldrm` is no longer selected, and Intel-specific source overlays and include
 paths have been removed. Earlier Intel findings below are historical, not
 outstanding release requirements. Uncommitted Intel atomic-copy support was

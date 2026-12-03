@@ -91,7 +91,7 @@ le,ledma,dev/sbus/files.sbus:23,,excluded: current LoongArch platform infrastruc
 le,mainbus,arch/luna88k/conf/files.luna88k:17,,"excluded: current LoongArch platform infrastructure: This declaration is the LUNA-88K-specific LANCE attachment, not the LoongArch mainbus; its board register/interrupt platform is unavailable."
 le,sbus,dev/sbus/files.sbus:21,,"excluded: current LoongArch platform infrastructure: Requires Sun SBus enumeration, bus-space translation and interrupts; unavailable on this platform."
 le,tc,dev/tc/files.tc:23,,excluded: current LoongArch platform infrastructure: Requires DEC TURBOchannel enumeration and interrupts; unavailable on this machine.
-lge,pci,dev/pci/files.pci:608,DRIVERS,configured; see driver-coverage.csv for evidence
+lge,pci,dev/pci/files.pci:608,,excluded: user-requested deployment scope: Legacy PCI hardware excluded at user request because it is unlikely in the intended LoongArch deployments; not inherently incompatible with LoongArch.
 lii,pci,dev/pci/files.pci:746,DRIVERS,configured; see driver-coverage.csv for evidence
 malo,cardbus,dev/cardbus/files.cardbus:118,DRIVERS,configured; see driver-coverage.csv for evidence
 malo,pci,dev/pci/files.pci:710,DRIVERS,configured; see driver-coverage.csv for evidence
@@ -115,7 +115,7 @@ ne,pcmcia,dev/pcmcia/files.pcmcia:22,DRIVERS,configured; see driver-coverage.csv
 nep,pci,dev/pci/files.pci:436,DRIVERS,configured; see driver-coverage.csv for evidence
 nfe,pci,dev/pci/files.pci:633,DRIVERS,configured; see driver-coverage.csv for evidence
 ngbe,pci,dev/pci/files.pci:880,DRIVERS,configured; see driver-coverage.csv for evidence
-nge,pci,dev/pci/files.pci:598,DRIVERS,configured; see driver-coverage.csv for evidence
+nge,pci,dev/pci/files.pci:598,,excluded: user-requested deployment scope: Legacy PCI hardware excluded at user request because it is unlikely in the intended LoongArch deployments; not inherently incompatible with LoongArch.
 nxe,pci,dev/pci/files.pci:389,DRIVERS,configured; see driver-coverage.csv for evidence
 oce,pci,dev/pci/files.pci:406,DRIVERS,configured; see driver-coverage.csv for evidence
 ogx,ogxnexus,arch/octeon/conf/files.octeon:180,,excluded: current LoongArch platform infrastructure: Requires Octeon III BGX/PKI/PKO nexus infrastructure; unavailable on this platform.
@@ -147,13 +147,13 @@ sm,isa,dev/isa/files.isa:179,,"excluded: current LoongArch platform infrastructu
 sm,pcmcia,dev/pcmcia/files.pcmcia:37,DRIVERS,configured; see driver-coverage.csv for evidence
 smsc,uhub,dev/usb/files.usb:240,DRIVERS,configured; see driver-coverage.csv for evidence
 smte,fdt,arch/riscv64/conf/files.riscv64:151,,excluded: current LoongArch platform infrastructure: Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.
-ste,pci,dev/pci/files.pci:460,DRIVERS,configured; see driver-coverage.csv for evidence
+ste,pci,dev/pci/files.pci:460,,excluded: user-requested deployment scope: Legacy PCI hardware excluded at user request because it is unlikely in the intended LoongArch deployments; not inherently incompatible with LoongArch.
 stge,pci,dev/pci/files.pci:628,DRIVERS,configured; see driver-coverage.csv for evidence
 sxie,fdt,arch/armv7/sunxi/files.sunxi:16,,excluded: current LoongArch platform infrastructure: Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.
 tht,thtc,dev/pci/files.pci:396,DRIVERS,configured; see driver-coverage.csv for evidence
 ti,pci,dev/pci/files.pci:418,DRIVERS,configured; see driver-coverage.csv for evidence
 ti,sbus,dev/sbus/files.sbus:47,,"excluded: current LoongArch platform infrastructure: Requires Sun SBus enumeration, bus-space translation and interrupts; unavailable on this platform."
-tl,pci,dev/pci/files.pci:306,DRIVERS,configured; see driver-coverage.csv for evidence
+tl,pci,dev/pci/files.pci:306,,excluded: user-requested deployment scope: Legacy PCI hardware excluded at user request because it is unlikely in the intended LoongArch deployments; not inherently incompatible with LoongArch.
 txp,pci,dev/pci/files.pci:311,DRIVERS,configured; see driver-coverage.csv for evidence
 uaq,uhub,dev/usb/files.usb:300,DRIVERS,configured; see driver-coverage.csv for evidence
 uath,uhub,dev/usb/files.usb:461,DRIVERS,configured; see driver-coverage.csv for evidence
@@ -174,7 +174,7 @@ vio,virtio,dev/pv/files.pv:57,GENERIC,configured; see driver-coverage.csv for ev
 vmx,pci,dev/pci/files.pci:736,DRIVERS,configured; see driver-coverage.csv for evidence
 vr,pci,dev/pci/files.pci:296,DRIVERS,configured; see driver-coverage.csv for evidence
 vte,pci,dev/pci/files.pci:301,DRIVERS,configured; see driver-coverage.csv for evidence
-wb,pci,dev/pci/files.pci:441,DRIVERS,configured; see driver-coverage.csv for evidence
+wb,pci,dev/pci/files.pci:441,,excluded: user-requested deployment scope: Legacy PCI hardware excluded at user request because it is unlikely in the intended LoongArch deployments; not inherently incompatible with LoongArch.
 we,isa,dev/isa/files.isa:135,,"excluded: current LoongArch platform infrastructure: No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port."
 we,isapnp,dev/isa/files.isapnp:57,,excluded: current LoongArch platform infrastructure: No ISA Plug-and-Play enumerator or underlying ISA interrupt/DMA platform exists in this port.
 wi,macobio,arch/macppc/conf/files.macppc:234,,excluded: current LoongArch platform infrastructure: Requires Apple MacIO/Open Firmware platform attachment; unavailable on the supported LoongArch machine.

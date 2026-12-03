@@ -5342,3 +5342,28 @@ must complete a production root switch; it passes with two and four KVM CPUs
 boots passed shell startup, static/shared crypto, disk sync and poweroff
 (`smp-switch-lock-{1,2,3}-validation.log`). Sustained parallel CPU/VM and device
 stress remain required; installed GENERIC and release sets are still UP.
+
+
+`tools/build-smp-image.py` builds a dedicated native SMP userland fixture.
+It requires the requested online CPU count, starts twice as many forked workers
+behind a pipe barrier, and runs each for at least ten seconds. Workers verify
+private inherited-page COW isolation, repeated anonymous mappings and read-only
+protection transitions, and exact floating-point accumulation under preemption.
+The parent verifies its original pages and requires positive user-time deltas
+from `kern.cp_time2` on every CPU. This measures actual distributed execution,
+not merely CPU discovery.
+
+The experimental SMP kernel passed this fixture with four CPUs/eight workers
+and two CPUs/four workers, followed by synced poweroff
+(`smp-user-four-validation.log`, `smp-user-two-validation.log`). Four-CPU user
+tick deltas were 671, 666, 625 and 625. This is a bounded parallel runtime check;
+long-running stability, shared-memory/thread stress and full device coverage
+remain outstanding.
+
+The clean native Mesa rebuild completed, followed by libGLU and libepoxy; the
+remaining-library pixel compositing check passed and the installed Xenocara
+guest shut down cleanly (`xenocara-mesa-clean-emutls-*`). After verifying that
+QEMU had exited, `xenocara-server-native-*` was started on the same root and
+/usr disks with the current overlay payload. It builds font/keyboard tools,
+fonts and the X server, then attempts Xvfb X11/GLX rendering checks. This server
+job is not yet a successful X server/runtime qualification.

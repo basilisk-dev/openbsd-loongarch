@@ -160,7 +160,7 @@ if args.preceding_disk:
     root_unit += 1
 root_disk = 'rd0' if args.ramdisk_root else f'sd{root_unit}'
 log_name = 'user' if args.image is None else {
-    'gpu-test': 'gpu', 'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'gpt-newfs-test': 'newfs', 'newfs-test': 'newfs', 'vnd-test': 'vnd', 'tcpdump-test': 'tcpdump', 'bpf-test': 'bpf', 'pty-test': 'pty', 'compiler-build-test': 'compiler-build', 'makedev-test': 'makedev', 'installboot-test': 'installboot', 'futex-test': 'futex', 'extent-test': 'extent', 'ipc-test': 'ipc', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
+    'gpu-test': 'gpu', 'kernel-native-test': 'kernel-native', 'kernel-config-test': 'kernel-config', 'perl-test': 'perl', 'bootstrap-tools-test': 'bootstrap-tools', 'world-build-test': 'world-build', 'crypto-tools-test': 'crypto-tools', 'tls-test': 'tls', 'crypto-test': 'crypto', 'gpt-newfs-test': 'newfs', 'newfs-test': 'newfs', 'vnd-test': 'vnd', 'tcpdump-test': 'tcpdump', 'bpf-test': 'bpf', 'pty-test': 'pty', 'compiler-build-test': 'compiler-build', 'makedev-test': 'makedev', 'installboot-test': 'installboot', 'futex-test': 'futex', 'extent-test': 'extent', 'ipc-test': 'ipc', 'smp-test': 'smp', 'memory-test': 'memory', 'csu-test': 'csu', 'shell-test': 'shell', 'init-test': 'init', 'math-test': 'math',
     'login-test': 'login', 'dynamic-test': 'dynamic', 'pie-test': 'pie', 'pthread-test': 'pthread', 'balloon-test': 'balloon', 'rtc-test': 'rtc', 'hid-test': 'hid', 'utils-test': 'utils', 'kvm-test': 'kvm', 'archive-test': 'archive', 'native-make-test': 'native-make', 'sdk-test': 'sdk', 'cxx-test': 'cxx', 'cxx-shared-test': 'cxx-shared', 'vector-test': 'vector', 'tablegen-test': 'tablegen', 'toolchain-test': 'toolchain', 'build-tools-test': 'build-tools'
 }.get(args.image.stem, 'libc')
 if args.library_sources:
@@ -183,7 +183,7 @@ if args.network_ipv6:
     log_prefix = 'network6'
 log_prefix = args.log_prefix or ('ramdisk' if args.ramdisk_root else log_prefix)
 memory_mib = args.memory_mib or (8192 if args.require_native_ldso or args.require_base_regress or args.require_installer_assembly or args.require_installer_support or args.require_native_installer or args.require_native_compiler or args.require_binary_tools or args.require_release_stage or args.require_release_sets or args.require_native_world or args.require_native_kernel or log_name in ('compiler-build', 'memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
-interactive = log_name in ('gpu', 'compiler-build', 'makedev', 'installboot', 'futex', 'extent', 'newfs', 'vnd', 'tcpdump', 'bpf', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
+interactive = log_name in ('smp', 'gpu', 'compiler-build', 'makedev', 'installboot', 'futex', 'extent', 'newfs', 'vnd', 'tcpdump', 'bpf', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         tempfile.TemporaryDirectory(prefix="qemu-disk-", dir=root / "build") as disk_tmp:
     # Keep large guest disks off /tmp, which may be a small RAM-backed filesystem.
@@ -334,6 +334,8 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sh /etc/crypto-tools-check.sh && /sbin/halt -p\n")
     if log_name == 'tls':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/tls-static && /bin/tls-shared && /sbin/halt -p\n")
+    if log_name == 'smp':
+        prompts[-1] = (rb'(?:^|[\r\n])# $', f'/bin/smp-check {args.cpus} && /sbin/halt -p\n'.encode())
     if log_name == 'crypto':
         audit = f"/sbin/fsck_ffs -fn /dev/r{root_disk}a && " if args.require_root_fsck else ""
         prompts[-1] = (rb"(?:^|[\r\n])# $", (audit + "/bin/crypto-static && /bin/crypto-shared && /sbin/halt -p\n").encode())
@@ -431,7 +433,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     gpu_captured = False
     try:
         # Full native libraries compile normal, profiled and PIC variants under TCG.
-        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_ldso or args.require_base_regress or args.require_installer_assembly or args.require_installer_support or args.require_native_installer or args.require_native_compiler or args.require_binary_tools or args.require_release_stage or args.require_release_sets or args.require_native_world or log_name in ('compiler-build', 'world-build')) else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 90 if args.network_dhcp else 45 if interactive else 15) + (60 if efi_boot else 0)
+        deadline = time.monotonic() + (600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_ldso or args.require_base_regress or args.require_installer_assembly or args.require_installer_support or args.require_native_installer or args.require_native_compiler or args.require_binary_tools or args.require_release_stage or args.require_release_sets or args.require_native_world or log_name in ('compiler-build', 'world-build')) else 120 if log_name == 'smp' else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 90 if args.network_dhcp else 45 if interactive else 15) + (60 if efi_boot else 0)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -784,6 +786,10 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         elif log_name == 'ipc':
             assert b'SYSV_IPC_OK:' in output, output
             assert b'FIFO_OK:' in output, output
+        elif log_name == 'smp':
+            assert f'SMP_USER_OK: {args.cpus} CPUs, {args.cpus * 2} workers, COW, mappings and FP'.encode() in output, output
+            for cpu in range(args.cpus):
+                assert f'SMP_CPU_WORK: cpu {cpu} user ticks '.encode() in output, output
         elif log_name == 'memory':
             assert b'MEMORY_OK: 8 GiB guest, 5 GiB page contents and fork isolation' in output, output
         elif log_name == 'vector':

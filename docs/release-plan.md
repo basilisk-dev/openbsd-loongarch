@@ -52,15 +52,25 @@ commands, retaining the loader's warnings-as-errors policy. Host wrapper tests
 covered C and C++, `-c`, `-S`, `-E`, `-fsyntax-only`, argument preservation and
 linker selection. Native validation of this second fix remains pending.
 
-The active second recovery uses that saved image and a payload containing only
+The second recovery rebuilt the compiler subtree and runtimes, including
+successful compilation and linking of the loader with its warnings-as-errors
+policy intact. Installation failed because the private staging tree lacked
+`usr/share/man/man1`. The guest synced and shut down, the runner exited
+nonzero, and `build/compiler-runtime-link-recovery-result.img` was saved.
+Logs remain in `build/compiler-runtime-link-recovery-{test,validation}.log`.
+The runtime wrapper now creates the install destinations for loader manuals,
+`ldd` and `ldconfig`, including `usr/bin`, `sbin` and both manual sections.
+
+The active third recovery uses that saved image and a payload containing only
 the corrected runtime script, four KVM CPUs, 16 GiB RAM and the idle-corrected
 GENERIC.MP kernel. It reruns the compiler build/check script without the
 self-rebuild clean step, then rebuilds and tests the runtimes. Logs are
-`build/compiler-runtime-link-recovery-{test,validation}.log`; its output will
-be `build/compiler-runtime-link-recovery-result.img`. Both failed logs must
+`build/compiler-runtime-stage-recovery-{test,validation}.log`; its output will
+be `build/compiler-runtime-stage-recovery-result.img`. All failed logs must
 remain intact. Export qualification must account explicitly for the original
 clean build and the successful recovery; do not remove failure markers or
-claim that either failed run passed.
+claim that a failed run passed. Runtime installation and validation remain
+pending.
 
 ## Completed clean native world checkpoint
 

@@ -1,317 +1,317 @@
 driver,parent,configuration,build,virtual_hardware,physical_hardware
-mainbus0,root,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-cpu,mainbus0,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-pcie0,mainbus0,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-pci,pcie,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-ppb,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-pci,ppb,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-ahci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-nvme,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-em,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,"QEMU e1000e MSI TCP with DRIVERS.GPU; drivers-gpu-network-e1000e; native installer KVM DHCP and verified HTTPS passed (installer-native-{rtl8139,e1000,e1000e,virtio}-network; model-specific logs); native GENERIC.MP e1000e bidirectional TCP passed at 8 GiB (generic-expanded-native-e1000e-highmem)",not validated
-rl,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-re,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,"QEMU rtl8139 INTx TCP; drivers-network-rtl8139; native installer KVM DHCP and verified HTTPS passed (installer-native-{rtl8139,e1000,e1000e,virtio}-network; model-specific logs); native GENERIC.MP RTL8139 bidirectional TCP passed at 8 GiB (generic-expanded-native-rtl8139-highmem)",not validated
-rlphy,mii,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-azalia,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,native GENERIC.MP: 4-CPU KVM single and ten-cycle sndiod playback/waveform passes at 2 and 8 GiB; one earlier 2-GiB repeated capture has unresolved gaps/truncation; see driver-coverage.md,not validated
-audio,azalia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,native GENERIC.MP: 4-CPU KVM single and ten-cycle sndiod playback/waveform passes at 2 and 8 GiB; one earlier 2-GiB repeated capture has unresolved gaps/truncation; see driver-coverage.md,not validated
-virtio,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,QEMU FFS root read and synced shutdown; drivers-network-virtio,not validated
-vioblk,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-vioscsi,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-vio,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: IPv4 and IPv6 bidirectional TCP passed at 8 GiB (generic-expanded-native-virtio-ipv4/ipv6); installed DHCP and PF traffic checks passed,not validated
-viornd,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-viomb,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-viogpu,virtio,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
-wsdisplay,viogpu,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
-scsibus,scsi,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-sd,scsibus,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-com,mainbus0,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-lsrtc0,mainbus0,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-uhci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-ohci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-ehci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-xhci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-usb,uhci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-usb,ohci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-usb,ehci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-usb,xhci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-uhub,usb,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-uhub,uhub,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
-umass,uhub,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
-uhidev,uhub,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
-ukbd,uhidev,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
-wskbd,ukbd,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
-ums,uhidev,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
-wsmouse,ums,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
-bge,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-oce,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-aq,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ix,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ixl,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-igc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-rge,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-iwm,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-iwx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-cd,scsibus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ch,scsibus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uk,scsibus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-urng,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uonerng,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-umodem,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,umodem,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uvisor,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,uvisor,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uvscom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,uvscom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ubsa,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,ubsa,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uftdi,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,uftdi,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uplcom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,uplcom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-umct,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,umct,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uslcom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,uslcom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uscom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,uscom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucrcom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,ucrcom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uark,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,uark,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-moscom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,moscom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-umcs,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,umcs,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uipaq,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,uipaq,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-umsm,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,umsm,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uchcom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,uchcom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uticom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,uticom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uxrcom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,uxrcom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uaudio,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-audio,uaudio,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-umidi,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-midi,umidi,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ulpt,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-umt,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-wsmouse,umt,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uts,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-wsmouse,uts,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uwacom,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-wsmouse,uwacom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucycom,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,ucycom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uslhcom,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucom,uslhcom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uhid,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-fido,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ucc,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-wskbd,ucc,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ujoy,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uhidpp,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-upd,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-aue,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-atu,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-axe,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-axen,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-cue,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-kue,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-smsc,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-cdce,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-urndis,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-upl,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ugl,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-udav,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-mos,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-mue,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-url,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ure,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-wi,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-udsbr,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-radio,udsbr,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uberry,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ugen,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uath,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ural,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-rum,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-run,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-mtw,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-otus,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-athn,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-zyd,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-upgt,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-urtw,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-rsu,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-urtwn,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-udcf,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-umb,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uthum,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ugold,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-utrh,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-utwitch,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uoakrh,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uoaklux,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uoakv,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-uvideo,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-video,uvideo,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-utvfu,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-video,utvfu,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-audio,utvfu,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-udl,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-wsdisplay,udl,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-bwfm,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-acphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-amphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-atphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-bmtphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-brgphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-eephy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-rgephy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-sqphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ukphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-urlphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ytphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-de,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-fxp,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ne,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ep,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-xl,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-epic,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-vr,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-sf,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-sis,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-se,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-pcn,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-dc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ti,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-skc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-sk,skc,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-mskc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-msk,mskc,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ixgb,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ixv,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-iavf,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ice,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-myx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-txp,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-bnx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-stge,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-hme,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-vge,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-nfe,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-xge,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-thtc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-tht,thtc,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-gem,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-cas,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-bce,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-vic,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-vmx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-et,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-age,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-alc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ale,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-lii,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-jme,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-bnxt,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-dwqe,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-mcx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ngbe,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-acx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ath,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-athn,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-atw,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-bwi,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-wi,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-an,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-iwi,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-wpi,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-iwn,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-qwx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-qwz,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ral,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-rtw,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-rtwn,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-pgt,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-malo,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-mbg,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-bwfm,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-exphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-inphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-iophy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-icsphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-lxtphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-nsphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-nsphyter,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-qsphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-luphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-mtdphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-dcphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-tqphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-xmphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-nsgphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ciphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-gentbi,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-etphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-jmphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-ipgphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
-radeondrm,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested on corresponding GPU,not validated
-drm,radeondrm,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested on corresponding GPU,not validated
-wsdisplay,radeondrm,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested on corresponding GPU,not validated
-amdgpu,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested on corresponding GPU,not validated
-drm,amdgpu,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested on corresponding GPU,not validated
-wsdisplay,amdgpu,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested on corresponding GPU,not validated
-mtd,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-vte,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
+mainbus0,root,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+cpu,mainbus0,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+pcie0,mainbus0,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+pci,pcie,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+ppb,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+pci,ppb,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+ahci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+nvme,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+em,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,"QEMU e1000e MSI TCP with DRIVERS.GPU; drivers-gpu-network-e1000e; native installer KVM DHCP and verified HTTPS passed (installer-native-{rtl8139,e1000,e1000e,virtio}-network; model-specific logs); native GENERIC.MP e1000e bidirectional TCP passed at 8 GiB (generic-expanded-native-e1000e-highmem)",not validated
+rl,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+re,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,"QEMU rtl8139 INTx TCP; drivers-network-rtl8139; native installer KVM DHCP and verified HTTPS passed (installer-native-{rtl8139,e1000,e1000e,virtio}-network; model-specific logs); native GENERIC.MP RTL8139 bidirectional TCP passed at 8 GiB (generic-expanded-native-rtl8139-highmem)",not validated
+rlphy,mii,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+azalia,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,native GENERIC.MP: 4-CPU KVM single and ten-cycle sndiod playback/waveform passes at 2 and 8 GiB; one earlier 2-GiB repeated capture has unresolved gaps/truncation; see driver-coverage.md,not validated
+audio,azalia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,native GENERIC.MP: 4-CPU KVM single and ten-cycle sndiod playback/waveform passes at 2 and 8 GiB; one earlier 2-GiB repeated capture has unresolved gaps/truncation; see driver-coverage.md,not validated
+virtio,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,QEMU FFS root read and synced shutdown; drivers-network-virtio,not validated
+vioblk,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+vioscsi,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+vio,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: IPv4 and IPv6 bidirectional TCP passed at 8 GiB (generic-expanded-native-virtio-ipv4/ipv6); installed DHCP and PF traffic checks passed,not validated
+viornd,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+viomb,virtio,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+viogpu,virtio,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
+wsdisplay,viogpu,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
+scsibus,scsi,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+sd,scsibus,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+com,mainbus0,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+lsrtc0,mainbus0,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+uhci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+ohci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+ehci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+xhci,pci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+usb,uhci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+usb,ohci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+usb,ehci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+usb,xhci,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+uhub,usb,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+uhub,uhub,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,not tested in expanded kernel,not validated
+umass,uhub,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM FFS write/reboot/read/fsck passed; controller-specific generic-expanded-native logs; UHCI at 8 GiB,not validated
+uhidev,uhub,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
+ukbd,uhidev,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
+wskbd,ukbd,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
+ums,uhidev,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
+wsmouse,ums,GENERIC; RAMDISK,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed; native RAMDISK compile/link passed,native GENERIC.MP: 4-CPU KVM framebuffer/USB/Xorg/GLX checks passed (generic-expanded-xorg),not validated
+bge,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+oce,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+aq,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ix,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ixl,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+igc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+rge,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+iwm,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+iwx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+cd,scsibus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ch,scsibus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uk,scsibus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+urng,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uonerng,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+umodem,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,umodem,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uvisor,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,uvisor,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uvscom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,uvscom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ubsa,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,ubsa,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uftdi,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,uftdi,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uplcom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,uplcom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+umct,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,umct,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uslcom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,uslcom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uscom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,uscom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucrcom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,ucrcom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uark,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,uark,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+moscom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,moscom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+umcs,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,umcs,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uipaq,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,uipaq,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+umsm,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,umsm,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uchcom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,uchcom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uticom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,uticom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uxrcom,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,uxrcom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uaudio,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+audio,uaudio,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+umidi,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+midi,umidi,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ulpt,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+umt,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+wsmouse,umt,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uts,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+wsmouse,uts,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uwacom,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+wsmouse,uwacom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucycom,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,ucycom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uslhcom,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucom,uslhcom,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uhid,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+fido,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ucc,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+wskbd,ucc,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ujoy,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uhidpp,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+upd,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+aue,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+atu,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+axe,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+axen,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+cue,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+kue,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+smsc,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+cdce,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+urndis,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+upl,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ugl,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+udav,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+mos,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+mue,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+url,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ure,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+wi,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+udsbr,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+radio,udsbr,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uberry,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ugen,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uath,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ural,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+rum,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+run,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+mtw,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+otus,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+athn,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+zyd,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+upgt,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+urtw,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+rsu,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+urtwn,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+udcf,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+umb,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uthum,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ugold,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+utrh,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+utwitch,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uoakrh,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uoaklux,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uoakv,uhidev,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+uvideo,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+video,uvideo,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+utvfu,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+video,utvfu,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+audio,utvfu,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+udl,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+wsdisplay,udl,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+bwfm,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+acphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+amphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+atphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+bmtphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+brgphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+eephy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+rgephy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+sqphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ukphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+urlphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ytphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+de,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+fxp,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ne,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ep,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+xl,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+epic,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+vr,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+sf,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+sis,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+se,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+pcn,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+dc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ti,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+skc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+sk,skc,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+mskc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+msk,mskc,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ixgb,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ixv,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+iavf,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ice,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+myx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+txp,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+bnx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+stge,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+hme,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+vge,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+nfe,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+xge,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+thtc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+tht,thtc,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+gem,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+cas,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+bce,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+vic,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+vmx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+et,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+age,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+alc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ale,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+lii,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+jme,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+bnxt,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+dwqe,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+mcx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ngbe,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+acx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ath,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+athn,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+atw,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+bwi,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+wi,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+an,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+iwi,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+wpi,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+iwn,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+qwx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+qwz,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ral,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+rtw,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+rtwn,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+pgt,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+malo,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+mbg,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+bwfm,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+exphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+inphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+iophy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+icsphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+lxtphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+nsphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+nsphyter,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+qsphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+luphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+mtdphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+dcphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+tqphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+xmphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+nsgphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ciphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+gentbi,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+etphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+jmphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+ipgphy,mii,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested in expanded kernel,not validated
+radeondrm,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested on corresponding GPU,not validated
+drm,radeondrm,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested on corresponding GPU,not validated
+wsdisplay,radeondrm,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested on corresponding GPU,not validated
+amdgpu,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested on corresponding GPU,not validated
+drm,amdgpu,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested on corresponding GPU,not validated
+wsdisplay,amdgpu,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested on corresponding GPU,not validated
+mtd,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+vte,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
 tl,pci,excluded by user request,not included in current build; legacy PCI hardware outside intended deployment scope,not tested,not validated
-nxe,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-nep,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
+nxe,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+nep,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
 wb,pci,excluded by user request,not included in current build; legacy PCI hardware outside intended deployment scope,not tested,not validated
 ste,pci,excluded by user request,not included in current build; legacy PCI hardware outside intended deployment scope,not tested,not validated
-ipw,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
+ipw,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
 nge,pci,excluded by user request,not included in current build; legacy PCI hardware outside intended deployment scope,not tested,not validated
 lge,pci,excluded by user request,not included in current build; legacy PCI hardware outside intended deployment scope,not tested,not validated
-mwx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-uaq,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-vga,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-wsdisplay,vga,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-tga,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-wsdisplay,tga,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
+mwx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+uaq,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+vga,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+wsdisplay,vga,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+tga,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+wsdisplay,tga,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
 inteldrm,pci,excluded by user request,not included in current build; Intel graphics outside requested deployment scope,not tested,not validated
 drm,inteldrm,excluded by user request,not included in current build; Intel graphics outside requested deployment scope,not tested,not validated
 wsdisplay,inteldrm,excluded by user request,not included in current build; Intel graphics outside requested deployment scope,not tested,not validated
-cbb,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-cardslot,cbb,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-cardbus,cardslot,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-pcmcia,cardslot,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-acx,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-an,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-ath,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-athn,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-atw,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-bwi,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-dc,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-ep,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-fxp,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-malo,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-malo,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-ne,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-pgt,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-ral,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-re,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-rl,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-rtw,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-sm,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-wi,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-xe,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-xl,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-sdhc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-sdmmc,sdhc,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-rtsx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-sdmmc,rtsx,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-bwfm,sdmmc,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-cfxga,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-wsdisplay,cfxga,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
+cbb,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+cardslot,cbb,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+cardbus,cardslot,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+pcmcia,cardslot,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+acx,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+an,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+ath,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+athn,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+atw,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+bwi,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+dc,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+ep,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+fxp,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+malo,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+malo,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+ne,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+pgt,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+ral,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+re,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+rl,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+rtw,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+sm,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+wi,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+xe,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+xl,cardbus,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+sdhc,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+sdmmc,sdhc,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+rtsx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+sdmmc,rtsx,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+bwfm,sdmmc,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+cfxga,pcmcia,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated
+wsdisplay,cfxga,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC and GENERIC.MP compile/link passed,not tested,not validated

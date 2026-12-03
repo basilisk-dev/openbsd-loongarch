@@ -810,19 +810,26 @@ and matching relink archive SHA256
 
 ### Native GENERIC build with the audio correction
 
-The native single-CPU release configuration is now being built separately as
-`generic-audio-response-native`, using the completed corrected GENERIC.MP
-checkpoint as its compiler/source environment. The builder boots GENERIC.MP with
-four KVM CPUs and 8 GiB RAM, but configures the output as GENERIC in its separate
-object directory. The payload audit matched all 163 kernel-overlay and build
-script files (`build/generic-audio-response-payload-audit.json`). The anticipated
-saved image is `build/generic-audio-response-native-result.img`; it is not a
-completed artifact until the native build and synced-poweroff checks pass.
+The native single-CPU release configuration completed its separate
+`generic-audio-response-native` build, then an incremental build incorporating
+the idle correction as `generic-idle-native`. Both passed native checks and
+synced shutdown. The current saved checkpoint is
+`build/generic-idle-native-result.img`; its export contains 1,526 matching relink
+objects in `build/generic-idle-native-export`. The superseded audio-only
+checkpoint was removed after the corrected checkpoint and export were verified.
+The coverage CSV now records native GENERIC compilation alongside GENERIC.MP;
+this does not promote untested devices to virtual- or physical-hardware passes.
 
-After completion, export its matching kernel/relink objects, install it on a
-separate test disk and require the GENERIC identity and one online CPU. Playback
-and captured waveform validation must pass there too. The earlier cross-built
-GENERIC checks predate this audio correction and do not substitute for that gate.
+The separate installed GENERIC test initially failed in EFI because the copied
+integrated template retained the older loader's kernel-size limit. Its loader
+matched `BOOTLOONGARCH64.symbols.native.EFI` (SHA256
+`6ffe2ea7f96421a6f436cdb184c552732934dc25edc82891fcb4eba21e184799`).
+Only four bytes differ from the already-validated large-symbol loader. The test
+ESP was updated to that validated loader and reread byte-for-byte; the next run
+also refreshes `/usr/mdec/BOOTLOONGARCH64.EFI`. The failed
+`generic-idle-up` logs remain evidence, not a boot pass. The retry
+`generic-idle-up-current-loader` requires exact `GENERIC#25`, one online CPU,
+randomized relinking, service checks and captured playback; results are pending.
 
 ### Repeated audio playback: waveform integrity failure
 
@@ -888,3 +895,14 @@ its exported kernel/archive and logs. The corrected
 `build/generic-mp-audio-response-native-result.img` remains the native build
 checkpoint. Neither running build uses the removed image. Host free space
 returned to approximately 410 GiB.
+
+
+### Audio after the idle correction
+
+`generic-idle-audio` passed ten sndiod restart/playback cycles on the corrected
+native GENERIC.MP#3 with four KVM CPUs and 8 GiB RAM, after waiting for background
+kernel relinking. Clean shutdown and host waveform validation passed. Each of
+the ten captured signals was 2.000 seconds, 479 Hz within fixture tolerance,
+and stereo correlation -1.000000 (`generic-idle-audio-wave-validation.log`).
+The earlier intermittent waveform failure remains unexplained; this new pass
+does not establish its cause or physical-controller reliability.

@@ -732,3 +732,23 @@ paths in earlier notes. This reclaimed approximately 20.3 GiB allocated and
 left 407 GiB free. Corrected checkpoints, earlier kernel exports and all
 validation logs remain available; the integrated template and compiler/world
 checkpoints were retained.
+
+
+The corrected GENERIC.MP ten-cycle audio test passed guest execution, clean
+shutdown, and host waveform analysis. All ten signals were 2.000 seconds at
+479 Hz with stereo correlation -1.000000 (`generic-idle-audio` and
+`generic-idle-audio-wave-validation` logs). The historical intermittent waveform
+failure remains unresolved; this is an additional successful regression run.
+
+The separate GENERIC update passed but its first reboot (`generic-idle-up`)
+failed in EFI before the kernel. The copied integrated template still contained
+the older loader with the smaller kernel-file and symbol caps, confirmed by its
+SHA256 matching `BOOTLOONGARCH64.symbols.native.EFI`. The ESP now contains the
+previously validated `BOOTLOONGARCH64.large-symbol.native.EFI`, reread and
+verified byte-for-byte; the original loader is retained in
+`build/generic-idle-up-old-loader.EFI`. The retry
+`generic-idle-up-current-loader` is active and will also refresh the installed
+`/usr/mdec` copy. Require its completed checks before claiming GENERIC boot,
+relink, service or audio validation. Final installation media must contain the
+current loader alongside expanded kernels; refreshing only the kernel on an
+old template is insufficient.

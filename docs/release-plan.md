@@ -16,8 +16,8 @@ current artifacts and tests. Native GENERIC and GENERIC.MP now compile and
 boot with expanded driver coverage; the corrected MP idle path and twenty-round
 SMP stress run have passed. Recovery of the clean-built compiler/runtime now
 passes native runtime validation and exact-binary/source export qualification
-(see below). Import into the completed world checkpoint is running. A
-consistent clean world rebuild, refreshed release/Xenocara sets and media,
+(see below). Import into the completed world checkpoint passed. The consistent
+clean world rebuild is running; refreshed release/Xenocara sets and media,
 and final installation/upgrade acceptance remain unfinished. Individual
 component tests do not establish complete OS or physical-hardware support.
 
@@ -961,3 +961,18 @@ compiler stage completed. The archive SHA256 is
 runtime and rounding checks while preserving native Perl/Config and prerequisite
 utilities before saving `world-current-compiler-result.img`. Import success and
 the subsequent clean world build remain pending.
+
+
+The world compiler import passed every runtime test, all four rounding checks,
+Perl/Config checks, and prerequisite checksum comparisons. The guest synced and
+halted, the runner exited 0, and `world-current-compiler-result.img` was saved.
+Evidence is in `world-current-compiler-{test,validation}.log`.
+
+The full clean world build is now running as `world-expanded-idle-native`,
+using that imported checkpoint, the audited `world-expanded-idle-updates.img`
+payload, the idle-corrected GENERIC.MP kernel, four KVM CPUs, and 16 GiB RAM.
+The payload SHA256 was rechecked before launch and remains
+`d22db7ab605636eb2a21862126c133b73f5750e2cee0548e680b76d637a6c122`.
+This run retains upstream's clean-build step and does not use resume-after-clean.
+Its pending output is `world-expanded-idle-native-result.img`. A successful
+world build, refreshed sets/media/Xenocara, and final acceptance remain required.

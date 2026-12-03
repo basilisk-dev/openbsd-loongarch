@@ -238,3 +238,22 @@ they contain early-console and/or MIPS direct-address/platform dependencies.
 Their location in an architecture directory alone does not justify excluding
 them. Neither these pending items nor the remaining Intel errors are counted as
 completed graphics coverage.
+
+### Intel GMCH and width-check follow-up
+
+`intel_ggtt_gmch.c` is now guarded by `CONFIG_X86`, matching its existing upstream
+header. On non-x86 that header returns `-ENODEV` from GMCH probe/enable; the legacy
+Intel integrated northbridge path is unavailable. This does not exclude discrete
+Intel PCI GPUs or replace their implementations with success stubs. The GMCH
+translation unit now cross-compiles (`build/intel-gmch-objects.log`); this is not
+evidence of functioning GMCH hardware or a complete Intel driver.
+
+The DRM compatibility `overflows_type` macro no longer forms a full-width shift
+when source and destination widths match. It preserves the upstream unsigned
+width-check and short-circuit evaluation semantics. The host check
+`tools/check-drm-overflow.py` exercises all 8/16/32/64-bit width pairs, boundary
+values, type and variable destinations, and single/zero evaluation of the input.
+GCC and Clang pass at O0/O2 with warnings as errors. The targeted `i915_gem.o`
+build no longer reports shift errors, but still fails on atomic user-copy helpers
+and x86 cache-line metadata (`build/intel-gem-followup-objects.log`). No complete
+Intel build is claimed.

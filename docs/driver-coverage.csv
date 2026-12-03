@@ -266,14 +266,14 @@ drm,amdgpu,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENER
 wsdisplay,amdgpu,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested on corresponding GPU,not validated
 mtd,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
 vte,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-tl,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
+tl,pci,excluded by user request,not included in current build; legacy PCI hardware outside intended deployment scope,not tested,not validated
 nxe,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
 nep,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-wb,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-ste,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
+wb,pci,excluded by user request,not included in current build; legacy PCI hardware outside intended deployment scope,not tested,not validated
+ste,pci,excluded by user request,not included in current build; legacy PCI hardware outside intended deployment scope,not tested,not validated
 ipw,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-nge,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
-lge,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
+nge,pci,excluded by user request,not included in current build; legacy PCI hardware outside intended deployment scope,not tested,not validated
+lge,pci,excluded by user request,not included in current build; legacy PCI hardware outside intended deployment scope,not tested,not validated
 mwx,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
 uaq,uhub,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated
 vga,pci,GENERIC,cross and native compiled/linked in DRIVERS.GPU; native GENERIC.MP compile/link passed,not tested,not validated

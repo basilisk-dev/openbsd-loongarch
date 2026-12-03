@@ -5559,3 +5559,20 @@ The installed GENERIC.MP sound check (`installed-mp-sndiod-*`) is running on
 four KVM CPUs, separate from the Xenocara guest. It exercises normal sndiod
 playback through emulated HD Audio; its captured WAV must separately pass
 `tools/check-audio-wav.py` before audio is recorded as functional under SMP.
+
+
+Installed four-CPU GENERIC.MP sndiod playback passed through QEMU HD Audio
+(`installed-mp-sndiod-*`), with MSI attachment, normal sndiod client operation
+and clean shutdown. The captured `installed-mp-sndiod.wav` retained QEMU's
+zero RIFF/data lengths. `tools/check-audio-wav.py --allow-unfinalized` validated
+the complete PCM frames without changing the file: 2.000 seconds, 479 Hz,
+stereo correlation -1.000000. The ordinary WAV parser rejects those unfinished
+header lengths; do not describe this capture as a finalized WAV container.
+
+`bootstrap/user/installed-smp-stress-check.sh` adds a longer installed-kernel
+gate: hash-pinned native compilation followed by 20 rounds of the parallel
+COW/mapping/protection/FP workload, requiring per-CPU user work each round.
+It requires GENERIC.MP and the expected online CPU count. Shell syntax passed;
+`installed-mp-stress-*` is running on the installed SMP test root with four KVM
+CPUs. Completion and sustained-stress success are still pending. The Xenocara
+application/driver build continues on its separate root and /usr images.

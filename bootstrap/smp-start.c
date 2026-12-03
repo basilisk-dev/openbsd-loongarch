@@ -328,6 +328,7 @@ probe_main(void)
         return;
     }
     puts("SMP_LOCK_OK: upstream mutex parking and recursive MP lock\n");
+    puts("SMP_LOCK_TLB_OK: masked MI mutex wait services TLB requests\n");
     puts("SMP_INTC_TABLE_OK: callback snapshots and deferred slot reuse under contention\n");
     puts("SMP_MSI_RESERVE_OK: capacity, duplicates and concurrent slot reuse\n");
 #endif

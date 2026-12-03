@@ -89,12 +89,15 @@ loongarch_exception_return:
     beqz $t1, 2f
     addi.d $t0, $sp, TF_SIZE
     csrwr $t0, LA_CSR_KSAVE0
+    ld.d $tp, $sp, TF_R(2)
     b 3f
 2:
     csrwr $zero, LA_CSR_KSAVE0
+    /* A blocked kernel trap can resume on another CPU. Its saved tp
+     * identifies the old CPU; KSAVE1 identifies the CPU executing now. */
+    csrrd $tp, LA_CSR_KSAVE1
 3:
     ld.d $r1, $sp, TF_R(1)
-    ld.d $r2, $sp, TF_R(2)
     ld.d $r4, $sp, TF_R(4)
     ld.d $r5, $sp, TF_R(5)
     ld.d $r6, $sp, TF_R(6)

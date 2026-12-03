@@ -41,7 +41,8 @@ loongarch_secondary_entry:
     csrwr $t0, LA_CSR_DMW0
     li.d $t0, 0x9000000000000011
     csrwr $t0, LA_CSR_DMW1
-    csrwr $zero, LA_CSR_DMW2
+    li.d $t0, 0x8000000000000001
+    csrwr $t0, LA_CSR_DMW2
     csrwr $zero, LA_CSR_DMW3
     dbar 0
     invtlb 0, $zero, $zero

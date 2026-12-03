@@ -204,6 +204,13 @@ probe_lock_secondary(unsigned int cpu)
         CPU_BUSY_CYCLE();
     membar_consumer();
     if (cpu == 1) {
+        /* CPU0 publishes a shootdown only after this MI mutex has put us
+         * into its spin path. Hardware interrupts remain disabled. */
+        mtx_enter(&mutex);
+        if (curcpu()->ci_tlb_request != 1 || curcpu()->ci_tlb_done != 1 ||
+            (csr_read(LA_CSR_CRMD) & LA_CRMD_IE))
+            panic("mutex spin failed masked TLB service");
+        mtx_leave(&mutex);
         struct external_handler snapshot;
         unsigned long state = intc_lock();
         if (!handler_acquire(handoff_handler, &snapshot))
@@ -270,8 +277,24 @@ probe_lock_primary(void)
     if (!mtx_enter_try(&mutex) || !mtx_owned(&mutex))
         return 0;
     mtx_leave(&mutex);
+    mtx_enter(&mutex);
     membar_producer();
     atomic_store_int(&go, 1);
+    unsigned int spins = 0;
+    while (atomic_load_int(&cpus[1].ci_schedstate.spc_spinning) == 0 &&
+        ++spins < 100000000)
+        CPU_BUSY_CYCLE();
+    if (spins == 100000000)
+        panic("secondary did not enter MI mutex spin");
+    membar_producer();
+    atomic_store_long(&cpus[1].ci_tlb_request, 1);
+    spins = 0;
+    while (atomic_load_long(&cpus[1].ci_tlb_done) != 1 &&
+        ++spins < 100000000)
+        CPU_BUSY_CYCLE();
+    if (spins == 100000000)
+        panic("masked mutex spin blocked TLB acknowledgement");
+    mtx_leave(&mutex);
     while (!atomic_load_int(&handoff_acquired))
         CPU_BUSY_CYCLE();
     state = intc_lock();

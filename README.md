@@ -5293,3 +5293,28 @@ disabled. Generic lock-spin paths need a way to service synchronous TLB
 requests, as the dedicated pmap lock already does. The diagnostic guest was
 stopped after capture; no full SMP boot/crypto pass is claimed. Other native
 builds and installed/release kernels are unaffected.
+
+
+MI lock-spin loops now service pending synchronous TLB requests through the
+MULTIPROCESSOR `CPU_BUSY_CYCLE` hook, without enabling interrupts or invoking
+arbitrary callbacks. The lock fixture publishes a request only after CPU1 is
+spinning on a real MI mutex held by CPU0, and requires acknowledgement before
+releasing the mutex. Two/four-CPU KVM lock and FPU suites pass
+(`smp-spin-lock-validation.log`, `smp-spin-fpu-validation.log`).
+
+Secondary entry now installs the uncached MMIO DMW2 window used by bus-space
+access, matching the primary CPU. Kernel exception return reloads tp from
+KSAVE1, since a sleeping kernel trap can migrate; user exception return still
+restores user TLS. The AST loop also reads the current CPU after scheduling.
+The register fixture deliberately saves a different kernel tp and requires
+KSAVE1 on return. Mapped-entry two/four-CPU checks and the complete UP bootstrap
+suite pass (`smp-migration-entry-validation.log`,
+`smp-migration-probe-validation.log`). Temporary clock diagnostics are removed.
+
+The experimental SMP kernel reached the shell, passed static/shared crypto on
+FFS, synced, and powered off on both four CPUs (`smp-migration-validation.log`)
+and two CPUs (`smp-migration-two-validation.log`). A repeat four-CPU run stalled
+after root mount and the harness timed out (`smp-migration-repeat-*`); its QEMU
+process is gone. These are the first full scheduler smoke passes, not reliable
+SMP qualification. The intermittent startup stall still needs diagnosis, and
+sustained VM/scheduler/device stress and release-kernel integration remain.

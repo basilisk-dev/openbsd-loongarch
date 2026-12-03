@@ -283,7 +283,7 @@ secondary(struct cpu_info *ci)
         panic("secondary TLBRENTRY");
     if (csr_read(LA_CSR_DMW1) != 0x9000000000000011UL)
         panic("secondary DMW1");
-    if (csr_read(LA_CSR_DMW2) != 0)
+    if (csr_read(LA_CSR_DMW2) != 0x8000000000000001UL)
         panic("secondary DMW2");
     if (csr_read(LA_CSR_DMW3) != 0)
         panic("secondary DMW3");

@@ -202,7 +202,7 @@ loongarch_user_return(struct trapframe *tf)
 	while (p->p_md.md_astpending) {
 		p->p_md.md_astpending = 0;
 		intr_enable();
-		mi_ast(p, ci->ci_want_resched);
+		mi_ast(p, curcpu()->ci_want_resched);
 		userret(p);
 		intr_disable();
 	}

@@ -124,7 +124,24 @@ void cpu_kick(struct cpu_info *);
 #define cpu_unidle(ci) ((void)(ci))
 #define cpu_kick(ci) ((void)(ci))
 #endif
+#ifdef MULTIPROCESSOR
+void loongarch_tlb_service(void);
+static __inline void
+loongarch_cpu_busy_cycle(void)
+{
+    struct cpu_info *ci = curcpu();
+    /* A lock owner can be awaiting our synchronous shootdown while we
+     * spin with CRMD.IE clear. Service only the lock-free local TLB work;
+     * do not enable interrupts or dispatch arbitrary callbacks here.
+     */
+    if (ci->ci_tlb_request != ci->ci_tlb_done)
+        loongarch_tlb_service();
+    __asm__ volatile("nop" ::: "memory");
+}
+#define CPU_BUSY_CYCLE() loongarch_cpu_busy_cycle()
+#else
 #define CPU_BUSY_CYCLE() __asm__ volatile("nop" ::: "memory")
+#endif
 #define CLKF_USERMODE(tf) (((tf)->tf_prmd & LA_PRMD_PPLV) == 3)
 #define CLKF_INTR(tf) (curcpu()->ci_idepth > 1)
 #define CLKF_PC(tf) ((tf)->tf_era)

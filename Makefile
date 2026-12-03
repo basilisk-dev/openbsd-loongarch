@@ -119,7 +119,9 @@ build/smp-lock-%.o: bootstrap/smp-lock.c port/sys/arch/loongarch64/loongarch64/p
 	$(CLANG) $(KERN_FLAGS) -DMULTIPROCESSOR -ffunction-sections -fdata-sections -Wno-missing-field-initializers -DPROBE_CPUS=$* -c $< -o $@
 build/smp-kern-lock.o: $(OPENBSD_SYS)/kern/kern_lock.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
 	$(CLANG) $(KERN_FLAGS) -DMULTIPROCESSOR -ffunction-sections -fdata-sections -c $< -o $@
-build/smp-lock-%.elf: build/smp-lock-%.o build/smp-lock-entry-%.o build/smp-kern-lock.o build/start.o build/smp-start-entry.o build/libkern/memset.o bootstrap/link.ld
+build/smp-tlb-service.o: port/sys/arch/loongarch64/loongarch64/tlb_shootdown.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
+	$(CLANG) $(KERN_FLAGS) -DMULTIPROCESSOR -ffunction-sections -fdata-sections -c $< -o $@
+build/smp-lock-%.elf: build/smp-tlb-service.o build/smp-lock-%.o build/smp-lock-entry-%.o build/smp-kern-lock.o build/start.o build/smp-start-entry.o build/libkern/memset.o bootstrap/link.ld
 	$(LD_LLD) -m elf64loongarch --no-relax --gc-sections -T bootstrap/link.ld $(filter %.o,$^) -o $@
 .PHONY: check-smp-lock
 check-smp-lock: build/smp-lock-2.elf build/smp-lock-4.elf
@@ -130,7 +132,7 @@ build/smp-fpu-%.o: bootstrap/smp-fpu.c $(wildcard $(MD_INCLUDE)/*.h) | build/inc
 	$(CLANG) $(KERN_FLAGS) -DMULTIPROCESSOR -DPROBE_CPUS=$* -c $< -o $@
 build/smp-fpu-kernel.o: port/sys/arch/loongarch64/loongarch64/fpu.c $(wildcard $(MD_INCLUDE)/*.h) | build/include/machine
 	$(CLANG) $(KERN_FLAGS) -DMULTIPROCESSOR -ffunction-sections -fdata-sections -c $< -o $@
-build/smp-fpu-%.elf: build/smp-fpu-%.o build/smp-fpu-entry-%.o build/smp-fpu-kernel.o build/fpu_asm.o build/start.o build/smp-start-entry.o build/libkern/memset.o build/libkern/memcmp.o bootstrap/link.ld
+build/smp-fpu-%.elf: build/smp-tlb-service.o build/smp-fpu-%.o build/smp-fpu-entry-%.o build/smp-fpu-kernel.o build/fpu_asm.o build/start.o build/smp-start-entry.o build/libkern/memset.o build/libkern/memcmp.o bootstrap/link.ld
 	$(LD_LLD) -m elf64loongarch --no-relax --gc-sections -T bootstrap/link.ld $(filter %.o,$^) -o $@
 .PHONY: check-smp-fpu
 check-smp-fpu: build/smp-fpu-2.elf build/smp-fpu-4.elf

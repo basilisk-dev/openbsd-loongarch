@@ -1,5 +1,6 @@
 /* ISC license; Copyright (c) 2026 OpenBSD LoongArch port contributors. */
-/* Verify every nonzero GPR across the common exception path and C dispatch. */
+#include "loongarchreg.h"
+/* Verify GPRs across exception dispatch; kernel tp follows KSAVE1. */
 .text
 .globl probe_trap_registers
 .type probe_trap_registers, @function
@@ -85,8 +86,9 @@ probe_trap_registers:
     ld.d $t0, $sp, 8
     addi.d $t1, $zero, 1001
     bne $t0, $t1, 1f
+    /* Kernel return restores the current CPU pointer, not saved tp. */
     ld.d $t0, $sp, 16
-    addi.d $t1, $zero, 1002
+    csrrd $t1, LA_CSR_KSAVE1
     bne $t0, $t1, 1f
     ld.d $t0, $sp, 32
     addi.d $t1, $zero, 1004

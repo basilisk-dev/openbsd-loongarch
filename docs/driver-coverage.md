@@ -49,7 +49,8 @@ exclusions and no unexplained missing PCI/USB network attachments.
 `generic-mp-expanded-native` completed the native release-named kernel and
 matching relink archive. Installed EFI boot, SMP, relinking, network, storage
 and graphics tests passed as detailed below. HD Audio playback passed after the
-polled-response correction documented below. Final release-media validation remains pending;
+polled-response correction documented below, but repeated playback exposed
+waveform gaps/truncation that remain under investigation. Final release-media validation remains pending;
 existing release artifacts still contain the older smaller configuration. The coverage CSV's configuration
 column describes the current source selection; hardware evidence remains tied
 to the named earlier tests. The UP host cross-build `generic-expanded-cross-validation` compiled and
@@ -821,3 +822,29 @@ After completion, export its matching kernel/relink objects, install it on a
 separate test disk and require the GENERIC identity and one online CPU. Playback
 and captured waveform validation must pass there too. The earlier cross-built
 GENERIC checks predate this audio correction and do not substitute for that gate.
+
+### Repeated audio playback: waveform integrity failure
+
+`generic-audio-response-restarts` completed ten sndiod restart/playback cycles
+with the corrected native GENERIC.MP, four KVM CPUs, background kernel relinking,
+and concurrent native compiler/kernel builds. Every client completed its writes
+and reported playback progress; the guest passed its check and shut down cleanly.
+However, host waveform validation failed and this is not a full audio pass.
+
+The ten expected two-second samples produced eleven active regions. Sample five
+was split into 20,160 and 75,297 active frames separated by about 1.30 seconds;
+sample nine contained only 93,952 active frames (about 43 ms short). Other samples
+contained 96,000 active frames. The earlier single-sample pass remains valid for
+that run, but does not establish reliable repeated playback under this load.
+The response-command timeout did not recur. Root cause of the waveform loss is
+not yet established. A diagnostic run waits for background kernel relinking to
+finish before repeating the cycles and prints audioctl counters after each:
+`generic-audio-response-restarts-after-relink`.
+
+`tools/build-audio-check.py` now supports `--repetitions 10 --restart-sndiod`
+with `--sndiod`, and `tools/check-audio-wav.py --repetitions 10` checks each
+separate signal with the same duration/frequency/stereo limits. The default
+one-cycle fixture is unchanged. The repeated generated fixture matches the
+running test apart from its progress-marker names. Host checks accepted ten
+synthetic signals, rejected the wrong expected count, and retained the earlier
+single-sample WAV pass. No thresholds were relaxed to accept the failed capture.

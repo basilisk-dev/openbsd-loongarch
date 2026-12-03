@@ -1,6 +1,11 @@
 #!/bin/sh
 # Stage release files without mixing in the bootstrap root's extra tools.
 set -eu
+kernel_config=${1:-GENERIC.MP}
+case $kernel_config in
+GENERIC|GENERIC.MP) ;;
+*) echo "Unknown release kernel configuration: $kernel_config" >&2; exit 1 ;;
+esac
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin MAKECONF=/etc/world-mk.conf
 ulimit -d 6291456
 trap 'status=$?; sync; if test "$status" -ne 0; then echo RELEASE_STAGE_FAILED: status $status; /sbin/halt -p; fi' EXIT
@@ -26,20 +31,21 @@ printf 'RELEASE_DISTRIBUTION_OK: base installed into separate destination\n'
 # relink archive before adding it to the release destination.
 (
     unset DESTDIR
-    kernel_obj=/usr/obj/release-kernel/GENERIC
+    kernel_obj=/usr/obj/release-kernel/$kernel_config
     mkdir -p "$kernel_obj"
-    config -s /usr/src/sys -b "$kernel_obj" /usr/src/sys/arch/loongarch64/conf/GENERIC
+    config -s /usr/src/sys -b "$kernel_obj" /usr/src/sys/arch/loongarch64/conf/"$kernel_config"
     cd "$kernel_obj"
     make -j 2 bsd
     make -q bsd
     cp bsd /bsd.release.initial
     cd /usr/obj/release-kernel
     tar -czf /kernel-release.tgz \
-        GENERIC/Makefile GENERIC/ld.script GENERIC/makegap.sh GENERIC/*.o
+        "$kernel_config/Makefile" "$kernel_config/ld.script" \
+        "$kernel_config/makegap.sh" "$kernel_config/"*.o
     mkdir -p /usr/obj/release-relink
     cd /usr/obj/release-relink
     tar -xzf /kernel-release.tgz
-    cd GENERIC
+    cd "$kernel_config"
     make newbsd
     test -s bsd
     if cmp -s bsd /bsd.release.initial; then
@@ -52,7 +58,7 @@ printf 'RELEASE_DISTRIBUTION_OK: base installed into separate destination\n'
     cp bsd /bsd.release
 )
 install -m 644 /kernel-release.tgz "$DESTDIR/usr/share/relink/kernel.tgz"
-printf 'RELEASE_KERNEL_RELINK_OK: native GENERIC built and relinked from archive\n'
+printf 'RELEASE_KERNEL_RELINK_OK: native %s built and relinked from archive\n' "$kernel_config"
 cd /usr/src/distrib/sets
 /bin/sh checkflist > /release-file-diff 2>&1 || {
     cat /release-file-diff

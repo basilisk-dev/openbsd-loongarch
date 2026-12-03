@@ -18,9 +18,13 @@ parser.add_argument('--output', type=Path, default=root/'build/world-updates.img
     help='output image; choose a different path while prior media is mounted')
 parser.add_argument('--release-stage', action='store_true',
     help='install a clean release destination and validate its file lists')
+parser.add_argument('--release-kernel-config', choices=('GENERIC', 'GENERIC.MP'),
+    help='release staging kernel (default: GENERIC.MP)')
 args = parser.parse_args()
 if args.release_stage and args.binary_tools_only:
     parser.error('select either release staging or binary tools')
+if args.release_kernel_config and not args.release_stage:
+    parser.error('--release-kernel-config requires --release-stage')
 if args.resume_after_clean:
     previous = args.resume_after_clean.read_text(errors='replace')
     for marker in ('WORLD_GENERATORS_OK:', 'WORLD_OBJECTS_OK:', 'exec make includes'):
@@ -69,8 +73,8 @@ if args.release_stage:
     (stage/'check.sh').write_text('''#!/bin/sh
 set -eu
 cp -Rp /mnt/root/. /
-exec /bin/sh /etc/release-stage.sh
-''')
+exec /bin/sh /etc/release-stage.sh KERNEL_CONFIG
+'''.replace('KERNEL_CONFIG', args.release_kernel_config or 'GENERIC.MP'))
 size = sum(p.stat().st_size for p in stage.rglob('*') if p.is_file() and not p.is_symlink())
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),
     '--output', str(args.output), '--size-mib', str(max(64, (size*2+(1<<20)-1)//(1<<20)))], check=True)

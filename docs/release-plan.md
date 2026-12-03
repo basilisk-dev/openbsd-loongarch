@@ -284,3 +284,20 @@ that every compiler archive or utility has been rebuilt consistently.
 Validation of the audit utility used all three real update images, reproduced
 the counts above, returned success for the matching libc scope, and rejected
 a scope outside `port`. Reports remain under `build/*-overlay-audit.json`.
+
+Release staging now defaults to `GENERIC.MP`, matching the tested four-CPU
+installation. `tools/build-world-updates.py --release-stage` can explicitly
+select the UP variant with `--release-kernel-config GENERIC`; that option is
+rejected outside release staging. The native staging script uses the selected
+configuration consistently for its build directory, config invocation, relink
+archive entries, extracted relink directory, and success record. This matters
+because upstream `reorder_kernel` selects the archive directory using the
+running kernel's configuration name.
+
+Prepared `build/release-stage-smp-updates.img` with `--native-tools
+--release-stage`. Read-only extraction verified all 274 current overlay files,
+the generated compiler driver, and the staging script, and confirmed that the
+runner selects `GENERIC.MP`. Shell/Python syntax and invalid configuration
+checks passed. This media is for the consolidated native build destination;
+it has not been applied to any running build, and a full native distribution
+and packaging run with this revised staging script remains pending.

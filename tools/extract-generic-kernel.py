@@ -37,7 +37,7 @@ if kernel[:7] != b'\x7fELF\x02\x01\x01' or struct.unpack_from('<HH', kernel, 16)
     raise SystemExit('kernel is not a LoongArch ELF executable')
 objdir = '/usr/obj/release-kernel/'+args.config+'/'
 objects = read(objdir+'lorder').decode().split()
-if not objects or len(objects) != len(set(objects)) or any(not re.fullmatch(r'[A-Za-z0-9_]+\.o', name) for name in objects):
+if not objects or len(objects) != len(set(objects)) or any(not re.fullmatch(r'[A-Za-z0-9_][A-Za-z0-9_-]*\.o', name) for name in objects):
     raise SystemExit('invalid kernel link order')
 objects += ['gap.o', 'gapdummy.o', 'swapgeneric.o']
 args.output.mkdir(parents=True, exist_ok=True)

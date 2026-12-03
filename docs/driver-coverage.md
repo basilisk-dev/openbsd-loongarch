@@ -159,6 +159,25 @@ image: it contains new source text with old objects, defeating content-only
 comparison. Require evidence of `bus_dma.c` recompilation and a new link before
 exporting `build/drivers-gpu-dma-fresh-native-result.img`.
 
+## Corrected native kernel export
+
+`drivers-gpu-dma-fresh-native` completed successfully after explicitly
+recompiling `bus_dma.c` and `vers.c` and relinking the kernel. Its runner exited
+zero after synced shutdown and saved `build/drivers-gpu-dma-fresh-native-result.img`.
+The saved DMA source matches the current overlay byte-for-byte. Export produced
+`build/drivers-gpu-dma-fresh-native-export/{bsd,kernel.tgz,SHA256}` with 1,526
+matching relink objects. SHA256 values:
+
+* bsd: `06422d5d22114c41c689d4519efd85597404e02060560d39ee6085c6c5df1cf3`
+* kernel.tgz: `3837647795f394e7d83d27ffa9bfca5a4076bce76a4b62a1081d3d1b22a1d3a7`
+
+The exporter now accepts internal hyphens in object basenames for DRM's
+`dma-resv.o`, while still rejecting paths and duplicate names. The installed
+SMP/relink fixture accepts an explicit expected DRIVERS configuration and still
+checks the exact running configuration. Installation into the disposable
+`build/installed-drivers-dma-alias.img` has started; boot and randomized relink
+of the corrected native kernel are not yet validated.
+
 ## Native candidate build
 
 The initial `drivers-gpu-native` run has completed: native BSD make compiled and

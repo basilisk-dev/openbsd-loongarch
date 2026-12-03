@@ -298,3 +298,23 @@ bus-DMA maps, device-addressable ring allocation, mapping lifetime/error cleanup
 and synchronization across packet ownership transitions. A plain `vtophys`
 implementation would leave those requirements unsatisfied. This work is pending,
 not a reason to exclude these five drivers.
+
+### ste DMA conversion: descriptor allocation stage
+
+The first `ste` conversion stage replaces the ordinary descriptor-ring allocation
+with `bus_dmamem_alloc`/coherent mapping and a retained bus-DMA map. The entire
+contiguous ring must fit the chip's 32-bit address space. Five descriptor-address
+conversions now use the DMA segment base plus the descriptor offset. Every
+allocation/map/load failure unwinds resources in reverse order.
+
+`tools/check-ste-dma.py` compiles the actual allocator and driver structures with
+a fault-injecting DMA backend. It checks all four allocation failure stages,
+cleanup order, zeroing, multi-segment rejection, addresses above 4 GiB, a ring
+crossing 4 GiB, the exact last-byte boundary and descriptor offsets. It passes.
+The targeted cross-compile now reports only the two packet-buffer `vtophys`
+sites (`build/ste-dma-ring-compile.log`), down from seven ring/payload sites.
+
+This is deliberately recorded as an incomplete driver conversion: packet DMA
+mapping/lifetimes and ownership synchronization still need implementation. No
+complete `ste` object, kernel link, virtual-device test or physical-device test
+is claimed. Release GENERIC/GENERIC.MP do not select this driver.

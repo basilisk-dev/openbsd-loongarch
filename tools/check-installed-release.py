@@ -231,6 +231,8 @@ with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
                     raise RuntimeError('installed disk unexpectedly entered single-user mode')
                 if b'panic:' in output:
                     raise RuntimeError('installed kernel panic')
+                if b'splassert:' in output:
+                    raise RuntimeError('installed kernel interrupt-priority assertion')
                 answer = None
                 if stage == 0 and re.search(rb'login: $', output):
                     answer = b'root\n'; stage = 1
@@ -251,6 +253,11 @@ printf '#include <stdio.h>\\nint main(void) { puts("INSTALLED_COMPILER_OK"); ret
 cc /tmp/release-check.c -o /tmp/release-check
 /tmp/release-check
 # OPTIONAL_INSTALLED_CHECKS
+# rc starts kernel relinking asynchronously. Do not interrupt it at shutdown.
+tries=0
+while pgrep -f '^(/bin/ksh )?/usr/libexec/reorder_kernel$' >/dev/null; do
+    tries=$((tries+1)); test "$tries" -lt 300; sleep 1
+done
 ps ax
 printf 'INSTALLED_RELEASE_OK\\n'
 CHECK_END
@@ -404,6 +411,8 @@ printf 'INSTALLED_KSYMS_OK\\n'
                 raise RuntimeError('missing '+repr(marker))
         if b'\nINSTALLED_RELEASE_FAILED\r\n' in output:
             raise RuntimeError('installed checks failed')
+        if b'reorder_kernel: failed' in output:
+            raise RuntimeError('installed kernel relinking failed')
         if args.gpu_frame and (not gpu_captured or
                 b'GPU_OK: wsdisplay identity, geometry, mmap and host-verified pixels' not in output):
             raise RuntimeError('installed framebuffer checks did not complete')

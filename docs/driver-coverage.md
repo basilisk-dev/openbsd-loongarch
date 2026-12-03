@@ -172,9 +172,42 @@ allocation failures remain enforced.
 `tools/check-efi-symbol-bounds.py --kernel build/drivers-gpu-dma-fresh-native-export/bsd`
 passed exact-cap acceptance, over-cap rejection, malformed link/size/entry
 metadata, allocation failure, and actual native-symbol retention. Matching
-native rebuilds are `native-efi-large-symbol` and
-`drivers-gpu-large-symbol-native`; their installed boot/relink validation is
-pending. Earlier installed attempts `installed-drivers-native-relink` and
+native rebuilds `native-efi-large-symbol` and
+`drivers-gpu-large-symbol-native` both completed with synced shutdown. The
+matching export has 1,526 relink objects and passed the symbol-bounds test with
+19,422,928 bytes retained. SHA256 values:
+
+* bsd: `8fdd9a0ad053b5c7b28ac58f69671ee463f8525fdf0d63cdd6d73b3079fb773b`
+* kernel.tgz: `e9075ff42c2d861ab3d9471eec980d985766d7e26cc4d9ca364f8022e8be6b1c`
+* native EFI loader: `fd62550a9299432f834e1e70c0242d8854c9e9b3e014a3883880d2f469c94db0`
+
+`installed-drivers-large-symbol-update` installed this export and refreshed
+`/usr/mdec/BOOTLOONGARCH64.EFI` on a disposable installed disk whose ESP already
+contains the matching native loader. It passed and shut down cleanly. The next
+boot, `installed-drivers-large-symbol-relink`, reached `EFI_SYMBOLS_OK` and
+`OpenBSD 8.0 (DRIVERS.GPU) #2`, then multiuser startup. The installed checks subsequently passed: native compilation,
+PF allowed/blocked/restored traffic, NFSv2/UDP and NFSv3/UDP/TCP, `/dev/ksyms`
+and `kvm_mkdb`, and eight parallel workers across four CPUs exercising COW,
+mappings and floating point. Explicit randomized relinking changed `/bsd`,
+passed the kernel checksum check and reported success. The runner exited zero
+after synced shutdown. The separate `installed-drivers-large-symbol-reboot`
+boot passed its functional checks but shut down while rc's next background
+relink was still running, producing `reorder_kernel: failed`. Its original
+harness result is therefore insufficient for a clean relink/reboot gate.
+
+The harness now waits for background relinking before shutdown and rejects
+`reorder_kernel: failed` anywhere in the completed console log. The corrected
+`installed-drivers-large-symbol-reboot-wait` run additionally checks the current
+relink success log and `/bsd` checksum. It passed all required checks and
+exited zero after synced shutdown, without a relink failure or interrupt-priority
+assertion. Thus the native expanded kernel, randomized relink output and matching
+native EFI loader have passed installed KVM boot validation. This does not
+validate physical AMD, Wi-Fi or other unavailable hardware, nor replace the
+pending consistent compiler/world rebuild and release integration.
+
+The installed-release harness now also fails on `splassert:` diagnostics, as
+the direct-boot harness already does. The completed installed run contains no
+such diagnostics. Earlier installed attempts `installed-drivers-native-relink` and
 `installed-drivers-large-loader-relink` failed at these limits and are not
 successful native boot evidence.
 
@@ -193,9 +226,9 @@ matching relink objects. SHA256 values:
 The exporter now accepts internal hyphens in object basenames for DRM's
 `dma-resv.o`, while still rejecting paths and duplicate names. The installed
 SMP/relink fixture accepts an explicit expected DRIVERS configuration and still
-checks the exact running configuration. Installation into the disposable
-`build/installed-drivers-dma-alias.img` has started; boot and randomized relink
-of the corrected native kernel are not yet validated.
+checks the exact running configuration. This export was superseded by the
+matching larger-symbol kernel and EFI loader described above; its installed
+boot attempts exposed the loader limits rather than validating native boot.
 
 ## Native candidate build
 

@@ -14,8 +14,8 @@ Native compiler and base builds, development release sets, and fresh installatio
 with EFI multiuser boot have passed. The README milestone summary records the
 current artifacts and tests. Native GENERIC and GENERIC.MP now compile and
 boot with expanded driver coverage; the corrected MP idle path and twenty-round
-SMP stress run have passed. The current compiler/runtime self-rebuild is still
-running. Its validated export/import into the completed world checkpoint,
+SMP stress run have passed. The compiler/runtime self-rebuild reached a runtime-header failure;
+recovery from its saved checkpoint is running (see below). Its validated export/import into the completed world checkpoint,
 a consistent clean world rebuild, refreshed release/Xenocara sets and media,
 and final installation/upgrade acceptance remain unfinished. Individual
 component tests do not establish complete OS or physical-hardware support.
@@ -29,6 +29,30 @@ Makefile retains the upstream cleandir step. This mode requires a complete
 native world with the prerequisite utilities installed; bootstrap roots still
 use the default seeding behavior. Payload validation alone does not prove a
 successful native world rebuild.
+
+## Compiler runtime recovery (2026-12-03)
+
+The `compiler-current-native` clean self-rebuild completed the compiler
+subtree, C/C++ executable checks and rounding checks, then failed while
+rebuilding compiler-rt: `gcc_personality_v0.c` could not find `unwind.h`.
+The guest synced and powered down; the runner exited nonzero and preserved
+`build/compiler-current-native-result.img`. This is a failed checkpoint,
+not a qualified compiler export.
+
+The runtime wrapper now explicitly selects the installed release resource
+headers for the object-tree Clang executable and checks that `unwind.h`
+can be compiled before building the libraries. Shell syntax and diff checks
+passed; native validation remains pending.
+
+The active recovery uses that saved image, a payload containing only the
+corrected runtime script, four KVM CPUs, 16 GiB RAM and the idle-corrected
+GENERIC.MP kernel. It reruns the compiler build/check script without the
+self-rebuild clean step, then rebuilds and tests the runtimes. Logs are
+`build/compiler-resource-recovery-{test,validation}.log`; its output will be
+`build/compiler-resource-recovery-result.img`. The original failed log must
+remain intact. Export qualification must account explicitly for the original
+clean build and the successful recovery; do not remove failure markers or
+claim that the original run passed.
 
 ## Completed clean native world checkpoint
 

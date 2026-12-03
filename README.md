@@ -5438,3 +5438,18 @@ GPU fixture validated wsdisplay geometry/mapping and every pixel of the
 successfully. These are bounded QEMU device checks of the experimental kernel,
 not native GENERIC.MP installation/relink qualification, sustained storage
 stress, accelerated graphics, or physical-hardware coverage.
+
+
+The four-CPU native GENERIC.MP build completed and synced/powered down cleanly
+(`generic-mp-native-validation.log`). After the runner finished saving
+`build/generic-mp-native-result.img`, the exporter produced
+`build/generic-mp-native-export/{bsd,kernel.tgz,SHA256}` with 438 matching
+relink objects. The EFI installed update is now being tested separately;
+installation, MP boot and randomized-relink reboot are not yet qualified.
+
+The upstream overlay audit found the existing virtio GPU overlay missing from
+the baseline manifest. Review confirmed its serial-console preservation and
+command DMA synchronization-range changes. The original file was compared
+byte-for-byte with the sys.tar.gz archive after verifying the archive against
+its recorded authenticated SHA256. Its baseline is now recorded; all 51 direct
+upstream overlays pass `make check-upstream-baseline`.

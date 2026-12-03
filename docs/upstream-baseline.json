@@ -46,6 +46,7 @@
     "sys/dev/ksyms.c": "e652f0b1d9bdedc352b3417f27eb42a41a1550364eaa318830c18843ae5b7bce",
     "sys/dev/pci/azalia.c": "6bfae21cbb60c2f7e2f72fe467803dc5be266b287b9769c8c82bb3b344d193ef",
     "sys/dev/pci/pci_map.c": "21b68e1db1699ffe2646975801391e05ebd6742a3aa1e6ddcbb9614b23de9829",
+    "sys/dev/pv/viogpu.c": "ff67c81613f977a766542e273a43361ab245db80efff46766f477fa02c4dcf35",
     "sys/kern/subr_extent.c": "189d3ebda1dec1ed7e0d137e44465c23bc520b97f6c56c92f23303c2a0689b11",
     "sys/msdosfs/msdosfs_vfsops.c": "785c60c31bce3922c1e87ae2f3c8a8ec4a605c5d29c40b367e16e76dc1fa14c5",
     "sys/msdosfs/msdosfsmount.h": "0369cfd53fd8361e541c2646ce93c4145de7fa51537aae5c57dccfa4114dcd9f",

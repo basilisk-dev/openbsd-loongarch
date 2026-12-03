@@ -14,9 +14,10 @@ Native compiler and base builds, development release sets, and fresh installatio
 with EFI multiuser boot have passed. The README milestone summary records the
 current artifacts and tests. Native GENERIC and GENERIC.MP now compile and
 boot with expanded driver coverage; the corrected MP idle path and twenty-round
-SMP stress run have passed. The compiler/runtime self-rebuild reached a runtime-header failure;
-recovery from its saved checkpoint is running (see below). Its validated export/import into the completed world checkpoint,
-a consistent clean world rebuild, refreshed release/Xenocara sets and media,
+SMP stress run have passed. Recovery of the clean-built compiler/runtime now
+passes native runtime validation and exact-binary/source export qualification
+(see below). Import into the completed world checkpoint is running. A
+consistent clean world rebuild, refreshed release/Xenocara sets and media,
 and final installation/upgrade acceptance remain unfinished. Individual
 component tests do not establish complete OS or physical-hardware support.
 
@@ -938,3 +939,25 @@ validates the exact clean-built Clang/LLD with the retained-validation mode.
 It uses the unchanged `compiler-runtime-stage-recovery-result.img` as input.
 The exact-only payload described above was prepared but not run; this libm
 payload supersedes it. Full validation and export remain pending.
+
+
+### Qualified compiler export and world import
+
+`compiler-runtime-libm-recovery` passed native C/C++, four static/dynamic
+rounding checks, emulated TLS, late C++ loading, linked dynamic/static C++
+thread/destructor tests, and 100 executable-page cache rewrites. The guest
+synced and halted, the runner exited 0, and
+`build/compiler-runtime-libm-recovery-result.img` was saved.
+
+Export to `build/compiler-current-qualified-export` succeeded with all fourteen
+artifacts. It verified exact Clang/LLD equality with the original completed clean
+compiler checkpoint and current port-source equality in both images. Both
+unaltered logs are retained; the original clean run remains a failed run whose
+compiler stage completed. The archive SHA256 is
+`85ffea950edd6050a4ca7e535fae25420068c596f856f7929eefd257936d1920`.
+
+`world-current-compiler` is importing that archive into a private copy of
+`world-clean-native-result.img`, using four KVM CPUs and 8 GiB RAM. It must pass
+runtime and rounding checks while preserving native Perl/Config and prerequisite
+utilities before saving `world-current-compiler-result.img`. Import success and
+the subsequent clean world build remain pending.

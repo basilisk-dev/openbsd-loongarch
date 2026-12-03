@@ -179,6 +179,15 @@ publishes the final manifest only after all files pass. Synthetic FFS2 fixtures
 passed export, checksum-corruption rejection and incomplete-log rejection.
 These fixture checks do not replace validation of the real Xenocara sets.
 
+The first native staging run installed the components but stopped during
+font-cache generation: `mktemp -d` made the parent directory mode 0700, so
+upstream's unprivileged BUILDUSER could not traverse DESTDIR. The staging
+runner now makes that parent mode 0755; the build user still gains write access
+only where the upstream install rules grant it. The retained destination is
+being resumed through font cache and the top-level afterinstall dependencies
+in `xenocara-release-audit-*`. Strict file-list and archive validation remain
+pending; the permission failure was not treated as a packaging success.
+
 The stopped Xenocara data disk's MBR OpenBSD partition starts at sector 64;
 its disklabel partition a also starts at sector 64 (512-byte sectors), so this
 specific disk's filesystem byte offset is 32768. After the applications build

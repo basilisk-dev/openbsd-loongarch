@@ -7,6 +7,8 @@ export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/X11R6/bin
 : "${XRELEASE_PAYLOAD_SHA256:?}"
 test "$(machine -a)" = loongarch64
 work=$(mktemp -d /usr/obj/xenocara-release.XXXXXXXX)
+# Upstream font-cache generation runs as BUILDUSER and must traverse DESTDIR.
+chmod 755 "$work"
 trap 'status=$?; echo XENOCARA_RELEASE_WORK: "$work"; exit "$status"' EXIT
 cd "$work"
 ftp -V -o payload.tgz "$CHECK_HTTP_ROOT/payload.tgz"

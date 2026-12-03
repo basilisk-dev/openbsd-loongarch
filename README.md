@@ -5515,3 +5515,29 @@ library still contains the old helper. Native shared objects are being exported
 from the retained completed base build for a proper relink and GLX retest;
 software OpenGL is not yet qualified. Existing running clean/compiler builds
 predate this fix and require consolidation before release sets are regenerated.
+
+
+Native LLVM relinking used 1873 shared objects exported from the retained
+completed `base-regress-libc-fixed-result.img`, with the corrected clear_cache
+object linked explicitly (`llvm-cache-relink-*`). The first candidate check
+still selected the installed library despite LD_LIBRARY_PATH; an explicit
+candidate preload demonstrated successful GLX rendering (`llvm-cache-diagnostic-*`).
+
+The corrected library and compiler-rt archive are now installed on the Xenocara
+guest. `llvm-cache-install-*` passed 100 executable-page rewrites using the
+installed compiler runtime and the complete GLX raster/pixel check with neither
+LD_PRELOAD nor LD_LIBRARY_PATH. Mesa reported llvmpipe LLVM 22.1.6 and OpenGL
+4.5. The runner and guest shut down successfully. Installed SHA256 values:
+libLLVM.so.10.0 `890b9385aa1acb92a9839a98358a737716c0d9c11575919aca9a0f6763b22c3b`;
+libcompiler_rt.a `7677357e3f3141ef59e3cdfcea94a2ea0ae995047e6e02379a540d257a95b274`.
+Rollback copies remain in
+`/usr/obj/llvm-cache-relink.q2NwSUZb/preinstall.n8PtIr3A`.
+The installation/check procedure is `bootstrap/user/llvm-cache-install-check.sh`.
+This is a Xenocara-guest checkpoint, not yet a refreshed base or compiler set.
+
+`bootstrap/user/xenocara-apps-check.sh` builds the remaining application, data,
+selected driver, utility and documentation trees, then checks glxinfo and an
+xterm child under Xvfb. Shell syntax passed; its native job is running as
+`xenocara-apps-native-*` on the Xenocara root and /usr disks. These remaining
+builds, a real Xorg framebuffer session, X sets and release installation remain
+unqualified until their corresponding checks finish.

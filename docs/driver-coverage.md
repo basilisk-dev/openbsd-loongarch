@@ -63,6 +63,13 @@ integration into the consistent rebuilt release; it is not the release kernel.
 Earlier compile blockers and pending-link statements below describe historical
 stages and are superseded by this result for the current configured candidates.
 
+The network-only `DRIVERS` configuration also compiled and linked successfully
+with 774 objects (`build/drivers-scoped-network-only-compile.log`), demonstrating
+that its CardBus/SDIO dependencies do not rely on the graphics configuration.
+Four-CPU KVM e1000e ping/TCP and synced shutdown passed in
+`drivers-network-only-e1000e`. Tested kernel SHA256:
+`608a375a80515e56700a1aef7caa4f898560a120ef9a61b497ec9f29fdb0b114`.
+
 ## Native candidate build
 
 The native build/update, completion gate and kernel exporter accept `DRIVERS`

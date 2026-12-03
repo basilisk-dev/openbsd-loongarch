@@ -48,6 +48,13 @@ TCP bytes in each direction with host verification, followed by synced poweroff.
 The RTL8139 emulation attaches as `re`. The `drivers-scoped-framebuffer` test
 passed VirtIO display identity, geometry, mmap and host-verified pixels.
 
+The same kernel passed four-CPU KVM storage write/reboot/read tests with NVMe,
+AHCI, VirtIO SCSI and USB storage through xHCI. Logs are
+`drivers-scoped-{nvme,ahci,vioscsi,usb}-{write,read}`. The fixture checks FFS,
+file contents, hard/symbolic links, rename, permissions, truncation/removal,
+and persistence across synced poweroff and a new boot; the read phase runs
+`fsck_ffs -fn`. These bounded tests do not establish sustained-load reliability.
+
 These tests establish operation of those emulated devices, not physical AMD,
 Wi-Fi, CardBus or SDIO hardware. Newly linked attachments are marked separately
 from virtual-device evidence in the CSV. No physical hardware is validated.

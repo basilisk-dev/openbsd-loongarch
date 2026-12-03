@@ -5,8 +5,8 @@ pcie0,mainbus0,GENERIC,cross-compiled and linked,not tested in expanded kernel,n
 pci,pcie,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 ppb,pci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 pci,ppb,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
-ahci,pci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
-nvme,pci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
+ahci,pci,GENERIC,cross-compiled and linked,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed,not validated
+nvme,pci,GENERIC,cross-compiled and linked,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed,not validated
 em,pci,GENERIC,cross-compiled and linked,QEMU e1000e MSI TCP with DRIVERS.GPU; drivers-gpu-network-e1000e,not validated
 rl,pci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 re,pci,GENERIC,cross-compiled and linked,QEMU rtl8139 INTx TCP; drivers-network-rtl8139,not validated
@@ -15,7 +15,7 @@ azalia,pci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not v
 audio,azalia,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 virtio,pci,GENERIC,cross-compiled and linked,QEMU FFS root read and synced shutdown; drivers-network-virtio,not validated
 vioblk,virtio,GENERIC,cross-compiled and linked,QEMU FFS root read and synced shutdown; drivers-network-virtio,not validated
-vioscsi,virtio,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
+vioscsi,virtio,GENERIC,cross-compiled and linked,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed,not validated
 vio,virtio,GENERIC,cross-compiled and linked,QEMU virtio TCP; drivers-network-virtio,not validated
 viornd,virtio,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 viomb,virtio,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
@@ -28,14 +28,14 @@ lsrtc0,mainbus0,GENERIC,cross-compiled and linked,not tested in expanded kernel,
 uhci,pci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 ohci,pci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 ehci,pci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
-xhci,pci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
+xhci,pci,GENERIC,cross-compiled and linked,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed,not validated
 usb,uhci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 usb,ohci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 usb,ehci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 usb,xhci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 uhub,usb,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 uhub,uhub,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
-umass,uhub,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
+umass,uhub,GENERIC,cross-compiled and linked,4-CPU KVM expanded kernel: FFS writes and reboot persistence/fsck passed,not validated
 uhidev,uhub,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 ukbd,uhidev,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 wskbd,ukbd,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated

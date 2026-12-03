@@ -134,6 +134,17 @@ rc script for the current loader's ordinary multiuser boot. The initial run
 used the old single-user fixture expectation and failed that harness assertion
 after completing crypto; it is superseded by the explicit multiuser run.
 
+For the follow-up native build, use
+`build/drivers-gpu-dma-alias-incremental-updates.img`, which also includes the
+updated native build helper. It preserves timestamps of generated Makefile,
+ioconf and header files only when config produces byte-identical contents.
+This avoids invalidating every object solely because config rewrites Makefile;
+changed configuration/header contents still trigger their normal dependencies.
+`tools/check-kernel-config-timestamps.py` checks unchanged, changed, new and
+removed outputs and excludes symlinks from timestamp restoration. The helper
+was verified inside the new FFS payload; actual native incremental completion
+remains pending the current build.
+
 ## Native candidate build
 
 The native build/update, completion gate and kernel exporter accept `DRIVERS`

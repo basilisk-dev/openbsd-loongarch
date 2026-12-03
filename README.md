@@ -5453,3 +5453,14 @@ command DMA synchronization-range changes. The original file was compared
 byte-for-byte with the sys.tar.gz archive after verifying the archive against
 its recorded authenticated SHA256. Its baseline is now recorded; all 51 direct
 upstream overlays pass `make check-upstream-baseline`.
+
+
+The exported native GENERIC.MP kernel passed the four-CPU parallel COW,
+mapping/protection and floating-point workload (`generic-mp-native-smp-*`)
+and bidirectional verified TCP transfer (`generic-mp-native-network-*`). Both
+guests synced and powered off successfully. The installed GENERIC-to-GENERIC.MP
+update passed (`installed-mp-update-*`), including the expected
+`INSTALLED_RELINK_DEFERRED` marker. A fresh EFI boot has entered GENERIC.MP
+multiuser startup; its service/workload/relink gate is still running
+(`installed-mp-relink-*`). A subsequent boot of the relinked kernel is still
+required before installation/relink qualification can be claimed.

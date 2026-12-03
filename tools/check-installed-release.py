@@ -26,7 +26,7 @@ def kernel_archive_config(path):
         for member in archive:
             parts = member.name.rstrip('/').split('/')
             if (len(parts) not in (1, 2) or
-                    parts[0] not in ('GENERIC', 'GENERIC.MP') or
+                    parts[0] not in ('GENERIC', 'GENERIC.MP', 'DRIVERS', 'DRIVERS.GPU') or
                     any(part in ('', '.', '..') for part in parts) or
                     not (member.isfile() or member.isdir()) or
                     (len(parts) == 1 and not member.isdir())):

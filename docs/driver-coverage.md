@@ -70,7 +70,10 @@ python3 tools/extract-generic-kernel.py --config DRIVERS.GPU --image build/drive
 Run the exporter only after the build runner completes successfully and saves
 its result image. It checks the exact configuration success marker, shutdown,
 LoongArch ELF identity, and object list before exporting the kernel and relink
-archive. The initial native candidate run is in progress; native completion,
+archive. The installed-release harness also accepts these candidate relink archives via
+`--update-kernel`. Use a disposable copy of an installed disk, update it, then
+boot it again to validate the new configuration and its randomized relink.
+The initial native candidate run is in progress; native completion,
 boot of its output and randomized relink validation are not yet claimed.
 The retained compiler is an intermediate toolchain; final release integration
 still requires the consistent current compiler and world rebuild.

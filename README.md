@@ -5404,3 +5404,22 @@ The shell decision was checked for both matching cases and both transition
 directions. Live cross-configuration EFI boot and relink validation remain
 pending the native GENERIC.MP build. That build has entered native kernel
 compilation under four-CPU KVM; Xenocara is progressing through font generation.
+
+
+The experimental SMP kernel additionally passed four-CPU native pthread
+create/join, mutex/condition, TLS/errno, FP rounding, destructors, cancellation
+and fork checks (`smp-pthread-validation.log`). LASX preservation through
+signals, fork, scheduling and ptrace passed (`smp-vector-validation.log`), as
+did System V shared memory/messages/semaphores and FIFO transfer
+(`smp-ipc-validation.log`). Each fixture synced and powered off cleanly.
+
+`bootstrap/user/installed-smp-check.sh` prepares the installed-kernel gate:
+require GENERIC.MP and the expected online CPU count, compile/run the hash-pinned
+parallel workload, wait for boot-time relinking, verify the installed kernel
+checksum, run another randomized relink, and require a changed kernel checksum
+plus a successful relink log. A subsequent EFI boot must still validate that
+newly relinked kernel. Shell syntax passed; live execution remains pending the
+native GENERIC.MP build/export. Prepared HTTP payload:
+`build/installed-smp-payload`, containing `check.sh` and `smp-check.c`.
+Xenocara has finished its font prerequisites and entered X server compilation;
+X11/GLX runtime qualification is still pending.

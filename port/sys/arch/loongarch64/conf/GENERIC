@@ -1,4 +1,4 @@
-# QEMU virt release configuration; SMP and additional platform drivers pending.
+# QEMU virt uniprocessor release configuration; GENERIC.MP adds SMP.
 machine loongarch64
 maxusers 32
 option DIAGNOSTIC

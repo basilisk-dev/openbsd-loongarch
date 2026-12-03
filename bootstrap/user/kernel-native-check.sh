@@ -5,7 +5,10 @@ export PATH MAKECONF=/etc/kernel-mk.conf
 kernel_config=${1:-BRINGUP}
 case $kernel_config in
 BRINGUP) kernel_obj=/usr/obj/kernel-native; kernel_output=/bsd.native ;;
-GENERIC) kernel_obj=/usr/obj/release-kernel/GENERIC; kernel_output=/bsd.generic.native ;;
+GENERIC|GENERIC.MP)
+    kernel_obj=/usr/obj/release-kernel/$kernel_config
+    kernel_suffix=$(echo "$kernel_config" | tr 'A-Z' 'a-z')
+    kernel_output=/bsd.$kernel_suffix.native ;;
 RAMDISK) kernel_obj=/usr/obj/kernel-RAMDISK; kernel_output=/bsd.ramdisk.native ;;
 *) echo "Unknown kernel configuration: $kernel_config" >&2; exit 1 ;;
 esac
@@ -39,12 +42,12 @@ if test "$kernel_config" = RAMDISK; then
     grep ' rd_root_size$' kernel-symbols
 fi
 cp bsd "$kernel_output"
-if test "$kernel_config" = GENERIC; then
+if test "$kernel_config" = GENERIC || test "$kernel_config" = GENERIC.MP; then
     # Keep the installed kernel and its future randomized relinks in sync.
     cd /usr/obj/release-kernel
-    tar -czf /kernel.generic.tgz GENERIC/Makefile GENERIC/ld.script \
-        GENERIC/makegap.sh GENERIC/*.o
-    test -s /kernel.generic.tgz
+    tar -czf /kernel.$kernel_suffix.tgz "$kernel_config/Makefile" "$kernel_config/ld.script" \
+        "$kernel_config/makegap.sh" "$kernel_config/"*.o
+    test -s /kernel.$kernel_suffix.tgz
 fi
 printf 'NATIVE_KERNEL_CONFIG_OK: %s\n' "$kernel_config"
 sync

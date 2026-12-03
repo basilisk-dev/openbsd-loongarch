@@ -5367,3 +5367,23 @@ QEMU had exited, `xenocara-server-native-*` was started on the same root and
 /usr disks with the current overlay payload. It builds font/keyboard tools,
 fonts and the X server, then attempts Xvfb X11/GLX rendering checks. This server
 job is not yet a successful X server/runtime qualification.
+
+
+A native `GENERIC.MP` configuration now includes the complete GENERIC device
+configuration with MULTIPROCESSOR enabled. Native update payloads, the build
+runner and kernel exporter support it with distinct object directories,
+`/bsd.generic.mp.native`, and `GENERIC.MP/` relink archives. Build verification
+requires an exact configuration marker: GENERIC and GENERIC.MP cannot match
+one another by prefix. Python/shell syntax checks and both cross-configuration
+negative export checks passed.
+
+`generic-mp-native-*` is running from a private copy of
+`build/generic-intc-sync-result.img`, with the current experimental SMP kernel,
+four KVM CPUs and userspace interrupt controllers. It will save
+`build/generic-mp-native-result.img`; do not read that output as complete until
+the build and image-save job finish. The source payload is
+`build/generic-mp-kernel-updates.img`. Native completion, matching-object export,
+full-device runtime validation and installation/relink qualification are still
+pending. The running installed kernel's configuration must match the relink
+archive; switching an installed system from GENERIC to GENERIC.MP requires
+booting the new kernel before invoking its configuration-specific relink.

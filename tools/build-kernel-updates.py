@@ -6,9 +6,9 @@ import shutil
 import subprocess
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--config', choices=('BRINGUP', 'RAMDISK', 'GENERIC'), default='BRINGUP')
+parser.add_argument('--config', choices=('BRINGUP', 'RAMDISK', 'GENERIC', 'GENERIC.MP'), default='BRINGUP')
 args = parser.parse_args()
-name = {'BRINGUP': 'kernel-updates', 'RAMDISK': 'ramdisk-kernel-updates', 'GENERIC': 'generic-kernel-updates'}[args.config]
+name = {'BRINGUP': 'kernel-updates', 'RAMDISK': 'ramdisk-kernel-updates', 'GENERIC': 'generic-kernel-updates', 'GENERIC.MP': 'generic-mp-kernel-updates'}[args.config]
 stage = root/'build'/name
 if stage.exists(): shutil.rmtree(stage)
 stage.mkdir()

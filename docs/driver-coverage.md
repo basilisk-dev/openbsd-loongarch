@@ -147,6 +147,21 @@ remains pending the current build.
 
 ## Native candidate build
 
+The initial `drivers-gpu-native` run has completed: native BSD make compiled and
+linked `DRIVERS.GPU`, checked entry/main symbols and up-to-date status, archived
+matching relink objects, synced and powered down. The host runner exited zero
+and saved `build/drivers-gpu-native-result.img`. Extracting
+`/bsd.drivers.gpu.native` verified a 154325640-byte LoongArch ELF executable.
+Evidence: `build/drivers-gpu-native-{test,validation}.log`.
+
+This initial result predates the DMA correction. The follow-up
+`drivers-gpu-dma-alias-native` run uses a private copy of that completed image
+and `build/drivers-gpu-dma-alias-incremental-updates.img`, targeting
+`build/drivers-gpu-dma-alias-native-result.img`. It is now running. Export,
+boot and installed randomized-relink validation must use the corrected result
+after successful completion; none of those steps is claimed yet.
+
+
 The native build/update, completion gate and kernel exporter accept `DRIVERS`
 and `DRIVERS.GPU` as well as the release configurations. For example:
 
@@ -162,8 +177,8 @@ LoongArch ELF identity, and object list before exporting the kernel and relink
 archive. The installed-release harness also accepts these candidate relink archives via
 `--update-kernel`. Use a disposable copy of an installed disk, update it, then
 boot it again to validate the new configuration and its randomized relink.
-The initial native candidate run is in progress; native completion,
-boot of its output and randomized relink validation are not yet claimed.
+The initial native build completed as recorded above; the corrected follow-up
+run and boot/randomized-relink validation remain pending.
 The retained compiler is an intermediate toolchain; final release integration
 still requires the consistent current compiler and world rebuild.
 

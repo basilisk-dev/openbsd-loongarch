@@ -56,6 +56,25 @@ integration into the consistent rebuilt release; it is not the release kernel.
 Earlier compile blockers and pending-link statements below describe historical
 stages and are superseded by this result for the current configured candidates.
 
+## Native candidate build
+
+The native build/update, completion gate and kernel exporter accept `DRIVERS`
+and `DRIVERS.GPU` as well as the release configurations. For example:
+
+```sh
+python3 tools/build-kernel-updates.py --config DRIVERS.GPU
+sg kvm -c 'python3 tools/check-user.py qemu-system-loongarch64 build/generic-mp-native-result.img --kernel build/generic-mp-native-export/bsd --cpus 4 --kernel-irqchip off --memory-mib 8192 --source-image build/drivers-gpu-kernel-updates.img --require-native-kernel --native-kernel-config DRIVERS.GPU --save-image build/drivers-gpu-native-result.img --log-prefix drivers-gpu-native'
+python3 tools/extract-generic-kernel.py --config DRIVERS.GPU --image build/drivers-gpu-native-result.img --build-log build/drivers-gpu-native-test.log --output build/drivers-gpu-native-export
+```
+
+Run the exporter only after the build runner completes successfully and saves
+its result image. It checks the exact configuration success marker, shutdown,
+LoongArch ELF identity, and object list before exporting the kernel and relink
+archive. The initial native candidate run is in progress; native completion,
+boot of its output and randomized relink validation are not yet claimed.
+The retained compiler is an intermediate toolchain; final release integration
+still requires the consistent current compiler and world rebuild.
+
 ## Evidence
 
 * `python3 tools/configure-kernel.py --config DRIVERS` succeeded.

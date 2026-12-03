@@ -48,7 +48,7 @@ parser.add_argument('--require-high-bars', action='store_true', help='enable hig
 parser.add_argument('--log-prefix', help='independent console/QMP log filename prefix')
 parser.add_argument('--save-image', type=Path, help='preserve the final disk, including on test failure')
 parser.add_argument('--library-sources', '--source-image', dest='library_sources', type=Path, help='read-only source/update disk for native builds')
-parser.add_argument('--native-kernel-config', choices=('BRINGUP', 'RAMDISK', 'GENERIC', 'GENERIC.MP'), default='BRINGUP', help='expected configuration for a native kernel build')
+parser.add_argument('--native-kernel-config', choices=('BRINGUP', 'RAMDISK', 'GENERIC', 'GENERIC.MP', 'DRIVERS', 'DRIVERS.GPU'), default='BRINGUP', help='expected configuration for a native kernel build')
 parser.add_argument('--require-perl-export', action='store_true', help='also require a packaged native Perl runtime')
 parser.add_argument('--require-compiler-runtime', action='store_true', help='require native runtime rebuild and TLS/C++/cache qualification')
 parser.add_argument('--require-compiler-self-rebuild', action='store_true', help='also require native compiler installation and clean self-rebuild evidence')

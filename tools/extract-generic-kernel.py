@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Export a completed native GENERIC or GENERIC.MP kernel and its matching relink objects."""
+"""Export a completed native release or expanded-driver kernel and its matching relink objects."""
 import argparse
 import hashlib
 import io
@@ -11,7 +11,7 @@ import tarfile
 
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--config', choices=('GENERIC', 'GENERIC.MP'), default='GENERIC')
+parser.add_argument('--config', choices=('GENERIC', 'GENERIC.MP', 'DRIVERS', 'DRIVERS.GPU'), default='GENERIC')
 parser.add_argument('--image', type=Path, required=True)
 parser.add_argument('--build-log', type=Path, required=True)
 parser.add_argument('--output', type=Path, help='export directory; defaults to build/<configuration>-export')

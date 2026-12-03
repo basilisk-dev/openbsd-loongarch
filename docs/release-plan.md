@@ -26,6 +26,33 @@ native world with the prerequisite utilities installed; bootstrap roots still
 use the default seeding behavior. Payload validation alone does not prove a
 successful native world rebuild.
 
+## Completed clean native world checkpoint
+
+`world-clean-native` completed release `make build` without a resume/skip-clean
+marker, passed the native binary-tool checks, synced and powered down. The host
+runner exited zero and saved `build/world-clean-native-result.img` (16 GiB
+logical). Evidence is `build/world-clean-native-{test,validation}.log`.
+The saved `/bin/ksh`, `/sbin/init`, `/usr/bin/make` and `/usr/bin/clang` were
+extracted and verified as LoongArch ELF; their hashes are retained locally in
+`build/world-clean-native-artifacts.json`.
+
+This proves that clean native world build path for its staged source revision,
+not the final current release. Read-only payload audits found older
+`LoongArchISelLowering.cpp`, missing `compiler-rt/lib/builtins/clear_cache.c`,
+and older loader `loader.c`, `ldasm.S`, and `rtld_machine.c`. Their current fixes
+must be included in the consistent compiler/runtime/world rebuild. The current
+native compiler build remains running separately; do not substitute this older
+world's compiler for its validated result.
+
+`build/world-current-native-updates.img` was prepared with `--native-tools`,
+retaining installed native utilities and restoring the full upstream clean
+build recipe. Read-only FFS payload audits match all 24 GNU/toolchain, 8 loader,
+and 161 kernel overlay files (`build/world-current-native-*-audit.json`).
+This verifies the payload only. Apply it after the corrected compiler/runtime
+is available; complete the consistent rebuild before release staging, set
+creation and final installation/upgrade tests. The expanded native driver
+kernel and its DMA update/relink tests also remain pending.
+
 ## Driver compatibility scope
 
 The requested port includes as broad a range of upstream OpenBSD drivers as

@@ -524,9 +524,39 @@ python3 tools/export-native-compiler.py \
   --output build/compiler-current-native-export
 ```
 
-The import step remains to be implemented and exercised on a copy of
-`world-clean-native-result.img`. It must verify the archive and member digests,
-install the normal compiler/linker aliases, refresh release-selected resource
-headers, and rerun the runtime checks with the imported binaries. Preserve the
-world checkpoint's Perl, m4, lex and documentation tools. Only after those checks
-should the prepared clean-world source payload start the full rebuild.
+The import step is implemented by `tools/build-compiler-import.py` and
+`bootstrap/user/compiler-import.sh`; native execution remains pending the
+completed compiler export. The builder verifies the archive checksum, exact
+member inventory and member digests, rejecting links, duplicates and unexpected
+paths before staging any file. The guest rechecks the payload, backs up the
+replaced canonical files, installs normal compiler/linker aliases, refreshes
+release-selected resource headers and reruns TLS, C++, cache synchronization and
+static/dynamic rounding checks. Perl, m4, lex and documentation-tool hashes must
+remain unchanged, and the native Perl Config module must remain usable.
+
+`tools/check-compiler-transfer.py` covers incomplete/failed build logs, invalid
+ELF architecture, empty archives and malformed/altered transfer inputs. A
+synthetic FFS-media integration check also verified all eleven artifacts and
+seven fixtures byte-for-byte after extraction; its disposable image was removed.
+These are host packaging tests, not a completed native import.
+
+Once the actual compiler export is available, run:
+
+```
+python3 tools/build-compiler-import.py \
+  --export build/compiler-current-native-export \
+  --output build/compiler-current-import-updates.img
+sg kvm -c 'python3 tools/check-user.py qemu-system-loongarch64 \
+  build/world-clean-native-result.img \
+  --kernel build/generic-mp-audio-response-native-export/bsd \
+  --cpus 4 --kernel-irqchip off --memory-mib 8192 \
+  --source-image build/compiler-current-import-updates.img \
+  --require-compiler-import \
+  --save-image build/world-current-compiler-result.img \
+  --log-prefix world-current-compiler'
+```
+
+The runner creates a private copy of the world checkpoint and requires the
+import/runtime/resource-header markers and synced poweroff before accepting the
+result. Only after those checks should the prepared clean-world source payload
+start the full rebuild on `world-current-compiler-result.img`.

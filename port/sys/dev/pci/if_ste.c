@@ -55,7 +55,7 @@
 #include <net/bpf.h>
 #endif
 
-#include <uvm/uvm_extern.h>              /* for vtophys */
+#include <uvm/uvm_extern.h>
 
 #include <sys/device.h>
 
@@ -68,6 +68,10 @@
 #define STE_USEIOSPACE
 
 #include <dev/pci/if_stereg.h>
+
+static void ste_desc_sync(struct ste_softc *, const void *, bus_size_t, int);
+static u_int32_t ste_rx_status(struct ste_softc *, struct ste_chain_onefrag *);
+static int ste_map_addressable(bus_dmamap_t);
 
 int	ste_probe(struct device *, void *, void *);
 void	ste_attach(struct device *, struct device *, void *);
@@ -85,9 +89,7 @@ int	ste_encap(struct ste_softc *, struct ste_chain *,
 	    struct mbuf *);
 void	ste_start(struct ifnet *);
 void	ste_watchdog(struct ifnet *);
-int	ste_newbuf(struct ste_softc *,
-	    struct ste_chain_onefrag *,
-	    struct mbuf *);
+int	ste_newbuf(struct ste_softc *, struct ste_chain_onefrag *);
 int	ste_ifmedia_upd(struct ifnet *);
 void	ste_ifmedia_sts(struct ifnet *, struct ifmediareq *);
 
@@ -600,15 +602,15 @@ ste_rxeoc(struct ste_softc *sc)
 {
 	struct ste_chain_onefrag *cur_rx;
 
-	if (sc->ste_cdata.ste_rx_head->ste_ptr->ste_status == 0) {
+	if (ste_rx_status(sc, sc->ste_cdata.ste_rx_head) == 0) {
 		cur_rx = sc->ste_cdata.ste_rx_head;
 		do {
 			cur_rx = cur_rx->ste_next;
 			/* If the ring is empty, just return. */
 			if (cur_rx == sc->ste_cdata.ste_rx_head)
 				return;
-		} while (cur_rx->ste_ptr->ste_status == 0);
-		if (sc->ste_cdata.ste_rx_head->ste_ptr->ste_status == 0) {
+		} while (ste_rx_status(sc, cur_rx) == 0);
+		if (ste_rx_status(sc, sc->ste_cdata.ste_rx_head) == 0) {
 			/* We've fallen behind the chip: catch it. */
 			sc->ste_cdata.ste_rx_head = cur_rx;
 		}
@@ -622,73 +624,43 @@ ste_rxeoc(struct ste_softc *sc)
 void
 ste_rxeof(struct ste_softc *sc)
 {
-        struct mbuf		*m;
-	struct mbuf_list	ml = MBUF_LIST_INITIALIZER();
-        struct ifnet		*ifp;
-	struct ste_chain_onefrag	*cur_rx;
-	int			total_len = 0, count=0;
-	u_int32_t		rxstat;
+	struct mbuf *m;
+	struct mbuf_list ml = MBUF_LIST_INITIALIZER();
+	struct ifnet *ifp = &sc->arpcom.ac_if;
+	struct ste_chain_onefrag *c;
+	u_int32_t status;
+	int length, count;
 
-	ifp = &sc->arpcom.ac_if;
-
-	while((rxstat = sc->ste_cdata.ste_rx_head->ste_ptr->ste_status)
-	      & STE_RXSTAT_DMADONE) {
-		if ((STE_RX_LIST_CNT - count) < 3)
+	for (count = 0; count < STE_RX_LIST_CNT - 2; count++) {
+		c = sc->ste_cdata.ste_rx_head;
+		ste_desc_sync(sc, c->ste_ptr, sizeof(*c->ste_ptr),
+		    BUS_DMASYNC_POSTREAD | BUS_DMASYNC_POSTWRITE);
+		status = c->ste_ptr->ste_status;
+		if (!(status & STE_RXSTAT_DMADONE)) {
+			ste_desc_sync(sc, c->ste_ptr, sizeof(*c->ste_ptr),
+			    BUS_DMASYNC_PREREAD | BUS_DMASYNC_PREWRITE);
 			break;
-
-		cur_rx = sc->ste_cdata.ste_rx_head;
-		sc->ste_cdata.ste_rx_head = cur_rx->ste_next;
-
-		/*
-		 * If an error occurs, update stats, clear the
-		 * status word and leave the mbuf cluster in place:
-		 * it should simply get re-used next time this descriptor
-	 	 * comes up in the ring.
-		 */
-		if (rxstat & STE_RXSTAT_FRAME_ERR) {
-			ifp->if_ierrors++;
-			cur_rx->ste_ptr->ste_status = 0;
-			continue;
 		}
-
-		/*
-		 * If there error bit was not set, the upload complete
-		 * bit should be set which means we have a valid packet.
-		 * If not, something truly strange has happened.
-		 */
-		if (!(rxstat & STE_RXSTAT_DMADONE)) {
-			printf("%s: bad receive status -- packet dropped",
-				sc->sc_dev.dv_xname);
+		sc->ste_cdata.ste_rx_head = c->ste_next;
+		length = status & STE_RXSTAT_FRAMELEN;
+		m = c->ste_mbuf;
+		if ((status & STE_RXSTAT_FRAME_ERR) || length == 0 ||
+		    length > ETHER_MAX_DIX_LEN + ETHER_VLAN_ENCAP_LEN ||
+		    ste_newbuf(sc, c) != 0) {
 			ifp->if_ierrors++;
-			cur_rx->ste_ptr->ste_status = 0;
-			continue;
+			/* Keep the old mapping and return its buffer to the device. */
+			bus_dmamap_sync(sc->ste_dmat, c->ste_map, 0,
+			    c->ste_map->dm_mapsize, BUS_DMASYNC_POSTREAD);
+			bus_dmamap_sync(sc->ste_dmat, c->ste_map, 0,
+			    c->ste_map->dm_mapsize, BUS_DMASYNC_PREREAD);
+		} else {
+			m->m_pkthdr.len = m->m_len = length;
+			ml_enqueue(&ml, m);
 		}
-
-		/* No errors; receive the packet. */	
-		m = cur_rx->ste_mbuf;
-		total_len = cur_rx->ste_ptr->ste_status & STE_RXSTAT_FRAMELEN;
-
-		/*
-		 * Try to conjure up a new mbuf cluster. If that
-		 * fails, it means we have an out of memory condition and
-		 * should leave the buffer in place and continue. This will
-		 * result in a lost packet, but there's little else we
-		 * can do in this situation.
-		 */
-		if (ste_newbuf(sc, cur_rx, NULL) == ENOBUFS) {
-			ifp->if_ierrors++;
-			cur_rx->ste_ptr->ste_status = 0;
-			continue;
-		}
-
-		m->m_pkthdr.len = m->m_len = total_len;
-
-		ml_enqueue(&ml, m);
-
-		cur_rx->ste_ptr->ste_status = 0;
-		count++;
+		c->ste_ptr->ste_status = 0;
+		ste_desc_sync(sc, c->ste_ptr, sizeof(*c->ste_ptr),
+		    BUS_DMASYNC_PREREAD | BUS_DMASYNC_PREWRITE);
 	}
-
 	if_input(ifp, &ml);
 }
 
@@ -740,9 +712,18 @@ ste_txeof(struct ste_softc *sc)
 	while(idx != sc->ste_cdata.ste_tx_prod) {
 		cur_tx = &sc->ste_cdata.ste_tx_chain[idx];
 
-		if (!(cur_tx->ste_ptr->ste_ctl & STE_TXCTL_DMADONE))
+		ste_desc_sync(sc, cur_tx->ste_ptr, sizeof(*cur_tx->ste_ptr),
+		    BUS_DMASYNC_POSTREAD | BUS_DMASYNC_POSTWRITE);
+		if (!(cur_tx->ste_ptr->ste_ctl & STE_TXCTL_DMADONE)) {
+			ste_desc_sync(sc, cur_tx->ste_ptr, sizeof(*cur_tx->ste_ptr),
+			    BUS_DMASYNC_PREREAD | BUS_DMASYNC_PREWRITE);
 			break;
-
+		}
+		bus_dmamap_sync(sc->ste_dmat, cur_tx->ste_map, 0,
+		    cur_tx->ste_map->dm_mapsize, BUS_DMASYNC_POSTWRITE);
+		bus_dmamap_unload(sc->ste_dmat, cur_tx->ste_map);
+		ste_desc_sync(sc, cur_tx->ste_ptr, sizeof(*cur_tx->ste_ptr),
+		    BUS_DMASYNC_PREREAD | BUS_DMASYNC_PREWRITE);
 		m_freem(cur_tx->ste_mbuf);
 		cur_tx->ste_mbuf = NULL;
 		ifq_clr_oactive(&ifp->if_snd);
@@ -862,6 +843,105 @@ ste_list_addr(struct ste_softc *sc, const void *desc)
 	return sc->ste_list_map->dm_segs[0].ds_addr + offset;
 }
 
+static void
+ste_free_list(struct ste_softc *sc)
+{
+	bus_dmamap_unload(sc->ste_dmat, sc->ste_list_map);
+	bus_dmamap_destroy(sc->ste_dmat, sc->ste_list_map);
+	bus_dmamem_unmap(sc->ste_dmat, (caddr_t)sc->ste_ldata,
+	    sizeof(struct ste_list_data));
+	bus_dmamem_free(sc->ste_dmat, &sc->ste_list_seg, sc->ste_list_nsegs);
+	sc->ste_list_map = NULL;
+	sc->ste_ldata = NULL;
+}
+
+static int
+ste_alloc_packet_maps(struct ste_softc *sc)
+{
+	int i, error;
+
+	for (i = 0; i < STE_RX_LIST_CNT; i++) {
+		error = bus_dmamap_create(sc->ste_dmat, MCLBYTES, 1,
+		    MCLBYTES, 0, BUS_DMA_NOWAIT,
+		    &sc->ste_cdata.ste_rx_chain[i].ste_map);
+		if (error)
+			goto fail;
+	}
+	error = bus_dmamap_create(sc->ste_dmat, MCLBYTES, 1, MCLBYTES, 0,
+	    BUS_DMA_NOWAIT, &sc->ste_rx_sparemap);
+	if (error)
+		goto fail;
+	for (i = 0; i < STE_TX_LIST_CNT; i++) {
+		error = bus_dmamap_create(sc->ste_dmat, MCLBYTES, STE_MAXFRAGS,
+		    MCLBYTES, 0, BUS_DMA_NOWAIT,
+		    &sc->ste_cdata.ste_tx_chain[i].ste_map);
+		if (error)
+			goto fail;
+	}
+	return 0;
+fail:
+	for (i = 0; i < STE_RX_LIST_CNT; i++) {
+		if (sc->ste_cdata.ste_rx_chain[i].ste_map != NULL) {
+			bus_dmamap_destroy(sc->ste_dmat,
+			    sc->ste_cdata.ste_rx_chain[i].ste_map);
+			sc->ste_cdata.ste_rx_chain[i].ste_map = NULL;
+		}
+	}
+	if (sc->ste_rx_sparemap != NULL) {
+		bus_dmamap_destroy(sc->ste_dmat, sc->ste_rx_sparemap);
+		sc->ste_rx_sparemap = NULL;
+	}
+	for (i = 0; i < STE_TX_LIST_CNT; i++) {
+		if (sc->ste_cdata.ste_tx_chain[i].ste_map != NULL) {
+			bus_dmamap_destroy(sc->ste_dmat,
+			    sc->ste_cdata.ste_tx_chain[i].ste_map);
+			sc->ste_cdata.ste_tx_chain[i].ste_map = NULL;
+		}
+	}
+	return error;
+}
+
+static int
+ste_map_addressable(bus_dmamap_t map)
+{
+	int i;
+
+	if (map->dm_nsegs == 0)
+		return 0;
+	for (i = 0; i < map->dm_nsegs; i++) {
+		if (map->dm_segs[i].ds_len == 0 ||
+		    map->dm_segs[i].ds_len > STE_FRAG_LEN ||
+		    map->dm_segs[i].ds_addr > 0xffffffffUL ||
+		    map->dm_segs[i].ds_len - 1 >
+		    0xffffffffUL - map->dm_segs[i].ds_addr)
+			return 0;
+	}
+	return 1;
+}
+
+static void
+ste_desc_sync(struct ste_softc *sc, const void *desc, bus_size_t size, int ops)
+{
+	bus_size_t offset = (const char *)desc - (const char *)sc->ste_ldata;
+
+	KASSERT(offset <= sizeof(struct ste_list_data));
+	KASSERT(size <= sizeof(struct ste_list_data) - offset);
+	bus_dmamap_sync(sc->ste_dmat, sc->ste_list_map, offset, size, ops);
+}
+
+static u_int32_t
+ste_rx_status(struct ste_softc *sc, struct ste_chain_onefrag *c)
+{
+	u_int32_t status;
+
+	ste_desc_sync(sc, c->ste_ptr, sizeof(*c->ste_ptr),
+	    BUS_DMASYNC_POSTREAD | BUS_DMASYNC_POSTWRITE);
+	status = c->ste_ptr->ste_status;
+	ste_desc_sync(sc, c->ste_ptr, sizeof(*c->ste_ptr),
+	    BUS_DMASYNC_PREREAD | BUS_DMASYNC_PREWRITE);
+	return status;
+}
+
 void
 ste_attach(struct device *parent, struct device *self, void *aux)
 {
@@ -941,6 +1021,11 @@ ste_attach(struct device *parent, struct device *self, void *aux)
 		printf(": cannot allocate DMA descriptor memory\n");
 		goto fail_2;
 	}
+	if (ste_alloc_packet_maps(sc) != 0) {
+		printf(": cannot allocate packet DMA maps\n");
+		ste_free_list(sc);
+		goto fail_2;
+	}
 
 	ifp = &sc->arpcom.ac_if;
 	ifp->if_softc = sc;
@@ -982,34 +1067,49 @@ fail_1:
 }
 
 int
-ste_newbuf(struct ste_softc *sc, struct ste_chain_onefrag *c, struct mbuf *m)
+ste_newbuf(struct ste_softc *sc, struct ste_chain_onefrag *c)
 {
-	struct mbuf		*m_new = NULL;
+	struct mbuf *m_new;
+	bus_dmamap_t map;
+	int error;
 
-	if (m == NULL) {
-		MGETHDR(m_new, M_DONTWAIT, MT_DATA);
-		if (m_new == NULL)
-			return(ENOBUFS);
-		MCLGET(m_new, M_DONTWAIT);
-		if (!(m_new->m_flags & M_EXT)) {
-			m_freem(m_new);
-			return(ENOBUFS);
-		}
-		m_new->m_len = m_new->m_pkthdr.len = MCLBYTES;
-	} else {
-		m_new = m;
-		m_new->m_len = m_new->m_pkthdr.len = MCLBYTES;
-		m_new->m_data = m_new->m_ext.ext_buf;
+	MGETHDR(m_new, M_DONTWAIT, MT_DATA);
+	if (m_new == NULL)
+		return ENOBUFS;
+	MCLGET(m_new, M_DONTWAIT);
+	if (!(m_new->m_flags & M_EXT)) {
+		m_freem(m_new);
+		return ENOBUFS;
 	}
-
+	m_new->m_len = m_new->m_pkthdr.len = MCLBYTES;
 	m_adj(m_new, ETHER_ALIGN);
 
+	/* Load a spare first: failure must leave the current RX buffer intact. */
+	map = sc->ste_rx_sparemap;
+	error = bus_dmamap_load_mbuf(sc->ste_dmat, map, m_new, BUS_DMA_NOWAIT);
+	if (error == 0 && (map->dm_nsegs != 1 || !ste_map_addressable(map))) {
+		bus_dmamap_unload(sc->ste_dmat, map);
+		error = EFBIG;
+	}
+	if (error) {
+		m_freem(m_new);
+		return ENOBUFS;
+	}
+	if (c->ste_mbuf != NULL) {
+		bus_dmamap_sync(sc->ste_dmat, c->ste_map, 0,
+		    c->ste_map->dm_mapsize, BUS_DMASYNC_POSTREAD);
+		bus_dmamap_unload(sc->ste_dmat, c->ste_map);
+	}
+	sc->ste_rx_sparemap = c->ste_map;
+	c->ste_map = map;
+	bus_dmamap_sync(sc->ste_dmat, map, 0, map->dm_mapsize,
+	    BUS_DMASYNC_PREREAD);
 	c->ste_mbuf = m_new;
+	c->ste_ptr->ste_frag.ste_addr = map->dm_segs[0].ds_addr;
+	c->ste_ptr->ste_frag.ste_len =
+	    (ETHER_MAX_DIX_LEN + ETHER_VLAN_ENCAP_LEN) | STE_FRAG_LAST;
 	c->ste_ptr->ste_status = 0;
-	c->ste_ptr->ste_frag.ste_addr = vtophys(mtod(m_new, vaddr_t));
-	c->ste_ptr->ste_frag.ste_len = (ETHER_MAX_DIX_LEN + ETHER_VLAN_ENCAP_LEN) | STE_FRAG_LAST;
-
-	return(0);
+	return 0;
 }
 
 int
@@ -1024,7 +1124,7 @@ ste_init_rx_list(struct ste_softc *sc)
 
 	for (i = 0; i < STE_RX_LIST_CNT; i++) {
 		cd->ste_rx_chain[i].ste_ptr = &ld->ste_rx_list[i];
-		if (ste_newbuf(sc, &cd->ste_rx_chain[i], NULL) == ENOBUFS)
+		if (ste_newbuf(sc, &cd->ste_rx_chain[i]) == ENOBUFS)
 			return(ENOBUFS);
 		if (i == (STE_RX_LIST_CNT - 1)) {
 			cd->ste_rx_chain[i].ste_next =
@@ -1119,6 +1219,10 @@ ste_init(void *xsc)
 	/* Program promiscuous mode and multicast filters. */
 	ste_iff(sc);
 
+	ste_desc_sync(sc, sc->ste_ldata, sizeof(*sc->ste_ldata),
+	    BUS_DMASYNC_PREREAD | BUS_DMASYNC_PREWRITE);
+	sc->ste_list_active = 1;
+
 	/* Load the address of the RX list. */
 	STE_SETBIT4(sc, STE_DMACTL, STE_DMACTL_RXDMA_STALL);
 	ste_wait(sc);
@@ -1194,9 +1298,18 @@ ste_stop(struct ste_softc *sc)
 	ste_reset(sc);
 
 	sc->ste_link = 0;
+	if (sc->ste_list_active) {
+		ste_desc_sync(sc, sc->ste_ldata, sizeof(*sc->ste_ldata),
+		    BUS_DMASYNC_POSTREAD | BUS_DMASYNC_POSTWRITE);
+		sc->ste_list_active = 0;
+	}
 
 	for (i = 0; i < STE_RX_LIST_CNT; i++) {
 		if (sc->ste_cdata.ste_rx_chain[i].ste_mbuf != NULL) {
+			bus_dmamap_t map = sc->ste_cdata.ste_rx_chain[i].ste_map;
+			bus_dmamap_sync(sc->ste_dmat, map, 0, map->dm_mapsize,
+			    BUS_DMASYNC_POSTREAD);
+			bus_dmamap_unload(sc->ste_dmat, map);
 			m_freem(sc->ste_cdata.ste_rx_chain[i].ste_mbuf);
 			sc->ste_cdata.ste_rx_chain[i].ste_mbuf = NULL;
 		}
@@ -1204,6 +1317,10 @@ ste_stop(struct ste_softc *sc)
 
 	for (i = 0; i < STE_TX_LIST_CNT; i++) {
 		if (sc->ste_cdata.ste_tx_chain[i].ste_mbuf != NULL) {
+			bus_dmamap_t map = sc->ste_cdata.ste_tx_chain[i].ste_map;
+			bus_dmamap_sync(sc->ste_dmat, map, 0, map->dm_mapsize,
+			    BUS_DMASYNC_POSTWRITE);
+			bus_dmamap_unload(sc->ste_dmat, map);
 			m_freem(sc->ste_cdata.ste_tx_chain[i].ste_mbuf);
 			sc->ste_cdata.ste_tx_chain[i].ste_mbuf = NULL;
 		}
@@ -1288,60 +1405,33 @@ ste_ioctl(struct ifnet *ifp, u_long command, caddr_t data)
 int
 ste_encap(struct ste_softc *sc, struct ste_chain *c, struct mbuf *m_head)
 {
-	int			frag = 0;
-	struct ste_frag		*f = NULL;
-	struct mbuf		*m;
-	struct ste_desc		*d;
+	bus_dmamap_t map = c->ste_map;
+	struct ste_desc *d = c->ste_ptr;
+	int frag, error;
 
-	d = c->ste_ptr;
-	d->ste_ctl = 0;
-
-encap_retry:
-	for (m = m_head, frag = 0; m != NULL; m = m->m_next) {
-		if (m->m_len != 0) {
-			if (frag == STE_MAXFRAGS)
-				break;
-			f = &d->ste_frags[frag];
-			f->ste_addr = vtophys(mtod(m, vaddr_t));
-			f->ste_len = m->m_len;
-			frag++;
-		}
+	error = bus_dmamap_load_mbuf(sc->ste_dmat, map, m_head, BUS_DMA_NOWAIT);
+	if (error == EFBIG && m_defrag(m_head, M_DONTWAIT) == 0)
+		error = bus_dmamap_load_mbuf(sc->ste_dmat, map, m_head,
+		    BUS_DMA_NOWAIT);
+	if (error == 0 && (map->dm_nsegs > STE_MAXFRAGS ||
+	    !ste_map_addressable(map))) {
+		bus_dmamap_unload(sc->ste_dmat, map);
+		error = EFBIG;
 	}
-
-	if (m != NULL) {
-		struct mbuf *mn;
-  	 
-		/*
-		 * We ran out of segments. We have to recopy this
-		 * mbuf chain first. Bail out if we can't get the
-		 * new buffers.
-		 */
-		MGETHDR(mn, M_DONTWAIT, MT_DATA);
-		if (mn == NULL) {
-			m_freem(m_head);
-			return ENOMEM;
-		}
-		if (m_head->m_pkthdr.len > MHLEN) {
-			MCLGET(mn, M_DONTWAIT);
-			if ((mn->m_flags & M_EXT) == 0) {
-				m_freem(mn);
-				m_freem(m_head);
-				return ENOMEM;
-			}
-		}
-		m_copydata(m_head, 0, m_head->m_pkthdr.len,
-			   mtod(mn, caddr_t));
-		mn->m_pkthdr.len = mn->m_len = m_head->m_pkthdr.len;
+	if (error) {
 		m_freem(m_head);
-		m_head = mn;
-		goto encap_retry;
+		return error;
 	}
-
-	c->ste_mbuf = m_head;
+	for (frag = 0; frag < map->dm_nsegs; frag++) {
+		d->ste_frags[frag].ste_addr = map->dm_segs[frag].ds_addr;
+		d->ste_frags[frag].ste_len = map->dm_segs[frag].ds_len;
+	}
 	d->ste_frags[frag - 1].ste_len |= STE_FRAG_LAST;
+	bus_dmamap_sync(sc->ste_dmat, map, 0, map->dm_mapsize,
+	    BUS_DMASYNC_PREWRITE);
+	c->ste_mbuf = m_head;
 	d->ste_ctl = 1;
-
-	return(0);
+	return 0;
 }
 
 void
@@ -1379,13 +1469,21 @@ ste_start(struct ifnet *ifp)
 
 		cur_tx = &sc->ste_cdata.ste_tx_chain[idx];
 
-		if (ste_encap(sc, cur_tx, m_head) != 0)
+		ste_desc_sync(sc, cur_tx->ste_ptr, sizeof(*cur_tx->ste_ptr),
+		    BUS_DMASYNC_POSTREAD | BUS_DMASYNC_POSTWRITE);
+		if (ste_encap(sc, cur_tx, m_head) != 0) {
+			ifp->if_oerrors++;
+			ste_desc_sync(sc, cur_tx->ste_ptr, sizeof(*cur_tx->ste_ptr),
+			    BUS_DMASYNC_PREREAD | BUS_DMASYNC_PREWRITE);
 			break;
+		}
 
 		cur_tx->ste_ptr->ste_next = 0;
+		cur_tx->ste_ptr->ste_ctl = STE_TXCTL_DMAINTR | 1;
+		ste_desc_sync(sc, cur_tx->ste_ptr, sizeof(*cur_tx->ste_ptr),
+		    BUS_DMASYNC_PREREAD | BUS_DMASYNC_PREWRITE);
 
 		if (sc->ste_tx_prev == NULL) {
-			cur_tx->ste_ptr->ste_ctl = STE_TXCTL_DMAINTR | 1;
 			/* Load address of the TX list */
 			STE_SETBIT4(sc, STE_DMACTL, STE_DMACTL_TXDMA_STALL);
 			ste_wait(sc);
@@ -1399,9 +1497,13 @@ ste_start(struct ifnet *ifp)
 			STE_SETBIT4(sc, STE_DMACTL, STE_DMACTL_TXDMA_UNSTALL);
 			ste_wait(sc);
 		}else{
-			cur_tx->ste_ptr->ste_ctl = STE_TXCTL_DMAINTR | 1;
-			sc->ste_tx_prev->ste_ptr->ste_next
-				= cur_tx->ste_phys;
+			ste_desc_sync(sc, &sc->ste_tx_prev->ste_ptr->ste_next,
+			    sizeof(sc->ste_tx_prev->ste_ptr->ste_next),
+			    BUS_DMASYNC_POSTWRITE);
+			sc->ste_tx_prev->ste_ptr->ste_next = cur_tx->ste_phys;
+			ste_desc_sync(sc, &sc->ste_tx_prev->ste_ptr->ste_next,
+			    sizeof(sc->ste_tx_prev->ste_ptr->ste_next),
+			    BUS_DMASYNC_PREWRITE);
 		}
 
 		sc->ste_tx_prev = cur_tx;

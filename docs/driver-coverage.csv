@@ -270,7 +270,7 @@ tl,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not val
 nxe,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
 nep,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
 wb,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not validated
-ste,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not validated
+ste,pci,DRIVERS,driver object compiled; bus-DMA host tests passed; full candidate build incomplete,not tested,not validated
 ipw,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
 nge,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not validated
 lge,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not validated

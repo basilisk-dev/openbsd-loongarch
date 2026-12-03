@@ -318,3 +318,38 @@ This is deliberately recorded as an incomplete driver conversion: packet DMA
 mapping/lifetimes and ownership synchronization still need implementation. No
 complete `ste` object, kernel link, virtual-device test or physical-device test
 is claimed. Release GENERIC/GENERIC.MP do not select this driver.
+
+### ste packet DMA conversion
+
+The packet stage is implemented and `if_ste.o` now cross-compiles as LoongArch
+ELF. RX and TX have retained DMA maps; RX loads a spare map before releasing the
+old mapping, so allocation/mapping failure preserves the active receive buffer.
+TX uses DMA scatter/gather segments, retries fragmentation failure through
+`m_defrag`, and rejects unrepresentable/empty segments. Packet addresses and
+lengths are checked against the chip's 32-bit address and fragment-length limits.
+
+RX/TX descriptor reads and publication now synchronize the descriptor mapping.
+Payload mappings synchronize before device use and after completion, then unload
+before buffers are freed. RX errors re-arm the existing buffer. Stop resets the
+engine before synchronizing and unloading active packet mappings. Partially
+created packet-map sets are destroyed if attachment fails. This remains a
+candidate driver: no physical Sundance/D-Link Ethernet hardware has been tested.
+
+Validation:
+
+* `tools/check-ste-dma.py`: descriptor allocation/boundary tests still pass.
+* `tools/check-ste-packet-dma.py`: compiles actual driver helpers/structures and
+  injects failure at each of the 193 packet-map creation positions. Tests cover
+  mbuf/cluster/map allocation failures, invalid RX mappings, preservation of the
+  old RX mapping, successful replacement, address/length boundaries, empty and
+  excessive TX segments, defrag failure/retry, and actual RX/TX completion
+  routines. The mock DMA backend rejects freeing an mbuf while it is mapped.
+  All cases pass; these are host tests, not virtual NIC hardware tests.
+* `build/ste-packet-dma-compile.log`: successful driver-object cross-compile;
+  the ELF machine field is LoongArch (258).
+* `build/drivers-after-ste-compile.log`: the full DRIVERS compile attempt now
+  fails only in `tl`, `wb`, `nge`, and `lge`. It has not linked or booted.
+
+The earlier descriptor-stage limitation above is superseded by this packet
+conversion. Release GENERIC/GENERIC.MP remain unchanged pending integration and
+hardware qualification. Other legacy-driver conversions are still required.

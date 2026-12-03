@@ -478,6 +478,7 @@ struct ste_list_data {
 struct ste_chain {
 	struct ste_desc		*ste_ptr;
 	struct mbuf		*ste_mbuf;
+	bus_dmamap_t		ste_map;
 	struct ste_chain	*ste_next;
 	u_int32_t		ste_phys;
 };
@@ -485,6 +486,7 @@ struct ste_chain {
 struct ste_chain_onefrag {
 	struct ste_desc_onefrag	*ste_ptr;
 	struct mbuf		*ste_mbuf;
+	bus_dmamap_t		ste_map;
 	struct ste_chain_onefrag	*ste_next;
 };
 
@@ -513,6 +515,8 @@ struct ste_softc {
 	bus_dmamap_t		ste_list_map;
 	bus_dma_segment_t	ste_list_seg;
 	int			ste_list_nsegs;
+	int			ste_list_active;
+	bus_dmamap_t		ste_rx_sparemap;
 	struct ste_chain_data	ste_cdata;
 	u_int8_t		ste_one_phy;
 };

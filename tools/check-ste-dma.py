@@ -11,7 +11,7 @@ import tempfile
 root = Path(__file__).resolve().parent.parent
 source = (root/'port/sys/dev/pci/if_ste.c').read_text()
 start = source.index('static int\nste_alloc_list(')
-helpers = source[start:source.index('\nvoid\nste_attach(', start)]
+helpers = source[start:source.index('\nstatic void\nste_free_list(', start)]
 prelude = r'''
 #include <assert.h>
 #include <sys/types.h>

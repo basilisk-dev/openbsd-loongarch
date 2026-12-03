@@ -244,4 +244,43 @@ specific disk's filesystem byte offset is 32768. After the applications build
 and clean shutdown, `ffs-cat` extracted `/xenocara/Makefile` and
 `/xenocara/driver/Makefile` at that offset and both matched the pristine upstream
 files byte for byte. This validates extraction from the actual native FFS2
-filesystem; release archive extraction remains pending packaging.
+filesystem; subsequent release archive extraction also passed as recorded above.
+
+### Source drift before final base consolidation
+
+The read-only update media for the three ongoing native builds were audited
+against the current regular files under `port` using
+`tools/audit-update-overlay.py --image build/NAME-updates.img` (add
+`--scope gnu` for the compiler media). The command emits JSON and returns 1
+for differences or unreadable files. It compares update payloads, not inherited
+guest sources, generated sources, removed overlays, or installed binaries;
+missing payload entries alone do not establish missing guest files.
+
+| Update media | Scope | Matching | Changed | Unreadable/absent |
+| --- | --- | ---: | ---: | ---: |
+| world-clean-native | port | 227 | 33 | 14 |
+| compiler-self-rebuild-digest | port/gnu | 21 | 0 | 3 |
+| compiler-rounding | port/gnu | 22 | 1 | 1 |
+
+Separate comparison of generated `Clang.cpp` found that all three media still
+disable OpenBSD's default emulated TLS on LoongArch. The world and rounding
+payloads also contain the backend's old fatal rejection of emulated TLS;
+that backend file is absent from the self-rebuild update payload. The new
+compiler-rt clear-cache overlay is absent from all three. The world payload
+has the old eager-only loader in all three changed loader source files.
+Its remaining changes and absent overlays concern kernel/SMP/device work.
+Current libc overlay files match the world payload byte for byte.
+
+Consequently, completion of these jobs cannot qualify a current release on
+its own. Preserve their output, then apply the current compiler driver/backend
+and compiler-rt sources, rebuild and validate the native compiler, and rebuild
+TLS-sensitive libraries with that compiler. Apply and rebuild the lazy-binding
+loader; refresh architecture headers and build the current kernel with matching
+relink objects. Final release staging must use the consolidated tree and pass
+strict inventory, fresh-install, upgrade, and integrated runtime/device checks.
+The already qualified runtime export is an integration reference, not proof
+that every compiler archive or utility has been rebuilt consistently.
+
+Validation of the audit utility used all three real update images, reproduced
+the counts above, returned success for the matching libc scope, and rejected
+a scope outside `port`. Reports remain under `build/*-overlay-audit.json`.

@@ -498,3 +498,35 @@ The prepared clean-world payload was refreshed after the azalia polled-response
 change and again matches all 200 audited files. Native four-CPU KVM playback
 and host waveform analysis passed in `generic-audio-response-playback`; the
 consistent world and final release-media gates remain pending.
+
+### Qualified compiler transfer preparation
+
+`tools/export-native-compiler.py` prepares the compiler/runtime handoff without
+changing the completed world checkpoint. It requires the self-host installation,
+clean self-rebuild, rounding, runtime rebuild, TLS/C++/cache checks and synced
+shutdown markers; it rejects recorded build failures. It compares the saved GNU
+and loader overlays and generated Clang driver against current sources before
+exporting the second-stage compiler/linker and nine matching installed runtime
+artifacts. The new output directory contains a tar archive, archive checksum and
+per-file/source manifest. It deliberately does not export the older first-stage
+`/usr/bin/cc` from the compiler checkpoint.
+
+Validation exercised missing/failed log stages, wrong ELF architecture, empty
+archives and a synthetic complete export. The current live compiler log is
+correctly rejected before any output is created. This is export-tool validation,
+not evidence that the current compiler build or actual transfer has completed.
+After that build passes, the intended command is:
+
+```
+python3 tools/export-native-compiler.py \
+  --image build/compiler-current-native-result.img \
+  --build-log build/compiler-current-native-test.log \
+  --output build/compiler-current-native-export
+```
+
+The import step remains to be implemented and exercised on a copy of
+`world-clean-native-result.img`. It must verify the archive and member digests,
+install the normal compiler/linker aliases, refresh release-selected resource
+headers, and rerun the runtime checks with the imported binaries. Preserve the
+world checkpoint's Perl, m4, lex and documentation tools. Only after those checks
+should the prepared clean-world source payload start the full rebuild.

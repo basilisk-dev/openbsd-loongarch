@@ -146,7 +146,7 @@ The clean compiler self-rebuild is now available as an explicit validation
 mode; completion is not yet established. Prepare its payload with
 `python3 tools/build-compiler-updates.py --self-rebuild --output
 build/compiler-self-rebuild-updates.img`, then run `tools/check-user.py` on
-the retained `build/native-compiler-llvm-config-result.img` with
+the retained `build/compiler-rounding-result.img` with
 `--accel kvm --require-native-compiler --require-compiler-self-rebuild` and
 that payload as `--source-image`. Use the current exported GENERIC as
 `--kernel`, a distinct `--log-prefix`, and `--save-image` for the result.
@@ -480,6 +480,21 @@ been removed. On 2026-12-02, removing 21 superseded compiler/world images freed
 `world-llvm-tools-result.img` were retained. `check-user.py` now preserves sparse
 space and requests reflinks when copying guest disks. Check actual allocation
 with `du`, not only the logical sizes reported by `ls -l`.
+
+On 2026-12-03, a further 14 superseded compiler/world/kernel disk images
+were removed, reclaiming 180 GiB (host free space rose from 397 to 577 GiB).
+These included the older compiler LLVM-config and world LLVM-tools checkpoints,
+three DRIVERS.GPU checkpoints, the pre-idle RAMDISK NIC/clock/NFS checkpoints,
+and the GENERIC interrupt/SMP-preparation/VirtIO-GPU/AP/clock/ktrace checkpoints.
+The validated compiler-rounding, clean-world, idle-fixed GENERIC/GENERIC.MP and
+RAMDISK checkpoints remain, along with the active compiler's private disk and
+payload, kernel exports, release/install images and historical logs. Historical
+commands naming the removed images require regenerating those checkpoints.
+The exact deletion inventory is in the ignored local file
+`build/cleanup-superseded-20261203.json`. No generated build, download or upstream
+files were tracked in Git; a tracked-file binary-header audit also found no
+compiled binary candidates. Only this documentation update is committed.
+
 After the NFS release passed fresh installation and runtime checks, four older
 EHCI/OHCI/UHCI kernel-build snapshots were removed, reclaiming another 32 GiB.
 The current GENERIC/RAMDISK NFS build trees, exports and historical logs remain.

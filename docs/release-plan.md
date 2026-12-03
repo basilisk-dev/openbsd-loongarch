@@ -350,3 +350,20 @@ The saved disks are `build/installed-xenocara-installer-validation.img` and
 and extraction, not the runtime of these older base sets or a version-to-version
 upgrade. Final consolidated-base installation, upgrade, and post-boot runtime
 checks remain required. The three ongoing native builds were left running.
+
+### Native compiler rounding build completed
+
+`build/compiler-rounding-native-test.log` now records a complete native
+compiler subtree build: Clang and LLD 22.1.6, the
+`loongarch64-unknown-openbsd8.0` target, runnable C and C++ containers/exception
+checks, and four successful rounding checks (O0/O2, dynamic/static). The
+`COMPILER_BUILD_OK` marker was followed by synchronized disks and clean guest
+poweroff; the host harness exited successfully and saved
+`build/compiler-rounding-result.img` (64 GiB logical size). Its QEMU process
+has exited. The clean compiler self-rebuild and clean world build remain active.
+
+This run used the older mounted update media described in the source-drift
+audit above. It does not contain the newer compiler runtime gate, default
+emulated-TLS correction, or clear-cache overlay. Preserve this completed
+native build as an input to current-source consolidation; its success does
+not qualify the final compiler/runtime or release.

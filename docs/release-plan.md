@@ -12,9 +12,13 @@ as requested by the user. Do not divert OS work into a ports bulk build.
 
 Native compiler and base builds, development release sets, and fresh installation
 with EFI multiuser boot have passed. The README milestone summary records the
-current artifacts and tests. Clean self-hosting rebuilds, broader regression and
-driver coverage, SMP, and release acceptance remain unfinished. Individual
-component tests do not establish complete OS or hardware support.
+current artifacts and tests. Native GENERIC and GENERIC.MP now compile and
+boot with expanded driver coverage; the corrected MP idle path and twenty-round
+SMP stress run have passed. The current compiler/runtime self-rebuild is still
+running. Its validated export/import into the completed world checkpoint,
+a consistent clean world rebuild, refreshed release/Xenocara sets and media,
+and final installation/upgrade acceptance remain unfinished. Individual
+component tests do not establish complete OS or physical-hardware support.
 
 For a clean build from an already completed native world, stage updates with
 `tools/build-world-updates.py --native-tools --output <new-image>`. This keeps
@@ -53,8 +57,10 @@ is available; complete the consistent rebuild before release staging, set
 creation and final installation/upgrade tests. The expanded native GENERIC.MP
 kernel has since passed installed EFI boot/relink and QEMU storage, networking,
 graphics/input and corrected audio playback checks; see `driver-coverage.md`.
-The current prepared source payload is `world-expanded-current-updates.img`
-(its audit and digest are recorded below).
+The current prepared source payload is `world-expanded-idle-updates.img`,
+including the corrected idle path; all 284 regular overlay files matched its
+read-only audit. Its audit and digest are recorded below. The earlier
+`world-expanded-current-updates.img` predates that correction and is historical.
 
 The next full-world update may request `--jobs 4` with four KVM CPUs and
 sufficient guest memory (16 GiB for the compiler build workload). The script
@@ -551,7 +557,7 @@ python3 tools/build-compiler-import.py \
   --output build/compiler-current-import-updates.img
 sg kvm -c 'python3 tools/check-user.py qemu-system-loongarch64 \
   build/world-clean-native-result.img \
-  --kernel build/generic-mp-audio-response-native-export/bsd \
+  --kernel build/generic-mp-idle-native-export/bsd \
   --cpus 4 --kernel-irqchip off --memory-mib 8192 \
   --source-image build/compiler-current-import-updates.img \
   --require-compiler-import \
@@ -766,3 +772,13 @@ A follow-up boot of the relinked kernel is running as `generic-idle-up-reboot`;
 that reboot result remains pending. The first failed old-loader attempt is
 retained separately and is not counted as a pass. Physical audio/network
 hardware remains unvalidated.
+
+
+`generic-idle-up-reboot` subsequently booted the relinked native GENERIC#25
+through EFI, required one online CPU, passed native compiler/network and
+kernel-symbol checks, verified the installed loader digest and kernel checksum,
+and shut down cleanly after background relinking. This completes the separate
+native GENERIC boot/relink/reboot check for the current checkpoint. Its tested
+HD Audio attachment is recorded separately from untested USB audio attachments
+in the coverage CSV. Final consistent world/release/media rebuilds and their
+fresh-install/upgrade tests remain outstanding.

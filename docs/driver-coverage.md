@@ -920,3 +920,13 @@ A follow-up boot of the relinked kernel is running as `generic-idle-up-reboot`;
 that reboot result remains pending. The first failed old-loader attempt is
 retained separately and is not counted as a pass. Physical audio/network
 hardware remains unvalidated.
+
+
+`generic-idle-up-reboot` subsequently booted the relinked native GENERIC#25
+through EFI, required one online CPU, passed native compiler/network and
+kernel-symbol checks, verified the installed loader digest and kernel checksum,
+and shut down cleanly after background relinking. This completes the separate
+native GENERIC boot/relink/reboot check for the current checkpoint. Its tested
+HD Audio attachment is recorded separately from untested USB audio attachments
+in the coverage CSV. Final consistent world/release/media rebuilds and their
+fresh-install/upgrade tests remain outstanding.

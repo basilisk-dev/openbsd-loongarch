@@ -6,7 +6,7 @@ import subprocess
 
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--config", choices=("BRINGUP", "SMP", "RAMDISK", "DRIVERS", "DRIVERS.GPU"), default="BRINGUP")
+parser.add_argument("--config", choices=("BRINGUP", "SMP", "RAMDISK", "GENERIC", "GENERIC.MP", "DRIVERS", "DRIVERS.GPU"), default="BRINGUP")
 args = parser.parse_args()
 source = root / "upstream/openbsd-8.0/sys"
 overlay = root / "build/sys"

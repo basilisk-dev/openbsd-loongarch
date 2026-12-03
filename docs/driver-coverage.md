@@ -22,13 +22,38 @@ is removed, without overwriting unrelated files or changing upstream sources.
 The expansion is in progress. The first tested `DRIVERS` configuration includes `GENERIC.MP` and adds 217
 attachments selected from the pristine OpenBSD 8.0 riscv64 USB/PCI configuration
 and amd64 PCI networking/MII configuration. An attachment is not necessarily a
-unique driver. This is a validation kernel, not yet the release default.
+unique driver. These earlier candidate results underpin the source promotion
+described below; rebuilt release artifacts remain pending.
 
-`driver-coverage.csv` records each configured attachment separately. Build means
-cross-compilation and a complete LoongArch ELF link, not physical operation.
+`driver-coverage.csv` records each configured attachment separately. Build records describe compilation/link evidence from the named candidate
+checks, not physical operation or completion of every subsequent release build.
 Virtual-hardware results apply only to the named emulation and test. No physical
 hardware is validated. Firmware-dependent drivers have not yet been exercised
 with their firmware or hardware.
+
+## Release configuration integration
+
+The tested expanded attachment list now belongs to `GENERIC`, inherited by
+`GENERIC.MP`. `DRIVERS` and `DRIVERS.GPU` remain compatibility configuration
+names selecting the same multiprocessor release configuration. Intel graphics
+and the five explicitly excluded legacy PCI NICs remain absent.
+
+Host config(8) generated both release configurations successfully. Their object
+order and device configuration match the previously tested `DRIVERS.GPU` output
+exactly, apart from the source-path comment in `ioconf.c`. This checks attachment
+selection, not equivalence of UP and SMP machine code. The host configuration,
+object-build and version tools now accept both release configuration names.
+The network inventory still has 134 configured attachments, 55 reviewed
+exclusions and no unexplained missing PCI/USB network attachments.
+
+`generic-mp-expanded-native` is rebuilding the kernel and its matching relink
+archive under the release name using four KVM CPUs. Native `GENERIC.MP` boot,
+relink and release-media validation remain pending; existing release artifacts
+still contain the older smaller configuration. The coverage CSV's configuration
+column describes the current source selection; hardware evidence remains tied
+to the named earlier tests. The UP host cross-build is running as
+`generic-expanded-cross-validation`; UP compilation/boot remains to be
+revalidated.
 
 ## Current expanded candidate
 

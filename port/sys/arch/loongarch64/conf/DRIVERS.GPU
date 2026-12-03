@@ -1,18 +1,2 @@
-# DRM integration candidate; not a release configuration.
+# Compatibility name for the former graphics validation kernel.
 include "arch/loongarch64/conf/DRIVERS"
-radeondrm* at pci?
-drm* at radeondrm?
-wsdisplay* at radeondrm?
-amdgpu* at pci?
-drm* at amdgpu?
-wsdisplay* at amdgpu?
-
-# Additional PCI display candidates; architecture dependencies under audit.
-vga* at pci?
-wsdisplay* at vga?
-tga* at pci?
-wsdisplay* at tga?
-
-# Portable CompactFlash display through the PCI CardBus/PCMCIA bridge.
-cfxga* at pcmcia?
-wsdisplay* at cfxga?

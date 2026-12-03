@@ -147,3 +147,40 @@ The earlier validated Radeon/AMDGPU ELF is preserved at
 results do not validate this newer expanded candidate. The source compiler log
 now describes the newer failed attempt, not the earlier successful 1460-object
 build. Existing release configurations remain separate.
+
+### Intel portability follow-up
+
+The GEN8 GPU page-table cache bits now use explicit device-format values (PWT
+bit 3, PCD bit 4, PAT bit 7), matching the upstream amd64 values without depending
+on host page-table definitions. Intel DRM activation now guards its ACPI S4 state
+lookup with `__HAVE_ACPI`, retaining normal suspend/resume otherwise. Targeted
+cross-compilation of `gen8_ppgtt.o` and `i915_driver.o` succeeded; evidence is
+`build/intel-portability-objects.log`. This does not establish a full Intel DRM
+link or hardware operation.
+
+`PG_PMAP_WC` in the remaining Intel paths marks device-backed `vm_page` objects
+before userspace mapping. It is not interchangeable with the physical-address
+flags accepted by LoongArch `pmap_enter`; adding an alias would not implement
+correct cache attributes. That mapping integration remains pending.
+
+### Legacy NIC DMA investigation
+
+The five unresolved drivers are not missing only a declaration. Descriptor
+allocation partially uses `bus_dma`, but packet payloads and descriptor links
+are still programmed through direct physical-address conversion:
+
+| Driver | Examples in pristine source | Outstanding requirement |
+| --- | --- | --- |
+| `tl` | `dev/pci/if_tl.c`: `tl_newbuf`, TX fragments and list links | Map payloads and retain descriptor bus addresses; honor 32-bit device fields |
+| `wb` | `dev/pci/if_wb.c`: RX data, TX fragments/padding and links | Map all device-visible buffers and synchronize DMA ownership |
+| `ste` | `dev/pci/if_ste.c`: RX/TX fragment and list addresses | Replace direct `vtophys` DMA with checked mappings |
+| `nge` | `dev/pci/if_nge.c`: `nge_newbuf`, TX fragments and list links | Retain descriptor mappings and map/synchronize payloads |
+| `lge` | `dev/pci/if_lge.c`: `lge_newbuf`, `lge_encap` | Use descriptor/payload DMA mappings and correct high address words |
+
+For example, `lge_newbuf` clears the high fragment address and truncates the
+payload address into the low field; `lge_encap` does the same for transmit
+fragments. Its descriptor ring already has a DMA map allocated during attach,
+but submissions bypass the map's bus address. A bare `vtophys` implementation
+would conceal these addressability problems. These drivers remain candidates
+pending a complete DMA conversion, not qualified release drivers or final
+exclusions.

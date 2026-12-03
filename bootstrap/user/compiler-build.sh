@@ -105,6 +105,7 @@ for optimization in 0 2; do
     /tmp/rounding-builtin-check-static
 done
 printf 'COMPILER_ROUNDING_OK: native rounding query/set preserve unrelated FCSR fields\n'
+/bin/sh /etc/compiler-runtime-check.sh "$compiler_obj/clang" "$linker_obj/ld.lld"
 printf 'COMPILER_BUILD_OK: native compiler subtree and linked runtime check passed\n'
 if test "${COMPILER_SELF_REBUILD:-0}" = 1; then
     printf 'COMPILER_SELF_REBUILD_OK: clean rebuild with first-stage native compiler passed\n'

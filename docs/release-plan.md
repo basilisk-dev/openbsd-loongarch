@@ -301,3 +301,25 @@ runner selects `GENERIC.MP`. Shell/Python syntax and invalid configuration
 checks passed. This media is for the consolidated native build destination;
 it has not been applied to any running build, and a full native distribution
 and packaging run with this revised staging script remains pending.
+
+Compiler build qualification now calls `compiler-runtime-check.sh` with the
+newly built Clang and LLD paths before reporting `COMPILER_BUILD_OK`. Private
+driver wrappers select those exact executables for the existing Mesa-style
+TLS, C++ late-dlopen/shared/static, and executable-memory cache synchronization
+regressions. The checks deliberately use the installed runtime libraries:
+success requires a compiler/runtime combination that supports the applications,
+not just a compiler that can link a trivial program. Both initial compiler
+image creation and compiler update media include all four fixtures.
+
+`compiler-runtime-integration-test.log` records the combined helper passing on
+the integrated four-CPU KVM installation with `/usr/bin/clang` and
+`/usr/bin/ld.lld`: `MESA_TLS_OK`, `CXX_DLOPEN_OK`, two `CXX_LINKED_OK` results,
+`CACHE_SYNC_OK`, `COMPILER_RUNTIME_OK`, and clean shutdown. The expected linker
+rejection of explicit native local-exec TLS in a shared object also passed.
+This validates the helper against the qualified installed runtime; it does
+not qualify the three still-running compiler/world outputs. Their already
+mounted scripts are unchanged and do not contain this new gate.
+
+Prepared `build/compiler-runtime-gated-updates.img` for subsequent consolidation;
+read-only extraction confirmed exact copies of the updated compiler script,
+helper, and fixtures. Shell/Python syntax and diff whitespace checks passed.

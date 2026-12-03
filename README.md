@@ -1,5 +1,13 @@
 # OpenBSD 8.0 / LoongArch64 port
 
+Latest validation checkpoint: the installed four-CPU GENERIC.MP kernel completed
+all 20 stress rounds and clean shutdown (`build/installed-mp-stress-test.log`).
+The expanded Xenocara overlay passed native application, repeat application,
+permission preservation and pre-write tamper rejection under that kernel
+(`build/xenocara-sets-overlay-native-test.log`). Native Xenocara release staging
+is prepared but awaits completion of the applications/drivers build; its archive
+inventory and real Xorg scanout remain unqualified.
+
 Work in progress. **This is an installable development port, not a finished
 release. Compiler reproducibility checks, SMP and full driver support are unfinished.** Release init runs as PID 1 and starts release ksh on the
 serial console. The kernel and EFI loader have also been built inside OpenBSD

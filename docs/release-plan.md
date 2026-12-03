@@ -148,3 +148,12 @@ generate one combined manifest when integrating the validated artifacts.
 This packaging script has passed shell syntax validation but has not yet run
 on the complete native Xenocara destination. Full native inventory, real Xorg
 scanout, archive export and installer integration remain required.
+
+`tools/build-xenocara-release-check.py --output NEW_PAYLOAD_DIR` packages the
+current reviewed overlay and the staging/audit scripts for the installed guest
+runner. Use its printed `--check-files` and `--check-script` arguments with the
+Xenocara root and /usr disks, after their build process has exited. The guest
+verifies the payload hash, applies the overlay, and runs upstream
+`make release-install` with a fresh DESTDIR under `/usr/obj`. It retains the
+destination, archives and diagnostics and prints their paths. A successful
+payload build is not evidence that native installation or packaging passed.

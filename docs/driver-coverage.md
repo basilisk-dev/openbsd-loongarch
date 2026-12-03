@@ -858,3 +858,16 @@ run. This narrows the failure conditions but does not prove causation or resolve
 the earlier overlap failure. A further diagnostic run records audioctl counters
 and the relink process before/after each cycle without waiting for relinking:
 `generic-audio-response-restarts-relink-counters`.
+
+`generic-audio-response-restarts-relink-counters` passed all ten waveforms at
+2 GiB, with `play.errors=0` after each cycle and clean shutdown. Relinking was
+confirmed active before and after cycles one through five, and finished during
+cycle six. Therefore relinking overlap alone is not sufficient to reproduce the
+previous gaps; the intermittent failed capture remains unresolved. Neither the
+passing rerun nor the zero counters erase that evidence.
+
+The installed-system runner now accepts `--memory-mib` (default remains 2048;
+values below 128 are rejected). A new eight-GiB repeated-playback test is running
+as `generic-audio-response-restarts-highmem`, also recording the relink process
+and audio counters. This exercises playback with guest memory above 4 GiB; it
+is not yet qualified until guest completion and host waveform checks pass.

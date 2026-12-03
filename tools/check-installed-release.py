@@ -69,6 +69,8 @@ parser.add_argument('--require-pf-traffic', action='store_true', help='verify al
 parser.add_argument('--require-pf', action='store_true', help='require enabled PF, pflogd and CARP interface creation')
 parser.add_argument('--cpus', type=int, choices=(1, 2, 4), default=1,
                     help='exposed QEMU CPUs; does not enable kernel SMP')
+parser.add_argument('--memory-mib', type=int, default=2048,
+                    help='guest RAM in MiB (default: 2048)')
 parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
 parser.add_argument('--data-disk', type=Path, help='attach an existing writable secondary virtio disk for build storage')
 parser.add_argument('--log-prefix', default='installed-release')
@@ -77,6 +79,8 @@ parser.add_argument('--timeout', type=int, metavar='SECONDS',
 parser.add_argument('--kernel-irqchip', choices=('on', 'off'), default='on',
                     help='KVM interrupt-controller location; CPU acceleration remains KVM')
 args = parser.parse_args()
+if args.memory_mib < 128:
+    parser.error('--memory-mib must be at least 128')
 if args.timeout is None:
     args.timeout = 0 if args.check_script else 600
 if args.timeout < 0:
@@ -172,7 +176,7 @@ with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
     variables = Path(temp)/'vars.fd'
     shutil.copyfile('/usr/share/qemu/edk2-loongarch64-vars.fd', variables)
     command = ['qemu-system-loongarch64', '-machine', 'virt', '-accel', f'kvm,kernel-irqchip={args.kernel_irqchip}', '-cpu', 'host',
-               '-m', '2048M', '-smp', str(args.cpus), '-nographic', '-monitor', 'none', '-no-reboot',
+               '-m', f'{args.memory_mib}M', '-smp', str(args.cpus), '-nographic', '-monitor', 'none', '-no-reboot',
                '-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/qemu/edk2-loongarch64-code.fd',
                '-drive', f'if=pflash,format=raw,file={variables}',
                '-drive', f'if=none,id=root,format=raw,file={args.disk.resolve()}',

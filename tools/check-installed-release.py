@@ -14,7 +14,39 @@ import select
 import shutil
 import subprocess
 import tempfile
+import tarfile
 import time
+
+def kernel_archive_config(path):
+    """Identify the single configuration in a native relink export."""
+    names = set()
+    files = set()
+    configs = set()
+    with tarfile.open(path, 'r:gz') as archive:
+        for member in archive:
+            parts = member.name.rstrip('/').split('/')
+            if (len(parts) not in (1, 2) or
+                    parts[0] not in ('GENERIC', 'GENERIC.MP') or
+                    any(part in ('', '.', '..') for part in parts) or
+                    not (member.isfile() or member.isdir()) or
+                    (len(parts) == 1 and not member.isdir())):
+                raise ValueError('invalid relink archive member: '+member.name)
+            if member.name in names:
+                raise ValueError('duplicate relink archive member: '+member.name)
+            configs.add(parts[0])
+            names.add(member.name)
+            if member.isfile():
+                files.add(member.name)
+    if len(configs) != 1:
+        raise ValueError('relink archive must contain exactly one configuration')
+    config = configs.pop()
+    for name in ('Makefile', 'ld.script', 'makegap.sh'):
+        if config+'/'+name not in files:
+            raise ValueError('missing relink artifact: '+name)
+    if not any(name.startswith(config+'/') and name.endswith('.o') for name in files):
+        raise ValueError('relink archive has no kernel objects')
+    return config
+
 
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
@@ -24,7 +56,7 @@ parser.add_argument('--usb-input', action='store_true', help='verify xHCI USB ke
 parser.add_argument('--gpu-frame', type=Path, help='attach virtio GPU, compile/run framebuffer checks and save verified PNG')
 parser.add_argument('--audio-wav', type=Path, help='attach QEMU HD Audio and capture playback to a new host WAV file')
 parser.add_argument('--audio-debug', action='store_true', help='log QEMU HD Audio controller and codec diagnostics')
-parser.add_argument('--update-kernel', type=Path, help='install bsd and kernel.tgz from a matching native export, then relink')
+parser.add_argument('--update-kernel', type=Path, help='install a native kernel export; relink now if the running configuration matches, otherwise on next boot')
 parser.add_argument('--require-nfs', action='store_true', help='test native NFSv2/v3 server and client over loopback')
 parser.add_argument('--require-ksyms', action='store_true', help='require EFI symbol handoff, /dev/ksyms and kvm_mkdb')
 parser.add_argument('--require-pf-traffic', action='store_true', help='verify allowed, blocked and restored TCP transfers through PF')
@@ -71,6 +103,10 @@ if args.update_kernel:
     for name in ('bsd', 'kernel.tgz'):
         if not (args.update_kernel/name).is_file():
             parser.error('missing update artifact: '+name)
+    try:
+        update_config = kernel_archive_config(args.update_kernel/'kernel.tgz')
+    except (OSError, ValueError, tarfile.TarError) as error:
+        parser.error(str(error))
 # Large combined checks exceed the serial terminal input queue. Transfer the
 # generated command script over the guest network and verify it before running.
 class Handler(SimpleHTTPRequestHandler):
@@ -110,9 +146,16 @@ done
 install -F -m 700 /tmp/kernel-refresh/bsd /bsd
 install -m 644 /tmp/kernel-refresh/kernel.tgz /usr/share/relink/kernel.tgz
 sha256 -h /var/db/kernel.SHA256 /bsd
-/usr/libexec/reorder_kernel
+running_config=$(sysctl -n kern.osversion)
+running_config=${running_config%#*}
+if test "$running_config" = @UPDATE_CONFIG@; then
+    /usr/libexec/reorder_kernel
+else
+    printf 'INSTALLED_RELINK_DEFERRED: boot @UPDATE_CONFIG@ before relinking\\n'
+fi
 printf 'INSTALLED_UPDATE_OK\\n'
 '''
+    update = update.replace(b'@UPDATE_CONFIG@', update_config.encode())
 with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
     variables = Path(temp)/'vars.fd'
     shutil.copyfile('/usr/share/qemu/edk2-loongarch64-vars.fd', variables)

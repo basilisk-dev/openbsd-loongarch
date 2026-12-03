@@ -5387,3 +5387,20 @@ full-device runtime validation and installation/relink qualification are still
 pending. The running installed kernel's configuration must match the relink
 archive; switching an installed system from GENERIC to GENERIC.MP requires
 booting the new kernel before invoking its configuration-specific relink.
+
+
+Installed-kernel updates now identify the sole GENERIC or GENERIC.MP
+configuration in the relink archive before booting the update guest. Mixed
+configurations, malformed member paths/types, duplicate members, missing relink
+scripts, and archives without objects are rejected. The existing native
+GENERIC export passes inspection. Host checks cover both valid configurations
+and rejection of a mixed archive.
+
+After installation, the update script invokes reorder_kernel only if
+`kern.osversion` identifies the same configuration. A GENERIC-to-GENERIC.MP
+transition leaves the matching archive for the next boot and emits
+`INSTALLED_RELINK_DEFERRED`; it does not try to relink GENERIC using MP objects.
+The shell decision was checked for both matching cases and both transition
+directions. Live cross-configuration EFI boot and relink validation remain
+pending the native GENERIC.MP build. That build has entered native kernel
+compilation under four-CPU KVM; Xenocara is progressing through font generation.

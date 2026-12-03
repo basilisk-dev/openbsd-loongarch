@@ -39,20 +39,28 @@ The guest synced and powered down; the runner exited nonzero and preserved
 `build/compiler-current-native-result.img`. This is a failed checkpoint,
 not a qualified compiler export.
 
-The runtime wrapper now explicitly selects the installed release resource
-headers for the object-tree Clang executable and checks that `unwind.h`
-can be compiled before building the libraries. Shell syntax and diff checks
-passed; native validation remains pending.
+The runtime wrapper explicitly selects installed release resource headers for
+object-tree Clang and checks that `unwind.h` can be compiled. The first recovery
+passed this check, rebuilt compiler-rt and both C++ libraries, then failed in
+`libexec/ld.so`: its `-Werror` correctly rejected the wrapper's unused
+`--ld-path` option on compile-only commands. It synced and shut down; the
+runner exited nonzero and saved `build/compiler-resource-recovery-result.img`.
+Evidence remains in `build/compiler-resource-recovery-{test,validation}.log`.
 
-The active recovery uses that saved image, a payload containing only the
-corrected runtime script, four KVM CPUs, 16 GiB RAM and the idle-corrected
+Commit `616fc75` fixes the wrapper to select the rebuilt linker only for link
+commands, retaining the loader's warnings-as-errors policy. Host wrapper tests
+covered C and C++, `-c`, `-S`, `-E`, `-fsyntax-only`, argument preservation and
+linker selection. Native validation of this second fix remains pending.
+
+The active second recovery uses that saved image and a payload containing only
+the corrected runtime script, four KVM CPUs, 16 GiB RAM and the idle-corrected
 GENERIC.MP kernel. It reruns the compiler build/check script without the
 self-rebuild clean step, then rebuilds and tests the runtimes. Logs are
-`build/compiler-resource-recovery-{test,validation}.log`; its output will be
-`build/compiler-resource-recovery-result.img`. The original failed log must
+`build/compiler-runtime-link-recovery-{test,validation}.log`; its output will
+be `build/compiler-runtime-link-recovery-result.img`. Both failed logs must
 remain intact. Export qualification must account explicitly for the original
 clean build and the successful recovery; do not remove failure markers or
-claim that the original run passed.
+claim that either failed run passed.
 
 ## Completed clean native world checkpoint
 

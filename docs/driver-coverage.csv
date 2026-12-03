@@ -313,3 +313,5 @@ sdmmc,sdhc,DRIVERS,driver object compiled; full candidate build incomplete,not t
 rtsx,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
 sdmmc,rtsx,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
 bwfm,sdmmc,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+cfxga,pcmcia,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
+wsdisplay,cfxga,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated

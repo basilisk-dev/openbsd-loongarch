@@ -213,3 +213,28 @@ only tl/wb/ste/nge/lge compilation failures. New attachment/core objects,
 `pccbb.o`, `rbus_machdep.o`, `sdhc_pci.o`, `rtsx_pci.o`, `if_bwfm_sdio.o`,
 `fdt_intr.o` and `ofw_gpio.o` exist. No virtual or physical test is claimed for
 these added devices, and release GENERIC/GENERIC.MP are not yet expanded.
+
+## Additional framebuffer audit
+
+`cfxga` (IODATA CompactFlash VGA) and its wsdisplay attachment are now in
+`DRIVERS.GPU`. The unmodified upstream `dev/pcmcia/cfxga.c` cross-compiles to a
+LoongArch object (`build/drivers-cfxga-objects.log`). This is object evidence only;
+no kernel link or device operation is claimed. DisplayLink `udl` was already in
+the original compiled/linked DRIVERS batch; VirtIO display has the virtual tests
+listed above. VGA and TGA remain object-tested candidates alongside DRM.
+
+Do not equate the upstream `dev/pci` list with the entire portable graphics
+inventory. Architecture trees also contain PCI framebuffer attachments that need
+individual review. For example, `arch/powerpc64/dev/astfb.c:84` requires a PCI
+Open Firmware node; its attach routine consumes firmware-assigned addresses and
+width/height/depth properties, with no mode-setting implementation. The current
+LoongArch PCI chipset has no such node mapping (`PCITAG_NODE` is zero). This
+specific firmware framebuffer attachment is excluded from the current candidate
+because the required firmware interface is unavailable; that is not a claim
+that ASPEED PCI hardware is inherently incompatible with LoongArch.
+
+The Loongson `smfb`, `sisfb` and `radeonfb` implementations remain pending audit:
+they contain early-console and/or MIPS direct-address/platform dependencies.
+Their location in an architecture directory alone does not justify excluding
+them. Neither these pending items nor the remaining Intel errors are counted as
+completed graphics coverage.

@@ -49,6 +49,7 @@ EndSection
 Section "InputDevice"
     Identifier "keyboard"
     Driver "kbd"
+    Option "Protocol" "wskbd"
     Option "Device" "/dev/wskbd0"
 EndSection
 Section "InputDevice"

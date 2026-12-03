@@ -27,7 +27,18 @@ matching relink archive (`build/llvm-xorg-runtime-install-test.log`), followed
 by clean shutdown. Rollback copies remain under
 `/usr/obj/llvm-xorg-runtime.Qf8JYvgd/backup`. The first load probe omitted libm;
 adding the dependency corrected the probe before any runtime was installed.
-Fresh-boot real Xorg validation is now running as `xorg-frame-runtime-*`.
+Fresh-boot real Xorg validation passed as `xorg-frame-runtime-*`: all 1280x800
+pixels matched in both X11 readback and the host QEMU scanout. The guest also
+passed the lower-level USB and framebuffer checks, GLX initialized DRISWRAST,
+and shutdown completed cleanly. Host captures are
+`build/xorg-frame-runtime-{kernel,xorg}.png`. The Xorg log still reported the
+keyboard's default "standard" protocol as unknown type 0 and an unavailable
+aggregate `/dev/wskbd`; the test configuration now explicitly selects the
+driver's "wskbd" protocol for `/dev/wskbd0`, pending repeat validation. An
+unsupported WSDISPLAY_SVIDEO operation also remains to investigate. This
+rendering test does not yet qualify Xorg keyboard/mouse event delivery.
+Native Xenocara release staging and strict inventory auditing are running
+as `xenocara-release-native-*` on the same guest disks.
 These changes remain confined to the Xenocara checkpoint; full compiler/base
 rebuild and release integration are still required.
 

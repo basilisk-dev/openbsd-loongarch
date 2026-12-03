@@ -907,3 +907,20 @@ checkpoint with this prerequisite fix; runtime test success is still pending.
 The prior failed log is preserved. The destination world-image preflight also
 confirmed all eleven import destinations and native prerequisite programs are
 present (`compiler-world-import-preflight.json`).
+
+Relinking after runtime installation changed Clang/LLD binary hashes relative
+to the clean compiler checkpoint (`compiler-runtime-copy-binary-lineage.json`).
+The export's exact-binary gate therefore cannot qualify those relinked outputs
+using that checkpoint. An explicit retained-validation mode now skips compiler
+rebuilding, runs the existing program/rounding/runtime tests, and emits distinct
+retained-validation markers. The QEMU runner requires those markers only with
+`--require-retained-compiler`; it rejects combining this with self-rebuild.
+Export accepts retained validation only with the explicit clean checkpoint pair
+and still requires exact binary and source equality. Host rejection tests pass.
+
+`compiler-runtime-exact-recovery-updates.img` contains Clang/LLD extracted from
+`compiler-current-native-result.img`, the runtime installer, and this validation
+script. It will install the completed runtime staging tree, validate those exact
+clean-built executables without relinking them, and retain the failed original
+clean-build log as partial-build provenance. The running machine-utility retry
+remains useful runtime evidence but is not itself qualified for export.

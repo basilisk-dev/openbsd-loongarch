@@ -61,9 +61,15 @@ def validate_clean_checkpoint_log(log):
 
 def validate_log(log, recovery=False):
     lines = log.replace(b'\r', b'').decode(errors='replace').splitlines()
+    retained = recovery and any(line.startswith('COMPILER_RETAINED_OBJECTS_OK:')
+                                for line in lines)
+    replacements = ({'COMPILER_BUILD_OBJECTS_OK:': 'COMPILER_RETAINED_OBJECTS_OK:',
+                     'COMPILER_BUILD_OK:': 'COMPILER_VALIDATION_OK:'}
+                    if retained else {})
     for marker in MARKERS:
         if recovery and marker in CLEAN_MARKERS:
             continue
+        marker = replacements.get(marker, marker)
         if not any(line.startswith(marker) for line in lines):
             raise ValueError('missing completed build stage: ' + marker)
     if any(token in log for token in

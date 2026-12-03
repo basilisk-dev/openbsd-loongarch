@@ -85,7 +85,11 @@ parser.add_argument('--usb2', action='store_true', help='disable xHCI SuperSpeed
 parser.add_argument('--disk-device', choices=['virtio', 'vioscsi', 'ahci', 'nvme', 'usb'], default='virtio')
 parser.add_argument('--kernel-irqchip', choices=('on', 'off'), default='on',
                     help='KVM interrupt-controller location; CPU acceleration remains KVM')
+parser.add_argument('--require-retained-compiler', action='store_true',
+                    help='validate retained compiler binaries without claiming a new compiler build')
 args = parser.parse_args()
+if args.require_retained_compiler and (not args.require_native_compiler or args.require_compiler_self_rebuild):
+    parser.error('--require-retained-compiler requires --require-native-compiler and excludes self-rebuild')
 if args.gdb_wait and not args.gdb_socket:
     parser.error('--gdb-wait requires --gdb-socket')
 if args.kernel_irqchip == 'off' and args.accel != 'kvm':
@@ -662,7 +666,10 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 if args.require_compiler_self_rebuild:
                     for marker in (b'COMPILER_SELF_HOST_OK:', b'COMPILER_CLEAN_OK:', b'COMPILER_SELF_REBUILD_OK:'):
                         assert marker in output, output
-                for marker in (b'COMPILER_ARCHIVE_TOOLS_OK:', b'COMPILER_BUILD_OBJECTS_OK:', b'COMPILER_PROGRAM_OK:', b'COMPILER_CXX_PROGRAM_OK:', b'COMPILER_ROUNDING_OK:', b'COMPILER_BUILD_OK:'):
+                compiler_stages = ((b'COMPILER_RETAINED_OBJECTS_OK:', b'COMPILER_VALIDATION_OK:')
+                                   if args.require_retained_compiler else
+                                   (b'COMPILER_ARCHIVE_TOOLS_OK:', b'COMPILER_BUILD_OBJECTS_OK:', b'COMPILER_BUILD_OK:'))
+                for marker in (*compiler_stages, b'COMPILER_PROGRAM_OK:', b'COMPILER_CXX_PROGRAM_OK:', b'COMPILER_ROUNDING_OK:'):
                     assert marker in output, output
                 assert b'COMPILER_BUILD_FAILED:' not in output, output
             elif args.require_native_ldso:

@@ -51,6 +51,24 @@ for marker in exporter.MARKERS:
         pass
     else:
         raise AssertionError('recovery accepted missing stage: ' + marker)
+retained_log = recovery_log.replace(b'COMPILER_BUILD_OBJECTS_OK:',
+                                     b'COMPILER_RETAINED_OBJECTS_OK:').replace(
+                                         b'COMPILER_BUILD_OK:', b'COMPILER_VALIDATION_OK:')
+exporter.validate_log(retained_log, recovery=True)
+for invalid in (retained_log.replace(b'COMPILER_VALIDATION_OK:', b''),
+                retained_log + b'\nCOMPILER_BUILD_FAILED: 1'):
+    try:
+        exporter.validate_log(invalid, recovery=True)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('accepted incomplete retained validation')
+try:
+    exporter.validate_log(retained_log)
+except ValueError:
+    pass
+else:
+    raise AssertionError('retained validation accepted without clean provenance')
 clean_stages = [*exporter.CLEAN_MARKERS[:2], 'COMPILER_BUILD_OBJECTS_OK:',
                 'COMPILER_PROGRAM_OK:', 'COMPILER_CXX_PROGRAM_OK:',
                 'COMPILER_ROUNDING_OK:', 'COMPILER_BUILD_FAILED: 2',

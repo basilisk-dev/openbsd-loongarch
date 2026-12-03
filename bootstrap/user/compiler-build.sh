@@ -10,6 +10,13 @@ ulimit -d 6291456
 pwd_mkdb -p /etc/master.passwd
 mkdir -p /usr/obj /var/run
 dev_mkdb
+if test "${COMPILER_VALIDATE_RETAINED:-0}" = 1; then
+    test "${COMPILER_SELF_REBUILD:-0}" = 0
+    test "${COMPILER_REBUILD_RUNTIME:-0}" = 0
+    command -v machine > /dev/null
+    cd /usr/src/gnu/usr.bin/clang
+    printf 'COMPILER_RETAINED_OBJECTS_OK: validating retained compiler binaries without rebuilding\n'
+else
 # bsd.lib.mk invokes these inside command substitution; missing tools can
 # otherwise produce an empty archive without failing the library make.
 for name in tsort nm mktemp sort join lorder arch; do
@@ -65,6 +72,7 @@ for archive in /usr/src/gnu/usr.bin/clang/lib*/obj/lib*.a; do
 done
 make -j "$jobs" CC=/usr/bin/cc CXX=/usr/bin/c++ LD=/usr/bin/ld all
 printf 'COMPILER_BUILD_OBJECTS_OK: release compiler subtree built in OpenBSD\n'
+fi
 compiler_obj=$(cd clang && make -V .OBJDIR)
 linker_obj=$(cd lld && make -V .OBJDIR)
 "$compiler_obj/clang" --version
@@ -111,7 +119,11 @@ if test "${COMPILER_REBUILD_RUNTIME:-0}" = 1; then
     /bin/sh /etc/compiler-runtime-build.sh "$compiler_obj/clang" "$linker_obj/ld.lld"
 fi
 /bin/sh /etc/compiler-runtime-check.sh "$compiler_obj/clang" "$linker_obj/ld.lld"
-printf 'COMPILER_BUILD_OK: native compiler subtree and linked runtime check passed\n'
+if test "${COMPILER_VALIDATE_RETAINED:-0}" = 1; then
+    printf 'COMPILER_VALIDATION_OK: retained compiler binaries and linked runtime check passed\n'
+else
+    printf 'COMPILER_BUILD_OK: native compiler subtree and linked runtime check passed\n'
+fi
 if test "${COMPILER_SELF_REBUILD:-0}" = 1; then
     printf 'COMPILER_SELF_REBUILD_OK: clean rebuild with first-stage native compiler passed\n'
 fi

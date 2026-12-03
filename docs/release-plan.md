@@ -157,3 +157,11 @@ verifies the payload hash, applies the overlay, and runs upstream
 `make release-install` with a fresh DESTDIR under `/usr/obj`. It retains the
 destination, archives and diagnostics and prints their paths. A successful
 payload build is not evidence that native installation or packaging passed.
+
+The host `ffs-cat` reader now supports both FFS1 and FFS2 filesystem images
+starting at byte zero. Generated fixtures verify byte-for-byte extraction of
+empty, direct and double-indirect files in both formats, including nested paths
+and rejection of symlinks, directories, missing files and truncated images.
+This provides the reader needed for the Xenocara /usr disk; extraction from
+that completed guest disk still needs validation. Read only stopped guest disks
+or immutable copies. GPT partition discovery is not implemented by this tool.

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build a read-only FFS1 artifact extractor using release disk-format headers."""
+"""Build a read-only FFS1/FFS2 artifact extractor using release disk-format headers."""
 import os
 from pathlib import Path
 import subprocess

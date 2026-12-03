@@ -1,4 +1,4 @@
-/* Read-only extraction from the little-endian FFS1 disks used by the bootstrap.
+/* Read-only extraction from the little-endian FFS1/FFS2 disks used by the bootstrap.
  * Uses the release's on-disk declarations; no guest disk is modified.
  */
 #include <sys/stat.h>
@@ -14,6 +14,8 @@
 static int fd;
 static uint64_t image_size;
 static struct fs fs;
+static int ufs2;
+static size_t inode_size, address_size;
 
 static void
 read_at(void *buf, size_t len, uint64_t off)
@@ -32,16 +34,17 @@ read_at(void *buf, size_t len, uint64_t off)
 }
 
 static uint64_t
-fragment(int32_t address)
+fragment(int64_t address)
 {
-    if (address < 0) errx(1, "negative fragment address");
+    if (address < 0 || (uint64_t)address > image_size / fs.fs_fsize)
+        errx(1, "invalid fragment address");
     return (uint64_t)address * fs.fs_fsize;
 }
 
-static struct ufs1_dinode
+static struct ufs2_dinode
 inode(uint32_t ino)
 {
-    struct ufs1_dinode d;
+    struct ufs2_dinode d = {0};
     if (!ino || ino >= (uint64_t)fs.fs_ncg * fs.fs_ipg)
         errx(1, "invalid inode number");
     uint64_t cg = ino / fs.fs_ipg;
@@ -49,25 +52,40 @@ inode(uint32_t ino)
         (uint64_t)fs.fs_cgoffset * (cg & ~(uint32_t)fs.fs_cgmask) +
         fs.fs_iblkno + (ino % fs.fs_ipg / fs.fs_inopb) *
         (uint64_t)(fs.fs_bsize / fs.fs_fsize);
-    read_at(&d, sizeof d, frag * fs.fs_fsize +
-        (ino % fs.fs_inopb) * sizeof d);
+    uint64_t off = fragment(frag) + (ino % fs.fs_inopb) * inode_size;
+    if (ufs2) {
+        read_at(&d, sizeof d, off);
+    } else {
+        struct ufs1_dinode old;
+        read_at(&old, sizeof old, off);
+        d.di_mode = old.di_mode;
+        d.di_size = old.di_size;
+        for (unsigned i = 0; i < NDADDR; i++) d.di_db[i] = old.di_db[i];
+        for (unsigned i = 0; i < NIADDR; i++) d.di_ib[i] = old.di_ib[i];
+    }
     return d;
 }
 
-static int32_t
-block(const struct ufs1_dinode *d, uint64_t lbn)
+static int64_t
+block(const struct ufs2_dinode *d, uint64_t lbn)
 {
     if (lbn < NDADDR) return d->di_db[lbn];
     lbn -= NDADDR;
-    uint64_t count = fs.fs_bsize / sizeof(int32_t), span = count;
+    uint64_t count = fs.fs_bsize / address_size, span = count;
     for (unsigned depth = 1; depth <= NIADDR; depth++, span *= count) {
         if (lbn >= span) { lbn -= span; continue; }
-        int32_t address = d->di_ib[depth - 1];
+        int64_t address = d->di_ib[depth - 1];
         for (uint64_t step = span / count; ; step /= count) {
             if (!address) return 0;
             uint64_t index = lbn / step;
             lbn %= step;
-            read_at(&address, sizeof address, fragment(address) + index * sizeof address);
+            uint64_t off = fragment(address) + index * address_size;
+            if (ufs2) read_at(&address, sizeof address, off);
+            else {
+                int32_t old;
+                read_at(&old, sizeof old, off);
+                address = old;
+            }
             if (step == 1) return address;
         }
     }
@@ -75,20 +93,20 @@ block(const struct ufs1_dinode *d, uint64_t lbn)
 }
 
 static size_t
-file_block(const struct ufs1_dinode *d, uint64_t lbn, void *buf)
+file_block(const struct ufs2_dinode *d, uint64_t lbn, void *buf)
 {
     uint64_t off = lbn * fs.fs_bsize;
     if (off >= d->di_size) return 0;
     size_t len = d->di_size - off < (uint64_t)fs.fs_bsize ?
         d->di_size - off : (uint64_t)fs.fs_bsize;
-    int32_t address = block(d, lbn);
+    int64_t address = block(d, lbn);
     if (!address) memset(buf, 0, len);
     else read_at(buf, len, fragment(address));
     return len;
 }
 
 static uint32_t
-lookup(const struct ufs1_dinode *dir, const char *name)
+lookup(const struct ufs2_dinode *dir, const char *name)
 {
     unsigned char buf[MAXBSIZE];
     size_t len, wanted = strlen(name);
@@ -124,15 +142,24 @@ main(int argc, char **argv)
     if (!S_ISREG(st.st_mode) || st.st_size < 0) errx(1, "expected an image file");
     image_size = st.st_size;
     read_at(&fs, sizeof fs, SBLOCK_UFS1);
-    if (fs.fs_magic != FS_UFS1_MAGIC || fs.fs_bsize < 512 || fs.fs_bsize > MAXBSIZE ||
+    if (fs.fs_magic != FS_UFS1_MAGIC) {
+        read_at(&fs, sizeof fs, SBLOCK_UFS2);
+        if (fs.fs_magic != FS_UFS2_MAGIC)
+            errx(1, "unsupported filesystem magic");
+        ufs2 = 1;
+    }
+    inode_size = ufs2 ? sizeof(struct ufs2_dinode) : sizeof(struct ufs1_dinode);
+    address_size = ufs2 ? sizeof(int64_t) : sizeof(int32_t);
+    if (fs.fs_bsize < 512 || fs.fs_bsize > MAXBSIZE ||
         (fs.fs_bsize & (fs.fs_bsize - 1)) || fs.fs_fsize < 512 ||
         fs.fs_fsize > fs.fs_bsize || (fs.fs_fsize & (fs.fs_fsize - 1)) ||
-        fs.fs_inopb != fs.fs_bsize / sizeof(struct ufs1_dinode) ||
-        fs.fs_ipg <= 0 || fs.fs_fpg <= 0 || fs.fs_cgoffset < 0 || fs.fs_iblkno < 0)
-        errx(1, "unsupported or invalid FFS1 superblock");
+        fs.fs_inopb != fs.fs_bsize / inode_size ||
+        fs.fs_ncg <= 0 || fs.fs_ipg <= 0 || fs.fs_fpg <= 0 ||
+        fs.fs_cgoffset < 0 || fs.fs_iblkno < 0)
+        errx(1, "unsupported or invalid FFS superblock");
     char *path = strdup(argv[2]), *save, *part;
     if (!path) err(1, "strdup");
-    struct ufs1_dinode d = inode(ROOTINO);
+    struct ufs2_dinode d = inode(ROOTINO);
     for (part = strtok_r(path, "/", &save); part; part = strtok_r(NULL, "/", &save))
         d = inode(lookup(&d, part));
     if (!S_ISREG(d.di_mode)) errx(1, "not a regular file (symlinks are not followed)");

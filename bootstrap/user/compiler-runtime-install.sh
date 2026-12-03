@@ -5,7 +5,8 @@ test "$#" -eq 1
 work=$1
 case $work in /usr/obj/compiler-runtime.*) ;; *) exit 1 ;; esac
 test -d "$work/stage"
-artifacts='usr/lib/libcompiler_rt.a usr/lib/libc++.a usr/lib/libc++_p.a
+artifacts='usr/lib/libm.a usr/lib/libm_p.a usr/lib/libm.so.10.1
+usr/lib/libcompiler_rt.a usr/lib/libc++.a usr/lib/libc++_p.a
 usr/lib/libc++.so.13.0 usr/lib/libc++abi.a usr/lib/libc++abi_p.a
 usr/lib/libc++abi.so.10.0 usr/libexec/ld.so
 usr/share/relink/usr/libexec/ld.so.a'
@@ -40,4 +41,4 @@ for name in $artifacts; do
     install -F -o root -g bin -m "$mode" "$work/stage/$name" "/$name"
     cmp "$work/stage/$name" "/$name"
 done
-printf 'COMPILER_RUNTIME_BUILT: native compiler-rt, C++ libraries and loader installed; backup %s\n' "$work/previous-runtime"
+printf 'COMPILER_RUNTIME_BUILT: native compiler-rt, libm, C++ libraries and loader installed; backup %s\n' "$work/previous-runtime"

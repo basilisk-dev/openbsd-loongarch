@@ -24,6 +24,7 @@ work=$(mktemp -d /usr/obj/compiler-runtime.XXXXXXXX)
 printf 'COMPILER_RUNTIME_WORK: %s\n' "$work"
 mkdir -p "$work/bin" "$work/obj" "$work/stage/usr/lib" \
     "$work/stage/usr/bin" "$work/stage/usr/share/man/man1" \
+    "$work/stage/usr/share/man/man3" \
     "$work/stage/sbin" "$work/stage/usr/share/man/man8" \
     "$work/stage/usr/libexec" "$work/stage/usr/share/relink/usr/libexec"
 cat > "$work/bin/cc" <<'SH'
@@ -48,7 +49,7 @@ exec "$COMPILER_CHECK_CC" -resource-dir "$COMPILER_CHECK_RESOURCE" --driver-mode
 SH
 chmod 700 "$work/bin/cc" "$work/bin/c++"
 export BSDSRCDIR=/usr/src BSDOBJDIR="$work/obj" BUILDUSER=root
-for component in gnu/lib/libcompiler_rt gnu/lib/libcxxabi gnu/lib/libcxx libexec/ld.so; do
+for component in gnu/lib/libcompiler_rt lib/libm gnu/lib/libcxxabi gnu/lib/libcxx libexec/ld.so; do
     cd "$BSDSRCDIR/$component"
     make BUILD_CLANG=yes COMPILER_VERSION=clang obj
     make -j "$jobs" BUILD_CLANG=yes COMPILER_VERSION=clang \

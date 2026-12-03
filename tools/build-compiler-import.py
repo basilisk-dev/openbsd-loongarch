@@ -12,6 +12,7 @@ import tempfile
 
 ROOT = Path(__file__).resolve().parent.parent
 ARTIFACTS = {
+    'usr/lib/libm.a', 'usr/lib/libm_p.a', 'usr/lib/libm.so.10.1',
     'usr/bin/clang', 'usr/bin/ld.lld', 'usr/lib/libcompiler_rt.a',
     'usr/lib/libc++.a', 'usr/lib/libc++_p.a', 'usr/lib/libc++.so.13.0',
     'usr/lib/libc++abi.a', 'usr/lib/libc++abi_p.a', 'usr/lib/libc++abi.so.10.0',

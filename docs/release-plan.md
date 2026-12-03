@@ -924,3 +924,17 @@ script. It will install the completed runtime staging tree, validate those exact
 clean-built executables without relinking them, and retain the failed original
 clean-build log as partial-build provenance. The running machine-utility retry
 remains useful runtime evidence but is not itself qualified for export.
+
+The machine-utility retry passed native compiler/C++/rounding and emulated C/C++
+TLS checks, then failed late C++ loading because retained `libm.so.10.1` has a
+native TLS program header. This is a runtime dependency mismatch, not a reason
+to relax loader or test checks. The runtime build/install/export/import set now
+includes libm's static, profiling and shared libraries (14 transfer artifacts
+including Clang and LLD). Host compiler-transfer checks and shell syntax pass.
+
+The active `compiler-runtime-libm-recovery` KVM run builds libm into the existing
+completed runtime staging tree, installs all twelve runtime artifacts, and
+validates the exact clean-built Clang/LLD with the retained-validation mode.
+It uses the unchanged `compiler-runtime-stage-recovery-result.img` as input.
+The exact-only payload described above was prepared but not run; this libm
+payload supersedes it. Full validation and export remain pending.

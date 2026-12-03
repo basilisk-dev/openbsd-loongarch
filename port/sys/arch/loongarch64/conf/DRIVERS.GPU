@@ -1,0 +1,8 @@
+# DRM integration candidate; not a release configuration.
+include "arch/loongarch64/conf/DRIVERS"
+radeondrm* at pci?
+drm* at radeondrm?
+wsdisplay* at radeondrm?
+amdgpu* at pci?
+drm* at amdgpu?
+wsdisplay* at amdgpu?

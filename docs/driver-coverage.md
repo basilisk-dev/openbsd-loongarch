@@ -59,3 +59,19 @@ storage/USB/audio/display regressions and installed-system boot checks. Then
 rebuild release kernels, relink archives and media consistently. A cross-linked
 kernel lacks native post-link symbol processing (`/dev/ksyms` warns at boot), so
 it is not a replacement for the native release kernel.
+
+## DRM integration candidate
+
+`DRIVERS.GPU` adds the upstream PCI `radeondrm` and `amdgpu` attachments to
+`DRIVERS`. It is not a successful kernel build yet. The native and cross-build
+make templates now carry the DRM include paths from upstream arm64. The DRM
+Linux compatibility atomic header adds LoongArch read/write/full barriers using
+`membar_sync()` (the port's `dbar 0` with a compiler memory clobber); its existing
+fallbacks supply SMP/DMA barriers. No ordering barrier is replaced by a no-op.
+The updated `drm_drv.o` compiled after these integration fixes.
+
+A full build is being retried in `build/drivers.gpu-kernel-objects.log`.
+Earlier diagnostics also exposed incomplete FDT platform attachment support in
+`drm_linux.c` and unconditional ACPI S4 references in `amdgpu_drv.c`. These are
+pending investigation, not reasons to remove the PCI GPU drivers. Other graphics
+drivers and the full set of non-PCI network attachments still require audit.

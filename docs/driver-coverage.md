@@ -930,3 +930,20 @@ native GENERIC boot/relink/reboot check for the current checkpoint. Its tested
 HD Audio attachment is recorded separately from untested USB audio attachments
 in the coverage CSV. Final consistent world/release/media rebuilds and their
 fresh-install/upgrade tests remain outstanding.
+
+
+The refreshed development EFI installer media is
+`build/installer-miniroot80-idle-native.img` (64 MiB), SHA256
+`ddbe8ab07638b8bbcbe01bfc89da2d1b9326dd0bc8f5f85439b6678bdfa28059`.
+Native media assembly verified GPT, FAT16 loader and FFS1 kernel content, then
+synced and shut down (`installer-idle-media`). Its EFI boot passed VirtIO DHCP,
+untrusted-certificate rejection, trusted HTTPS and the 256 KiB payload digest
+(`installer-idle-efi-network`). A separate EFI boot passed installer GPT/ESP
+hooks, FFS2 creation, loader hash verification, fsck and clean shutdown on a
+disposable target (`installer-idle-disk`).
+
+This carries the current idle-corrected native RAMDISK kernel and the validated
+large-limit native EFI loader. It deliberately retains the earlier native
+installer userland; it is development media, not the final consistent release
+or proof of final-set installation/upgrade. The compiler/runtime/world rebuild
+and subsequent refreshed userland, sets and media acceptance remain pending.

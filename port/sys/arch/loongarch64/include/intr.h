@@ -33,6 +33,38 @@
 #define __USE_MI_SOFTINTR
 #include <sys/softintr.h>
 #ifndef _LOCORE
+#include <sys/queue.h>
+struct cpu_info;
+struct interrupt_controller {
+	int	ic_node;
+	void	*ic_cookie;
+	void	*(*ic_establish)(void *, int *, int, struct cpu_info *,
+		    int (*)(void *), void *, char *);
+	void	*(*ic_establish_msi)(void *, uint64_t *, uint64_t *, int,
+		    struct cpu_info *, int (*)(void *), void *, char *);
+	void	 (*ic_disestablish)(void *);
+	void	 (*ic_enable)(void *);
+	void	 (*ic_disable)(void *);
+	void	 (*ic_route)(void *, int, struct cpu_info *);
+	void	 (*ic_cpu_enable)(void);
+	void	 (*ic_barrier)(void *);
+
+	LIST_ENTRY(interrupt_controller) ic_list;
+	uint32_t ic_phandle;
+	uint32_t ic_cells;
+};
+
+int loongarch_intr_get_parent(int);
+void loongarch_intr_register_fdt(struct interrupt_controller *);
+void *loongarch_intr_establish_fdt(int, int, int (*)(void *), void *, char *);
+void *loongarch_intr_establish_fdt_cpu(int, int, struct cpu_info *,
+    int (*)(void *), void *, char *);
+void *loongarch_intr_establish_fdt_idx(int, int, int, int (*)(void *),
+    void *, char *);
+void *loongarch_intr_establish_fdt_idx_cpu(int, int, int, struct cpu_info *,
+    int (*)(void *), void *, char *);
+void loongarch_intr_disestablish_fdt(void *);
+
 struct trapframe;
 void loongarch_cpu_intr(struct trapframe *);
 void loongarch_cpu_intr_establish(int, int,

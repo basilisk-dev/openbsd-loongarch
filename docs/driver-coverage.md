@@ -63,30 +63,46 @@ it is not a replacement for the native release kernel.
 ## DRM integration candidate
 
 `DRIVERS.GPU` adds the upstream PCI `radeondrm` and `amdgpu` attachments to
-`DRIVERS`. It is not a successful kernel build yet. The native and cross-build
-make templates now carry the DRM include paths from upstream arm64. The DRM
-Linux compatibility atomic header adds LoongArch read/write/full barriers using
-`membar_sync()` (the port's `dbar 0` with a compiler memory clobber); its existing
-fallbacks supply SMP/DMA barriers. No ordering barrier is replaced by a no-op.
-The updated `drm_drv.o` compiled after these integration fixes.
+`DRIVERS`. All 1460 objects compiled; the complete LoongArch kernel linked with
+only the eight expected linker-script boundaries unresolved in the intermediate
+relocatable object. This is still a cross-built validation kernel, not the
+native release kernel. Radeon/AMDGPU hardware functionality is untested.
 
-A full build is being retried in `build/drivers.gpu-kernel-objects.log`.
-Earlier diagnostics also exposed incomplete FDT platform attachment support in
-`drm_linux.c` and unconditional ACPI S4 references in `amdgpu_drv.c`. These are
-pending investigation, not reasons to remove the PCI GPU drivers. Other graphics
-drivers and the full set of non-PCI network attachments still require audit.
+The native and cross-build make templates carry the DRM include paths from
+upstream arm64. DRM's Linux compatibility atomic header supplies LoongArch
+read/write/full barriers using `membar_sync()` (`dbar 0` with a compiler memory
+clobber); existing upstream fallbacks supply SMP/DMA barriers. No ordering
+barrier is replaced by a no-op.
 
-The next integration pass compiled `drm_linux.o` and `amdgpu_drv.o` successfully.
-The machine FDT header now supplies the upstream attachment structure without
-re-including the unguarded flat-tree parser header. Shared FDT clock/GPIO/power
-services are selected for the DRM candidate. AMDGPU activation now reads ACPI S4
-state only on architectures advertising ACPI; ordinary suspend/resume remains
-selected otherwise. This is a necessary portability change in the driver, not a
-claim of tested suspend/resume.
+The machine FDT header supplies the upstream attachment structure without
+re-including the unguarded flat-tree parser header. Shared FDT services and the
+new interrupt dispatcher are selected for the DRM candidate. AMDGPU activation
+reads ACPI S4 state only on architectures advertising ACPI; ordinary
+suspend/resume remains selected otherwise. Suspend/resume is not hardware-tested.
 
-The complete build still fails in `ofw_gpio.c`: its interrupt teardown needs
-`fdt_intr_disestablish`, which is not implemented by this port. Resolve the
-interrupt-cookie ownership and teardown contract before claiming a linked DRM
-kernel. Do not substitute a no-op or cast arbitrary cookies to an existing
-controller-specific type. The shared FDT service additions are conditional on
-DRM so this unfinished integration does not break the existing release config.
+The FDT interrupt dispatcher adapts the upstream RISC-V controller-owned handle
+model. Controllers register before consumers; missing controllers and malformed
+interrupt lists fail establishment. Teardown invokes the originating controller
+with its private handle, then frees the wrapper. Registration is a boot-time
+operation, and registered controllers must outlive their handles. No FDT
+interrupt controller backend has been connected to QEMU's existing mainbus
+interrupt routing yet; that routing remains unchanged. This provides real
+registration/dispatch/teardown machinery, not physical GPIO qualification.
+
+Validation:
+
+* `python3 tools/check-fdt-intr.py` compiles the actual dispatcher with mock
+  firmware/controllers and checks inherited/explicit parents, extended lists,
+  empty entries, missing controllers, malformed/truncated properties, failed
+  establishment, private-cookie delegation, and allocation/teardown balance.
+* `build/drivers.gpu-kernel-objects.log`: successful full cross-compilation.
+* `drivers-gpu-network-e1000e`: four-CPU KVM boot, MSI, three pings and 262144 TCP
+  bytes each direction, verified by guest and host, synced shutdown; exit zero.
+* `drivers-gpu-framebuffer`: four-CPU KVM, VirtIO display identity/geometry/mmap
+  and host-verified 1280x800 pixels, synced shutdown; exit zero. This exercises
+  `viogpu`, not the compiled AMD drivers.
+
+Validated cross-kernel SHA256: `8fa5b8a8a32642b6456d69a513097e0d750861a2d3da0fcab2702c6a673a7c00`.
+
+Other graphics drivers, non-PCI network attachments, native builds and broader
+regressions remain pending. No complete exclusion inventory is claimed yet.

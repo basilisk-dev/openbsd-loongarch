@@ -20,6 +20,7 @@
 #define _LOONGARCH64_FDT_H_
 
 #include <machine/bus.h>
+#include <machine/intr.h>
 
 struct fdt_attach_args {
 	const char		*fa_name;
@@ -35,4 +36,10 @@ struct fdt_attach_args {
 };
 
 /* Device discovery currently attaches QEMU devices through mainbus. */
+#define fdt_intr_register loongarch_intr_register_fdt
+#define fdt_intr_get_parent loongarch_intr_get_parent
+#define fdt_intr_establish loongarch_intr_establish_fdt
+#define fdt_intr_establish_idx loongarch_intr_establish_fdt_idx
+#define fdt_intr_establish_idx_cpu loongarch_intr_establish_fdt_idx_cpu
+#define fdt_intr_disestablish loongarch_intr_disestablish_fdt
 #endif

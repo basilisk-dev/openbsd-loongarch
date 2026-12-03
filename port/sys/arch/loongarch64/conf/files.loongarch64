@@ -128,3 +128,4 @@ file dev/ofw/ofw_pinctrl.c drm
 file dev/ofw/ofw_power.c drm
 file dev/ofw/ofw_regulator.c drm
 file dev/ofw/ofw_thermal.c drm
+file arch/loongarch64/loongarch64/fdt_intr.c drm

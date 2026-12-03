@@ -7,7 +7,7 @@ ppb,pci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not vali
 pci,ppb,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 ahci,pci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 nvme,pci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
-em,pci,GENERIC,cross-compiled and linked,QEMU e1000e MSI TCP; drivers-network-e1000e-checked,not validated
+em,pci,GENERIC,cross-compiled and linked,QEMU e1000e MSI TCP with DRIVERS.GPU; drivers-gpu-network-e1000e,not validated
 rl,pci,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 re,pci,GENERIC,cross-compiled and linked,QEMU rtl8139 INTx TCP; drivers-network-rtl8139,not validated
 rlphy,mii,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
@@ -19,8 +19,8 @@ vioscsi,virtio,GENERIC,cross-compiled and linked,not tested in expanded kernel,n
 vio,virtio,GENERIC,cross-compiled and linked,QEMU virtio TCP; drivers-network-virtio,not validated
 viornd,virtio,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 viomb,virtio,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
-viogpu,virtio,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
-wsdisplay,viogpu,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
+viogpu,virtio,GENERIC,cross-compiled and linked,QEMU virtio framebuffer identity mmap and host pixels; drivers-gpu-framebuffer,not validated
+wsdisplay,viogpu,GENERIC,cross-compiled and linked,QEMU virtio framebuffer identity mmap and host pixels; drivers-gpu-framebuffer,not validated
 scsibus,scsi,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
 sd,scsibus,GENERIC,cross-compiled and linked,QEMU FFS root read and synced shutdown; drivers-network-virtio,not validated
 com,mainbus0,GENERIC,cross-compiled and linked,not tested in expanded kernel,not validated
@@ -258,3 +258,9 @@ gentbi,mii,DRIVERS,cross-compiled and linked,not tested in expanded kernel,not v
 etphy,mii,DRIVERS,cross-compiled and linked,not tested in expanded kernel,not validated
 jmphy,mii,DRIVERS,cross-compiled and linked,not tested in expanded kernel,not validated
 ipgphy,mii,DRIVERS,cross-compiled and linked,not tested in expanded kernel,not validated
+radeondrm,pci,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU,not validated
+drm,radeondrm,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU,not validated
+wsdisplay,radeondrm,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU,not validated
+amdgpu,pci,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU,not validated
+drm,amdgpu,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU,not validated
+wsdisplay,amdgpu,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU,not validated

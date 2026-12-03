@@ -17,7 +17,7 @@ Current milestone summary (2026-12-02):
 | Native Perl | Build, installation, selected runtime checks and shared-library export passed (`build/native-perl-export-test.log`). | Full upstream test suite. |
 | Base system | Resumed native world build/install completed (`build/world-llvm-tools-test.log`); clean release destination and relink archive passed the file audit (`build/release-kernel-test.log`). Base/comp/game/man archives passed contents and checksum checks (`build/release-sets-test.log`). | Clean rebuild, upgrades and broader base-system regressions. |
 | Compiler | Release compiler subtree built under KVM; native Clang/LLD passed C and C++ containers/exceptions (`build/compiler-llvm-config-test.log`). | Installed by the completed world build; self-rebuild and broader regressions remain. |
-| Platform | QEMU virt works with one CPU and the tested device configurations. | SMP, remaining drivers and broader platform coverage. |
+| Platform | Installed GENERIC.MP boots with four KVM CPUs, relinks and reboots; all 20 parallel workload rounds passed (`build/installed-mp-stress-test.log`). | Longer stability runs, release integration, remaining drivers and physical platform coverage. |
 
 Current native artifacts are available in `build/release/8.0/loongarch64`:
 `bsd`, `bsd.rd`, `miniroot80.img`, `BOOTLOONGARCH64.EFI`, `base80.tgz`,

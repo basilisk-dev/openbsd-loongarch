@@ -130,3 +130,21 @@ hashes to silence a failure.
 This check covers direct file overlays. It does not prove compatibility of new
 architecture files, validate source-rewriting scripts, authenticate a candidate
 release by itself, or replace full build/boot/regression testing.
+
+## Xenocara archive gate
+
+After the full native Xenocara build and installation into a fresh DESTDIR,
+run `bootstrap/user/xenocara-release-sets.sh DESTDIR NEW_RELEASEDIR` inside
+the guest. Both arguments must be absolute paths. The script runs upstream
+`checkflist` directly, requires success, and packages the four upstream 8.0
+archives: xbase, xfont, xserv and xshare. The xetc configuration archive lives
+inside xbase at `var/sysmerge/xetc.tgz`; it is not a fifth public release set.
+Every archive, including embedded xetc, must pass gzip integrity and exact
+member-list checks. Checksums are generated only after these gates pass.
+Failed output and audit lists are retained for diagnosis; retry with a new
+output directory. Do not merge its SHA256 over the base release checksum file;
+generate one combined manifest when integrating the validated artifacts.
+
+This packaging script has passed shell syntax validation but has not yet run
+on the complete native Xenocara destination. Full native inventory, real Xorg
+scanout, archive export and installer integration remain required.

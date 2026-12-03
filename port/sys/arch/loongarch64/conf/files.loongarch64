@@ -113,3 +113,9 @@ file arch/loongarch64/loongarch64/lsrtc.c lsrtc
 file arch/loongarch64/loongarch64/pci_machdep.c pci
 
 file arch/loongarch64/loongarch64/dump.c
+
+# Machine-independent Happy Meal core and PCI attachment (also used by amd64).
+device hme: ether, ifnet, mii, ifmedia
+file dev/ic/hme.c hme
+attach hme at pci with hme_pci
+file dev/pci/if_hme_pci.c hme_pci

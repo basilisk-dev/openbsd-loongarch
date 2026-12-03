@@ -1,0 +1,225 @@
+# Driver expansion validation configuration; promote after build and boot checks.
+include "arch/loongarch64/conf/GENERIC.MP"
+
+pseudo-device wsmux 2
+pseudo-device hotplug 1
+
+bge*		at pci?		# Broadcom BCM57xx (aka Tigon3)
+oce*		at pci?		# Emulex OneConnect 10Gb ethernet
+aq*		at pci?		# Aquantia aQtion Ethernet
+ix*		at pci?		# Intel 82598EB 10Gb ethernet
+ixl*		at pci?		# Intel Ethernet 700 Series
+igc*		at pci?		# Intel I225 Ethernet
+rge*		at pci?		# Realtek 8125
+iwm*		at pci?		# Intel WiFi Link 7xxx
+iwx*		at pci?		# Intel WiFi Link 22xxx
+cd*		at scsibus?
+ch*		at scsibus?
+uk*		at scsibus?
+urng*		at uhub?		# USB Random Number Generator
+uonerng*	at uhub?		# Moonbase Otago OneRNG
+umodem*		at uhub?		# USB Modems/Serial
+ucom*		at umodem?
+uvisor*		at uhub?		# Handspring Visor
+ucom*		at uvisor?
+uvscom*		at uhub?		# SUNTAC Slipper U VS-10U serial
+ucom*		at uvscom?
+ubsa*		at uhub?		# Belkin serial adapter
+ucom*		at ubsa?
+uftdi*		at uhub?		# FTDI FT8U100AX serial adapter
+ucom*		at uftdi?
+uplcom*		at uhub?		# I/O DATA USB-RSAQ2 serial adapter
+ucom*		at uplcom?
+umct*		at uhub?		# MCT USB-RS232 serial adapter
+ucom*		at umct?
+uslcom*		at uhub?		# Silicon Laboratories CP210x serial
+ucom*		at uslcom?
+uscom*		at uhub?		# Simple USB serial adapters
+ucom*		at uscom?
+ucrcom*		at uhub?		# Chromebook serial
+ucom*		at ucrcom?
+uark*		at uhub?		# Arkmicro ARK3116 serial
+ucom*		at uark?
+moscom*		at uhub?		# MosChip MCS7703 serial
+ucom*		at moscom?
+umcs*		at uhub?		# MosChip MCS78x0 serial
+ucom*		at umcs?
+uipaq*		at uhub?		# iPAQ serial adapter
+ucom*		at uipaq?
+umsm*		at uhub?		# Qualcomm MSM EVDO
+ucom*		at umsm?
+uchcom*		at uhub?		# WinChipHead CH341/340 serial
+ucom*		at uchcom?
+uticom*		at uhub?		# TI serial
+ucom*		at uticom?
+uxrcom*		at uhub?		# Exar XR21V1410 serial
+ucom*		at uxrcom?
+uaudio*		at uhub?		# USB Audio
+audio*		at uaudio?
+umidi*		at uhub?		# USB MIDI
+midi*		at umidi?
+ulpt*		at uhub?		# USB Printers
+umt*		at uhidev?		# USB multitouch touchpad
+wsmouse*	at umt? mux 0
+uts*		at uhub?		# USB touchscreen
+wsmouse*	at uts? mux 0
+uwacom*		at uhidev?		# USB Wacom tablet
+wsmouse*	at uwacom? mux 0
+ucycom*		at uhidev?		# Cypress serial
+ucom*		at ucycom?
+uslhcom*	at uhidev?		# Silicon Labs CP2110 USB HID UART
+ucom*		at uslhcom?
+uhid*		at uhidev?		# USB generic HID support
+fido*		at uhidev?		# FIDO/U2F security key support
+ucc*		at uhidev?		# Consumer Control keyboards
+wskbd*		at ucc? mux 1
+ujoy*		at uhidev?		# USB joystick/gamecontroller support
+uhidpp*		at uhidev?		# Logitech HID++ Devices
+upd*		at uhidev?		# USB Power Devices sensors
+aue*		at uhub?		# ADMtek AN986 Pegasus Ethernet
+atu*		at uhub?		# Atmel AT76c50x based 802.11b
+axe*		at uhub?		# ASIX Electronics AX88172 USB Ethernet
+axen*		at uhub?		# ASIX Electronics AX88179 USB Ethernet
+cue*		at uhub?		# CATC USB-EL1201A based Ethernet
+kue*		at uhub?		# Kawasaki KL5KUSB101B based Ethernet
+smsc*		at uhub?		# SMSC LAN95xx Ethernet
+cdce*		at uhub?		# CDC Ethernet
+urndis*		at uhub?		# Remote NDIS Ethernet
+upl*		at uhub?		# Prolific PL2301/PL2302 host-to-host `network'
+ugl*		at uhub?		# Genesys Logic GL620USB-A host-to-host `network'
+udav*		at uhub?		# Davicom DM9601 based Ethernet
+mos*		at uhub?		# MOSCHIP MCS7730/7830 10/100 Ethernet
+mue*		at uhub?		# Microchip LAN75xx/LAN78xx Ethernet
+url*		at uhub?		# Realtek RTL8150L based adapters
+ure*		at uhub?		# Realtek RTL8152 based adapters
+wi*		at uhub?		# WaveLAN IEEE 802.11DS
+udsbr*		at uhub?		# D-Link DSB-R100 radio
+radio*		at udsbr?		# USB radio
+uberry*		at uhub?		# Research In Motion BlackBerry
+ugen*		at uhub?		# USB Generic driver
+uath*		at uhub?		# Atheros AR5005UG/AR5005UX
+ural*		at uhub?		# Ralink RT2500USB
+rum*		at uhub?		# Ralink RT2501USB/RT2601USB
+run*		at uhub?		# Ralink RT2700U/RT2800U/RT3000U
+mtw*		at uhub?		# MediaTek MT7601U
+otus*		at uhub?		# Atheros AR9001U
+athn*		at uhub?		# Atheros AR9002U
+zyd*		at uhub?		# Zydas ZD1211
+upgt*		at uhub?		# Conexant/Intersil PrismGT SoftMAC USB
+urtw*		at uhub?		# Realtek 8187
+rsu*		at uhub?		# Realtek RTL8188SU/RTL8191SU/RTL8192SU
+urtwn*		at uhub?		# Realtek RTL8188CU/RTL8192CU
+udcf*		at uhub?		# Gude Expert mouseCLOCK
+umb*		at uhub?		# Mobile Broadband Interface Model
+uthum*		at uhidev?		# TEMPerHUM sensor
+ugold*		at uhidev?		# gold TEMPer sensor
+utrh*		at uhidev?		# USBRH sensor
+utwitch*	at uhidev?		# YUREX BBU sensor
+uoakrh*		at uhidev?		# Toradex OAK temp and rel humidity
+uoaklux*	at uhidev?		# Toradex OAK LUX
+uoakv*		at uhidev?		# Toradex OAK 10V sensor
+uvideo*		at uhub?		# USB Video
+video*		at uvideo?
+utvfu*		at uhub?		# Fushicai Audio-Video Grabber
+video*		at utvfu?
+audio*		at utvfu?
+udl*		at uhub?		# DisplayLink USB displays
+wsdisplay*	at udl?
+bwfm*		at uhub?		# Broadcom FullMAC
+acphy*		at mii?			# Altima AC101 PHYs
+amphy*		at mii?			# AMD 79C873 PHYs
+atphy*		at mii?			# Attansic F1 PHYs
+bmtphy*		at mii?			# Broadcom 10/100 PHYs
+brgphy*		at mii?			# Broadcom Gigabit PHYs
+eephy*		at mii?			# Marvell 88E1000 series PHY
+rgephy*		at mii?			# Realtek 8169S/8110S PHY
+sqphy*		at mii?			# Seeq 8x220 PHYs
+ukphy*		at mii?			# "unknown" PHYs
+urlphy*		at mii?			# Realtek RTL8150L internal PHY
+ytphy*		at mii?			# MotorComm YT8511 PHY
+
+# Additional upstream PCI network adapters and PHYs.
+de*	at pci?				# DC21X4X-based ethernet
+fxp*	at pci?				# EtherExpress 10/100B ethernet
+ne*	at pci?				# NE2000-compat ethernet
+ep*	at pci?				# 3C59x ethernet
+xl*	at pci?				# 3C9xx ethernet
+epic*	at pci?				# SMC EPIC/100 ethernet
+vr*	at pci?				# VIA Rhine ethernet
+sf*	at pci?				# Adaptec AIC-6915 ethernet
+sis*	at pci?				# SiS 900/7016 ethernet
+se*	at pci?				# SiS 190/191 ethernet
+pcn*	at pci?				# AMD PCnet-PCI Ethernet
+dc*	at pci?				# 21143, "tulip" clone ethernet
+ti*	at pci?				# Alteon Tigon 1Gb ethernet
+skc*	at pci?				# SysKonnect GEnesis 984x
+sk*	at skc?				#  each port of above
+mskc*	at pci?				# Marvell Yukon-2
+msk*	at mskc?			#  each port of above
+ixgb*	at pci?				# Intel Pro/10Gb ethernet
+ixv*	at pci?				# Virtual Function of Intel 82599
+iavf*	at pci?				# Intel Ethernet Adaptive VF
+ice*	at pci?				# Intel Ethernet 800 Series
+myx*	at pci?				# Myricom Myri-10G 10Gb ethernet
+txp*	at pci?				# 3com 3CR990
+bnx*	at pci?				# Broadcom BCM5706/5708 GigE
+stge*	at pci?				# Sundance TC9021 GigE
+hme*	at pci?				# Sun Happy Meal
+vge*	at pci?				# VIA VT612x
+nfe*	at pci?				# NVIDIA nForce Ethernet
+xge*	at pci?				# Neterion Xframe-I/II 10Gb ethernet
+thtc*	at pci?				# Tehuti Networks 10Gb ethernet
+tht*	at thtc?
+gem*	at pci?				# Sun GEM 10/100/Gigabit
+cas*	at pci?				# Sun Cassini 100/Gigabit
+bce*	at pci?				# Broadcom BCM4401
+vic*	at pci?				# VMware VMXnet virtual interface
+vmx*	at pci?				# VMware VMXNET3 virtual interface
+et*	at pci?				# Agere/LSI ET1310
+age*	at pci?				# Attansic L1 Ethernet
+alc*	at pci?				# Attansic L1C/L1D/L2C Ethernet
+ale*	at pci?				# Attansic L1E Ethernet
+lii*	at pci?				# Attansic L2 Ethernet
+jme*	at pci?				# JMicron JMC250/JMC260 Ethernet
+bnxt*	at pci?				# Broadcom BCM573xx, BCM574xx
+dwqe*	at pci?				# Intel Elkhart Lake Ethernet
+mcx*	at pci?				# Mellanox ConnectX-4
+ngbe*	at pci?				# WangXun WX1860 Ethernet
+acx*	at pci?				# TI ACX100/ACX111 (802.11b/g)
+ath*	at pci?				# Atheros AR5k (802.11a/b/g)
+athn*	at pci?				# Atheros AR9k (802.11a/g/n)
+atw*	at pci?				# ADMtek ADM8211 (802.11)
+bwi*	at pci?				# Broadcom AirForce (802.11b/g)
+wi*	at pci?				# WaveLAN IEEE 802.11DS
+an*	at pci?				# Aironet IEEE 802.11DS
+iwi*	at pci?				# Intel PRO/Wireless 2200BG/2915ABG
+wpi*	at pci?				# Intel PRO/Wireless 3945ABG
+iwn*	at pci?				# Intel WiFi Link 4965/5000/1000/6000
+qwx*	at pci?				# Qualcomm 802.11ax
+qwz*	at pci?				# Qualcomm 802.11be
+ral*	at pci?				# Ralink RT2500/RT2501/RT2600
+rtw*	at pci?				# Realtek 8180
+rtwn*	at pci?				# Realtek 8188CE/8192CE
+pgt*	at pci?				# Prism54 Full-MAC
+malo*	at pci?				# Marvell Libertas
+mbg*	at pci?				# Meinberg Funkuhren radio clocks
+bwfm*	at pci?				# Broadcom FullMAC
+exphy*	at mii?				# 3Com internal PHYs
+inphy*	at mii?				# Intel 82555 PHYs
+iophy*	at mii?				# Intel 82553 PHYs
+icsphy*	at mii?				# ICS 1890 PHYs
+lxtphy*	at mii?				# Level1 LXT970 PHYs
+nsphy*	at mii?				# NS and compatible PHYs
+nsphyter*	at mii?			# NS and compatible PHYs
+qsphy*	at mii?				# Quality Semi QS6612 PHYs
+luphy*	at mii?				# Lucent LU6612 PHY
+mtdphy* at mii?				# Myson MTD972 PHYs
+dcphy*	at mii?				# Digital Clone PHYs
+tqphy*	at mii?				# TDK 78Q212x PHYs
+xmphy*	at mii?				# XaQti XMAC-II PHYs
+nsgphy*	at mii?				# NS gigabit PHYs
+ciphy*	at mii?				# Cicada CS8201 10/100/1000 copper PHY
+gentbi*	at mii?				# Generic 1000BASE-X ten-bit PHY
+etphy*	at mii?				# Agere/LSI ET1011 TruePHY
+jmphy*	at mii?				# JMicron JMP202/JMP211 PHYs
+ipgphy*	at mii?				# IC Plus IP1000A PHYs

@@ -7,7 +7,7 @@ import subprocess
 
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument("--config", choices=("BRINGUP", "SMP", "RAMDISK"), default="BRINGUP")
+parser.add_argument("--config", choices=("BRINGUP", "SMP", "RAMDISK", "DRIVERS"), default="BRINGUP")
 args = parser.parse_args()
 source = root / "upstream/openbsd-8.0/sys/conf/newvers.sh"
 out = root / "build/kernel" / args.config

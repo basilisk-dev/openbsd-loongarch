@@ -178,8 +178,9 @@ bus_space_read_region(8,64)
 static __inline void							      \
 CAT(bus_space_read_raw_region_,n)(bus_space_tag_t bst,			      \
      bus_space_handle_t bsh,						      \
-     bus_addr_t ba, u_int8_t *x, size_t cnt)				      \
+     bus_addr_t ba, void *buffer, size_t cnt)				      \
 {									      \
+	u_int8_t *x = buffer; \
 	cnt /= (n);						      \
 	while (cnt--) {							      \
 		CAT(bus_space_read_raw_multi_,n)(bst, bsh, ba, x, (n));	      \
@@ -229,8 +230,9 @@ bus_space_write_region(8,64)
 static __inline void							      \
 CAT(bus_space_write_raw_region_,n)(bus_space_tag_t bst,			      \
      bus_space_handle_t bsh,						      \
-     bus_addr_t ba, const u_int8_t *x, size_t cnt)		              \
+     bus_addr_t ba, const void *buffer, size_t cnt)		              \
 {									      \
+	const u_int8_t *x = buffer; \
 	cnt /= (n);						      \
 	while (cnt--) {							      \
 		CAT(bus_space_write_raw_multi_,n)(bst, bsh, ba, x, (n));      \

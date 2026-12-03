@@ -452,6 +452,21 @@ primary(struct cpu_info *ci)
     }
     putstr("SMP_IOCSR_OK: full-word remote writes in both directions\n");
     test_remote_eio();
+    /* The scheduler may switch while a pmap mutator holds its lock and
+     * needs sched_lock. Prove the remote switch does not wait for our lock.
+     */
+    unsigned long held_state = loongarch_pmap_lock();
+    switch_command = 1002;
+    loongarch_ipi_send(1, IPI_SWITCH_TEST);
+    unsigned int switch_spins = 0;
+    while (switch_done[1] != 1002 && ++switch_spins < 100000000)
+        CPU_BUSY_CYCLE();
+    __asm__ volatile("dbar 0" ::: "memory");
+    if (switch_done[1] != 1002 ||
+        !loongarch_pmap_remote_active(&switch_maps[0]))
+        panic("address-space switch waited for global pmap lock");
+    loongarch_pmap_unlock(held_state);
+    putstr("SMP_SWITCH_LOCK_OK: remote root switch while pmap lock is held\n");
     /* Every CPU repeatedly uses the same low VA in two different roots.
      * No process fixture substitutes for the production PGDL/ASID switch.
      * Inspect the registry under its lock only after AP acknowledgement.

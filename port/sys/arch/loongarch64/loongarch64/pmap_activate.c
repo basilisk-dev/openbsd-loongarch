@@ -8,9 +8,12 @@
 
 /* ASID zero, full local invalidation at each switch.
  * PGDH always names the shared kernel root. Only PGDL changes here.
- * The shared pmap lock publishes ci_curpm together with the hardware root,
- * allowing destruction to detect remote users without racing a switch.
- * The caller must retain a pmap reference throughout its active lifetime.
+ * The caller retains a pmap reference throughout its active lifetime, so
+ * pm_rootpa cannot change here. Do not take the shared pmap lock: the
+ * scheduler holds sched_lock across this switch, while pmap allocation can
+ * wake waiters and acquire sched_lock. Local IRQ exclusion prevents this CPU
+ * from acknowledging a shootdown midway through the root/flush transition.
+ * Broadcast shootdowns cover all CPUs regardless of their current root.
  * The scheduler must call this after selecting the new current process.
  */
 void
@@ -19,7 +22,7 @@ pmap_switch(pmap_t pm)
 	unsigned long state;
 	paddr_t root;
 
-	state = loongarch_pmap_lock();
+	state = intr_disable();
 	root = pm == pmap_kernel() ? 0 : pm->pm_rootpa;
 
 	if (pm != pmap_kernel() &&
@@ -30,7 +33,7 @@ pmap_switch(pmap_t pm)
 	csr_write(LA_CSR_ASID, 0);
 	loongarch_tlb_flush_all();
 	curcpu()->ci_curpm = pm;
-	loongarch_pmap_unlock(state);
+	intr_restore(state);
 }
 
 void

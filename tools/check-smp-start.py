@@ -103,6 +103,7 @@ for cpus in (2, 4):
         marker = (b'SMP_IRQ_CPU_OK: 128 IPI request/reply rounds through exception dispatch\n'
             if args.interrupts else b'SMP_CPU_OK: mailbox entry and bidirectional IPI\n')
         if args.mapped_entry:
+            assert output.count(b'SMP_SWITCH_LOCK_OK: remote root switch while pmap lock is held\n') == 1, output
             assert output.count(b'SMP_PMAP_SWITCH_OK: user roots, local TLB flush and remote activity\n') == 1, output
             assert output.count(b'SMP_EIO_ACK_OK: AP acknowledges CPU0 MSI banks, preserves other pending bits\n') == 1, output
             assert output.count(b'SMP_IOCSR_OK: full-word remote writes in both directions\n') == 1, output

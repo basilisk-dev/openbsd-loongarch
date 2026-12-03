@@ -6,7 +6,8 @@
 #include <machine/tlb.h>
 
 /* Startup-only registration; pointer and online lifetime are permanent.
- * The shared pmap lock serializes registration, mutations and pmap_switch.
+ * The shared pmap lock serializes registration and mutations. Switching
+ * retains a pmap reference and disables local interrupts; see pmap_activate.c.
  * A conservative broadcast avoids ASID/active-set races during bring-up.
  */
 static struct cpu_info *pmap_cpus[LOONGARCH_MAXCPUS];

@@ -15,5 +15,8 @@ void loongarch_pmap_cpu_register(void);
 /* Caller holds the shared pmap lock. */
 void loongarch_pmap_invalidate(void);
 struct pmap;
+/* Destruction only: the final reference has been released, so no remote
+ * CPU may legitimately start using this pmap. Not an active-set snapshot
+ * for selecting shootdown targets; invalidation always broadcasts. */
 int loongarch_pmap_remote_active(struct pmap *);
 #endif

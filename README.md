@@ -5318,3 +5318,27 @@ after root mount and the harness timed out (`smp-migration-repeat-*`); its QEMU
 process is gone. These are the first full scheduler smoke passes, not reliable
 SMP qualification. The intermittent startup stall still needs diagnosis, and
 sustained VM/scheduler/device stress and release-kernel integration remain.
+
+
+The intermittent SMP root-mount stall was reproduced with live register and
+CPU-state captures (`smp-stall3-registers.log`, `smp-stall3-state.log`). All CPUs
+had acknowledged their current TLB requests. CPU0 held the pmap lock and was
+waiting for sched_lock via wakeup, while a scheduler-held address-space switch
+waited for the pmap lock. This was a lock-order inversion, not a lost IPI.
+
+`pmap_switch` now uses local interrupt exclusion without taking the shared
+pmap lock. The caller retains its pmap reference, protecting the immutable root
+from destruction; root installation and the local flush complete before this
+CPU can acknowledge another shootdown. Mutation invalidations still broadcast
+to all CPUs, independently of the current-root hint. The remote-active check
+is a final-reference destruction safeguard, not a general active-set snapshot.
+This supersedes the earlier checkpoint describing switch serialization under
+the shared pmap lock.
+
+A new mapped-entry regression holds the global pmap lock on CPU0 while CPU1
+must complete a production root switch; it passes with two and four KVM CPUs
+(`smp-switch-lock-entry-validation.log`). The UP bootstrap suite passes
+(`smp-switch-lock-probe-validation.log`). Three consecutive full four-CPU SMP
+boots passed shell startup, static/shared crypto, disk sync and poweroff
+(`smp-switch-lock-{1,2,3}-validation.log`). Sustained parallel CPU/VM and device
+stress remain required; installed GENERIC and release sets are still UP.

@@ -481,3 +481,15 @@ directory. A valid expanded export produced a dynamically sized FFS update
 image whose kernel, relink archive and native EFI loader matched their source
 bytes after extraction. The disposable test image was removed. These are
 packaging checks, not a new completed release-set build.
+
+### Input choice for the consistent world rebuild
+
+A read-only audit of `compiler-rounding-result.img`, the current compiler job's
+input, found native m4/lex but no `/usr/bin/perl`, Perl Config module or
+`/usr/bin/makeinfo`. Do not apply the `--native-tools` world payload blindly to
+that compiler-only checkpoint. Its eventual output must still be audited after
+the compiler/runtime gates complete. The intended next input is the completed
+`world-clean-native-result.img`, with the corrected compiler/linker and matching
+runtime imported and checked before the full clean build. Preserve its existing
+native prerequisite utilities. The prepared world payload changes source and
+build scripts; it does not itself import a newly completed compiler binary.

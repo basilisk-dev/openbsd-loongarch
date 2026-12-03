@@ -705,3 +705,28 @@ This closes the native installer-kernel rebuild pending above, but retains
 the earlier native installer programs and filesystem. It is development media,
 not qualification of refreshed final release sets or the pending consistent
 compiler/world build. No physical hardware validation is implied.
+
+## Native expanded GENERIC.MP export
+
+`generic-mp-expanded-native` completed native compilation/linking under the
+release configuration name, verified entry/main and up-to-date status, archived
+the relink objects, synced and shut down. The runner exited zero and saved
+`build/generic-mp-expanded-native-result.img`. Export reconstructed the exact
+1,526 required relink objects into
+`build/generic-mp-expanded-native-export/{bsd,kernel.tgz,SHA256}`. SHA256:
+
+* bsd: `50b6ef75e6b89ad27d6c7c85297935be86e92bc7c8770b33cf06a96e58e3cae1`
+* kernel.tgz: `25b6a67d5971f809bdf7ed874125396a26f67e5d0233910f5abf0acf46de126d`
+
+The saved-source audit matches 161 current kernel overlay files. The only
+difference is RAMDISK's later Realtek attachment update; that configuration
+is not included in GENERIC.MP. The exported kernel passed the actual EFI
+symbol-copy bounds check with 19,422,928 retained symbol bytes.
+
+Installation is running on a fresh copy of the previously qualified installed
+runtime, `build/installed-generic-expanded.img`. Its ESP contains verified
+native EFI loader copies at both fallback and OpenBSD paths. The update also
+refreshes `/usr/mdec`, installs the matching kernel/archive and runs relinking.
+Log prefix: `installed-generic-expanded-update`. Boot and SMP/PF/NFS/symbol/
+relink checks of this release-named kernel remain pending; the earlier
+DRIVERS.GPU results do not substitute for this gate.

@@ -1,5 +1,7 @@
 #!/bin/sh
 set -eu
+jobs=${COMPILER_JOBS:-2}
+case $jobs in 1|2|4) ;; *) echo "invalid COMPILER_JOBS" >&2; exit 1 ;; esac
 PATH=/bin:/sbin:/usr/bin:/usr/sbin
 export PATH MAKECONF=/etc/world-mk.conf
 mount -u -w /
@@ -13,7 +15,7 @@ dev_mkdb
 for name in tsort nm mktemp sort join lorder; do
     cd /usr/src/usr.bin/$name
     make obj
-    make -j 2 NOMAN=yes all
+    make -j "$jobs" NOMAN=yes all
     make NOMAN=yes install
 done
 for name in tsort nm mktemp sort join lorder sed ar ranlib; do
@@ -22,7 +24,7 @@ done
 printf 'COMPILER_ARCHIVE_TOOLS_OK: native archive-ordering prerequisites installed\n'
 /bin/sh /etc/clang-resource-install.sh
 cd /usr/src/gnu/usr.bin/clang
-make -j 2 obj
+make -j "$jobs" obj
 if test "${COMPILER_SELF_REBUILD:-0}" = 1; then
     # Consume a completed first-stage native build before removing its objects.
     compiler_obj=$(cd clang && make -V .OBJDIR)
@@ -44,7 +46,7 @@ if test "${COMPILER_SELF_REBUILD:-0}" = 1; then
     (cd /usr/src/bin/md5 && make obj && make NOMAN=yes all && make NOMAN=yes install)
     sha256 /usr/bin/cc /usr/bin/c++ /usr/bin/ld
     printf 'COMPILER_SELF_HOST_OK: installed exact first-stage native compiler and linker\n'
-    make -j 2 cleandir
+    make -j "$jobs" cleandir
     find /usr/obj/gnu/usr.bin/clang -type f \( -name '*.o' -o -name '*.a' \) > /tmp/compiler-old-objects
     test ! -s /tmp/compiler-old-objects
     test ! -e "$compiler_obj/clang"
@@ -61,7 +63,7 @@ for archive in /usr/src/gnu/usr.bin/clang/lib*/obj/lib*.a; do
         rm "$archive"
     fi
 done
-make -j 2 CC=/usr/bin/cc CXX=/usr/bin/c++ LD=/usr/bin/ld all
+make -j "$jobs" CC=/usr/bin/cc CXX=/usr/bin/c++ LD=/usr/bin/ld all
 printf 'COMPILER_BUILD_OBJECTS_OK: release compiler subtree built in OpenBSD\n'
 compiler_obj=$(cd clang && make -V .OBJDIR)
 linker_obj=$(cd lld && make -V .OBJDIR)
@@ -105,6 +107,9 @@ for optimization in 0 2; do
     /tmp/rounding-builtin-check-static
 done
 printf 'COMPILER_ROUNDING_OK: native rounding query/set preserve unrelated FCSR fields\n'
+if test "${COMPILER_REBUILD_RUNTIME:-0}" = 1; then
+    /bin/sh /etc/compiler-runtime-build.sh "$compiler_obj/clang" "$linker_obj/ld.lld"
+fi
 /bin/sh /etc/compiler-runtime-check.sh "$compiler_obj/clang" "$linker_obj/ld.lld"
 printf 'COMPILER_BUILD_OK: native compiler subtree and linked runtime check passed\n'
 if test "${COMPILER_SELF_REBUILD:-0}" = 1; then

@@ -50,6 +50,7 @@ parser.add_argument('--save-image', type=Path, help='preserve the final disk, in
 parser.add_argument('--library-sources', '--source-image', dest='library_sources', type=Path, help='read-only source/update disk for native builds')
 parser.add_argument('--native-kernel-config', choices=('BRINGUP', 'RAMDISK', 'GENERIC', 'GENERIC.MP'), default='BRINGUP', help='expected configuration for a native kernel build')
 parser.add_argument('--require-perl-export', action='store_true', help='also require a packaged native Perl runtime')
+parser.add_argument('--require-compiler-runtime', action='store_true', help='require native runtime rebuild and TLS/C++/cache qualification')
 parser.add_argument('--require-compiler-self-rebuild', action='store_true', help='also require native compiler installation and clean self-rebuild evidence')
 parser.add_argument('--require-libc-jump', action='store_true', help='also require native libc FPU jump regressions')
 library_checks = parser.add_mutually_exclusive_group()
@@ -90,6 +91,8 @@ if args.kernel_irqchip == 'off' and args.accel != 'kvm':
     parser.error('--kernel-irqchip off requires --accel kvm')
 if args.require_libc_jump and not args.require_native_libc:
     parser.error('--require-libc-jump requires --require-native-libc')
+if args.require_compiler_runtime and not args.require_native_compiler:
+    parser.error('--require-compiler-runtime requires --require-native-compiler')
 if args.require_compiler_self_rebuild and not args.require_native_compiler:
     parser.error('--require-compiler-self-rebuild requires --require-native-compiler')
 network_interface = {'virtio': 'vio0', 'e1000': 'em0', 'e1000e': 'em0',
@@ -644,6 +647,9 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                     assert marker in output, output
                 assert b'INSTALLER_ASSEMBLY_FAILED:' not in output, output
             elif args.require_native_compiler:
+                if args.require_compiler_runtime:
+                    for marker in (b'COMPILER_RUNTIME_BUILT:', b'MESA_TLS_OK:', b'CXX_DLOPEN_OK:', b'CXX_LINKED_OK:', b'CACHE_SYNC_OK:', b'COMPILER_RUNTIME_OK:'):
+                        assert marker in output, 'missing native compiler runtime check: ' + repr(marker)
                 if args.require_compiler_self_rebuild:
                     for marker in (b'COMPILER_SELF_HOST_OK:', b'COMPILER_CLEAN_OK:', b'COMPILER_SELF_REBUILD_OK:'):
                         assert marker in output, output

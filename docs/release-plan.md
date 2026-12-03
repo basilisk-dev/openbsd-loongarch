@@ -367,3 +367,31 @@ audit above. It does not contain the newer compiler runtime gate, default
 emulated-TLS correction, or clear-cache overlay. Preserve this completed
 native build as an input to current-source consolidation; its success does
 not qualify the final compiler/runtime or release.
+
+Current-source consolidation is running from a private copy of that completed
+disk, using `compiler-current-native-updates.img`, four KVM CPUs, userspace
+interrupt-controller emulation, and 16 GiB RAM. The native compiler update
+builder now accepts `--jobs 4 --self-rebuild --rebuild-runtime`. The guest
+installs the completed native compiler/linker, cleans compiler objects, and
+rebuilds the current sources with that native first stage. Update files are
+touched after copying to prevent preserved source timestamps from causing
+incremental runs to reuse newer objects from older source content.
+
+The optional runtime rebuild uses the newly built compiler and linker with
+fresh private object directories to rebuild compiler-rt, all C++ runtime
+variants, and the loader. It retains the previous runtime in a backup archive
+before installation. The existing TLS, C++ late-dlopen/shared/static, and
+instruction-cache checks follow installation; the host's
+`--require-compiler-runtime` option requires their success markers as well as
+the native runtime-build marker. This mode has passed syntax, invalid-option,
+and update-image extraction checks; its native build and runtime results are
+still pending. The update image matches all 24 current GNU overlay files,
+all eight loader overlay files, the generated Clang driver, and the exact
+build/check scripts.
+
+The run's log is `build/compiler-current-native-test.log`; its eventual saved
+disk is `build/compiler-current-native-result.img`. The first-stage compiler
+predates default emulated TLS, so libraries compiled by that first stage are
+not proof of a fully emulated-TLS compiler subtree. A subsequent consistent
+build with the corrected compiler remains necessary for final release
+qualification, alongside the complete world and installation checks.

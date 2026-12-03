@@ -895,3 +895,15 @@ plus byte comparison into a directory, retaining the absent-file record.
 `compiler-runtime-copy-recovery` retries from the unchanged staging checkpoint;
 its KVM run must still pass runtime validation. The failed installation-only
 checkpoint and log are preserved. No runtime compilation is repeated.
+
+The copy-based recovery installed and compared all nine runtime artifacts,
+rebuilt/relinked the compiler tools, and passed native C/C++ and all four
+rounding checks. The TLS fixture then stopped because the reduced compiler
+root lacks `machine`. The compiler bootstrap prerequisite loop now builds
+upstream `usr.bin/arch`, whose install creates the `machine` hard link, and
+checks that command before proceeding. Shell syntax and diff checks pass.
+`compiler-runtime-machine-recovery` will retry from the unchanged staging
+checkpoint with this prerequisite fix; runtime test success is still pending.
+The prior failed log is preserved. The destination world-image preflight also
+confirmed all eleven import destinations and native prerequisite programs are
+present (`compiler-world-import-preflight.json`).

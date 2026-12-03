@@ -12,13 +12,13 @@ mkdir -p /usr/obj /var/run
 dev_mkdb
 # bsd.lib.mk invokes these inside command substitution; missing tools can
 # otherwise produce an empty archive without failing the library make.
-for name in tsort nm mktemp sort join lorder; do
+for name in tsort nm mktemp sort join lorder arch; do
     cd /usr/src/usr.bin/$name
     make obj
     make -j "$jobs" NOMAN=yes all
     make NOMAN=yes install
 done
-for name in tsort nm mktemp sort join lorder sed ar ranlib; do
+for name in tsort nm mktemp sort join lorder sed ar ranlib machine; do
     command -v "$name" > /dev/null
 done
 printf 'COMPILER_ARCHIVE_TOOLS_OK: native archive-ordering prerequisites installed\n'

@@ -674,3 +674,34 @@ DHCP/TLS/digest checks successfully and shut down cleanly
 (`installer-rtl8139-efi-network`). This combines a cross-built RAMDISK kernel
 with native installer programs and the native EFI loader; native installer-kernel
 rebuilding and final release integration remain pending.
+
+## Native installer kernel and EFI media
+
+`ramdisk-nic-native` completed the RAMDISK build with native BSD make/compiler,
+verified its entry/main and embedded-root symbols, and saved
+`build/ramdisk-nic-native-result.img` after synced shutdown. The extracted
+LoongArch ELF has SHA256
+`e1ba956b6cb680dce749e097fb3e6e4fb4980d502d4478fde7e7a41fd57c439f`.
+The saved RAMDISK configuration, bootinfo, machdep and bus_dma sources match the
+current overlays exactly. Embedding the retained native installer filesystem
+and extracting it again produced identical filesystem bytes.
+
+The resulting `build/bsd.installer-nic.native` has SHA256
+`09e7f559d9c3cd718f193c246642852572a32493f04af8492bc725d6e8ee4f3b`.
+All four direct KVM NIC tests passed DHCP, untrusted-certificate rejection,
+trusted HTTPS retrieval and the 256 KiB payload digest; logs are
+`installer-native-{rtl8139,virtio,e1000,e1000e}-network`.
+
+`installer-native-nic-media` assembled and checked a 64 MiB GPT/FAT16/FFS1
+image with the native EFI loader and native installer kernel. The exported
+`build/installer-miniroot80-nic-native.img` has SHA256
+`57836c38f7ff2edd468772d554f92296aa18cba2729cb5914fc53b2f71e499b6`.
+Its RTL8139 EFI network check passed, and a separate boot passed GPT/ESP
+preparation, FFS2 creation, loader hash verification and fsck on a disposable
+target. Both guests shut down cleanly. Logs are
+`installer-native-rtl8139-efi-network` and `installer-native-nic-disk`.
+
+This closes the native installer-kernel rebuild pending above, but retains
+the earlier native installer programs and filesystem. It is development media,
+not qualification of refreshed final release sets or the pending consistent
+compiler/world build. No physical hardware validation is implied.

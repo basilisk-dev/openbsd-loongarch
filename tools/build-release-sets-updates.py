@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """Prepare installation archive generation for a successfully staged guest disk."""
 import argparse
+import hashlib
 from pathlib import Path
+import re
 import shutil
 import subprocess
 
@@ -17,6 +19,27 @@ if bool(args.kernel_export) != bool(args.loader):
     parser.error("refresh requires both --kernel-export and --loader")
 if args.headers and not args.kernel_export:
     parser.error("--headers requires a refreshed kernel and loader")
+if args.kernel_export:
+    # The exporter writes this manifest only after both matching artifacts
+    # have been produced. Validate before replacing any staging directory.
+    try:
+        hashes = {}
+        for line in (args.kernel_export/'SHA256').read_text().splitlines():
+            match = re.fullmatch(r'SHA256 \((bsd|kernel\.tgz)\) = ([0-9a-f]{64})', line)
+            if not match or match[1] in hashes:
+                raise ValueError('invalid or duplicate kernel export checksum entry')
+            hashes[match[1]] = match[2]
+        if set(hashes) != {'bsd', 'kernel.tgz'}:
+            raise ValueError('kernel export manifest must cover bsd and kernel.tgz')
+        for name, expected in hashes.items():
+            digest = hashlib.sha256()
+            with (args.kernel_export/name).open('rb') as stream:
+                for chunk in iter(lambda: stream.read(1024 * 1024), b''):
+                    digest.update(chunk)
+            if digest.hexdigest() != expected:
+                raise ValueError('kernel export checksum mismatch: '+name)
+    except (OSError, UnicodeError, ValueError) as error:
+        parser.error(str(error))
 log = args.stage_log.read_bytes()
 for marker in (b'RELEASE_KERNEL_RELINK_OK:', b'RELEASE_STAGE_OK:',
                b'syncing disks... done', b'Attempting to power down...'):

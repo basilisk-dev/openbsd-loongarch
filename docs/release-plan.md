@@ -466,3 +466,18 @@ This is prepared input, not completed world-build evidence. The corrected
 compiler/runtime build must finish and pass its gates before this payload is
 used for the consistent native world rebuild. Existing release archives still
 need to be regenerated and validated through fresh installation and upgrade.
+
+### Kernel export integrity during set refresh
+
+`build-release-sets-updates.py --kernel-export` now requires the exporter's
+SHA256 manifest covering exactly `bsd` and `kernel.tgz`, without duplicates or
+malformed entries. Both file digests must match before staging is modified.
+This catches stale or changed artifacts; it does not replace the native build
+and matching-object checks performed by the kernel exporter.
+
+Validation rejected missing/incomplete/duplicate/malformed manifests, a changed
+kernel and a changed relink archive while preserving the existing staging
+directory. A valid expanded export produced a dynamically sized FFS update
+image whose kernel, relink archive and native EFI loader matched their source
+bytes after extraction. The disposable test image was removed. These are
+packaging checks, not a new completed release-set build.

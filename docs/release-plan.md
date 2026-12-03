@@ -395,3 +395,21 @@ predates default emulated TLS, so libraries compiled by that first stage are
 not proof of a fully emulated-TLS compiler subtree. A subsequent consistent
 build with the corrected compiler remains necessary for final release
 qualification, alongside the complete world and installation checks.
+
+### Earlier native compiler self-rebuild completed
+
+`build/compiler-self-rebuild-digest-test.log` records completion of the full
+compiler subtree, native Clang and LLD 22.1.6 targeting
+`loongarch64-unknown-openbsd8.0`, runnable C and C++ containers/exception
+checks, and `COMPILER_SELF_REBUILD_OK` after the clean rebuild with the
+first-stage native compiler. The guest synchronized its disks and powered
+down; the host harness exited zero and saved
+`build/compiler-self-rebuild-fixed-result.img` (64 GiB logical size).
+Its QEMU and supervisor have exited.
+
+This establishes native self-hosting for the older update media audited
+above. It does not qualify the newer default emulated-TLS, instruction-cache,
+or runtime-build changes. The four-CPU current-source compiler/runtime
+rebuild and the clean world build remain in progress; consistent final
+compiler libraries, release staging, and final install/runtime validation
+remain required.

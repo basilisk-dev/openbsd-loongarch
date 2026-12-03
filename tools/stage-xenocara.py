@@ -12,6 +12,50 @@ FILES = ('xserver/configure.ac', 'xserver/configure',
          'xserver/hw/xfree86/os-support/bsd/Makefile.in')
 
 
+def source_path(name):
+    """Return the release input supplying an output's contents/mode."""
+    return SOURCE/name.replace('generic64_video', 'arm64_video').replace(
+        '/md.loongarch64', '/md.riscv64')
+
+
+def set_lists():
+    # The default LoongArch build selects software Mesa and wsfb. Keep all
+    # common GL/DRI, libdrm, server and input files; omit only explicitly
+    # unselected Radeon/Vulkan and video-DDX outputs. Expanding those build
+    # selections requires expanding these lists and native inventory checks.
+    excluded = {'xbase': {
+        './usr/X11R6/lib/libvulkan_radeon.so',
+        './usr/X11R6/share/vulkan/icd.d/radeon_icd.riscv64.json'}, 'xserv': set()}
+    for name in ('r300_dri', 'r600_dri', 'r600_drv_video',
+                 'radeonsi_dri', 'radeonsi_drv_video'):
+        excluded['xserv'].add('./usr/X11R6/lib/modules/dri/'+name+'.so')
+    for name, extensions in (('amdgpu', ('so',)), ('ati', ('la', 'so')),
+                             ('radeon', ('la', 'so')), ('wsudl', ('la', 'so'))):
+        excluded['xserv'].add('./usr/X11R6/man/man4/'+name+'.4')
+        for ext in extensions:
+            excluded['xserv'].add('./usr/X11R6/lib/modules/drivers/'+name+'_drv.'+ext)
+    for name in ('amdgpu', 'radeon'):
+        excluded['xserv'].add('./usr/X11R6/share/X11/xorg.conf.d/10-'+name+'.conf')
+    outputs, inputs = {}, {}
+    for name in ('driver/Makefile', 'lib/mesa/mk/config.mk'):
+        original = (SOURCE/name).read_bytes()
+        if b'loongarch' in original.lower():
+            raise RuntimeError(f'{name}: review new architecture selection against set lists')
+        inputs[name] = hashlib.sha256(original).hexdigest()
+    for group in ('xbase', 'xetc', 'xfont', 'xserv', 'xshare'):
+        name = 'distrib/sets/lists/'+group+'/md.riscv64'
+        original = (SOURCE/name).read_bytes()
+        lines = original.decode().splitlines()
+        omitted = excluded.get(group, set())
+        if not omitted.issubset(lines) or len(lines) != len(set(lines)):
+            raise RuntimeError(f'{name}: unexpected release set inventory')
+        result = [line for line in lines if line not in omitted]
+        outputs[name.replace('md.riscv64', 'md.loongarch64')] = (
+            ''.join(line+'\n' for line in result)).encode()
+        inputs[name] = hashlib.sha256(original).hexdigest()
+    return outputs, inputs
+
+
 def adaptations():
     outputs = {}
     inputs = {}
@@ -44,6 +88,9 @@ def adaptations():
     # initializes PCI/console access without architecture-specific operations.
     outputs[backend.replace('arm64_video', 'generic64_video')] = original
     inputs[backend] = hashlib.sha256(original).hexdigest()
+    lists, list_inputs = set_lists()
+    outputs.update(lists)
+    inputs.update(list_inputs)
     return outputs, inputs
 
 
@@ -67,9 +114,7 @@ def apply_script(outputs, inputs):
             lines += [f'if test -e "$source/{name}"; then',
                       f'  test "$(sha256 -q "$source/{name}")" = {digest}', 'fi']
     for name in outputs:
-        original = SOURCE/name
-        if not original.exists():
-            original = SOURCE/name.replace('generic64_video', 'arm64_video')
+        original = source_path(name)
         mode = original.stat().st_mode & 0o777
         lines += [f'mkdir -p "$source/{Path(name).parent}"',
                   f'install -m {mode:o} "$overlay/{name}" "$source/{name}"']
@@ -91,9 +136,7 @@ def main():
         target = output/name
         target.parent.mkdir(parents=True, exist_ok=True)
         target.write_bytes(data)
-        original = SOURCE/name
-        if not original.exists():
-            original = SOURCE/name.replace('generic64_video', 'arm64_video')
+        original = source_path(name)
         target.chmod(original.stat().st_mode & 0o777)
     (output/'apply.sh').write_text(apply_script(outputs, inputs))
     (output/'apply.sh').chmod(0o755)

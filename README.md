@@ -5576,3 +5576,24 @@ It requires GENERIC.MP and the expected online CPU count. Shell syntax passed;
 `installed-mp-stress-*` is running on the installed SMP test root with four KVM
 CPUs. Completion and sustained-stress success are still pending. The Xenocara
 application/driver build continues on its separate root and /usr images.
+
+
+Xenocara staging now supplies all five `md.loongarch64` set manifests. They
+retain the release's RISC-V64 common X/GL/DRI/libdrm/server/input inventory,
+with explicit omissions for Radeon/Vulkan Mesa outputs and video DDX modules
+not selected by the current upstream LoongArch defaults. This describes the
+current wsfb/software-rendering build; it does not qualify physical GPU support
+or remove the broader driver goal. Driver/Mesa selection files are included
+in source-integrity checks; a new architecture selector requires list review.
+Future driver enablement must update both build selections and set manifests.
+
+The staging test runs upstream gensetlist for each LoongArch set, rejects
+unsafe/duplicate entries and checks essential Xorg/wsfb/GLX files. Current
+combined MI+MD path counts: xbase 881, xetc 39, xfont 1214, xserv 78 and
+xshare 3403. All staging, architecture-selection and barrier-codegen checks
+passed; eleven files are now staged. This is not an installed-inventory or
+release-set pass: native installation/staging must still be compared against
+the manifests without ignoring missing or extra files. Native overlay-integrity
+payload prepared at `build/xenocara-sets-overlay-payload`; execution pending
+an available test guest. The existing application build has not yet applied
+these newly prepared manifest files.

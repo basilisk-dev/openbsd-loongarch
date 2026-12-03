@@ -2,7 +2,9 @@
 """Check the staged Xorg selector and preservation of pristine release inputs."""
 import hashlib
 import json
+import os
 import re
+import shutil
 from pathlib import Path
 import subprocess
 import tempfile
@@ -18,6 +20,22 @@ with tempfile.TemporaryDirectory(prefix='xenocara-stage-') as tmp:
         assert actual == digest, f'upstream modified: {name}'
     for name, digest in manifest['overlay_sha256'].items():
         assert hashlib.sha256((output/name).read_bytes()).hexdigest() == digest
+    sets = Path(tmp)/'sets'
+    shutil.copytree(root/'upstream/xenocara-8.0/distrib/sets', sets)
+    for group in ('xbase', 'xetc', 'xfont', 'xserv', 'xshare'):
+        name = f'lists/{group}/md.loongarch64'
+        shutil.copyfile(output/'distrib/sets'/name, sets/name)
+        result = subprocess.check_output(['sh', 'gensetlist', group], cwd=sets,
+                                        env=dict(os.environ, MACHINE='loongarch64'), text=True)
+        paths = result.splitlines()
+        assert paths and all(path.startswith('./') and '..' not in path.split('/')
+                             for path in paths)
+        assert len(paths) == len(set(paths)), f'duplicate entries in {group}'
+        if group == 'xserv':
+            for path in ('bin/Xorg', 'lib/modules/drivers/wsfb_drv.so',
+                         'lib/modules/dri/swrast_dri.so', 'lib/modules/extensions/libglx.so'):
+                assert './usr/X11R6/'+path in paths
+        print(f'{group}: upstream gensetlist produced {len(paths)} unique paths')
     configure = output/'xserver/configure'
     subprocess.run(['sh', '-n', str(configure)], check=True)
     text = configure.read_text()

@@ -60,6 +60,12 @@ keyboard-type diagnostic. Xorg's separate auto-configuration probe still reports
 that aggregate `/dev/wskbd` is unavailable; the configured `/dev/wskbd0` path
 delivered the tested events. The next run, `xorg-glx-native-*`, also exercises
 the existing GLX context/drawing/readback test against real Xorg.
+That run completed successfully: Mesa 25.0.7 llvmpipe using LLVM 22.1.6 created
+a direct OpenGL 4.5 context and passed all RGB pixel checks, followed by Xorg
+input events, X11 readback, host scanout and clean shutdown. Evidence:
+`build/xorg-glx-native-{test,validation}.log` and
+`build/xorg-glx-native-{kernel,xorg}.png`. This qualifies software rendering on
+the tested QEMU virtio framebuffer, not physical GPU acceleration.
 These changes remain confined to the Xenocara checkpoint; full compiler/base
 rebuild and release integration are still required.
 

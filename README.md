@@ -15,6 +15,22 @@ module loading reported unresolved shadow functions. Xvfb success does not
 cover these dynamically loaded Xorg paths. The failed guest was shut down
 cleanly; its diagnostics remain in `/usr/obj/xorg-frame.dGj7ltZz`.
 
+The Xorg module failures were traced to stale runtime artifacts on the Xenocara
+guest. Disassembly of its loader showed unconditional eager PLT relocation;
+the previously qualified native loader supports lazy binding. LLVM's native
+TLS relocations were confined to CrashRecoveryContext, Parallel and TimeProfiler.
+Those three objects were rebuilt with the corrected native compiler and the
+library relinked with the existing clear-cache fix. The candidate has no TLS
+program header and passed an explicit `dlopen(RTLD_NOW)` check. The same check
+passed after installing it together with the qualified native loader and its
+matching relink archive (`build/llvm-xorg-runtime-install-test.log`), followed
+by clean shutdown. Rollback copies remain under
+`/usr/obj/llvm-xorg-runtime.Qf8JYvgd/backup`. The first load probe omitted libm;
+adding the dependency corrected the probe before any runtime was installed.
+Fresh-boot real Xorg validation is now running as `xorg-frame-runtime-*`.
+These changes remain confined to the Xenocara checkpoint; full compiler/base
+rebuild and release integration are still required.
+
 Work in progress. **This is an installable development port, not a finished
 release. Compiler reproducibility checks, SMP and full driver support are unfinished.** Release init runs as PID 1 and starts release ksh on the
 serial console. The kernel and EFI loader have also been built inside OpenBSD

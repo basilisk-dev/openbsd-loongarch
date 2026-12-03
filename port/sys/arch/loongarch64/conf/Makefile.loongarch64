@@ -56,12 +56,13 @@ INCLUDES=-nostdinc -I. -Imachine -I$S -I$S/arch \
     -I$S/dev/pci/drm/amd/display/dc/resource \
     -I$S/dev/pci/drm/amd/display/modules/inc \
     -I$S/dev/pci/drm/amd/display/modules/hdcp \
-    -I$S/dev/pci/drm/amd/display/dmub/inc
+    -I$S/dev/pci/drm/amd/display/dmub/inc \
+    -I$S/dev/pci/drm/i915
 CPPFLAGS=${INCLUDES} ${IDENT} ${PARAM} -D_KERNEL -MD -MP
 CFLAGS=-march=loongarch64 -mabi=lp64d -mno-relax -ffreestanding \
     -fno-stack-protector -fno-pic -fno-pie -O2 -gdwarf-4 \
     -Wall -Werror -Wno-pointer-sign -Wno-unused-but-set-variable \
-    -Wno-constant-conversion -Wno-address-of-packed-member
+    -Wno-constant-conversion -Wno-address-of-packed-member -Wno-gnu-folding-constant
 C_ONLY_FLAGS=-Xclang -no-implicit-float -fno-vectorize -fno-slp-vectorize
 NORMAL_C=${CC} ${CPPFLAGS} ${CFLAGS} ${C_ONLY_FLAGS} -c $< -o $@
 NORMAL_S=${CC} ${CPPFLAGS} ${CFLAGS} -D_LOCORE -c $< -o $@

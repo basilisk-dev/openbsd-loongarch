@@ -6,3 +6,12 @@ wsdisplay* at radeondrm?
 amdgpu* at pci?
 drm* at amdgpu?
 wsdisplay* at amdgpu?
+
+# Additional PCI display candidates; architecture dependencies under audit.
+vga* at pci?
+wsdisplay* at vga?
+tga* at pci?
+wsdisplay* at tga?
+inteldrm* at pci?
+drm* at inteldrm?
+wsdisplay* at inteldrm?

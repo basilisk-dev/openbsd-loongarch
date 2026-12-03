@@ -223,3 +223,17 @@ gentbi*	at mii?				# Generic 1000BASE-X ten-bit PHY
 etphy*	at mii?				# Agere/LSI ET1011 TruePHY
 jmphy*	at mii?				# JMicron JMP202/JMP211 PHYs
 ipgphy*	at mii?				# IC Plus IP1000A PHYs
+
+# Remaining PCI/USB network attachments from upstream files declarations.
+mtd* at pci?
+vte* at pci?
+tl* at pci?
+nxe* at pci?
+nep* at pci?
+wb* at pci?
+ste* at pci?
+ipw* at pci?
+nge* at pci?
+lge* at pci?
+mwx* at pci?
+uaq* at uhub?

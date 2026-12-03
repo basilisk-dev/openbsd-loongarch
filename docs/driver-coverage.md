@@ -1,6 +1,6 @@
 # LoongArch driver coverage
 
-The expansion is in progress. `DRIVERS` includes `GENERIC.MP` and adds 217
+The expansion is in progress. The first tested `DRIVERS` configuration includes `GENERIC.MP` and adds 217
 attachments selected from the pristine OpenBSD 8.0 riscv64 USB/PCI configuration
 and amd64 PCI networking/MII configuration. An attachment is not necessarily a
 unique driver. This is a validation kernel, not yet the release default.
@@ -106,3 +106,44 @@ Validated cross-kernel SHA256: `8fa5b8a8a32642b6456d69a513097e0d750861a2d3da0fca
 
 Other graphics drivers, non-PCI network attachments, native builds and broader
 regressions remain pending. No complete exclusion inventory is claimed yet.
+
+## Additional networking and display audit (incomplete)
+
+`tools/audit-network-drivers.py --output docs/network-driver-audit.csv` scans
+upstream network device and attachment declarations, including architecture
+configuration files. It inventories 189 attachments; 117 are now present in the
+candidate configurations. No declared PCI or USB (`uhub`) network attachment is
+missing. This is declaration coverage, not 117 working drivers. The other 72
+attachments remain pending bus/platform dependency investigation. Per-attachment
+source locations are recorded; no final exclusion is inferred automatically.
+
+Twelve further PCI/USB attachments have been added to `DRIVERS`: mtd, vte, tl,
+nxe, nep, wb, ste, ipw, nge, lge, mwx, and uaq. The expanded configuration is
+not yet buildable: tl/wb/ste/nge/lge use the missing `vtophys` interface. Their
+DMA usage must be investigated for addressability and mapping correctness before
+merely introducing an address conversion. vte/nxe/nep/ipw/mwx/uaq objects compile;
+that is not full-kernel or hardware validation.
+
+`DRIVERS.GPU` now also investigates VGA, TGA and Intel DRM. VGA and TGA objects
+compile after correcting TGA's misleading indentation without changing the
+unconditional font unlock. Intel's include path and architecture header
+self-containment are fixed. The non-x86 i915 copy path declines streaming-copy
+acceleration and uses exact-length `memcpy` for unaligned copies; a host test
+compiled the actual adapted functions and checked lengths 0..31, surrounding
+canaries, no writes on declined acceleration and the NULL/zero capability query.
+The x86 path remains guarded and retains its upstream implementation.
+
+Intel DRM still fails on x86-specific cache controls, PAT/page-table flags,
+legacy I/O, atomic user-copy helpers, ACPI references and AGP/ISA dependencies.
+DG1/DG2 device IDs are present upstream, so these failures are not sufficient to
+classify the entire Intel driver as inherently incompatible. Investigate and
+adapt portable paths before deciding any final exclusion. No physical Intel GPU
+support is claimed. The normal kernel warning settings are retained; the added
+`-Wno-gnu-folding-constant` matches upstream arm64's handling of kernel build-time
+assertions.
+
+The earlier validated Radeon/AMDGPU ELF is preserved at
+`build/bsd.drivers-radeon-amdgpu-tested` with the SHA256 recorded above. Its boot
+results do not validate this newer expanded candidate. The source compiler log
+now describes the newer failed attempt, not the earlier successful 1460-object
+build. Existing release configurations remain separate.

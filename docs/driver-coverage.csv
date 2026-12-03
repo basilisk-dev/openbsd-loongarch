@@ -264,3 +264,22 @@ wsdisplay,radeondrm,DRIVERS.GPU,cross-compiled and linked,not tested on correspo
 amdgpu,pci,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU,not validated
 drm,amdgpu,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU,not validated
 wsdisplay,amdgpu,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU,not validated
+mtd,pci,DRIVERS,candidate; full build pending,not tested,not validated
+vte,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+tl,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not validated
+nxe,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+nep,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+wb,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not validated
+ste,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not validated
+ipw,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+nge,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not validated
+lge,pci,DRIVERS,compile failure: missing vtophys DMA interface,not tested,not validated
+mwx,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+uaq,uhub,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+vga,pci,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
+wsdisplay,vga,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
+tga,pci,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
+wsdisplay,tga,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
+inteldrm,pci,DRIVERS.GPU,compile failures: x86 platform dependencies,not tested,not validated
+drm,inteldrm,DRIVERS.GPU,compile failures: x86 platform dependencies,not tested,not validated
+wsdisplay,inteldrm,DRIVERS.GPU,compile failures: x86 platform dependencies,not tested,not validated

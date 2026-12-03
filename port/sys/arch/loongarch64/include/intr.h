@@ -33,6 +33,8 @@
 #define __USE_MI_SOFTINTR
 #include <sys/softintr.h>
 #ifndef _LOCORE
+#include <sys/types.h>
+#include <machine/cpufunc.h>
 #include <sys/queue.h>
 struct cpu_info;
 struct interrupt_controller {

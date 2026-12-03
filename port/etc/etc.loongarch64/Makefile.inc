@@ -1,4 +1,4 @@
-# LoongArch64 release artifacts. GENERIC.MP awaits SMP support.
+# LoongArch64 release artifacts; kernel selection is handled by release staging.
 bootblocks:
 	cp -p ${DESTDIR}/usr/mdec/BOOTLOONGARCH64.EFI ${RELEASEDIR}
 

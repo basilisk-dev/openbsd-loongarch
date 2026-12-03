@@ -47,5 +47,9 @@ done
 '''
 (stage/'check.sh').write_text('#!/bin/sh\nset -eu\n' + prepare +
                              'exec /bin/sh /mnt/release-sets.sh\n')
+# Expanded kernels and their relink objects can exceed the old 64 MiB disk.
+size = sum(p.stat().st_size for p in stage.rglob('*')
+           if p.is_file() and not p.is_symlink())
+size_mib = max(64, (size * 2 + (1 << 20) - 1) // (1 << 20))
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),
-                '--output', str(args.output), '--size-mib', '64'], check=True)
+                '--output', str(args.output), '--size-mib', str(size_mib)], check=True)

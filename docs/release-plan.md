@@ -229,6 +229,15 @@ boot, `integrated-xorg-*`, is testing graphics/input and PF/NFS/kernel-symbol
 services together. This is an integration checkpoint, not yet an installer
 test of refreshed release archives. Original qualified disks remain intact.
 
+The separate `integrated-xorg-*` boot completed successfully on four KVM CPUs:
+native compilation, PF/CARP setup and filtered TCP traffic, NFSv2/UDP,
+NFSv3/UDP, NFSv3/TCP, kernel-symbol tools, software GLX pixel rendering, Xorg
+keyboard/mouse events, X11 readback and host framebuffer verification all
+passed. Disk synchronization and QEMU exit were clean. Captures are
+`build/integrated-xorg-{kernel,xorg}.png`. This demonstrates the corrected
+runtime and installed X sets working together with the SMP kernel, but does
+not complete the pending clean builds or refreshed installer/upgrade checks.
+
 The stopped Xenocara data disk's MBR OpenBSD partition starts at sector 64;
 its disklabel partition a also starts at sector 64 (512-byte sectors), so this
 specific disk's filesystem byte offset is 32768. After the applications build

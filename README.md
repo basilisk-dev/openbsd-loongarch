@@ -5464,3 +5464,18 @@ update passed (`installed-mp-update-*`), including the expected
 multiuser startup; its service/workload/relink gate is still running
 (`installed-mp-relink-*`). A subsequent boot of the relinked kernel is still
 required before installation/relink qualification can be claimed.
+
+
+The first installed GENERIC.MP EFI boot passed four-CPU native compilation and
+parallel workload, PF/CARP and traffic filtering, NFSv2/v3 UDP/TCP, and EFI
+kernel-symbol checks (`installed-mp-relink-*`). Boot-time archive consumption
+and explicit randomized relinking passed with valid before/after checksums and
+a changed kernel hash. The guest shut down cleanly. The subsequent EFI boot
+of that relinked kernel is running (`installed-mp-reboot-*`), adding USB input
+and host-verified GPU framebuffer checks.
+
+The native X server build and Xvfb X11 all-pixel drawing test completed, but
+the following GLX test aborted with a core dump (`xenocara-server-native-*`).
+The harness correctly failed; software OpenGL runtime remains unqualified.
+The guest shut down cleanly. Diagnose this abort before claiming Xenocara
+runtime completion or rebuilding release X sets.

@@ -53,6 +53,15 @@ is available; complete the consistent rebuild before release staging, set
 creation and final installation/upgrade tests. The expanded native driver
 kernel and its DMA update/relink tests also remain pending.
 
+The next full-world update may request `--jobs 4` with four KVM CPUs and
+sufficient guest memory (16 GiB for the compiler build workload). The script
+passes this to native make while retaining the original serial `make build`
+invocation by default. Job forwarding and invalid-input rejection were checked;
+a complete parallel world rebuild is still pending. The separately prepared
+`build/world-current-native-j4-updates.img` contains `WORLD_JOBS=4` and passed
+the same GNU, loader and kernel overlay audits. It must wait for the corrected
+compiler/runtime; the earlier serial payload remains a separate checkpoint.
+
 ## Driver compatibility scope
 
 The requested port includes as broad a range of upstream OpenBSD drivers as

@@ -2,6 +2,17 @@
 set -eu
 PATH=/bin:/sbin:/usr/bin:/usr/sbin
 export PATH MAKECONF=/etc/world-mk.conf
+world_jobs=${WORLD_JOBS:-1}
+case $world_jobs in 1|2|4) ;; *) echo "invalid WORLD_JOBS" >&2; exit 1 ;; esac
+world_make_build() {
+    # Keep the validated serial invocation unchanged by default.
+    if test "$world_jobs" -eq 1; then
+        make build
+    else
+        make -j "$world_jobs" build
+    fi
+}
+printf 'WORLD_JOBS: %s\n' "$world_jobs"
 mount -u -w /
 # Preserve a synced disk even when the first unsupported build rule fails.
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "WORLD_BUILD_FAILED: status %s\n" "$status"; /sbin/halt -p; fi' EXIT
@@ -137,7 +148,7 @@ fresh) ;;
     done
     printf 'WORLD_RESUME_PREPARED_OK: reuse prior generator and object setup\n'
     /bin/sh /etc/binary-tools-check.sh --build
-    make build
+    world_make_build
     /bin/sh /etc/binary-tools-check.sh
     printf 'WORLD_BUILD_OK: resumed release make build completed\n'
     sync
@@ -157,7 +168,7 @@ printf 'WORLD_GENERATORS_OK: native source generators and archive-ordering tools
 cd /usr/src
 make -j 2 obj
 printf 'WORLD_OBJECTS_OK: release source object-directory traversal\n'
-make build
+world_make_build
 /bin/sh /etc/binary-tools-check.sh
 printf 'WORLD_BUILD_OK: release make build completed\n'
 sync

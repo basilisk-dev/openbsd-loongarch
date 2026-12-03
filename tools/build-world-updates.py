@@ -7,6 +7,8 @@ import subprocess
 from world_support import install, install_perl
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--jobs', type=int, choices=(1, 2, 4), default=1,
+    help='native world make parallelism; match guest CPU and memory resources')
 parser.add_argument('--native-tools', action='store_true',
     help='retain installed native utilities instead of replacing them with bootstrap binaries')
 parser.add_argument('--perl-archive', type=Path, help='validated native Perl runtime archive')
@@ -56,8 +58,9 @@ if args.resume_after_clean:
 (stage/'check.sh').write_text('''#!/bin/sh
 set -eu
 cp -Rp /mnt/root/. /
+export WORLD_JOBS=@JOBS@
 exec /bin/sh /etc/world-build.sh MODE
-'''.replace('MODE', '--resume-after-clean' if args.resume_after_clean else ''))
+'''.replace('MODE', '--resume-after-clean' if args.resume_after_clean else '').replace('@JOBS@', str(args.jobs)))
 if args.binary_tools_only:
     (stage/'check.sh').write_text('''#!/bin/sh
 set -eu

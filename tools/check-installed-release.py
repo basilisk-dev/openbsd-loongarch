@@ -54,6 +54,7 @@ parser.add_argument('--check-script', type=Path, help='additional shell checks t
 parser.add_argument('--check-files', type=Path, help='files served to the extra script at CHECK_HTTP_ROOT')
 parser.add_argument('--usb-input', action='store_true', help='verify xHCI USB keyboard and mouse events injected through QMP')
 parser.add_argument('--gpu-frame', type=Path, help='attach virtio GPU, compile/run framebuffer checks and save verified PNG')
+parser.add_argument('--x11-frame', type=Path, help='also verify Xorg scanout from an extra script running x11-draw-check --hold')
 parser.add_argument('--audio-wav', type=Path, help='attach QEMU HD Audio and capture playback to a new host WAV file')
 parser.add_argument('--audio-debug', action='store_true', help='log QEMU HD Audio controller and codec diagnostics')
 parser.add_argument('--update-kernel', type=Path, help='install a native kernel export; relink now if the running configuration matches, otherwise on next boot')
@@ -77,6 +78,10 @@ if args.timeout < 0:
     parser.error('--timeout must be nonnegative')
 if args.gpu_frame and (args.gpu_frame.exists() or args.update_kernel):
     parser.error('--gpu-frame requires a new output path and a separate post-update boot')
+if args.x11_frame and (not args.gpu_frame or not args.check_script or
+                       args.x11_frame.exists() or
+                       args.x11_frame.resolve() == args.gpu_frame.resolve()):
+    parser.error('--x11-frame requires --gpu-frame, --check-script and a distinct new output path')
 if args.usb_input and args.update_kernel:
     parser.error('--usb-input requires a separate post-update boot')
 if args.audio_wav and args.audio_wav.exists():
@@ -176,6 +181,7 @@ with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
                     '-device', 'ich9-intel-hda,addr=4' + audio_debug,
                     '-device', 'hda-output,audiodev=audio' + audio_debug]
     gpu_captured = False
+    x11_captured = False
     if args.gpu_frame or args.usb_input:
         endpoint = str(Path(temp)/'qmp')
         command += ['-qmp', f'unix:{endpoint},server=on,wait=off']
@@ -338,6 +344,23 @@ printf 'INSTALLED_KSYMS_OK\\n'
                     check_color_bars(capture, args.gpu_frame)
                     gpu_captured = True
                     proc.stdin.write(b'\n'); proc.stdin.flush()
+                if args.x11_frame and not x11_captured and b'\nX11_FRAME_READY\r\n' in output:
+                    from framebuffer_check import check_color_bars
+                    capture = Path(temp)/'x11.ppm'
+                    # XSync confirms server rendering; shadow framebuffer
+                    # updates may reach scanout on the next server iteration.
+                    scanout_deadline = time.monotonic() + 5
+                    while True:
+                        qmp_command('screendump', {'filename': str(capture)})
+                        try:
+                            check_color_bars(capture, args.x11_frame)
+                            break
+                        except RuntimeError:
+                            if time.monotonic() >= scanout_deadline:
+                                raise
+                            time.sleep(0.05)
+                    x11_captured = True
+                    proc.stdin.write(b'\n'); proc.stdin.flush()
                 if args.usb_input:
                     ready = b'\nUSB_INPUT_READY\r\n' if input_phase == 0 else b'\nUSB_INPUT_RELEASE_READY\r\n'
                     if input_phase < 2 and ready in output:
@@ -366,6 +389,9 @@ printf 'INSTALLED_KSYMS_OK\\n'
         if args.gpu_frame and (not gpu_captured or
                 b'GPU_OK: wsdisplay identity, geometry, mmap and host-verified pixels' not in output):
             raise RuntimeError('installed framebuffer checks did not complete')
+        if args.x11_frame and (not x11_captured or
+                b'X11_DRAW_OK: 1280x800, four color bands, all server pixels verified' not in output):
+            raise RuntimeError('Xorg server readback and host scanout checks did not complete')
         if args.usb_input and (input_phase != 2 or
                 b'\nUSB_INPUT_OK: USB identity, key press/release, mouse motion/button\r\n' not in output):
             raise RuntimeError('USB input checks did not complete')

@@ -5541,3 +5541,21 @@ xterm child under Xvfb. Shell syntax passed; its native job is running as
 `xenocara-apps-native-*` on the Xenocara root and /usr disks. These remaining
 builds, a real Xorg framebuffer session, X sets and release installation remain
 unqualified until their corresponding checks finish.
+
+
+A real Xorg display gate is prepared in `bootstrap/user/xorg-frame-check.sh`
+and packaged by `tools/build-xorg-frame-check.py`. It starts Xorg using wsfb
+on ttyC0 with the wscons keyboard/mouse drivers, draws four color bands and
+verifies every pixel through X11. The installed runner's new `--x11-frame`
+option additionally verifies the complete 1280x800 QEMU scanout before
+acknowledging the client. A bounded five-second wait permits shadow framebuffer
+updates; a mismatch or missing capture fails the run. It requires an extra
+script, `--gpu-frame` and a distinct new output path. Python/shell syntax and
+negative argument checks passed. Live Xorg validation is pending the running
+Xenocara application/driver build. Prepared payload: `build/xorg-frame-native-payload`;
+run it with `--usb-input`, `--gpu-frame` and `--x11-frame` on separate new PNGs.
+
+The installed GENERIC.MP sound check (`installed-mp-sndiod-*`) is running on
+four KVM CPUs, separate from the Xenocara guest. It exercises normal sndiod
+playback through emulated HD Audio; its captured WAV must separately pass
+`tools/check-audio-wav.py` before audio is recorded as functional under SMP.

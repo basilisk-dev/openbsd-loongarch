@@ -906,3 +906,17 @@ the ten captured signals was 2.000 seconds, 479 Hz within fixture tolerance,
 and stereo correlation -1.000000 (`generic-idle-audio-wave-validation.log`).
 The earlier intermittent waveform failure remains unexplained; this new pass
 does not establish its cause or physical-controller reliability.
+
+
+The retry `generic-idle-up-current-loader` completed successfully with native
+**GENERIC#25 and one online CPU**, using the validated larger-limit EFI loader.
+PF allow/block/restore traffic, NFS, kernel symbols, explicit randomized
+relinking (changed kernel hash with valid checksum), sndiod playback and synced
+shutdown passed. Host analysis verified one 2.000-second, 479 Hz signal with
+stereo correlation -1.000000
+(`generic-idle-up-current-loader-wave-validation.log`). The installed
+`/usr/mdec` loader copy was also refreshed after its download checksum check.
+A follow-up boot of the relinked kernel is running as `generic-idle-up-reboot`;
+that reboot result remains pending. The first failed old-loader attempt is
+retained separately and is not counted as a pass. Physical audio/network
+hardware remains unvalidated.

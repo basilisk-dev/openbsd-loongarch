@@ -28,7 +28,11 @@ for name in $artifacts; do
     fi
 done
 test "$#" -gt 0
-(cd / && tar -cpf "$work/previous-runtime.tar" "$@")
+for name do
+    mkdir -p "$work/previous-runtime/${name%/*}"
+    cp -p "/$name" "$work/previous-runtime/$name"
+    cmp "/$name" "$work/previous-runtime/$name"
+done
 for name in $artifacts; do
     mkdir -p "/${name%/*}"
     mode=444
@@ -36,4 +40,4 @@ for name in $artifacts; do
     install -F -o root -g bin -m "$mode" "$work/stage/$name" "/$name"
     cmp "$work/stage/$name" "/$name"
 done
-printf 'COMPILER_RUNTIME_BUILT: native compiler-rt, C++ libraries and loader installed; backup %s\n' "$work/previous-runtime.tar"
+printf 'COMPILER_RUNTIME_BUILT: native compiler-rt, C++ libraries and loader installed; backup %s\n' "$work/previous-runtime"

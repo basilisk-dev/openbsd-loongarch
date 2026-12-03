@@ -888,3 +888,10 @@ prefix is `compiler-runtime-install-recovery`. The previous failed run and log
 remain intact. The clean-world payload was also re-audited: all 284 port files,
 four build fixtures, and the upstream clean-build Makefile match current inputs
 (`world-expanded-idle-payload-reaudit.json`).
+
+The installation-only retry stopped before replacement because this reduced
+compiler root has neither tar nor pax. The backup now uses installed `cp -p`
+plus byte comparison into a directory, retaining the absent-file record.
+`compiler-runtime-copy-recovery` retries from the unchanged staging checkpoint;
+its KVM run must still pass runtime validation. The failed installation-only
+checkpoint and log are preserved. No runtime compilation is repeated.

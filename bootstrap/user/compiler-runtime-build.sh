@@ -55,20 +55,4 @@ for component in gnu/lib/libcompiler_rt gnu/lib/libcxxabi gnu/lib/libcxx libexec
         CC="$work/bin/cc" CXX="$work/bin/c++" LD="$COMPILER_CHECK_LD" all
     make BUILD_CLANG=yes COMPILER_VERSION=clang DESTDIR="$work/stage" install
 done
-# Each expected runtime artifact must exist before replacing any installed file.
-set -- usr/lib/libcompiler_rt.a usr/lib/libc++.a usr/lib/libc++_p.a \
-    usr/lib/libc++.so.13.0 usr/lib/libc++abi.a usr/lib/libc++abi_p.a \
-    usr/lib/libc++abi.so.10.0 usr/libexec/ld.so \
-    usr/share/relink/usr/libexec/ld.so.a
-for name do
-    test -s "$work/stage/$name"
-    test -f "/$name"
-done
-(cd / && tar -cpf "$work/previous-runtime.tar" "$@")
-for name do
-    mode=444
-    test "$name" != usr/libexec/ld.so || mode=555
-    install -F -o root -g bin -m "$mode" "$work/stage/$name" "/$name"
-    cmp "$work/stage/$name" "/$name"
-done
-printf 'COMPILER_RUNTIME_BUILT: native compiler-rt, C++ libraries and loader installed; backup %s\n' "$work/previous-runtime.tar"
+/bin/sh /etc/compiler-runtime-install.sh "$work"

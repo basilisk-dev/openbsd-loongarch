@@ -15,7 +15,7 @@ shutil.copy2(root/'build/native-llvm/libclangDriver/Clang.cpp',
 install(stage)
 shutil.copy2(root/'bootstrap/user/compiler-build.sh', stage/'etc/compiler-build.sh')
 shutil.copy2(root/'bootstrap/user/rounding-builtin-check.c', stage/'etc/rounding-builtin-check.c')
-for fixture in ('compiler-runtime-build.sh', 'compiler-runtime-check.sh', 'mesa-tls-check.sh',
+for fixture in ('compiler-runtime-build.sh', 'compiler-runtime-install.sh', 'compiler-runtime-check.sh', 'mesa-tls-check.sh',
                 'cxx-dlopen-check.sh', 'cache-sync-check.c'):
     shutil.copy2(root/'bootstrap/user'/fixture, stage/'etc'/fixture)
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),

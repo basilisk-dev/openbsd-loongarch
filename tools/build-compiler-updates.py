@@ -24,7 +24,7 @@ payload = stage/'root'
 shutil.copy2(root/'bootstrap/user/compiler-build.sh', payload/'etc/compiler-build.sh')
 shutil.copy2(root/'bootstrap/user/clang-resource-install.sh', payload/'etc/clang-resource-install.sh')
 shutil.copy2(root/'bootstrap/user/rounding-builtin-check.c', payload/'etc/rounding-builtin-check.c')
-for fixture in ('compiler-runtime-build.sh', 'compiler-runtime-check.sh', 'mesa-tls-check.sh',
+for fixture in ('compiler-runtime-build.sh', 'compiler-runtime-install.sh', 'compiler-runtime-check.sh', 'mesa-tls-check.sh',
                 'cxx-dlopen-check.sh', 'cache-sync-check.c'):
     shutil.copy2(root/'bootstrap/user'/fixture, payload/'etc'/fixture)
 shutil.copytree(root/'port/gnu', payload/'usr/src/gnu', symlinks=True)

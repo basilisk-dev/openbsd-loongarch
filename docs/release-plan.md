@@ -870,3 +870,21 @@ sources in both. It preserves both logs and their hashes in the export. It does
 not relabel the original run as successful or accept a failed recovery. Host
 validation covers missing/reordered/duplicate stages and failed recovery logs;
 native export remains pending completion of the staging recovery.
+
+The staging recovery completed all runtime compilation and staged installation,
+but exited 1 before canonical installation: the bootstrap root lacks
+`libc++_p.a`, `libc++abi_p.a`, and `usr/share/relink/usr/libexec/ld.so.a`.
+Read-only extraction confirmed all nine newly staged artifacts exist. The old
+script incorrectly required every replacement to exist already.
+`compiler-runtime-install.sh` now validates all staged files, backs up existing
+files, records absent destinations, creates destination directories, installs,
+and compares each result. Compiler image/update builders include the helper.
+Shell/Python syntax and diff checks pass; native validation is pending.
+
+The KVM installation recovery uses `compiler-runtime-stage-recovery-result.img`
+and the completed `/usr/obj/compiler-runtime.K2N9P2tL` staging tree, then reruns
+compiler and runtime checks without rebuilding the runtime. Its output/log
+prefix is `compiler-runtime-install-recovery`. The previous failed run and log
+remain intact. The clean-world payload was also re-audited: all 284 port files,
+four build fixtures, and the upstream clean-build Makefile match current inputs
+(`world-expanded-idle-payload-reaudit.json`).

@@ -42,6 +42,24 @@ for name in ('GENERIC', 'GENERIC.MP', 'DRIVERS', 'DRIVERS.GPU'):
         if match:
             configured.setdefault(match.groups(), []).append(name)
 
+# Reviewed exclusions are data, not deductions from a compiler failure.
+exclusion_path = root/'docs/network-driver-exclusions.csv'
+exclusions = {}
+if exclusion_path.exists():
+    with exclusion_path.open() as stream:
+        for row in csv.DictReader(stream):
+            key = (row['driver'], row['parent'])
+            if key in exclusions or not row['reason'].strip():
+                raise SystemExit(f'Invalid or duplicate exclusion: {key}')
+            if key in configured:
+                raise SystemExit(f'Configured attachment is also excluded: {key}')
+            if key not in attachments or key[0] not in network:
+                raise SystemExit(f'Exclusion no longer matches upstream: {key}')
+            locations = '; '.join(attachments[key])
+            if row['upstream_declaration'] != locations:
+                raise SystemExit(f'Review changed upstream declaration for {key}')
+            exclusions[key] = row['scope'] + ': ' + row['reason']
+
 rows = []
 for (driver, parent), locations in sorted(attachments.items()):
     if driver not in network:
@@ -49,7 +67,9 @@ for (driver, parent), locations in sorted(attachments.items()):
     rows.append((driver, parent, '; '.join(locations),
                  '; '.join(configured.get((driver, parent), ())),
                  'configured; see driver-coverage.csv for evidence' if
-                 (driver, parent) in configured else 'pending dependency audit'))
+                 (driver, parent) in configured else
+                 ('excluded: ' + exclusions[(driver, parent)]) if
+                 (driver, parent) in exclusions else 'pending dependency audit'))
 args.output.parent.mkdir(parents=True, exist_ok=True)
 with args.output.open('w', newline='') as stream:
     writer = csv.writer(stream, lineterminator='\n')

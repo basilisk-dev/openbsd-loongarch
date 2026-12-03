@@ -1,0 +1,51 @@
+driver,parent,scope,reason,upstream_declaration
+an,isapnp,current LoongArch platform infrastructure,No ISA Plug-and-Play enumerator or underlying ISA interrupt/DMA platform exists in this port.,dev/isa/files.isapnp:41
+be,qec,current LoongArch platform infrastructure,Requires the Sun QEC parent controller on SBus; this platform has no SBus/QEC infrastructure.,dev/sbus/files.sbus:33
+bm,macobio,current LoongArch platform infrastructure,Requires Apple MacIO/Open Firmware platform attachment; unavailable on the supported LoongArch machine.,arch/macppc/conf/files.macppc:124
+bse,acpi,current LoongArch platform infrastructure,Requires ACPI device enumeration and interrupt/resource attachment; this port currently discovers the supported machine through FDT/mainbus.,dev/acpi/files.acpi:272
+bse,fdt,current LoongArch platform infrastructure,Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.,dev/fdt/files.fdt:174
+cad,fdt,current LoongArch platform infrastructure,Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.,dev/fdt/files.fdt:331
+cnmac,octgmx,current LoongArch platform infrastructure,Requires Octeon GMX and packet-input/output platform infrastructure; not a LoongArch device interface.,arch/octeon/conf/files.octeon:123
+cpsw,fdt,current LoongArch platform infrastructure,Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.,arch/armv7/omap/files.omap:25
+dwge,fdt,current LoongArch platform infrastructure,Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.,dev/fdt/files.fdt:232
+dwqe,fdt,current LoongArch platform infrastructure,Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.,dev/fdt/files.fdt:236
+dwxe,fdt,current LoongArch platform infrastructure,Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.,dev/fdt/files.fdt:570
+ec,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:144
+ef,isapnp,current LoongArch platform infrastructure,No ISA Plug-and-Play enumerator or underlying ISA interrupt/DMA platform exists in this port.,dev/isa/files.isapnp:51
+eg,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:149
+el,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:154
+ep,eisa,current LoongArch platform infrastructure,No EISA bus enumeration or interrupt platform exists on the supported LoongArch machine.,dev/eisa/files.eisa:28
+ep,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:158
+ep,isapnp,current LoongArch platform infrastructure,No ISA Plug-and-Play enumerator or underlying ISA interrupt/DMA platform exists in this port.,dev/isa/files.isapnp:47
+ex,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:168
+fec,fdt,current LoongArch platform infrastructure,Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.,dev/fdt/files.fdt:641
+gem,sbus,current LoongArch platform infrastructure,"Requires Sun SBus enumeration, bus-space translation and interrupts; unavailable on this platform.",dev/sbus/files.sbus:50
+hme,sbus,current LoongArch platform infrastructure,"Requires Sun SBus enumeration, bus-space translation and interrupts; unavailable on this platform.",dev/sbus/files.sbus:44
+hvn,hyperv,current LoongArch platform infrastructure,Requires the Hyper-V VMBus guest platform; this port has no LoongArch VMBus/hypercall infrastructure.,dev/pv/files.pv:45
+ie,gsc,current LoongArch platform infrastructure,Requires the HP PA-RISC GSC bus/platform attachment; unavailable on LoongArch.,arch/hppa/conf/files.hppa:231
+ie,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:163
+lc,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:123
+le,ioasic,current LoongArch platform infrastructure,Requires the DEC IOASIC parent and DMA platform; unavailable on this machine.,dev/tc/files.tc:20
+le,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:174
+le,isapnp,current LoongArch platform infrastructure,No ISA Plug-and-Play enumerator or underlying ISA interrupt/DMA platform exists in this port.,dev/isa/files.isapnp:44
+le,lebuffer,current LoongArch platform infrastructure,Requires the Sun SBus lebuffer parent; unavailable on this machine.,dev/sbus/files.sbus:22
+le,ledma,current LoongArch platform infrastructure,Requires the Sun SBus LANCE DMA parent; unavailable on this machine.,dev/sbus/files.sbus:23
+le,mainbus,current LoongArch platform infrastructure,"This declaration is the LUNA-88K-specific LANCE attachment, not the LoongArch mainbus; its board register/interrupt platform is unavailable.",arch/luna88k/conf/files.luna88k:17
+le,sbus,current LoongArch platform infrastructure,"Requires Sun SBus enumeration, bus-space translation and interrupts; unavailable on this platform.",dev/sbus/files.sbus:21
+le,tc,current LoongArch platform infrastructure,Requires DEC TURBOchannel enumeration and interrupts; unavailable on this machine.,dev/tc/files.tc:23
+mc,macobio,current LoongArch platform infrastructure,Requires Apple MacIO/Open Firmware platform attachment; unavailable on the supported LoongArch machine.,arch/macppc/conf/files.macppc:120
+mvneta,fdt,current LoongArch platform infrastructure,Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.,dev/fdt/files.fdt:536
+mvpp,mvppc,current LoongArch platform infrastructure,Requires the Marvell PPv2 controller parent and its SoC/FDT integration; unavailable on the supported platform.,dev/fdt/files.fdt:542
+ne,cbus,current LoongArch platform infrastructure,Requires the LUNA-88K C-bus attachment and board resources; unavailable on LoongArch.,arch/luna88k/conf/files.luna88k:75
+ne,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:128
+ne,isapnp,current LoongArch platform infrastructure,No ISA Plug-and-Play enumerator or underlying ISA interrupt/DMA platform exists in this port.,dev/isa/files.isapnp:54
+ogx,ogxnexus,current LoongArch platform infrastructure,Requires Octeon III BGX/PKI/PKO nexus infrastructure; unavailable on this platform.,arch/octeon/conf/files.octeon:180
+qe,qec,current LoongArch platform infrastructure,Requires the Sun QEC parent controller on SBus; this platform has no SBus/QEC infrastructure.,dev/sbus/files.sbus:37
+sm,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:179
+smte,fdt,current LoongArch platform infrastructure,Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.,arch/riscv64/conf/files.riscv64:151
+sxie,fdt,current LoongArch platform infrastructure,Requires generic FDT child-bus attachment plus its hardware clock/reset/pinctrl/interrupt integration; the port currently enumerates supported QEMU devices through mainbus and has no matching FDT network platform integration.,arch/armv7/sunxi/files.sunxi:16
+ti,sbus,current LoongArch platform infrastructure,"Requires Sun SBus enumeration, bus-space translation and interrupts; unavailable on this platform.",dev/sbus/files.sbus:47
+we,isa,current LoongArch platform infrastructure,"No ISA bus attachment, ISA interrupt routing or ISA DMA controller exists in this LoongArch port.",dev/isa/files.isa:135
+we,isapnp,current LoongArch platform infrastructure,No ISA Plug-and-Play enumerator or underlying ISA interrupt/DMA platform exists in this port.,dev/isa/files.isapnp:57
+wi,macobio,current LoongArch platform infrastructure,Requires Apple MacIO/Open Firmware platform attachment; unavailable on the supported LoongArch machine.,arch/macppc/conf/files.macppc:234
+xnf,xen,current LoongArch platform infrastructure,Requires Xen guestbus and grant/event-channel infrastructure; unavailable in this LoongArch port.,dev/pv/files.pv:29

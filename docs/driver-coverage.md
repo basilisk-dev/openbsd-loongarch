@@ -57,13 +57,13 @@ No existing device driver source was changed for these batches.
 
 ## Remaining audit and exclusions
 
-No driver has been removed from these candidate batches because it failed to
-compile. Remaining candidates are pending investigation, not silently excluded.
-The audit must cover the other upstream bus attachments, PCI storage and other
-peripherals, all Ethernet and Wi-Fi drivers, and platform-independent graphics
-(including DRM). Record every final exclusion here by driver and attachment,
-with the unavailable platform dependency or inherent incompatibility and source
-location. Absence from the current candidate is not a completed exclusion audit.
+No networking driver has been removed from these candidate batches because it
+failed to compile. `network-driver-exclusions.csv` now records each of the 50
+unselected network attachments with its unavailable bus/platform dependency and
+upstream declaration. These exclusions apply to the current supported platform,
+not to all conceivable LoongArch machines. Revisit them when adding the missing
+platform infrastructure. Intel graphics is separately excluded by user request.
+Other graphics, PCI storage and peripheral coverage still need further audit.
 
 Before promoting the expanded configuration to GENERIC: complete native build,
 storage/USB/audio/display regressions and installed-system boot checks. Then
@@ -115,8 +115,9 @@ Validation:
 
 Validated cross-kernel SHA256: `8fa5b8a8a32642b6456d69a513097e0d750861a2d3da0fcab2702c6a673a7c00`.
 
-Other graphics drivers, non-PCI network attachments, native builds and broader
-regressions remain pending. No complete exclusion inventory is claimed yet.
+Other graphics drivers, native builds and broader regressions remain pending.
+The current network exclusion inventory is described below; it does not cover
+all non-network peripherals.
 
 ## Additional networking and display audit (incomplete)
 
@@ -125,8 +126,9 @@ upstream network device and attachment declarations, including architecture
 configuration files. It inventories 189 attachments; 139 are now present in the
 candidate configurations. No declared PCI or USB (`uhub`) network attachment is
 missing. This is declaration coverage, not 139 working drivers. The other 50
-attachments remain pending bus/platform dependency investigation. Per-attachment
-source locations are recorded; no final exclusion is inferred automatically.
+attachments have individually recorded current-platform exclusions in
+`network-driver-exclusions.csv`. Per-attachment source locations and reasons are
+recorded; no exclusion is inferred automatically from a compiler failure.
 
 Twelve further PCI/USB attachments have been added to `DRIVERS`: mtd, vte, tl,
 nxe, nep, wb, ste, ipw, nge, lge, mwx, and uaq. The expanded configuration is
@@ -268,3 +270,31 @@ GCC and Clang pass at O0/O2 with warnings as errors. The targeted `i915_gem.o`
 build no longer reports shift errors, but still fails on atomic user-copy helpers
 and x86 cache-line metadata (`build/intel-gem-followup-objects.log`). No complete
 Intel build is claimed.
+
+## Network exclusions and current non-Intel build
+
+The reviewed network inventory accounts for all 189 upstream Ethernet/Wi-Fi
+attachments: 139 configured and 50 excluded from the current platform. Exclusions
+are keyed by both driver and attachment bus: for example, excluding `hme` on SBus
+does not exclude its configured PCI attachment, and excluding ISA `ne` does not
+exclude PCMCIA `ne`. ISA/ISAPnP/EISA, Sun/DEC/Apple/HP/Octeon/LUNA buses, Xen and
+Hyper-V guest interfaces, and unimplemented ACPI/FDT network platform paths have
+individual reasons in `network-driver-exclusions.csv`. The portable FDT MAC cores
+are not declared inherently incompatible; they require future bus/controller,
+clock/reset/pinctrl/interrupt integration for the actual platform.
+
+The audit tool rejects duplicate or unexplained exclusions, exclusions of a
+configured attachment, removed upstream attachments, and changed declaration
+locations requiring review. Its regenerated output is reproducible. This is
+source/dependency accounting, not a claim that all configured drivers build or
+that all excluded hardware is impossible to support.
+
+After Intel removal, the full `DRIVERS.GPU` compile attempt reports errors only
+in `tl`, `wb`, `ste`, `nge`, and `lge`, all related to direct physical-address DMA
+usage (`build/drivers-gpu-no-intel-compile.log`). It has not linked or booted.
+In particular, `ste` allocates its descriptor ring with ordinary `malloc`, then
+uses `vtophys` for both descriptor links and packet fragments. It needs retained
+bus-DMA maps, device-addressable ring allocation, mapping lifetime/error cleanup,
+and synchronization across packet ownership transitions. A plain `vtophys`
+implementation would leave those requirements unsatisfied. This work is pending,
+not a reason to exclude these five drivers.

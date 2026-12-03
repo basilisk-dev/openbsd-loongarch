@@ -657,3 +657,19 @@ The corrected kernel update/relink is now running on
 boot and idle measurement are still required; neither successful native linking
 nor the old-kernel baseline proves the correction effective in the installed
 system.
+
+
+The corrected GENERIC.MP installation/relink completed successfully and the
+update guest shut down cleanly (`generic-idle-update` logs). A separate
+four-CPU, 8 GiB EFI boot is running with PF traffic, NFS and kernel-symbol
+checks, followed by the idle fixture. Its extra script requires the exact
+`GENERIC.MP#3` version before measuring (`generic-idle-corrected` logs); the
+host sampler is running alongside it. Results remain pending.
+
+A separate GENERIC update payload is ready for the single-CPU native build
+once its existing job finishes: `build/generic-idle-updates.img`, SHA256
+`2f09107972a87b2729f194456f63f595ad0dce96956063d66e1805c2d715b6a3`.
+All 163 source/script files matched in
+`build/generic-idle-payload-audit.json`. The running original GENERIC build
+still predates the idle correction; this payload has not yet been applied to
+its saved result.

@@ -216,6 +216,19 @@ filesystem offset, evidence-log hashes, required compiler hard-link aliases
 and limitations. The export occupies about 281 MiB. It is an integration input,
 not a completed clean world build or a published release.
 
+An isolated copy of the installed four-CPU SMP checkpoint,
+`build/installed-integrated-runtime.img`, now contains that runtime and all four
+Xenocara sets. Hashes were checked before and after runtime installation; the
+compiler aliases were recreated as hard links. Native tests passed late-loaded
+C++ exceptions/TLS/destructors, shared and static std::thread programs, and
+100 executable-page rewrite/cache synchronization calls. The X configuration
+archive was extracted using the same fresh-install semantics as upstream.
+`integrated-runtime-install-*` completed with clean shutdown; `/usr` retained
+about 1 GiB free, including the retained staging workspace. A separate fresh
+boot, `integrated-xorg-*`, is testing graphics/input and PF/NFS/kernel-symbol
+services together. This is an integration checkpoint, not yet an installer
+test of refreshed release archives. Original qualified disks remain intact.
+
 The stopped Xenocara data disk's MBR OpenBSD partition starts at sector 64;
 its disklabel partition a also starts at sector 64 (512-byte sectors), so this
 specific disk's filesystem byte offset is 32768. After the applications build

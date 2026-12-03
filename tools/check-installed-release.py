@@ -334,7 +334,8 @@ printf 'INSTALLED_KSYMS_OK\\n'
                               f'test "$(sha256 -q /tmp/installed-command.sh)" = {digest} && '
                               '/bin/sh /tmp/installed-command.sh\n').encode()
                     stage = 3
-                elif args.gpu_frame and stage == 3 and b'\nINSTALLED_RELEASE_OK\r\n' in output:
+                elif args.gpu_frame and stage == 3 and any(marker in output for marker in
+                        (b'\nINSTALLED_RELEASE_OK\r\n', b'\nINSTALLED_RELEASE_FAILED\r\n')):
                     answer = b'shutdown -p now\n'
                     stage = 4
                 if args.gpu_frame and not gpu_captured and b'\nGPU_FRAME_READY\r\n' in output:

@@ -9,6 +9,11 @@ data, configured drivers, utilities and docs now build successfully. GLX reports
 llvmpipe with LLVM 22.1.6 and the xterm child command test passed
 (`build/xenocara-apps-native-test.log`), followed by clean shutdown. Release
 staging is prepared; its archive inventory and real Xorg scanout remain unqualified.
+The first real Xorg attempt (`build/xorg-frame-native-test.log`) failed: GLX
+module loading rejected a TLS program header in installed libLLVM, and wsfb
+module loading reported unresolved shadow functions. Xvfb success does not
+cover these dynamically loaded Xorg paths. The failed guest was shut down
+cleanly; its diagnostics remain in `/usr/obj/xorg-frame.dGj7ltZz`.
 
 Work in progress. **This is an installable development port, not a finished
 release. Compiler reproducibility checks, SMP and full driver support are unfinished.** Release init runs as PID 1 and starts release ksh on the

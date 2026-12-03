@@ -169,3 +169,12 @@ or immutable copies. Partition discovery is not implemented by this tool:
 derive the offset from the actual disklabel, not an assumed partition layout.
 Tests also cover both formats behind a nonzero partition prefix and reject
 invalid, overflowing, out-of-image and misaligned offsets.
+
+After successful native packaging and guest shutdown, use
+`tools/extract-xenocara-sets.py --image DATA_DISK --byte-offset OFFSET
+--build-log LOG --output NEW_DIRECTORY`. It obtains the set directory from
+the native success marker, requires packaging and shutdown evidence, verifies
+the exact four-file checksum manifest and each archive's gzip integrity, and
+publishes the final manifest only after all files pass. Synthetic FFS2 fixtures
+passed export, checksum-corruption rejection and incomplete-log rejection.
+These fixture checks do not replace validation of the real Xenocara sets.

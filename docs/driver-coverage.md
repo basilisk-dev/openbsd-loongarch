@@ -805,3 +805,19 @@ The corrected native export has kernel SHA256
 `73034c232fb26eca5c61152b22a59596aa06d366c728bda86d00bfa95d761b3f`
 and matching relink archive SHA256
 `d4df8c5884830cce0111dabdeeba874daa40ad346b4013ac8fc9816a1ada40e6`.
+
+### Native GENERIC build with the audio correction
+
+The native single-CPU release configuration is now being built separately as
+`generic-audio-response-native`, using the completed corrected GENERIC.MP
+checkpoint as its compiler/source environment. The builder boots GENERIC.MP with
+four KVM CPUs and 8 GiB RAM, but configures the output as GENERIC in its separate
+object directory. The payload audit matched all 163 kernel-overlay and build
+script files (`build/generic-audio-response-payload-audit.json`). The anticipated
+saved image is `build/generic-audio-response-native-result.img`; it is not a
+completed artifact until the native build and synced-poweroff checks pass.
+
+After completion, export its matching kernel/relink objects, install it on a
+separate test disk and require the GENERIC identity and one online CPU. Playback
+and captured waveform validation must pass there too. The earlier cross-built
+GENERIC checks predate this audio correction and do not substitute for that gate.

@@ -50,8 +50,11 @@ build recipe. Read-only FFS payload audits match all 24 GNU/toolchain, 8 loader,
 and 161 kernel overlay files (`build/world-current-native-*-audit.json`).
 This verifies the payload only. Apply it after the corrected compiler/runtime
 is available; complete the consistent rebuild before release staging, set
-creation and final installation/upgrade tests. The expanded native driver
-kernel and its DMA update/relink tests also remain pending.
+creation and final installation/upgrade tests. The expanded native GENERIC.MP
+kernel has since passed installed EFI boot/relink and QEMU storage, networking,
+graphics/input and corrected audio playback checks; see `driver-coverage.md`.
+The current prepared source payload is `world-expanded-current-updates.img`
+(its audit and digest are recorded below).
 
 The next full-world update may request `--jobs 4` with four KVM CPUs and
 sufficient guest memory (16 GiB for the compiler build workload). The script

@@ -30,6 +30,32 @@ Virtual-hardware results apply only to the named emulation and test. No physical
 hardware is validated. Firmware-dependent drivers have not yet been exercised
 with their firmware or hardware.
 
+## Current expanded candidate
+
+After the requested legacy-NIC exclusions, `DRIVERS.GPU` successfully compiled
+and verified 1,524 LoongArch ELF objects, including the remaining network,
+CardBus/PCMCIA, SDIO, Radeon/AMDGPU and portable framebuffer candidates.
+`build/drivers-scoped-compile.log` records success; the detailed compiler log is
+`build/drivers.gpu-kernel-objects.log`. The eight unresolved symbols in the
+relocatable aggregate were linker-script boundaries. Final linking with
+`kern.ldscript` succeeded. SHA256 of the tested kernel, preserved locally as
+`build/bsd.drivers-scoped-tested`:
+`6e8b4e289866484522a5b9e1ed3b0cb6d8bca9f6faa9518600a1fafb38ff4c48`.
+
+Four-CPU KVM with `kernel-irqchip=off` passed e1000e, RTL8139 and VirtIO network tests
+(`drivers-scoped-network`, `drivers-scoped-rtl8139`, and `drivers-scoped-virtio`): three pings and 262144
+TCP bytes in each direction with host verification, followed by synced poweroff.
+The RTL8139 emulation attaches as `re`. The `drivers-scoped-framebuffer` test
+passed VirtIO display identity, geometry, mmap and host-verified pixels.
+
+These tests establish operation of those emulated devices, not physical AMD,
+Wi-Fi, CardBus or SDIO hardware. Newly linked attachments are marked separately
+from virtual-device evidence in the CSV. No physical hardware is validated.
+This cross-built candidate still needs native kernel/relink construction and
+integration into the consistent rebuilt release; it is not the release kernel.
+Earlier compile blockers and pending-link statements below describe historical
+stages and are superseded by this result for the current configured candidates.
+
 ## Evidence
 
 * `python3 tools/configure-kernel.py --config DRIVERS` succeeded.

@@ -264,54 +264,54 @@ wsdisplay,radeondrm,DRIVERS.GPU,cross-compiled and linked,not tested on correspo
 amdgpu,pci,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU,not validated
 drm,amdgpu,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU,not validated
 wsdisplay,amdgpu,DRIVERS.GPU,cross-compiled and linked,not tested on corresponding GPU,not validated
-mtd,pci,DRIVERS,candidate; full build pending,not tested,not validated
-vte,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+mtd,pci,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+vte,pci,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
 tl,pci,excluded by user request,outside deployment scope; see network-driver-exclusions.csv,not tested,not validated
-nxe,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-nep,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+nxe,pci,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+nep,pci,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
 wb,pci,excluded by user request,outside deployment scope; see network-driver-exclusions.csv,not tested,not validated
 ste,pci,excluded by user request,outside deployment scope; see network-driver-exclusions.csv,not tested,not validated
-ipw,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+ipw,pci,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
 nge,pci,excluded by user request,outside deployment scope; see network-driver-exclusions.csv,not tested,not validated
 lge,pci,excluded by user request,outside deployment scope; see network-driver-exclusions.csv,not tested,not validated
-mwx,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-uaq,uhub,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-vga,pci,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
-wsdisplay,vga,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
-tga,pci,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
-wsdisplay,tga,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
+mwx,pci,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+uaq,uhub,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+vga,pci,DRIVERS.GPU,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+wsdisplay,vga,DRIVERS.GPU,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+tga,pci,DRIVERS.GPU,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+wsdisplay,tga,DRIVERS.GPU,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
 inteldrm,pci,excluded by user request,not selected; Intel graphics outside requested scope,not tested,not validated
 drm,inteldrm,excluded by user request,not selected; Intel graphics outside requested scope,not tested,not validated
 wsdisplay,inteldrm,excluded by user request,not selected; Intel graphics outside requested scope,not tested,not validated
-cbb,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-cardslot,cbb,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-cardbus,cardslot,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-pcmcia,cardslot,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-acx,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-an,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-ath,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-athn,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-atw,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-bwi,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-dc,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-ep,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-fxp,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-malo,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-malo,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-ne,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-pgt,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-ral,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-re,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-rl,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-rtw,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-sm,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-wi,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-xe,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-xl,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-sdhc,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-sdmmc,sdhc,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-rtsx,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-sdmmc,rtsx,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-bwfm,sdmmc,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
-cfxga,pcmcia,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
-wsdisplay,cfxga,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
+cbb,pci,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+cardslot,cbb,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+cardbus,cardslot,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+pcmcia,cardslot,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+acx,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+an,pcmcia,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+ath,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+athn,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+atw,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+bwi,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+dc,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+ep,pcmcia,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+fxp,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+malo,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+malo,pcmcia,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+ne,pcmcia,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+pgt,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+ral,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+re,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+rl,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+rtw,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+sm,pcmcia,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+wi,pcmcia,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+xe,pcmcia,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+xl,cardbus,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+sdhc,pci,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+sdmmc,sdhc,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+rtsx,pci,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+sdmmc,rtsx,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+bwfm,sdmmc,DRIVERS,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+cfxga,pcmcia,DRIVERS.GPU,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated
+wsdisplay,cfxga,DRIVERS.GPU,cross-compiled and linked (1524-object DRIVERS.GPU candidate),not tested,not validated

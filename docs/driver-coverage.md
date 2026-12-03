@@ -713,7 +713,8 @@ compiler/world build. No physical hardware validation is implied.
 `generic-mp-expanded-native` completed native compilation/linking under the
 release configuration name, verified entry/main and up-to-date status, archived
 the relink objects, synced and shut down. The runner exited zero and saved
-`build/generic-mp-expanded-native-result.img`. Export reconstructed the exact
+`build/generic-mp-expanded-native-result.img` (later removed after the corrected
+audio checkpoint superseded it). Export reconstructed the exact
 1,526 required relink objects into
 `build/generic-mp-expanded-native-export/{bsd,kernel.tgz,SHA256}`. SHA256:
 
@@ -871,3 +872,19 @@ values below 128 are rejected). A new eight-GiB repeated-playback test is runnin
 as `generic-audio-response-restarts-highmem`, also recording the relink process
 and audio counters. This exercises playback with guest memory above 4 GiB; it
 is not yet qualified until guest completion and host waveform checks pass.
+
+`generic-audio-response-restarts-highmem` completed with the guest reporting
+8,589,934,592 bytes of physical memory and four CPUs. All ten sndiod restart/
+playback cycles completed with `play.errors=0`, followed by clean shutdown.
+Host waveform checks found ten complete 2.000-second signals, each at 479 Hz
+with stereo correlation -1.000000. Relinking overlapped the first five cycles
+and finished during cycle six. This establishes the repeated-playback pass for
+this eight-GiB run; it does not establish that every DMA buffer was above 4 GiB
+or resolve the earlier intermittent two-GiB capture failure.
+
+Disk cleanup removed the superseded
+`build/generic-mp-expanded-native-result.img` (about 9.8 GiB allocated), retaining
+its exported kernel/archive and logs. The corrected
+`build/generic-mp-audio-response-native-result.img` remains the native build
+checkpoint. Neither running build uses the removed image. Host free space
+returned to approximately 410 GiB.

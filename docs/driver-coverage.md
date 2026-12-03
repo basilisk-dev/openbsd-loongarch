@@ -106,6 +106,13 @@ host-pixel check (`dma-alias-framebuffer`). Kernel SHA256:
 `5cd2f9e8220f775dab9152b0ad277a3c7ff697884419855ad53585cd35c5cd70`.
 A local copy is retained as `build/bsd.drivers-dma-alias-tested`.
 
+`python3 tools/check-dma-allocation.py` executes the actual allocation, destroy,
+memory-map and unmap functions with mock VM services. Fault injection covers
+map allocation, physical-page allocation and fallback virtual-map failure;
+noncontiguous bounce pages must all be zeroed and freed exactly once. It also
+checks direct-alias ownership and multi-segment/uncached fallback cleanup.
+This is software lifetime validation, not device DMA or cache-coherence proof.
+
 The native `drivers-gpu-native` build was started before this correction. Its
 output must receive the correction and be rebuilt before native release use.
 A separate `build/drivers-gpu-dma-alias-updates.img` is prepared for that step;

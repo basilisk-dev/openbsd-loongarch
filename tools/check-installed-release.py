@@ -17,6 +17,10 @@ import tempfile
 import tarfile
 import time
 
+def console_line(output, marker):
+    """Match a complete line despite mixed kernel LF/CR and tty CR/LF output."""
+    return marker in bytes(output).replace(b'\r', b'').split(b'\n')[:-1]
+
 def kernel_archive_config(path):
     """Identify the single configuration in a native relink export."""
     names = set()
@@ -253,15 +257,19 @@ printf '#include <stdio.h>\\nint main(void) { puts("INSTALLED_COMPILER_OK"); ret
 cc /tmp/release-check.c -o /tmp/release-check
 /tmp/release-check
 # OPTIONAL_INSTALLED_CHECKS
-# rc starts kernel relinking asynchronously. Do not interrupt it at shutdown.
-tries=0
-while pgrep -f '^(/bin/ksh )?/usr/libexec/reorder_kernel$' >/dev/null; do
-    tries=$((tries+1)); test "$tries" -lt 300; sleep 1
-done
 ps ax
 printf 'INSTALLED_RELEASE_OK\\n'
 CHECK_END
 /bin/sh /tmp/installed-release-check.sh || echo INSTALLED_RELEASE_FAILED
+# Wait even when a check failed: rc's asynchronous relink must finish before
+# shutdown, otherwise the fixture itself introduces another failure.
+(
+set -e
+tries=0
+while pgrep -f '^(/bin/ksh )?/usr/libexec/reorder_kernel$' >/dev/null; do
+    tries=$((tries+1)); test "$tries" -lt 300; sleep 1
+done
+) || echo INSTALLED_RELEASE_FAILED
 shutdown -p now
 '''
                     if update:
@@ -345,18 +353,18 @@ printf 'INSTALLED_KSYMS_OK\\n'
                               f'test "$(sha256 -q /tmp/installed-command.sh)" = {digest} && '
                               '/bin/sh /tmp/installed-command.sh\n').encode()
                     stage = 3
-                elif args.gpu_frame and stage == 3 and any(marker in output for marker in
-                        (b'\nINSTALLED_RELEASE_OK\r\n', b'\nINSTALLED_RELEASE_FAILED\r\n')):
+                elif args.gpu_frame and stage == 3 and any(console_line(output, marker) for marker in
+                        (b'INSTALLED_RELEASE_OK', b'INSTALLED_RELEASE_FAILED')):
                     answer = b'shutdown -p now\n'
                     stage = 4
-                if args.gpu_frame and not gpu_captured and b'\nGPU_FRAME_READY\r\n' in output:
+                if args.gpu_frame and not gpu_captured and console_line(output, b'GPU_FRAME_READY'):
                     from framebuffer_check import check_color_bars
                     capture = Path(temp)/'gpu.ppm'
                     qmp_command('screendump', {'filename': str(capture)})
                     check_color_bars(capture, args.gpu_frame)
                     gpu_captured = True
                     proc.stdin.write(b'\n'); proc.stdin.flush()
-                if args.x11_frame and not x11_captured and b'\nX11_FRAME_READY\r\n' in output:
+                if args.x11_frame and not x11_captured and console_line(output, b'X11_FRAME_READY'):
                     from framebuffer_check import check_color_bars
                     capture = Path(temp)/'x11.ppm'
                     # XSync confirms server rendering; shadow framebuffer
@@ -374,8 +382,8 @@ printf 'INSTALLED_KSYMS_OK\\n'
                     x11_captured = True
                     proc.stdin.write(b'\n'); proc.stdin.flush()
                 if args.usb_input:
-                    ready = b'\nUSB_INPUT_READY\r\n' if input_phase == 0 else b'\nUSB_INPUT_RELEASE_READY\r\n'
-                    if input_phase < 2 and ready in output:
+                    ready = b'USB_INPUT_READY' if input_phase == 0 else b'USB_INPUT_RELEASE_READY'
+                    if input_phase < 2 and console_line(output, ready):
                         pressed = input_phase == 0
                         events = [
                             {'type': 'key', 'data': {'down': pressed,
@@ -386,9 +394,9 @@ printf 'INSTALLED_KSYMS_OK\\n'
                         qmp_command('input-send-event', {'events': events})
                         input_phase += 1
                 if args.x11_input:
-                    ready = (b'\nX11_INPUT_READY\r\n' if x11_input_phase == 0 else
-                             b'\nX11_INPUT_RELEASE_READY\r\n')
-                    if x11_input_phase < 2 and ready in output:
+                    ready = (b'X11_INPUT_READY' if x11_input_phase == 0 else
+                             b'X11_INPUT_RELEASE_READY')
+                    if x11_input_phase < 2 and console_line(output, ready):
                         pressed = x11_input_phase == 0
                         events = [
                             {'type': 'key', 'data': {'down': pressed,
@@ -420,10 +428,10 @@ printf 'INSTALLED_KSYMS_OK\\n'
                 b'X11_DRAW_OK: 1280x800, four color bands, all server pixels verified' not in output):
             raise RuntimeError('Xorg server readback and host scanout checks did not complete')
         if args.usb_input and (input_phase != 2 or
-                b'\nUSB_INPUT_OK: USB identity, key press/release, mouse motion/button\r\n' not in output):
+                not console_line(output, b'USB_INPUT_OK: USB identity, key press/release, mouse motion/button')):
             raise RuntimeError('USB input checks did not complete')
         if args.x11_input and (x11_input_phase != 2 or
-                b'\nX11_INPUT_OK: key press/release, pointer motion and button press/release\r\n' not in output):
+                not console_line(output, b'X11_INPUT_OK: key press/release, pointer motion and button press/release')):
             raise RuntimeError('Xorg input checks did not complete')
         if args.audio_wav and b'audio0 at azalia0' not in output:
             raise RuntimeError('HD Audio device did not attach')

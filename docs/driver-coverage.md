@@ -51,9 +51,15 @@ archive under the release name using four KVM CPUs. Native `GENERIC.MP` boot,
 relink and release-media validation remain pending; existing release artifacts
 still contain the older smaller configuration. The coverage CSV's configuration
 column describes the current source selection; hardware evidence remains tied
-to the named earlier tests. The UP host cross-build is running as
-`generic-expanded-cross-validation`; UP compilation/boot remains to be
-revalidated.
+to the named earlier tests. The UP host cross-build `generic-expanded-cross-validation` compiled and
+verified 1,524 objects, followed by a successful final executable link. The
+kernel `build/bsd.generic-expanded-cross` has SHA256
+`d34a6464eabeee97492913ff0b563343b2a2045ea01c8356ccce3f18c2ba9861`.
+Its single-CPU KVM boot passed static/shared SHA256, big-integer, AES-GCM and
+Ed25519 checks and synced poweroff (`generic-expanded-up-crypto`). The UP
+VirtIO network check also passed three pings and host-verified 262144-byte
+TCP transfers in each direction (`generic-expanded-up-network`). These are cross-built UP results; they
+do not replace the pending native release-kernel/media checks.
 
 ## Current expanded candidate
 
@@ -183,6 +189,28 @@ The effective retry is `drivers-gpu-dma-fresh-native`, using
 image: it contains new source text with old objects, defeating content-only
 comparison. Require evidence of `bus_dma.c` recompilation and a new link before
 exporting `build/drivers-gpu-dma-fresh-native-result.img`.
+
+## Native expanded graphics and input integration
+
+`expanded-native-xorg-final` passed installed EFI boot on four KVM CPUs with
+the native expanded kernel and the previously installed Xenocara sets. Checks
+covered VirtIO framebuffer identity/geometry/mmap and host pixels, xHCI USB
+keyboard/mouse press/release/motion, Xorg wsfb readback and host scanout, X11
+input delivery, and software OpenGL rasterization through llvmpipe. Captures
+are `build/expanded-native-xorg-final-{kernel,display}.png`. The harness waited
+for background kernel relinking, observed synced shutdown and exited zero;
+there was no `splassert:` or relink failure. AMD hardware acceleration remains
+unvalidated: software GLX and VirtIO scanout do not establish AMD operation.
+
+The first attempt timed out because the harness failed to recognize a complete
+readiness line following a kernel LF/CR message. No input was injected. The
+retry exercised all device checks but exposed the same issue in its completion
+marker. Console handshakes and input completion now accept both kernel LF/CR
+and terminal CR/LF line endings while rejecting incomplete or inline markers.
+The actual failed log and synthetic positive/negative cases passed the host
+marker check. Shutdown waits for background relinking even after a failed guest
+check, so test failures no longer terminate that unrelated background work.
+The final run above validates the corrected harness end to end.
 
 ## Expanded native EFI limits
 

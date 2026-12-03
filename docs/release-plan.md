@@ -449,3 +449,20 @@ or runtime-build changes. The four-CPU current-source compiler/runtime
 rebuild and the clean world build remain in progress; consistent final
 compiler libraries, release staging, and final install/runtime validation
 remain required.
+
+### Expanded-kernel clean world payload
+
+`build/world-expanded-current-updates.img` replaces the earlier prepared world
+payload for the next clean build. It includes the expanded GENERIC/GENERIC.MP
+selection and matching larger EFI file/symbol bounds. It retains installed
+native tools, requests four make jobs and retains upstream's full clean-build
+recipe without a resume bypass. Extraction from the actual FFS payload matched
+200 current GNU, loader and kernel overlay files and build prerequisites
+byte-for-byte; details are in `build/world-expanded-current-payload-audit.json`.
+Its SHA256 is `2b47aa917fed552d5a0333f172fc92cc80627b1245a0088bd886dd549fd60b7e`.
+The upstream baseline check also passed for all 56 adapted upstream files.
+
+This is prepared input, not completed world-build evidence. The corrected
+compiler/runtime build must finish and pass its gates before this payload is
+used for the consistent native world rebuild. Existing release archives still
+need to be regenerated and validated through fresh installation and upgrade.

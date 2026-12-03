@@ -140,11 +140,9 @@ _dmamap_create(bus_dma_tag_t t, bus_size_t size, int nsegments,
 	struct pglist mlist;
 	paddr_t low = 0, high = (paddr_t)-1;
 	struct vm_page **pg, *pgnext;
-	size_t mapsize, sz, ssize;
-	vaddr_t va, sva;
+	size_t mapsize, sz;
 	void *mapstore;
 	int npages, error;
-	const struct kmem_dyn_mode *kd;
 
 	/* Only coherent QEMU virt DMA is supported by this tag implementation. */
 	if (!(t->_flags & BUS_DMA_COHERENT))
@@ -215,37 +213,24 @@ _dmamap_create(bus_dma_tag_t t, bus_size_t size, int nsegments,
 	}
 
 	sz = npages << PGSHIFT;
-	kd = flags & BUS_DMA_NOWAIT ? &kd_trylock : &kd_waitok;
-	va = (vaddr_t)km_alloc(sz, &kv_any, &kp_none, kd);
-	if (va == 0) {
-		map->_dm_npages = 0;
-		free(map, M_DEVBUF, mapsize);
-		return (ENOMEM);
-	}
-
 	TAILQ_INIT(&mlist);
 	error = uvm_pglistalloc(sz, map->_dm_low, map->_dm_high,
 	    PAGE_SIZE, 0, &mlist, nsegments,
 	    (flags & BUS_DMA_NOWAIT) ? UVM_PLA_NOWAIT : UVM_PLA_WAITOK);
 	if (error) {
 		map->_dm_npages = 0;
-		km_free((void *)va, sz, &kv_any, &kp_none);
 		free(map, M_DEVBUF, mapsize);
 		return (ENOMEM);
 	}
 
-	sva = va;
-	ssize = sz;
+	/* Permanent RAM aliases are usable even when called at splusb(). */
 	pgnext = TAILQ_FIRST(&mlist);
-	for (pg = map->_dm_pages; npages--; va += PAGE_SIZE, pg++) {
+	for (pg = map->_dm_pages; npages--; pg++) {
 		*pg = pgnext;
-		pmap_kenter_pa(va, VM_PAGE_TO_PHYS(*pg),
-		    PROT_READ | PROT_WRITE);
 		pgnext = TAILQ_NEXT(*pg, pageq);
-		memset((void *)va, 0, PAGE_SIZE);
+		memset((void *)PHYS_TO_DMAP(VM_PAGE_TO_PHYS(*pg)), 0,
+		    PAGE_SIZE);
 	}
-	pmap_update(pmap_kernel());
-	map->_dm_pgva = sva;
 
 	*dmamp = map;
 	return (0);
@@ -261,11 +246,6 @@ _dmamap_destroy(bus_dma_tag_t t, bus_dmamap_t map)
 	size_t mapsize;
 	struct vm_page **pg;
 	struct pglist mlist;
-
-	if (map->_dm_pgva) {
-		km_free((void *)map->_dm_pgva, map->_dm_npages << PGSHIFT,
-		    &kv_any, &kp_none);
-	}
 
 	mapsize = sizeof(struct machine_bus_dmamap) +
 	    (sizeof(bus_dma_segment_t) * (map->_dm_segcnt - 1));
@@ -547,6 +527,17 @@ _dmamem_map(bus_dma_tag_t t, bus_dma_segment_t *segs, int nsegs, size_t size,
 	const struct kmem_dyn_mode *kd;
 
 	size = round_page(size);
+	/* Coherent contiguous RAM needs no pageable kernel-map allocation. */
+	if (nsegs == 1 && (t->_flags & BUS_DMA_COHERENT) &&
+	    !(flags & BUS_DMA_NOCACHE) && size <= segs[0].ds_len &&
+	    segs[0].ds_addr < DMAP_MAX_ADDRESS - DMAP_MIN_ADDRESS &&
+	    size <= DMAP_MAX_ADDRESS - DMAP_MIN_ADDRESS - segs[0].ds_addr) {
+		va = PHYS_TO_DMAP(segs[0].ds_addr);
+		segs[0]._ds_vaddr = va;
+		segs[0]._ds_coherent = !!(flags & BUS_DMA_COHERENT);
+		*kvap = (caddr_t)va;
+		return (0);
+	}
 	kd = flags & BUS_DMA_NOWAIT ? &kd_trylock : &kd_waitok;
 	va = (vaddr_t)km_alloc(size, &kv_any, &kp_none, kd);
 	if (va == 0)
@@ -583,6 +574,9 @@ _dmamem_map(bus_dma_tag_t t, bus_dma_segment_t *segs, int nsegs, size_t size,
 void
 _dmamem_unmap(bus_dma_tag_t t, caddr_t kva, size_t size)
 {
+	if ((vaddr_t)kva >= DMAP_MIN_ADDRESS &&
+	    (vaddr_t)kva < DMAP_MAX_ADDRESS)
+		return;
 	km_free(kva, round_page(size), &kv_any, &kp_none);
 }
 
@@ -683,7 +677,7 @@ _dmamap_load_buffer(bus_dma_tag_t t, bus_dmamap_t map, void *buf,
 			off = vaddr & PAGE_MASK;
 			pg = map->_dm_pages[page];
 			curaddr = VM_PAGE_TO_PHYS(pg) + off;
-			pgva = map->_dm_pgva + (page << PGSHIFT) + off;
+			pgva = PHYS_TO_DMAP(curaddr);
 			page++;
 		} else
 			pgva = -1;

@@ -74,7 +74,7 @@ Additional four-CPU KVM tests passed USB storage write/reboot/read and fsck
 through EHCI and OHCI (`drivers-scoped-{ehci,ohci}-{write,read}`), and xHCI
 keyboard/mouse input plus detach/reattach (`drivers-scoped-hid`).
 
-**Open UHCI issue:** `drivers-scoped-uhci-{write,read}` completed persistence
+**Historical UHCI issue (fix validated below):** `drivers-scoped-uhci-{write,read}` completed persistence
 checks but emitted `splassert` diagnostics from UVM mapping at elevated IPL.
 This is not a clean driver pass despite the fixture's success marker. UHCI
 allocates transfer descriptors at `splusb()`; the LoongArch DMA-memory mapping
@@ -82,6 +82,32 @@ path currently allocates virtual address space through `km_alloc`. Investigate
 that path, including bounce-map allocation, and repeat low/high-memory and SMP
 tests after fixing it. Do not suppress the assertions or change shared UHCI
 semantics merely to silence the diagnostics.
+
+## DMA mapping correction
+
+The LoongArch DMA implementation now uses its permanent cached RAM aliases for
+coherent single-segment memory and each bounce page. This avoids kernel-map
+allocation at UHCI's raised interrupt priority; bounce-page destruction frees
+physical pages without removing permanent aliases. Noncontiguous and explicitly
+uncached DMA memory retains the existing mapped path. Shared UHCI code and
+interrupt-priority assertions are unchanged. The guest harness now rejects
+`splassert` diagnostics instead of accepting functional success alone.
+
+The 774-object `DRIVERS` kernel compiled/linked and passed four-CPU KVM UHCI
+write/reboot/read plus fsck at both 512 MiB and 8192 MiB RAM with no assertions
+(`dma-alias-uhci-{512,8192}-{write,read}`). High-memory e1000e ping and verified
+bidirectional TCP also passed (`dma-alias-e1000e-highmem`). High-memory operation
+does not by itself prove a particular transfer used a bounce page. Physical
+hardware and forced-bounce fault injection remain unvalidated.
+
+The full 1,524-object `DRIVERS.GPU` candidate also compiled/linked with this
+correction and passed the four-CPU KVM VirtIO framebuffer geometry, mapping and
+host-pixel check (`dma-alias-framebuffer`). Kernel SHA256:
+`5cd2f9e8220f775dab9152b0ad277a3c7ff697884419855ad53585cd35c5cd70`.
+A local copy is retained as `build/bsd.drivers-dma-alias-tested`.
+
+The native `drivers-gpu-native` build was started before this correction. Its
+output must receive the correction and be rebuilt before native release use.
 
 ## Native candidate build
 

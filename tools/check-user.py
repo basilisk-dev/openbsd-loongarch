@@ -538,6 +538,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         if args.save_fat_image:
             shutil.copyfile(fat_disk, args.save_fat_image)
     print(output.decode(errors="replace"), end="")
+    assert b'splassert:' not in output, 'kernel interrupt-priority assertion in guest log'
     if efi_boot:
         assert b'EFI_KERNEL_LOADED:' in output, output
         assert b'EFI memory handoff accepted' in output, output

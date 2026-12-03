@@ -4,9 +4,11 @@ Latest validation checkpoint: the installed four-CPU GENERIC.MP kernel completed
 all 20 stress rounds and clean shutdown (`build/installed-mp-stress-test.log`).
 The expanded Xenocara overlay passed native application, repeat application,
 permission preservation and pre-write tamper rejection under that kernel
-(`build/xenocara-sets-overlay-native-test.log`). Native Xenocara release staging
-is prepared but awaits completion of the applications/drivers build; its archive
-inventory and real Xorg scanout remain unqualified.
+(`build/xenocara-sets-overlay-native-test.log`). Native Xenocara applications,
+data, configured drivers, utilities and docs now build successfully. GLX reports
+llvmpipe with LLVM 22.1.6 and the xterm child command test passed
+(`build/xenocara-apps-native-test.log`), followed by clean shutdown. Release
+staging is prepared; its archive inventory and real Xorg scanout remain unqualified.
 
 Work in progress. **This is an installable development port, not a finished
 release. Compiler reproducibility checks, SMP and full driver support are unfinished.** Release init runs as PID 1 and starts release ksh on the

@@ -178,3 +178,11 @@ the exact four-file checksum manifest and each archive's gzip integrity, and
 publishes the final manifest only after all files pass. Synthetic FFS2 fixtures
 passed export, checksum-corruption rejection and incomplete-log rejection.
 These fixture checks do not replace validation of the real Xenocara sets.
+
+The stopped Xenocara data disk's MBR OpenBSD partition starts at sector 64;
+its disklabel partition a also starts at sector 64 (512-byte sectors), so this
+specific disk's filesystem byte offset is 32768. After the applications build
+and clean shutdown, `ffs-cat` extracted `/xenocara/Makefile` and
+`/xenocara/driver/Makefile` at that offset and both matched the pristine upstream
+files byte for byte. This validates extraction from the actual native FFS2
+filesystem; release archive extraction remains pending packaging.

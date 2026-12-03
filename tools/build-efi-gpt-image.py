@@ -16,6 +16,8 @@ parser.add_argument('--preserve-esp', action='store_true',
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd')
 parser.add_argument('--ffs-version', type=int, choices=(1, 2), default=1)
 parser.add_argument('--gpt-image', type=Path, default=root/'build/gpt-newfs-result.img')
+parser.add_argument('--multiuser-crypto', action='store_true',
+    help='run filesystem and crypto checks from rc with the default multiuser loader')
 parser.add_argument('--output-dir', type=Path, help='independent fixture directory')
 args = parser.parse_args()
 out = args.output_dir or root/'build'/('efi-gpt2' if args.ffs_version == 2 else 'efi-gpt')
@@ -24,6 +26,13 @@ stage = out/'root'
 if stage.exists(): shutil.rmtree(stage)
 shutil.copytree(root/'build/crypto-test-root', stage, symlinks=True)
 shutil.copy2(args.kernel, stage/'bsd')
+if args.multiuser_crypto:
+    (stage/'etc').mkdir(exist_ok=True)
+    rc = stage/'etc/rc'
+    rc.write_text('#!/bin/sh\nset -e\necho EFI_MULTIUSER_CRYPTO_START\n'
+                  '/sbin/fsck_ffs -fn /dev/rsd0a\n'
+                  '/bin/crypto-static\n/bin/crypto-shared\nexec /sbin/halt -pq\n')
+    rc.chmod(0o755)
 subprocess.run(['llvm-strip', '--strip-debug', '-o', str(stage/'sbin/fsck_ffs'),
     str(root/'build/base-programs/fsck_ffs/fsck_ffs')], check=True)
 manifest = out/'devices.txt'

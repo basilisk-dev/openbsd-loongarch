@@ -120,6 +120,20 @@ its embedded `bus_dma.c` was extracted and compared byte-for-byte with the
 current overlay. Use `tools/build-kernel-updates.py --config DRIVERS.GPU
 --output <new-image>` to prepare updates without overwriting mounted media.
 
+The DMA-corrected expanded kernel also passed four-CPU/eight-worker COW,
+mapping/protection and floating-point stress, with user work on each CPU
+(`drivers-dma-alias-smp`). EFI GPT/FFS boot passed entropy and symbol handoff,
+automatic root selection, five-phase fsck and static/shared crypto through
+`/etc/rc`, followed by synced poweroff (`drivers-dma-alias-efi-multiuser`).
+The compact GPT fixture uses a debug-stripped kernel; comparison verified every
+PT_LOAD address, permission, memory size and file byte unchanged. This remains
+a host-built test fixture, not final native release or installer qualification.
+
+The GPT fixture builder's `--multiuser-crypto` option supplies this automatic
+rc script for the current loader's ordinary multiuser boot. The initial run
+used the old single-user fixture expectation and failed that harness assertion
+after completing crypto; it is superseded by the explicit multiuser run.
+
 ## Native candidate build
 
 The native build/update, completion gate and kernel exporter accept `DRIVERS`

@@ -848,3 +848,13 @@ one-cycle fixture is unchanged. The repeated generated fixture matches the
 running test apart from its progress-marker names. Host checks accepted ten
 synthetic signals, rejected the wrong expected count, and retained the earlier
 single-sample WAV pass. No thresholds were relaxed to accept the failed capture.
+
+`generic-audio-response-restarts-after-relink` subsequently passed all ten
+cycles after waiting for the installed guest's background kernel relink to
+finish. Each cycle reported `play.errors=0`; host analysis found ten complete
+2.000-second signals at 479 Hz with stereo correlation -1.000000. The guest
+shut down cleanly. Both external native build VMs remained active during this
+run. This narrows the failure conditions but does not prove causation or resolve
+the earlier overlap failure. A further diagnostic run records audioctl counters
+and the relink process before/after each cycle without waiting for relinking:
+`generic-audio-response-restarts-relink-counters`.

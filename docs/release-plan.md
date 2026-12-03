@@ -859,3 +859,14 @@ large-limit native EFI loader. It deliberately retains the earlier native
 installer userland; it is development media, not the final consistent release
 or proof of final-set installation/upgrade. The compiler/runtime/world rebuild
 and subsequent refreshed userland, sets and media acceptance remain pending.
+
+Compiler export recovery qualification: `tools/export-native-compiler.py` now
+accepts an explicit `--clean-image` / `--clean-build-log` pair alongside the
+successful recovery image/log. This retains the original failed log, checks
+ordered clean compiler completion before its runtime failure and shutdown,
+requires every runtime/program gate in the successful recovery, compares the
+compiler and linker byte-for-byte between checkpoints, and audits current port
+sources in both. It preserves both logs and their hashes in the export. It does
+not relabel the original run as successful or accept a failed recovery. Host
+validation covers missing/reordered/duplicate stages and failed recovery logs;
+native export remains pending completion of the staging recovery.

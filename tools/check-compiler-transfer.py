@@ -37,6 +37,44 @@ for marker in (b'panic:', b'splassert:', b'COMPILER_BUILD_FAILED:'):
         pass
     else:
         raise AssertionError('accepted failure: ' + repr(marker))
+# A recovery must pass every runtime gate; the clean checkpoint remains a
+# failed run, accepted only as evidence of its earlier completed compiler.
+recovery_log = b'\n'.join(marker.encode() for marker in exporter.MARKERS
+                          if marker not in exporter.CLEAN_MARKERS)
+exporter.validate_log(recovery_log, recovery=True)
+for marker in exporter.MARKERS:
+    if marker in exporter.CLEAN_MARKERS:
+        continue
+    try:
+        exporter.validate_log(recovery_log.replace(marker.encode(), b''), recovery=True)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('recovery accepted missing stage: ' + marker)
+clean_stages = [*exporter.CLEAN_MARKERS[:2], 'COMPILER_BUILD_OBJECTS_OK:',
+                'COMPILER_PROGRAM_OK:', 'COMPILER_CXX_PROGRAM_OK:',
+                'COMPILER_ROUNDING_OK:', 'COMPILER_BUILD_FAILED: 2',
+                'syncing disks... done', 'Attempting to power down...']
+clean_log = '\n'.join(clean_stages).encode()
+exporter.validate_clean_checkpoint_log(clean_log)
+invalid = [clean_log.replace(stage.encode(), b'') for stage in clean_stages]
+invalid += [clean_log + b'\npanic:', clean_log + b'\nCOMPILER_BUILD_OK:',
+            clean_log + b'\nCOMPILER_CLEAN_OK:',
+            clean_log.replace(b'COMPILER_CLEAN_OK:', b'COMPILER_PROGRAM_OK:', 1)]
+for log in invalid:
+    try:
+        exporter.validate_clean_checkpoint_log(log)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('accepted invalid clean checkpoint log')
+try:
+    exporter.validate_log(recovery_log + b'\nCOMPILER_BUILD_FAILED: 2', recovery=True)
+except ValueError:
+    pass
+else:
+    raise AssertionError('accepted failed recovery')
+
 elf = bytearray(64)
 elf[:7] = b'\x7fELF\x02\x01\x01'
 struct.pack_into('<HH', elf, 16, 3, 258)

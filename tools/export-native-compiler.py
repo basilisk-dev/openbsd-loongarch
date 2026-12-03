@@ -32,9 +32,38 @@ MARKERS = (
 )
 
 
-def validate_log(log):
+CLEAN_MARKERS = ('COMPILER_SELF_HOST_OK:', 'COMPILER_CLEAN_OK:',
+                 'COMPILER_SELF_REBUILD_OK:')
+
+
+def validate_clean_checkpoint_log(log):
+    """Accept only a completed clean compiler followed by a runtime failure.
+
+    This is not a successful build log. Qualification additionally requires an
+    independently successful runtime recovery and identical compiler binaries.
+    """
+    lines = log.replace(b'\r', b'').decode(errors='replace').splitlines()
+    stages = (*CLEAN_MARKERS[:2], 'COMPILER_BUILD_OBJECTS_OK:',
+              'COMPILER_PROGRAM_OK:', 'COMPILER_CXX_PROGRAM_OK:',
+              'COMPILER_ROUNDING_OK:', 'COMPILER_BUILD_FAILED:',
+              'syncing disks... done', 'Attempting to power down...')
+    previous = -1
+    for marker in stages:
+        matches = [i for i, line in enumerate(lines) if line.startswith(marker)]
+        if len(matches) != 1 or matches[0] <= previous:
+            raise ValueError('invalid clean checkpoint stage: ' + marker)
+        previous = matches[0]
+    if any(token in log for token in (b'panic:', b'splassert:',
+                                     b'COMPILER_RUNTIME_BUILT:',
+                                     b'COMPILER_BUILD_OK:')):
+        raise ValueError('not a clean compiler with unfinished runtime')
+
+
+def validate_log(log, recovery=False):
     lines = log.replace(b'\r', b'').decode(errors='replace').splitlines()
     for marker in MARKERS:
+        if recovery and marker in CLEAN_MARKERS:
+            continue
         if not any(line.startswith(marker) for line in lines):
             raise ValueError('missing completed build stage: ' + marker)
     if any(token in log for token in
@@ -58,17 +87,27 @@ def main():
     parser.add_argument('--build-log', type=Path, required=True)
     parser.add_argument('--output', type=Path, required=True,
                         help='new export directory')
+    parser.add_argument('--clean-image', type=Path,
+                        help='prior clean compiler checkpoint for runtime recovery')
+    parser.add_argument('--clean-build-log', type=Path,
+                        help='unaltered log of that clean compiler checkpoint')
     args = parser.parse_args()
+    if bool(args.clean_image) != bool(args.clean_build_log):
+        parser.error('--clean-image and --clean-build-log must be supplied together')
     log = args.build_log.read_bytes()
-    validate_log(log)
+    validate_log(log, recovery=bool(args.clean_image))
+    clean_log = None
+    if args.clean_image:
+        clean_log = args.clean_build_log.read_bytes()
+        validate_clean_checkpoint_log(clean_log)
     if not args.image.is_file():
         parser.error('completed saved image is missing')
     if args.output.exists():
         parser.error('export directory already exists')
 
-    def read(path):
+    def read(path, image=None):
         return subprocess.check_output([
-            str(ROOT/'build/host/ffs-cat'), str(args.image), path])
+            str(ROOT/'build/host/ffs-cat'), str(image or args.image), path])
 
     sources = {}
     for subtree in ('gnu', 'libexec/ld.so'):
@@ -87,6 +126,11 @@ def main():
         raise ValueError('saved generated Clang driver differs')
     sources[target] = hashlib.sha256(data).hexdigest()
 
+    if args.clean_image:
+        for target, digest in sources.items():
+            if hashlib.sha256(read(target, args.clean_image)).hexdigest() != digest:
+                raise ValueError('clean checkpoint source differs: ' + target)
+
     paths = {
         'usr/bin/clang': '/usr/obj/gnu/usr.bin/clang/clang/clang',
         'usr/bin/ld.lld': '/usr/obj/gnu/usr.bin/clang/lld/ld.lld',
@@ -101,6 +145,9 @@ def main():
             for name, path in paths.items():
                 data = read(path)
                 validate_binary(name, data)
+                if args.clean_image and name in ('usr/bin/clang', 'usr/bin/ld.lld'):
+                    if read(path, args.clean_image) != data:
+                        raise ValueError('compiler differs from clean checkpoint: ' + name)
                 member = tarfile.TarInfo(name)
                 member.size = len(data)
                 member.mode = 0o444 if name.endswith('.a') or '.so.' in name else 0o555
@@ -110,8 +157,16 @@ def main():
         (stage/'manifest.json').write_text(json.dumps({
             'image': str(args.image.resolve()),
             'build_log_sha256': hashlib.sha256(log).hexdigest(),
+            'clean_checkpoint': ({
+                'image': str(args.clean_image.resolve()),
+                'log_sha256': hashlib.sha256(clean_log).hexdigest(),
+                'qualification': 'clean compiler binaries identical; runtime recovered separately',
+            } if args.clean_image else None),
             'files': manifest, 'sources': sources,
         }, indent=2) + '\n')
+        (stage/'build.log').write_bytes(log)
+        if clean_log is not None:
+            (stage/'clean-checkpoint.log').write_bytes(clean_log)
         with (stage/'compiler-runtime.tar').open('rb') as stream:
             archive_hash = hashlib.file_digest(stream, 'sha256').hexdigest()
         (stage/'SHA256').write_text(

@@ -188,6 +188,15 @@ being resumed through font cache and the top-level afterinstall dependencies
 in `xenocara-release-audit-*`. Strict file-list and archive validation remain
 pending; the permission failure was not treated as a packaging success.
 
+The resumed `xenocara-release-audit-*` run subsequently passed strict inventory,
+all four archive member checks, embedded xetc validation, checksums and clean
+shutdown. The stopped guest's sets were extracted at byte offset 32768 into
+`build/xenocara-release-export`; all four exported archives matched the guest
+SHA256 manifest and passed host gzip integrity checks. The export contains
+`xbase80.tgz`, `xfont80.tgz`, `xserv80.tgz` and `xshare80.tgz` (about 63 MiB total).
+They are development artifacts pending integration with the refreshed base,
+installer and end-to-end installation/upgrade tests, not a public release.
+
 The stopped Xenocara data disk's MBR OpenBSD partition starts at sector 64;
 its disklabel partition a also starts at sector 64 (512-byte sectors), so this
 specific disk's filesystem byte offset is 32768. After the applications build

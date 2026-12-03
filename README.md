@@ -39,6 +39,13 @@ unsupported WSDISPLAY_SVIDEO operation also remains to investigate. This
 rendering test does not yet qualify Xorg keyboard/mouse event delivery.
 Native Xenocara release staging and strict inventory auditing are running
 as `xenocara-release-native-*` on the same guest disks.
+Update: after correcting the temporary-directory permissions, the resumed
+`xenocara-release-audit-*` job passed inventory, archive member and checksum
+checks and clean shutdown. Four validated development archives are now
+exported under `build/xenocara-release-export`; installer integration remains.
+The WSDISPLAY_SVIDEO warning comes from upstream viogpu's missing burn_screen
+callback: wsdisplay returns EOPNOTSUPP before calling the driver ioctl. Blanking
+remains unsupported; pixel rendering has been validated separately.
 The optional `tools/build-xorg-frame-check.py --input` payload adds a focused
 X11 client event check. Run its payload with `--x11-input --usb-input` and the
 framebuffer options. Host QMP injects key/button presses and motion, waits for

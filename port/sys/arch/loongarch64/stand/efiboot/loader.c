@@ -6,6 +6,7 @@
 #include <sys/exec_elf.h>
 #include <machine/bootinfo.h>
 #include <efi.h>
+#include "loader.h"
 #include <dev/ofw/fdt.h>
 
 static EFI_SYSTEM_TABLE *st;
@@ -57,7 +58,7 @@ read_kernel(EFI_HANDLE image, VOID **buffer, UINTN *size)
     if (EFI_ERROR(status)) goto done;
     status = file->GetPosition(file, &length);
     if (EFI_ERROR(status)) goto done;
-    if (length < sizeof(Elf64_Ehdr) || length > 64 * 1024 * 1024) {
+    if (length < sizeof(Elf64_Ehdr) || length > EFI_KERNEL_FILE_MAX) {
         status = EFI_LOAD_ERROR; goto done;
     }
     *size = length;
@@ -141,7 +142,7 @@ copy_symbols(VOID *image, UINTN length, VOID **result, UINTN *result_size)
         if (sections[i].sh_type != SHT_SYMTAB && sections[i].sh_type != SHT_STRTAB)
             continue;
         if (sections[i].sh_offset > length || sections[i].sh_size > length - sections[i].sh_offset ||
-            roundup(sections[i].sh_size, 8) > 16 * 1024 * 1024 - total)
+            roundup(sections[i].sh_size, 8) > LOONGARCH_BOOTINFO_SYMBOLS_MAX - total)
             return EFI_LOAD_ERROR;
         if (sections[i].sh_type == SHT_SYMTAB) {
             if (sections[i].sh_entsize != sizeof(Elf64_Sym) ||

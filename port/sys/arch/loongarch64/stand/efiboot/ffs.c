@@ -7,6 +7,7 @@
 #include <lib/libsa/ufs.h>
 #include <lib/libsa/ufs2.h>
 #include <efi.h>
+#include "loader.h"
 
 static EFI_SYSTEM_TABLE *system_table;
 static EFI_GUID block_guid = BLOCK_IO_PROTOCOL;
@@ -226,7 +227,7 @@ efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, EFI_HANDLE image, VOID **buffer, U
         if (error) { ffs2 = 1; error = ufs2_open("/bsd", &file); }
         if (error) continue;
         error = ffs2 ? ufs2_stat(&file, &sb) : ufs_stat(&file, &sb);
-        if (!error && S_ISREG(sb.st_mode) && sb.st_size >= 64 && sb.st_size <= 64 * 1024 * 1024) {
+        if (!error && S_ISREG(sb.st_mode) && sb.st_size >= 64 && sb.st_size <= EFI_KERNEL_FILE_MAX) {
             *size = sb.st_size;
             *buffer = alloc(*size);
             error = ffs2 ? ufs2_read(&file, *buffer, *size, &residual) :

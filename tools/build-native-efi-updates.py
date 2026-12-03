@@ -23,6 +23,8 @@ cp -p /mnt/llvm-objcopy /usr/bin/objcopy
 mkdir -p /usr/mdec
 cd /usr/src/sys/arch/loongarch64/stand
 make obj
+# Copied source timestamps can predate retained guest objects.
+make clean
 make -j 2 all
 # Repeat the symbol audit even when an incremental build is already current.
 cd efiboot

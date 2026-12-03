@@ -159,6 +159,25 @@ image: it contains new source text with old objects, defeating content-only
 comparison. Require evidence of `bus_dma.c` recompilation and a new link before
 exporting `build/drivers-gpu-dma-fresh-native-result.img`.
 
+## Expanded native EFI limits
+
+The first installed boot of the unstripped native expanded kernel exposed two
+limits that the smaller cross-built EFI fixture did not reach: a 64 MiB kernel
+file limit and a 16 MiB symbol-copy limit. The native image is about 148 MiB;
+its retained symbol/string payload is 19,422,928 bytes. The loader's FFS and ESP
+paths now share a 256 MiB file cap, and loader/kernel handoff share a 64 MiB
+symbol cap in `bootinfo.h`. ELF section bounds, symbol-table validation and
+allocation failures remain enforced.
+
+`tools/check-efi-symbol-bounds.py --kernel build/drivers-gpu-dma-fresh-native-export/bsd`
+passed exact-cap acceptance, over-cap rejection, malformed link/size/entry
+metadata, allocation failure, and actual native-symbol retention. Matching
+native rebuilds are `native-efi-large-symbol` and
+`drivers-gpu-large-symbol-native`; their installed boot/relink validation is
+pending. Earlier installed attempts `installed-drivers-native-relink` and
+`installed-drivers-large-loader-relink` failed at these limits and are not
+successful native boot evidence.
+
 ## Corrected native kernel export
 
 `drivers-gpu-dma-fresh-native` completed successfully after explicitly

@@ -127,7 +127,7 @@ initloongarch(register_t boot_protocol, paddr_t cmdline_pa)
             uint64_t size = bootinfo.symbols_size;
             unsigned int i;
             if (bootinfo.symbols == 0 || bootinfo.symbols >= (1UL << 48) ||
-                size < sizeof(*eh) || size > 16 * 1024 * 1024 ||
+                size < sizeof(*eh) || size > LOONGARCH_BOOTINFO_SYMBOLS_MAX ||
                 size > (1UL << 48) - bootinfo.symbols)
                 panic("boot: invalid kernel symbol bounds");
             eh = (void *)PHYS_TO_DMAP(bootinfo.symbols);

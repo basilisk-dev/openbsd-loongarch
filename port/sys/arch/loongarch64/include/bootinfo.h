@@ -4,6 +4,8 @@
 
 #define LOONGARCH_BOOTINFO_MAGIC 0x4c414f4253444546
 #define LOONGARCH_BOOTINFO_VERSION 4
+/* Native expanded kernels may carry more than 16 MiB of ELF symbols. */
+#define LOONGARCH_BOOTINFO_SYMBOLS_MAX (64UL * 1024 * 1024)
 
 #ifndef _LOCORE
 #include <sys/types.h>

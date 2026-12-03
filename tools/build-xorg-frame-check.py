@@ -13,6 +13,9 @@ args.output.mkdir(parents=True, exist_ok=False)
 source = (root/'bootstrap/user/x11-draw-check.c').read_bytes()
 (args.output/'x11-draw-check.c').write_bytes(source)
 prefix = 'export X11_SOURCE_SHA256='+hashlib.sha256(source).hexdigest()+'\n'
+glx = (root/'bootstrap/user/glx-draw-check.c').read_bytes()
+(args.output/'glx-draw-check.c').write_bytes(glx)
+prefix += 'export GLX_SOURCE_SHA256='+hashlib.sha256(glx).hexdigest()+'\n'
 if args.input:
     inputs = (root/'bootstrap/user/x11-input-check.c').read_bytes()
     (args.output/'x11-input-check.c').write_bytes(inputs)

@@ -16,6 +16,7 @@ import time
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--upgrade-from', type=Path, help='copy an existing installed disk and exercise the installer upgrade path')
+parser.add_argument('--with-xenocara', action='store_true', help='also require and install all four Xenocara sets')
 parser.add_argument('--release', type=Path, default=root/'build/release')
 parser.add_argument('--media', type=Path, default=root/'build/installer-miniroot80.img')
 parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
@@ -31,6 +32,8 @@ mode = 'upgrade' if args.upgrade_from else 'install'
 result = 'RELEASE_' + mode.upper()
 release = args.release/'8.0/loongarch64'
 files = ('bsd', 'base80.tgz', 'comp80.tgz', 'man80.tgz', 'game80.tgz')
+if args.with_xenocara:
+    files += ('xbase80.tgz', 'xfont80.tgz', 'xserv80.tgz', 'xshare80.tgz')
 for name in files:
     if not (release/name).is_file():
         parser.error('missing release artifact: '+name)
@@ -60,7 +63,7 @@ Location of sets = http
 HTTP Server = http://10.0.2.2:{port}
 Server directory = 8.0/loongarch64
 Use sets found here anyway = yes
-Set name(s) = bsd base80.tgz comp80.tgz man80.tgz game80.tgz
+Set name(s) = {' '.join(files)}
 Set name(s) = done
 Continue without verification = yes
 Location of sets = done

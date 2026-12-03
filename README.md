@@ -53,6 +53,13 @@ the X11 client to acknowledge those events, then injects releases. The client
 requires all events and times out after 20 seconds. Host Xvfb/XTest validation
 of the client passed; native QEMU/Xorg event delivery remains pending the
 release staging job. This test is distinct from the earlier raw wscons checks.
+Update: `xorg-input-native-*` passed native Xorg key press/release, pointer
+motion and button press/release, as well as the repeated full pixel scanout
+check and clean shutdown. The explicit wskbd protocol removed the unknown
+keyboard-type diagnostic. Xorg's separate auto-configuration probe still reports
+that aggregate `/dev/wskbd` is unavailable; the configured `/dev/wskbd0` path
+delivered the tested events. The next run, `xorg-glx-native-*`, also exercises
+the existing GLX context/drawing/readback test against real Xorg.
 These changes remain confined to the Xenocara checkpoint; full compiler/base
 rebuild and release integration are still required.
 

@@ -75,6 +75,13 @@ for n in 1 2 3 4 5 6 7 8 9 10; do
     sleep 1
 done
 test "$ready" = yes
+if test -n "${GLX_SOURCE_SHA256:-}"; then
+    ftp -V -o glx-draw-check.c "$CHECK_HTTP_ROOT/glx-draw-check.c"
+    test "$(sha256 -q glx-draw-check.c)" = "$GLX_SOURCE_SHA256"
+    cc -O2 -Wall -Wextra -Werror -I/usr/X11R6/include glx-draw-check.c \
+        -L/usr/X11R6/lib -Wl,-rpath,/usr/X11R6/lib -lGL -lX11 -o glx-check
+    LIBGL_ALWAYS_SOFTWARE=1 ./glx-check
+fi
 if test -n "${X11_INPUT_SHA256:-}"; then
     ftp -V -o x11-input-check.c "$CHECK_HTTP_ROOT/x11-input-check.c"
     test "$(sha256 -q x11-input-check.c)" = "$X11_INPUT_SHA256"

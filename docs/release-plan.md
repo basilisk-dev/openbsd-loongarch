@@ -197,6 +197,13 @@ SHA256 manifest and passed host gzip integrity checks. The export contains
 They are development artifacts pending integration with the refreshed base,
 installer and end-to-end installation/upgrade tests, not a public release.
 
+`tools/check-release-install.py --with-xenocara` now requires all four X sets
+alongside base artifacts and selects them in the upstream installer response
+file. The option also applies to `--upgrade-from`. Syntax checks passed;
+integrated fresh installation and upgrade runs remain pending a consolidated
+base/runtime release. Exported X sets alone do not include the corrected base
+loader or LLVM runtime required by the tested Xorg configuration.
+
 The stopped Xenocara data disk's MBR OpenBSD partition starts at sector 64;
 its disklabel partition a also starts at sector 64 (512-byte sectors), so this
 specific disk's filesystem byte offset is 32768. After the applications build

@@ -693,3 +693,21 @@ the source fixture digest before native compilation. Its result remains
 pending. The original native GENERIC build also finished successfully and
 shut down cleanly; saving its checkpoint is still in progress before applying
 the prepared idle correction.
+
+
+The corrected GENERIC.MP kernel passed all **twenty** SMP stress rounds and
+clean shutdown (`generic-idle-smp-stress` logs). Each round ran eight workers
+on four online CPUs and checked private/COW contents, mapping/protection/unmap
+behavior, floating-point state and per-CPU user activity. This strengthens the
+wake/scheduling regression evidence beyond the idle CPU measurement, without
+claiming physical-hardware or long-duration qualification. A ten-cycle sndiod
+restart/playback run is now active (`generic-idle-audio`); its waveform and
+shutdown results remain pending.
+
+The corrected native GENERIC build also passed and its checkpoint finished
+saving to `build/generic-idle-native-result.img`. Exporting its kernel and
+matching relink objects to `build/generic-idle-native-export` is in progress.
+A private copy of the integrated installed template is ready at
+`build/installed-generic-idle-up.img`; its GENERIC update and single-CPU boot,
+relink, service and audio checks remain pending. The original integrated
+template is unchanged.

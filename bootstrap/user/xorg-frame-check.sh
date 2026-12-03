@@ -75,5 +75,12 @@ for n in 1 2 3 4 5 6 7 8 9 10; do
     sleep 1
 done
 test "$ready" = yes
+if test -n "${X11_INPUT_SHA256:-}"; then
+    ftp -V -o x11-input-check.c "$CHECK_HTTP_ROOT/x11-input-check.c"
+    test "$(sha256 -q x11-input-check.c)" = "$X11_INPUT_SHA256"
+    cc -O2 -Wall -Wextra -Werror -I/usr/X11R6/include x11-input-check.c \
+        -L/usr/X11R6/lib -Wl,-rpath,/usr/X11R6/lib -lX11 -o input-check
+    ./input-check
+fi
 ./draw-check --hold
 printf 'XORG_FRAME_OK: wsfb rendering, X11 readback and host scanout acknowledgement\n'

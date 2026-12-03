@@ -55,6 +55,7 @@ parser.add_argument('--check-files', type=Path, help='files served to the extra 
 parser.add_argument('--usb-input', action='store_true', help='verify xHCI USB keyboard and mouse events injected through QMP')
 parser.add_argument('--gpu-frame', type=Path, help='attach virtio GPU, compile/run framebuffer checks and save verified PNG')
 parser.add_argument('--x11-frame', type=Path, help='also verify Xorg scanout from an extra script running x11-draw-check --hold')
+parser.add_argument('--x11-input', action='store_true', help='verify QMP keyboard/mouse events delivered through Xorg')
 parser.add_argument('--audio-wav', type=Path, help='attach QEMU HD Audio and capture playback to a new host WAV file')
 parser.add_argument('--audio-debug', action='store_true', help='log QEMU HD Audio controller and codec diagnostics')
 parser.add_argument('--update-kernel', type=Path, help='install a native kernel export; relink now if the running configuration matches, otherwise on next boot')
@@ -84,6 +85,8 @@ if args.x11_frame and (not args.gpu_frame or not args.check_script or
     parser.error('--x11-frame requires --gpu-frame, --check-script and a distinct new output path')
 if args.usb_input and args.update_kernel:
     parser.error('--usb-input requires a separate post-update boot')
+if args.x11_input and (not args.x11_frame or not args.usb_input):
+    parser.error('--x11-input requires --x11-frame and --usb-input')
 if args.audio_wav and args.audio_wav.exists():
     parser.error('--audio-wav must name a new file')
 if args.audio_debug and not args.audio_wav:
@@ -191,6 +194,7 @@ with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
         command += ['-device', 'qemu-xhci,id=xhci,addr=6',
                     '-device', 'usb-kbd,bus=xhci.0', '-device', 'usb-mouse,bus=xhci.0']
     input_phase = 0
+    x11_input_phase = 0
     def qmp_command(name, arguments):
         with socket.socket(socket.AF_UNIX) as sock:
             sock.settimeout(10)
@@ -374,6 +378,19 @@ printf 'INSTALLED_KSYMS_OK\\n'
                             events.append({'type': 'rel', 'data': {'axis': 'x', 'value': 12}})
                         qmp_command('input-send-event', {'events': events})
                         input_phase += 1
+                if args.x11_input:
+                    ready = (b'\nX11_INPUT_READY\r\n' if x11_input_phase == 0 else
+                             b'\nX11_INPUT_RELEASE_READY\r\n')
+                    if x11_input_phase < 2 and ready in output:
+                        pressed = x11_input_phase == 0
+                        events = [
+                            {'type': 'key', 'data': {'down': pressed,
+                                'key': {'type': 'qcode', 'data': 'a'}}},
+                            {'type': 'btn', 'data': {'down': pressed, 'button': 'left'}}]
+                        if pressed:
+                            events.append({'type': 'rel', 'data': {'axis': 'x', 'value': 12}})
+                        qmp_command('input-send-event', {'events': events})
+                        x11_input_phase += 1
                 if answer is not None:
                     proc.stdin.write(answer); proc.stdin.flush()
             if proc.poll() is None and deadline is not None and time.monotonic() >= deadline:
@@ -396,6 +413,9 @@ printf 'INSTALLED_KSYMS_OK\\n'
         if args.usb_input and (input_phase != 2 or
                 b'\nUSB_INPUT_OK: USB identity, key press/release, mouse motion/button\r\n' not in output):
             raise RuntimeError('USB input checks did not complete')
+        if args.x11_input and (x11_input_phase != 2 or
+                b'\nX11_INPUT_OK: key press/release, pointer motion and button press/release\r\n' not in output):
+            raise RuntimeError('Xorg input checks did not complete')
         if args.audio_wav and b'audio0 at azalia0' not in output:
             raise RuntimeError('HD Audio device did not attach')
         if update and b'\nINSTALLED_UPDATE_OK\r\n' not in output:

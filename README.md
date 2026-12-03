@@ -39,6 +39,13 @@ unsupported WSDISPLAY_SVIDEO operation also remains to investigate. This
 rendering test does not yet qualify Xorg keyboard/mouse event delivery.
 Native Xenocara release staging and strict inventory auditing are running
 as `xenocara-release-native-*` on the same guest disks.
+The optional `tools/build-xorg-frame-check.py --input` payload adds a focused
+X11 client event check. Run its payload with `--x11-input --usb-input` and the
+framebuffer options. Host QMP injects key/button presses and motion, waits for
+the X11 client to acknowledge those events, then injects releases. The client
+requires all events and times out after 20 seconds. Host Xvfb/XTest validation
+of the client passed; native QEMU/Xorg event delivery remains pending the
+release staging job. This test is distinct from the earlier raw wscons checks.
 These changes remain confined to the Xenocara checkpoint; full compiler/base
 rebuild and release integration are still required.
 

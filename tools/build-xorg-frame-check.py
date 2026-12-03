@@ -7,12 +7,19 @@ from pathlib import Path
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--output', type=Path, required=True, help='new payload directory')
+parser.add_argument('--input', action='store_true', help='also verify QMP-injected X11 input events')
 args = parser.parse_args()
 args.output.mkdir(parents=True, exist_ok=False)
 source = (root/'bootstrap/user/x11-draw-check.c').read_bytes()
 (args.output/'x11-draw-check.c').write_bytes(source)
-(args.output/'check.sh').write_text(
-    'export X11_SOURCE_SHA256='+hashlib.sha256(source).hexdigest()+'\n'+
+prefix = 'export X11_SOURCE_SHA256='+hashlib.sha256(source).hexdigest()+'\n'
+if args.input:
+    inputs = (root/'bootstrap/user/x11-input-check.c').read_bytes()
+    (args.output/'x11-input-check.c').write_bytes(inputs)
+    prefix += 'export X11_INPUT_SHA256='+hashlib.sha256(inputs).hexdigest()+'\n'
+(args.output/'check.sh').write_text(prefix+
     (root/'bootstrap/user/xorg-frame-check.sh').read_text())
 print(f'Use --check-files {args.output} --check-script {args.output}/check.sh '
       '--usb-input --gpu-frame <new-kernel-frame.png> --x11-frame <new-Xorg-frame.png>')
+if args.input:
+    print('Also pass --x11-input to the installed guest runner.')

@@ -5423,3 +5423,18 @@ native GENERIC.MP build/export. Prepared HTTP payload:
 `build/installed-smp-payload`, containing `check.sh` and `smp-check.c`.
 Xenocara has finished its font prerequisites and entered X server compilation;
 X11/GLX runtime qualification is still pending.
+
+
+The experimental SMP kernel (SHA256
+`c47188a40a236f008f34344c1c8e82829e6850bdc7efd2bcb75be15b49219f71`)
+passed additional four-CPU KVM device checks with `--kernel-irqchip off`:
+virtio and e1000e networking transferred and verified 262144 bytes in each
+direction (`smp-network-*`, `smp-e1000e-*`); USB keyboard/mouse input,
+detach, reattach and reuse passed (`smp-hid-*`). Crypto fixtures booted from
+NVMe, AHCI, virtio SCSI and xHCI USB storage and synced/powered down cleanly
+(`smp-nvme-*`, `smp-ahci-*`, `smp-vioscsi-*`, `smp-usb-storage-*`). The virtio
+GPU fixture validated wsdisplay geometry/mapping and every pixel of the
+1280x800 host-visible color-bar scanout (`smp-gpu-*`). All runners exited
+successfully. These are bounded QEMU device checks of the experimental kernel,
+not native GENERIC.MP installation/relink qualification, sustained storage
+stress, accelerated graphics, or physical-hardware coverage.

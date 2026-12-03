@@ -70,6 +70,19 @@ Four-CPU KVM e1000e ping/TCP and synced shutdown passed in
 `drivers-network-only-e1000e`. Tested kernel SHA256:
 `608a375a80515e56700a1aef7caa4f898560a120ef9a61b497ec9f29fdb0b114`.
 
+Additional four-CPU KVM tests passed USB storage write/reboot/read and fsck
+through EHCI and OHCI (`drivers-scoped-{ehci,ohci}-{write,read}`), and xHCI
+keyboard/mouse input plus detach/reattach (`drivers-scoped-hid`).
+
+**Open UHCI issue:** `drivers-scoped-uhci-{write,read}` completed persistence
+checks but emitted `splassert` diagnostics from UVM mapping at elevated IPL.
+This is not a clean driver pass despite the fixture's success marker. UHCI
+allocates transfer descriptors at `splusb()`; the LoongArch DMA-memory mapping
+path currently allocates virtual address space through `km_alloc`. Investigate
+that path, including bounce-map allocation, and repeat low/high-memory and SMP
+tests after fixing it. Do not suppress the assertions or change shared UHCI
+semantics merely to silence the diagnostics.
+
 ## Native candidate build
 
 The native build/update, completion gate and kernel exporter accept `DRIVERS`

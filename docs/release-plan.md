@@ -204,6 +204,18 @@ integrated fresh installation and upgrade runs remain pending a consolidated
 base/runtime release. Exported X sets alone do not include the corrected base
 loader or LLVM runtime required by the tested Xorg configuration.
 
+`build/qualified-runtime-export` now retains 11 runtime artifacts for the next
+integration test: the emulated-TLS compiler, shared LLVM with emulated TLS and
+clear-cache correction, compiler-rt archive, six native C++ library variants,
+and the qualified native loader with its matching relink archive. The compiler,
+LLVM and compiler-rt hashes match their qualified installation records; all
+six C++ libraries match the native staging tree byte for byte. The loader is
+the previously qualified native export, rather than a boot-randomized copy.
+`SHA256` covers every exported file; `provenance.json` records source image,
+filesystem offset, evidence-log hashes, required compiler hard-link aliases
+and limitations. The export occupies about 281 MiB. It is an integration input,
+not a completed clean world build or a published release.
+
 The stopped Xenocara data disk's MBR OpenBSD partition starts at sector 64;
 its disklabel partition a also starts at sector 64 (512-byte sectors), so this
 specific disk's filesystem byte offset is 32768. After the applications build

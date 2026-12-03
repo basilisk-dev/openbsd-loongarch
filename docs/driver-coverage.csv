@@ -280,9 +280,9 @@ vga,pci,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not 
 wsdisplay,vga,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
 tga,pci,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
 wsdisplay,tga,DRIVERS.GPU,driver object compiled; full candidate build incomplete,not tested,not validated
-inteldrm,pci,DRIVERS.GPU,compile failures: x86 platform dependencies,not tested,not validated
-drm,inteldrm,DRIVERS.GPU,compile failures: x86 platform dependencies,not tested,not validated
-wsdisplay,inteldrm,DRIVERS.GPU,compile failures: x86 platform dependencies,not tested,not validated
+inteldrm,pci,excluded by user request,not selected; Intel graphics outside requested scope,not tested,not validated
+drm,inteldrm,excluded by user request,not selected; Intel graphics outside requested scope,not tested,not validated
+wsdisplay,inteldrm,excluded by user request,not selected; Intel graphics outside requested scope,not tested,not validated
 cbb,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
 cardslot,cbb,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
 cardbus,cardslot,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated

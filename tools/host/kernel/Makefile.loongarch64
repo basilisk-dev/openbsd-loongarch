@@ -54,8 +54,7 @@ CPPFLAGS = -D_KERNEL -nostdinc -I. -Imachine -I$S -I$S/arch ${IDENT} ${PARAM} \
     -I$S/dev/pci/drm/amd/display/dc/resource \
     -I$S/dev/pci/drm/amd/display/modules/inc \
     -I$S/dev/pci/drm/amd/display/modules/hdcp \
-    -I$S/dev/pci/drm/amd/display/dmub/inc \
-    -I$S/dev/pci/drm/i915
+    -I$S/dev/pci/drm/amd/display/dmub/inc
 CFLAGS = --target=loongarch64-unknown-openbsd -march=loongarch64 -mabi=lp64d \
     -ffreestanding -fno-stack-protector -fno-pic -fno-pie -mno-relax \
     -O2 -gdwarf-4 -Wall -Werror -Wno-pointer-sign -Wno-unused-but-set-variable \

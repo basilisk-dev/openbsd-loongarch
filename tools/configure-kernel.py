@@ -41,7 +41,11 @@ def merged_directory(original, adapted, destination):
             merged_directory(upstream_path, port_path, output)
         else:
             target = port_path if port_path.exists() else upstream_path
-            if output.is_symlink() and output.resolve() == upstream_path.resolve() and target != upstream_path:
+            # A removed port overlay must return to the pristine source too.
+            # Only replace links to one of these two known source locations.
+            if (output.is_symlink() and
+                    output.resolve() in (upstream_path.resolve(), port_path.resolve()) and
+                    output.resolve() != target.resolve()):
                 output.unlink()
             link(target, output)
 

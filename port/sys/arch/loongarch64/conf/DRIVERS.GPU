@@ -12,9 +12,6 @@ vga* at pci?
 wsdisplay* at vga?
 tga* at pci?
 wsdisplay* at tga?
-inteldrm* at pci?
-drm* at inteldrm?
-wsdisplay* at inteldrm?
 
 # Portable CompactFlash display through the PCI CardBus/PCMCIA bridge.
 cfxga* at pcmcia?

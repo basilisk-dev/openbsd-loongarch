@@ -1,5 +1,16 @@
 # LoongArch driver coverage
 
+**Current scope:** Intel graphics is excluded at the user's explicit request.
+`inteldrm` is no longer selected, and Intel-specific source overlays and include
+paths have been removed. Earlier Intel findings below are historical, not
+outstanding release requirements. Uncommitted Intel atomic-copy support was
+dropped, including its CPU/trap changes. AMD graphics and portable framebuffers
+remain in scope. The shared overflow-macro correction remains applicable to the
+DRM compatibility layer. The regenerated DRIVERS.GPU object list was checked to
+exclude `i915_driver.o`/`intel_ggtt_gmch.o` while retaining AMD and CFXGA objects.
+The overlay generator now reverses known port-source symlinks when an adaptation
+is removed, without overwriting unrelated files or changing upstream sources.
+
 The expansion is in progress. The first tested `DRIVERS` configuration includes `GENERIC.MP` and adds 217
 attachments selected from the pristine OpenBSD 8.0 riscv64 USB/PCI configuration
 and amd64 PCI networking/MII configuration. An attachment is not necessarily a

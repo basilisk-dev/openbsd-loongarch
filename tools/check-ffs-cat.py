@@ -32,4 +32,17 @@ with tempfile.TemporaryDirectory(prefix='ffs-cat-', dir=root/'build') as tmp:
         truncated.write_bytes(disk.read_bytes()[:1024])
         result = subprocess.run([str(extractor), str(truncated), '/empty'], capture_output=True)
         assert result.returncode != 0
+        # Filesystems in installed disks start after a partition table/boot area.
+        # Verify explicit offsets without making the reader guess partitions.
+        wrapped = work/'partitioned.img'
+        wrapped.write_bytes(b'\xa5' * 65536 + disk.read_bytes())
+        for name, data in files.items():
+            result = subprocess.run([str(extractor), str(wrapped), '/' + name, '65536'],
+                capture_output=True, check=True)
+            assert result.stdout == data, (version, name)
+        for offset in ('-1', 'abc', '1x', '', '18446744073709551616',
+                       str(wrapped.stat().st_size), '65537'):
+            result = subprocess.run([str(extractor), str(wrapped), '/empty', offset],
+                capture_output=True)
+            assert result.returncode != 0, (version, offset)
 print('PASS: FFS1/FFS2 empty/direct/double-indirect extraction, nested paths and invalid requests')

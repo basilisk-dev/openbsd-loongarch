@@ -13,6 +13,7 @@
 
 static int fd;
 static uint64_t image_size;
+static uint64_t image_offset;
 static struct fs fs;
 static int ufs2;
 static size_t inode_size, address_size;
@@ -23,7 +24,7 @@ read_at(void *buf, size_t len, uint64_t off)
     if (off > image_size || len > image_size - off)
         errx(1, "read outside image");
     while (len) {
-        ssize_t n = pread(fd, buf, len, (off_t)off);
+        ssize_t n = pread(fd, buf, len, (off_t)(image_offset + off));
         if (n < 0 && errno == EINTR) continue;
         if (n < 0) err(1, "pread");
         if (!n) errx(1, "truncated image");
@@ -134,13 +135,24 @@ main(int argc, char **argv)
 {
     struct stat st;
     uint16_t endian = 1;
-    if (argc != 3) errx(1, "usage: ffs-cat image /regular/file > output");
+    if (argc != 3 && argc != 4)
+        errx(1, "usage: ffs-cat image /regular/file [byte-offset] > output");
     if (*(unsigned char *)&endian != 1 || sizeof(void *) != 8)
         errx(1, "requires a little-endian 64-bit host");
     if ((fd = open(argv[1], O_RDONLY)) < 0) err(1, "%s", argv[1]);
     if (fstat(fd, &st) < 0) err(1, "fstat");
     if (!S_ISREG(st.st_mode) || st.st_size < 0) errx(1, "expected an image file");
     image_size = st.st_size;
+    if (argc == 4) {
+        char *end;
+        if (!*argv[3] || strspn(argv[3], "0123456789") != strlen(argv[3]))
+            errx(1, "invalid byte offset");
+        errno = 0;
+        image_offset = strtoull(argv[3], &end, 10);
+        if (errno || *end || image_offset >= image_size)
+            errx(1, "byte offset outside image");
+        image_size -= image_offset;
+    }
     read_at(&fs, sizeof fs, SBLOCK_UFS1);
     if (fs.fs_magic != FS_UFS1_MAGIC) {
         read_at(&fs, sizeof fs, SBLOCK_UFS2);

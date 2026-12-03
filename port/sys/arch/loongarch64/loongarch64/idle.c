@@ -13,8 +13,10 @@ cpu_idle_cycle(void)
 	KASSERT(ci->ci_cpl == IPL_NONE);
 	intr_disable();
 	/* Recheck after masking interrupts: an IRQ could have queued work
-	 * since the scheduler decided to call this function. */
-	if (ci->ci_schedstate.spc_whichqs || ci->ci_want_resched || ci->ci_ipending) {
+	 * since the scheduler decided to call this function. A reschedule request
+	 * alone is not runnable work: sched_idle() waits on spc_whichqs, and
+	 * ci_want_resched can remain set until the next context switch. */
+	if (ci->ci_schedstate.spc_whichqs || ci->ci_ipending) {
 		intr_enable();
 		return;
 	}

@@ -593,3 +593,21 @@ currently expects that gate), and validate both remote wakeups and actual
 installed-guest idle CPU consumption. Current running native builds still
 contain the old idle implementation and will need a subsequent rebuild if it
 changes.
+
+
+The candidate idle correction now removes only the `ci_want_resched` gate;
+run-queue and pending-software-interrupt checks remain under interrupt masking.
+It neither clears nor consumes the reschedule flag. `tools/check-idle-gates.py`
+checks the actual production C routine with simulated masking/wait, including
+work arriving during masking and stale reschedule flags; the previous gate
+fails the same test. The mapped-entry probe now publishes runnable work before
+remote wake requests, as the MI scheduler does, and retains the run-queue and
+software-interrupt early-return checks. Two- and four-CPU KVM probes passed
+(`build/smp-idle-resched-validation.log`). These tests do not establish idle
+host CPU reduction.
+
+An incremental native GENERIC.MP rebuild is running from the audio-corrected
+checkpoint with `build/generic-mp-idle-updates.img`, saving to
+`build/generic-mp-idle-native-result.img` if validation succeeds. Export,
+installed relink/boot and repeated host CPU measurements remain pending. The
+prepared clean-world payload also needs refreshing to include this correction.

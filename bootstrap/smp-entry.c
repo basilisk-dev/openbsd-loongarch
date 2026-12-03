@@ -303,10 +303,10 @@ secondary(struct cpu_info *ci)
      * and the caller's interrupt-state contract before publishing ready.
      */
     splx(IPL_NONE);
-    for (unsigned int gate = 0; gate < 3; gate++) {
+    for (unsigned int gate = 0; gate < 2; gate++) {
         ci->ci_schedstate.spc_whichqs = gate == 0 ? 1U << 31 : 0;
-        ci->ci_want_resched = gate == 1;
-        ci->ci_ipending = gate == 2 ? 1 : 0;
+        ci->ci_want_resched = 1;
+        ci->ci_ipending = gate == 1 ? 1 : 0;
         cpu_idle_cycle();
         if (!(csr_read(LA_CSR_CRMD) & LA_CRMD_IE))
             panic("pending-work idle returned with interrupts disabled");
@@ -331,6 +331,7 @@ secondary(struct cpu_info *ci)
         cpu_idle_cycle();
         intr_disable();
         if (wake_requests[cpu] != wake_replies[cpu]) {
+            ci->ci_schedstate.spc_whichqs = 0;
             ci->ci_want_resched = 0;
             __asm__ volatile("dbar 0" ::: "memory");
             wake_replies[cpu] = wake_requests[cpu];
@@ -590,6 +591,7 @@ primary(struct cpu_info *ci)
         for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
             wake_requests[cpu] = round;
             cpus[cpu].ci_want_resched = 1;
+            cpus[cpu].ci_schedstate.spc_whichqs = 1;
             loongarch_cpu_wake(&cpus[cpu]);
         }
         for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++) {
@@ -603,7 +605,7 @@ primary(struct cpu_info *ci)
     for (unsigned int cpu = 1; cpu < PROBE_CPUS; cpu++)
         if (idle_pending_checked[cpu] != 1)
             panic("missing pending-work idle check");
-    putstr("SMP_IDLE_PENDING_OK: run queue, reschedule and software interrupt gates\n");
+    putstr("SMP_IDLE_PENDING_OK: run queue and software interrupt gates\n");
     putstr("SMP_WAKE_OK: remote work and idle wakeups\n");
     if (locked_count != PROBE_CPUS * 16)
         panic("pmap lock protected count");

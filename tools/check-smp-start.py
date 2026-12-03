@@ -108,7 +108,7 @@ for cpus in (2, 4):
             assert output.count(b'SMP_EIO_ACK_OK: AP acknowledges CPU0 MSI banks, preserves other pending bits\n') == 1, output
             assert output.count(b'SMP_IOCSR_OK: full-word remote writes in both directions\n') == 1, output
             assert output.count(b'SMP_TIMER_OK: four local timer interrupts on every CPU\n') == 1, output
-            assert output.count(b'SMP_IDLE_PENDING_OK: run queue, reschedule and software interrupt gates\n') == 1, output
+            assert output.count(b'SMP_IDLE_PENDING_OK: run queue and software interrupt gates\n') == 1, output
             assert output.count(b'SMP_WAKE_OK: remote work and idle wakeups\n') == 1, output
             assert output.count(b'SMP_IFLUSH_OK: remote code replacement and acknowledgements\n') == 1, output
             assert output.count(b'SMP_PMAP_SYNC_OK: registered CPUs and broadcast invalidation\n') == 1, output

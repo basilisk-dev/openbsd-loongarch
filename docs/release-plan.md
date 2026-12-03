@@ -976,3 +976,12 @@ The payload SHA256 was rechecked before launch and remains
 This run retains upstream's clean-build step and does not use resume-after-clean.
 Its pending output is `world-expanded-idle-native-result.img`. A successful
 world build, refreshed sets/media/Xenocara, and final acceptance remain required.
+
+After qualified export and successful world import, six superseded failed
+recovery images were removed: compiler-resource-recovery and
+compiler-runtime-{link,stage,install,copy,machine}-recovery result images.
+This reclaimed 43.83 GiB; their test/validation logs remain. The original clean
+compiler checkpoint, successful libm/runtime checkpoint, qualified export,
+completed world checkpoint, and imported world checkpoint are retained.
+The ignored cleanup manifest is `cleanup-compiler-recoveries-20261203.json`.
+The new world build has booted and passed its native prerequisite checks.

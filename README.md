@@ -5289,15 +5289,18 @@ CPU. This checkpoint updates the retained installed test system, not release
 sets, the installer image, or the other running build roots.
 
 
-The mapped secondary-entry probe now checks the production idle routine before
-installing any IPI or timer handler. On each AP, a nonempty run queue, pending
-reschedule, and pending software interrupt must independently prevent sleep;
-each return must have interrupts enabled. With no wake source installed, an
-incorrect sleep cannot be hidden by periodic interrupts. The two- and four-CPU
-KVM runs passed (`smp-idle-pending-validation.log`) and require the new
-`SMP_IDLE_PENDING_OK` marker in addition to the existing remote-wakeup and
-memory/interrupt checks. This is prerequisite validation, not evidence of MI
-scheduler integration or a fully multiprocessor GENERIC kernel.
+The mapped secondary-entry probe checks the production idle routine before
+installing any IPI or timer handler. On each AP, a nonempty run queue and a
+pending software interrupt must independently prevent sleep; each return must
+have interrupts enabled. The original probe also expected a reschedule flag
+alone to prevent sleep. Installed-system investigation later showed that this
+expectation was wrong: the MI idle loop waits on the run queue, and a stale
+reschedule request caused host CPU spinning. The corrected probe publishes
+runnable work before remote wake requests and passed two- and four-CPU KVM runs
+(`smp-idle-resched-validation.log`). `tools/check-idle-gates.py` separately checks
+that a reschedule flag alone permits waiting and rejects the previous behavior.
+These probes do not establish installed-system idle CPU reduction; that
+measurement is tracked in `docs/release-plan.md`.
 
 
 Address-space switching now reads the user root under the same shared pmap

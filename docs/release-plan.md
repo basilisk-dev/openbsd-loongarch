@@ -611,3 +611,23 @@ checkpoint with `build/generic-mp-idle-updates.img`, saving to
 `build/generic-mp-idle-native-result.img` if validation succeeds. Export,
 installed relink/boot and repeated host CPU measurements remain pending. The
 prepared clean-world payload also needs refreshing to include this correction.
+
+
+The refreshed clean-world payload is `build/world-expanded-idle-updates.img`
+(SHA256 `d22db7ab605636eb2a21862126c133b73f5750e2cee0548e680b76d637a6c122`).
+`tools/audit-update-overlay.py` verified all 284 current regular overlay files,
+with no changed or unreadable files, in
+`build/world-expanded-idle-payload-audit.json`. This supersedes the earlier
+world payload for the next clean build; it is not a completed world build.
+
+Idle measurements can now be repeated with the tracked
+`bootstrap/user/installed-idle-check.sh` guest fixture and
+`tools/measure-guest-idle.py --pid PID --log LOG --output NEW_JSON` on the host.
+The guest waits for kernel relinking, records process/interrupt statistics and
+marks a thirty-second idle window. The host samples ten seconds of per-thread
+CPU time within that window, checks process identity, reports thread turnover,
+and refuses to overwrite prior evidence. It reports a measurement rather than
+applying a hardware-independent pass threshold. Python/shell syntax checks and
+rejection of a non-QEMU PID passed; a repeat baseline run on the old kernel is
+in progress (`generic-idle-baseline-repeat`). Corrected-kernel measurement
+remains pending export and installation.

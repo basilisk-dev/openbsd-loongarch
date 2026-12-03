@@ -75,3 +75,18 @@ Earlier diagnostics also exposed incomplete FDT platform attachment support in
 `drm_linux.c` and unconditional ACPI S4 references in `amdgpu_drv.c`. These are
 pending investigation, not reasons to remove the PCI GPU drivers. Other graphics
 drivers and the full set of non-PCI network attachments still require audit.
+
+The next integration pass compiled `drm_linux.o` and `amdgpu_drv.o` successfully.
+The machine FDT header now supplies the upstream attachment structure without
+re-including the unguarded flat-tree parser header. Shared FDT clock/GPIO/power
+services are selected for the DRM candidate. AMDGPU activation now reads ACPI S4
+state only on architectures advertising ACPI; ordinary suspend/resume remains
+selected otherwise. This is a necessary portability change in the driver, not a
+claim of tested suspend/resume.
+
+The complete build still fails in `ofw_gpio.c`: its interrupt teardown needs
+`fdt_intr_disestablish`, which is not implemented by this port. Resolve the
+interrupt-cookie ownership and teardown contract before claiming a linked DRM
+kernel. Do not substitute a no-op or cast arbitrary cookies to an existing
+controller-specific type. The shared FDT service additions are conditional on
+DRM so this unfinished integration does not break the existing release config.

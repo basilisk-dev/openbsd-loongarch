@@ -26,10 +26,22 @@ mkdir -p "$work/bin" "$work/obj" "$work/stage/usr/lib" \
     "$work/stage/usr/libexec" "$work/stage/usr/share/relink/usr/libexec"
 cat > "$work/bin/cc" <<'SH'
 #!/bin/sh
+for argument do
+    case $argument in
+    -c|-S|-E|-fsyntax-only)
+        exec "$COMPILER_CHECK_CC" -resource-dir "$COMPILER_CHECK_RESOURCE" "$@" ;;
+    esac
+done
 exec "$COMPILER_CHECK_CC" -resource-dir "$COMPILER_CHECK_RESOURCE" --ld-path="$COMPILER_CHECK_LD" "$@"
 SH
 cat > "$work/bin/c++" <<'SH'
 #!/bin/sh
+for argument do
+    case $argument in
+    -c|-S|-E|-fsyntax-only)
+        exec "$COMPILER_CHECK_CC" -resource-dir "$COMPILER_CHECK_RESOURCE" --driver-mode=g++ "$@" ;;
+    esac
+done
 exec "$COMPILER_CHECK_CC" -resource-dir "$COMPILER_CHECK_RESOURCE" --driver-mode=g++ --ld-path="$COMPILER_CHECK_LD" "$@"
 SH
 chmod 700 "$work/bin/cc" "$work/bin/c++"

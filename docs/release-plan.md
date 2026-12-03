@@ -459,7 +459,7 @@ native tools, requests four make jobs and retains upstream's full clean-build
 recipe without a resume bypass. Extraction from the actual FFS payload matched
 200 current GNU, loader and kernel overlay files and build prerequisites
 byte-for-byte; details are in `build/world-expanded-current-payload-audit.json`.
-Its SHA256 is `7823e6318792a4c9844d9cef2d21143a2f4469a2abac7d3f2138266d3351d8c3`.
+Its SHA256 is `ba2d8d6bf6aabe9a5f084025383817a8adc01a9938be0abc6725384a84d0c65d`.
 The upstream baseline check also passed for all 56 adapted upstream files.
 
 This is prepared input, not completed world-build evidence. The corrected
@@ -493,3 +493,8 @@ the compiler/runtime gates complete. The intended next input is the completed
 runtime imported and checked before the full clean build. Preserve its existing
 native prerequisite utilities. The prepared world payload changes source and
 build scripts; it does not itself import a newly completed compiler binary.
+
+The prepared clean-world payload was refreshed after the azalia polled-response
+change and again matches all 200 audited files. Native four-CPU KVM playback
+and host waveform analysis passed in `generic-audio-response-playback`; the
+consistent world and final release-media gates remain pending.

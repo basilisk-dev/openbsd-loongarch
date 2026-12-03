@@ -153,7 +153,7 @@ if args.update_kernel:
                    f'test "$(sha256 -q /tmp/kernel-refresh/{name})" = {digest}\n').encode()
     update += b'''tries=0
 while pgrep -f '^(/bin/ksh )?/usr/libexec/reorder_kernel$' >/dev/null; do
-    tries=$((tries+1)); test "$tries" -lt 60; sleep 1
+    tries=$((tries+1)); test "$tries" -lt 300; sleep 1
 done
 install -F -m 700 /tmp/kernel-refresh/bsd /bsd
 install -m 644 /tmp/kernel-refresh/kernel.tgz /usr/share/relink/kernel.tgz

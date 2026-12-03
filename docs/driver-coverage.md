@@ -46,10 +46,11 @@ object-build and version tools now accept both release configuration names.
 The network inventory still has 134 configured attachments, 55 reviewed
 exclusions and no unexplained missing PCI/USB network attachments.
 
-`generic-mp-expanded-native` is rebuilding the kernel and its matching relink
-archive under the release name using four KVM CPUs. Native `GENERIC.MP` boot,
-relink and release-media validation remain pending; existing release artifacts
-still contain the older smaller configuration. The coverage CSV's configuration
+`generic-mp-expanded-native` completed the native release-named kernel and
+matching relink archive. Installed EFI boot, SMP, relinking, network, storage
+and graphics tests passed as detailed below. HD Audio playback passed after the
+polled-response correction documented below. Final release-media validation remains pending;
+existing release artifacts still contain the older smaller configuration. The coverage CSV's configuration
 column describes the current source selection; hardware evidence remains tied
 to the named earlier tests. The UP host cross-build `generic-expanded-cross-validation` compiled and
 verified 1,524 objects, followed by a successful final executable link. The
@@ -730,3 +731,77 @@ refreshes `/usr/mdec`, installs the matching kernel/archive and runs relinking.
 Log prefix: `installed-generic-expanded-update`. Boot and SMP/PF/NFS/symbol/
 relink checks of this release-named kernel remain pending; the earlier
 DRIVERS.GPU results do not substitute for this gate.
+
+## Expanded GENERIC.MP installed and virtual-device tests
+
+`installed-generic-expanded-update` installed the matching native export and
+loader source, relinked and shut down cleanly. The next EFI boot,
+`installed-generic-expanded-relink`, passed PF allowed/blocked/restored TCP,
+NFSv2/UDP and NFSv3/UDP/TCP, `/dev/ksyms` and kvm_mkdb, and four-CPU/eight-worker
+COW/mapping/FP checks. Explicit randomized relinking changed `/bsd`, passed its
+checksum check and completed before clean shutdown.
+
+The next boot, `generic-expanded-xorg`, verified the exact GENERIC.MP identity
+and four online CPUs, kernel symbols, VirtIO framebuffer identity/geometry/mmap,
+host pixel capture, USB keyboard/mouse events, Xorg wsfb readback and host
+scanout, X11 input events and software GLX rasterization through llvmpipe. It
+waited for background relinking and shut down cleanly. Captures are
+`build/generic-expanded-xorg-{kernel,display}.png`.
+
+`generic-expanded-native-{virtio,vioscsi,ahci,nvme,xhci,ehci,ohci,uhci-highmem}-{write,read}`
+passed all sixteen four-CPU KVM runs: FFS writes, reboot persistence, readback
+and fsck. UHCI used 8 GiB RAM. Native e1000e and RTL8139 TCP transfers also
+passed with four CPUs and 8 GiB RAM; VirtIO passed IPv4 and IPv6 transfers
+under the same resource settings. Every exchange checked 262144 bytes in each
+direction on both host and guest. Logs use the prefixes
+`generic-expanded-native-{e1000e-highmem,rtl8139-highmem,virtio-ipv4,virtio-ipv6}`.
+
+The initial HD Audio test failed for this expanded release kernel. In
+`generic-expanded-audio`, azalia/audio attached and reported the requested
+format, but normal sndiod playback failed with `audio0: failed to start playback`.
+The guest check failed and the runner exited nonzero. A separate run with QEMU
+HD Audio diagnostics reproduced it as `generic-expanded-audio-debug`. Earlier
+small-kernel audio passes do not supersede this observed failure. All results
+here concern virtual devices; physical hardware remains unvalidated.
+
+### Polled HD Audio response acknowledgement
+
+`generic-expanded-audio-debug` reproduced the playback failure with QEMU
+controller tracing. The first format command received response 0x23, but the
+next stream/channel command stopped at `rirb count reached`. The driver polled
+RIRBWP 5000 times before the interrupt handler finally acknowledged RINTFL and
+allowed the queued command to run. Stream reset had already completed; this
+evidence identifies response acknowledgement as the immediate failure.
+
+The azalia overlay now calls its existing RIRB handler after normal polled
+responses, under the same audio lock. This acknowledges the consumed response
+and preserves/drains unsolicited events using the existing queue and timeout
+handling. The cold path retains its earlier acknowledgement. No architecture
+interrupt-routing or unrelated driver changes were made.
+
+`tools/check-azalia-polled-responses.py` extracts the actual command/response
+and RIRB-handler functions. Its response-throttled controller model reproduces
+the old second-command timeout and passes with the change, including wraparound,
+null response destinations, unsolicited events before/after the response and
+missing-response timeout. This is a host model, not physical-device evidence.
+
+`generic-mp-audio-response-native` explicitly recompiled azalia.o and vers.o,
+linked GENERIC.MP, passed native build checks and saved its result after synced
+shutdown. The saved azalia source matches the overlay. Export produced 1,526
+matching relink objects. Installation, relinking and synced shutdown passed as
+`generic-audio-response-update`. The installed updater now
+allows the same 300-second background-relink wait as shutdown, since observed
+expanded-kernel relinks exceed the previous 60-second update wait.
+
+`generic-audio-response-playback` booted the corrected GENERIC.MP through EFI
+with four CPUs under KVM. Normal sndiod playback passed, followed by clean
+shutdown after background relinking. Host analysis of the captured WAV verified
+2.000 seconds of signal, 479 Hz (480 Hz fixture tolerance), and stereo correlation
+-1.000000. The same boot passed PF allow/block/restore traffic, NFSv2/UDP,
+NFSv3/UDP/TCP and kernel-symbol checks. This resolves the observed QEMU playback
+failure; physical HD Audio controllers remain unvalidated.
+
+The corrected native export has kernel SHA256
+`73034c232fb26eca5c61152b22a59596aa06d366c728bda86d00bfa95d761b3f`
+and matching relink archive SHA256
+`d4df8c5884830cce0111dabdeeba874daa40ad346b4013ac8fc9816a1ada40e6`.

@@ -1295,13 +1295,16 @@ azalia_get_response(azalia_t *az, uint32_t *result)
 		*result = rirb[az->rirb_rp].resp;
 
 	/*
-	 * During cold attachment interrupts cannot acknowledge responses.
 	 * QEMU stops fetching CORB entries at the response interrupt threshold
-	 * until RINTFL is cleared.  Acknowledge the response consumed by this
-	 * polling path so that the next codec command can make progress.
+	 * until RINTFL is cleared.  Cold attachment and back-to-back commands
+	 * can prevent the interrupt handler from acknowledging a consumed
+	 * response before the next polling command.  During normal operation,
+	 * use the existing handler to preserve queued unsolicited responses.
 	 */
 	if (cold)
 		AZ_WRITE_1(az, RIRBSTS, HDA_RIRBSTS_RINTFL);
+	else
+		azalia_rirb_intr(az);
 
 	return(0);
 }

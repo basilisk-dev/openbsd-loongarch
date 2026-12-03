@@ -116,6 +116,9 @@ Location of sets = done
         for marker in (('\n'+result+'_OK\r\n').encode(), b'CONGRATULATIONS!', b'syncing disks... done', b'Attempting to power down...'):
             if marker not in output:
                 raise RuntimeError('missing '+repr(marker))
+        for name in files:
+            if not re.search(rb'Installing\s+' + re.escape(name.encode()) + rb'\s+100%', output):
+                raise RuntimeError('missing completed set extraction: '+name)
         print(result+'_OK: normal '+mode+' completed on', args.disk)
     finally:
         if proc.poll() is None:

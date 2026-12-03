@@ -323,3 +323,30 @@ mounted scripts are unchanged and do not contain this new gate.
 Prepared `build/compiler-runtime-gated-updates.img` for subsequent consolidation;
 read-only extraction confirmed exact copies of the updated compiler script,
 helper, and fixtures. Shell/Python syntax and diff whitespace checks passed.
+
+### Installer selection of all Xenocara sets
+
+The `--with-xenocara` installer path passed a fresh installation and a
+same-version upgrade in separate KVM runs. Logs are
+`build/installer-xenocara-validation-test.log` and
+`build/upgrade-xenocara-validation-test.log`. Both record completed extraction
+of all nine selected entries (kernel, four base sets, four X sets), kernel
+relinking, the installer success marker, synchronized disks, and clean poweroff.
+The fresh run also exercised automatic GPT/disklabel partitioning and newfs.
+The test runner now requires an individual 100% extraction record for every
+requested entry, in addition to overall installer success. The new checks were
+validated against both logs and rejected removal of each completion record.
+
+These tests used `installer-miniroot80-percpu-clock.img` and a private release
+tree, `build/installer-xenocara-validation-release`, combining the existing
+base release with the audited `xenocara-release-export` sets. Every copied
+artifact matched its source SHA256 manifest before the run. The public-style
+development release tree was not changed. These unsigned development sets
+use the installer's explicit unverified-set option; host hash checks are not
+release signature verification.
+
+The saved disks are `build/installed-xenocara-installer-validation.img` and
+`build/upgraded-xenocara-installer-validation.img`. This qualifies set selection
+and extraction, not the runtime of these older base sets or a version-to-version
+upgrade. Final consolidated-base installation, upgrade, and post-boot runtime
+checks remain required. The three ongoing native builds were left running.

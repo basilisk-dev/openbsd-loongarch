@@ -5479,3 +5479,21 @@ the following GLX test aborted with a core dump (`xenocara-server-native-*`).
 The harness correctly failed; software OpenGL runtime remains unqualified.
 The guest shut down cleanly. Diagnose this abort before claiming Xenocara
 runtime completion or rebuilding release X sets.
+
+
+The randomized native GENERIC.MP kernel passed its subsequent fresh EFI boot
+(`installed-mp-reboot-*`), native compiler, PF/CARP and traffic filtering,
+NFSv2/v3 UDP/TCP, EFI symbols, USB keyboard/mouse and host-verified framebuffer
+checks, followed by clean shutdown. This completes the installed SMP
+update/relink/reboot checkpoint; long-duration stress and refreshed release
+sets remain separate gates.
+
+A focused GLX diagnostic reproduced the abort specifically inside
+`glXCreateNewContext`, before make-current or rendering. The native core and
+executable remain in `/usr/obj/glx-diagnostic.lsT6bljs` on the Xenocara data disk.
+The maintained GLX fixture now prints unbuffered stage markers. The server
+check retains failed workspaces under /usr/obj across reboot and preserves
+its failure status; success still removes temporary files. Host shell checks
+validated both cleanup outcomes. The instrumented GLX fixture passed its full
+pixel test under Linux Xvfb with an explicit 1280x800x24 screen; this does not
+resolve or qualify the native OpenBSD GLX failure.

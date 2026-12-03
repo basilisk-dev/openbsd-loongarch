@@ -5,16 +5,22 @@ set -eu
 : "${XSERVER_PAYLOAD_SHA256:?}"
 test "$(machine -a)" = loongarch64
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/X11R6/bin
-work=$(mktemp -d /tmp/xenocara-server.XXXXXXXX)
+work=$(mktemp -d /usr/obj/xenocara-server.XXXXXXXX)
 server_pid=
 cleanup()
 {
+    result=$?
     if test -n "$server_pid"; then
         kill "$server_pid" 2>/dev/null || :
         wait "$server_pid" 2>/dev/null || :
     fi
     test ! -f "$work/Xvfb.log" || cat "$work/Xvfb.log"
-    rm -rf "$work"
+    if test "$result" -eq 0; then
+        rm -rf "$work"
+    else
+        printf 'XENOCARA_SERVER_DIAGNOSTICS: %s (exit %s)\n' "$work" "$result"
+    fi
+    return "$result"
 }
 trap cleanup EXIT
 cd "$work"

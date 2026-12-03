@@ -9,9 +9,12 @@ int
 main(void)
 {
     enum { width = 64, height = 32 };
+    setbuf(stdout, NULL);
+    puts("GLX_STAGE: open display");
     Display *display = XOpenDisplay(NULL);
     assert(display != NULL);
     int major, minor, count;
+    puts("GLX_STAGE: query version");
     assert(glXQueryVersion(display, &major, &minor));
     assert(major > 1 || (major == 1 && minor >= 3));
     const int attributes[] = {
@@ -20,16 +23,20 @@ main(void)
         GLX_RED_SIZE, 8, GLX_GREEN_SIZE, 8, GLX_BLUE_SIZE, 8,
         GLX_DOUBLEBUFFER, False, None
     };
+    puts("GLX_STAGE: choose framebuffer config");
     GLXFBConfig *configs = glXChooseFBConfig(display,
         DefaultScreen(display), attributes, &count);
     assert(configs != NULL && count > 0);
     const int size[] = { GLX_PBUFFER_WIDTH, width,
         GLX_PBUFFER_HEIGHT, height, None };
+    puts("GLX_STAGE: create pbuffer");
     GLXPbuffer buffer = glXCreatePbuffer(display, configs[0], size);
     assert(buffer != None);
+    puts("GLX_STAGE: create context");
     GLXContext context = glXCreateNewContext(display, configs[0],
         GLX_RGBA_TYPE, NULL, True);
     assert(context != NULL);
+    puts("GLX_STAGE: make context current");
     assert(glXMakeContextCurrent(display, buffer, buffer, context));
     printf("GLX: vendor=%s renderer=%s version=%s direct=%d\n",
         glGetString(GL_VENDOR), glGetString(GL_RENDERER),

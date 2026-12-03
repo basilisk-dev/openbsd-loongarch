@@ -24,6 +24,7 @@ work=$(mktemp -d /usr/obj/compiler-runtime.XXXXXXXX)
 printf 'COMPILER_RUNTIME_WORK: %s\n' "$work"
 mkdir -p "$work/bin" "$work/obj" "$work/stage/usr/lib" \
     "$work/stage/usr/bin" "$work/stage/usr/share/man/man1" \
+    "$work/stage/sbin" "$work/stage/usr/share/man/man8" \
     "$work/stage/usr/libexec" "$work/stage/usr/share/relink/usr/libexec"
 cat > "$work/bin/cc" <<'SH'
 #!/bin/sh

@@ -782,3 +782,21 @@ native GENERIC boot/relink/reboot check for the current checkpoint. Its tested
 HD Audio attachment is recorded separately from untested USB audio attachments
 in the coverage CSV. Final consistent world/release/media rebuilds and their
 fresh-install/upgrade tests remain outstanding.
+
+
+The native RAMDISK refresh with the idle correction completed successfully,
+including embedded-root symbol checks, synced shutdown and saved checkpoint
+`build/ramdisk-idle-native-result.img`. All 163 input source/script files matched
+(`ramdisk-idle-payload-audit.json`), and saved `idle.c` matches the port.
+Extracted kernel SHA256:
+`7df9ef496bf1120623f7578c4ebc88da7cb993c87ea419b07b0d6e4c02ed42a7`.
+The retained 8 MiB installer filesystem was embedded and extracted again
+byte-for-byte; `build/bsd.installer-idle.native` SHA256 is
+`f163217dfce9832237c472bc5682e6fadb83bf6d605f571a1eb48c7d16694718`.
+
+`installer-idle-virtio-network` passed KVM boot/menu/shell, embedded-root writes,
+DHCP, untrusted certificate rejection, trusted HTTPS and the 256 KiB payload
+digest, then clean shutdown. EFI miniroot assembly is running as
+`installer-idle-media` with the validated larger-limit native loader. Its
+EFI boot and disk-preparation results remain pending. This refresh retains
+the earlier installer userland and is not final release-media qualification.

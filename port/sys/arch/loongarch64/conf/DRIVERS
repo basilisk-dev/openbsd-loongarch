@@ -237,3 +237,37 @@ nge* at pci?
 lge* at pci?
 mwx* at pci?
 uaq* at uhub?
+
+# PCI CardBus bridges and their Ethernet/Wi-Fi PC Card attachments.
+cbb* at pci?
+cardslot* at cbb?
+cardbus* at cardslot?
+pcmcia* at cardslot?
+acx* at cardbus?
+an* at pcmcia?
+ath* at cardbus?
+athn* at cardbus?
+atw* at cardbus?
+bwi* at cardbus?
+dc* at cardbus?
+ep* at pcmcia?
+fxp* at cardbus?
+malo* at cardbus?
+malo* at pcmcia?
+ne* at pcmcia?
+pgt* at cardbus?
+ral* at cardbus?
+re* at cardbus?
+rl* at cardbus?
+rtw* at cardbus?
+sm* at pcmcia?
+wi* at pcmcia?
+xe* at pcmcia?
+xl* at cardbus?
+
+# Portable PCI SD/MMC hosts and the upstream SDIO Wi-Fi attachment.
+sdhc* at pci?
+sdmmc* at sdhc?
+rtsx* at pci?
+sdmmc* at rtsx?
+bwfm* at sdmmc?

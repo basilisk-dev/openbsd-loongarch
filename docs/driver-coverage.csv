@@ -283,3 +283,33 @@ wsdisplay,tga,DRIVERS.GPU,driver object compiled; full candidate build incomplet
 inteldrm,pci,DRIVERS.GPU,compile failures: x86 platform dependencies,not tested,not validated
 drm,inteldrm,DRIVERS.GPU,compile failures: x86 platform dependencies,not tested,not validated
 wsdisplay,inteldrm,DRIVERS.GPU,compile failures: x86 platform dependencies,not tested,not validated
+cbb,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+cardslot,cbb,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+cardbus,cardslot,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+pcmcia,cardslot,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+acx,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+an,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+ath,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+athn,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+atw,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+bwi,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+dc,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+ep,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+fxp,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+malo,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+malo,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+ne,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+pgt,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+ral,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+re,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+rl,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+rtw,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+sm,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+wi,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+xe,pcmcia,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+xl,cardbus,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+sdhc,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+sdmmc,sdhc,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+rtsx,pci,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+sdmmc,rtsx,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated
+bwfm,sdmmc,DRIVERS,driver object compiled; full candidate build incomplete,not tested,not validated

@@ -41,5 +41,7 @@ struct fdt_attach_args {
 #define fdt_intr_establish loongarch_intr_establish_fdt
 #define fdt_intr_establish_idx loongarch_intr_establish_fdt_idx
 #define fdt_intr_establish_idx_cpu loongarch_intr_establish_fdt_idx_cpu
+#define fdt_intr_enable loongarch_intr_enable_fdt
+#define fdt_intr_disable loongarch_intr_disable_fdt
 #define fdt_intr_disestablish loongarch_intr_disestablish_fdt
 #endif

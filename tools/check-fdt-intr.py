@@ -70,6 +70,13 @@ static void *establish(void *cookie, int *cells, int level, struct cpu_info *ci,
 static void remove_interrupt(void *cookie) {
     assert(cookie == &interrupt_cookie); removed++;
 }
+static int enabled, disabled;
+static void enable_interrupt(void *cookie) {
+    assert(cookie == &interrupt_cookie); enabled++;
+}
+static void disable_interrupt(void *cookie) {
+    assert(cookie == &interrupt_cookie); disabled++;
+}
 static void *request(int idx) {
     return loongarch_intr_establish_fdt_idx(20, idx, 6, handler,
         &controller_cookie, "test");
@@ -77,7 +84,8 @@ static void *request(int idx) {
 int main(void) {
     struct interrupt_controller controller = {
         .ic_node = 10, .ic_cookie = &controller_cookie,
-        .ic_establish = establish, .ic_disestablish = remove_interrupt
+        .ic_establish = establish, .ic_disestablish = remove_interrupt,
+        .ic_enable = enable_interrupt, .ic_disable = disable_interrupt
     };
     void *cookie;
     bytes = 8; properties[0] = 7; properties[1] = 4; expected_line = 7;
@@ -86,6 +94,9 @@ int main(void) {
     assert(request(-1) == NULL);
     cookie = request(0); assert(cookie && cookie != &interrupt_cookie);
     assert(allocations == 1 && established == 1 && removed == 0);
+    loongarch_intr_disable_fdt(cookie);
+    loongarch_intr_enable_fdt(cookie);
+    assert(disabled == 1 && enabled == 1);
     loongarch_intr_disestablish_fdt(cookie);
     assert(allocations == 0 && removed == 1);
     inherited = 1;
@@ -109,7 +120,7 @@ int main(void) {
     assert(request(0) == NULL); /* empty extended entry */
     cookie = request(1); assert(cookie); loongarch_intr_disestablish_fdt(cookie);
     assert(allocations == 0 && removed == 4 && established == 5);
-    puts("FDT_INTR_OK: parent lookup, tuple bounds, failed establishment, owned teardown");
+    puts("FDT_INTR_OK: parent lookup, tuple bounds, failed establishment, masking, owned teardown");
     return 0;
 }
 '''

@@ -66,6 +66,8 @@ void *loongarch_intr_establish_fdt_idx(int, int, int, int (*)(void *),
 void *loongarch_intr_establish_fdt_idx_cpu(int, int, int, struct cpu_info *,
     int (*)(void *), void *, char *);
 void loongarch_intr_disestablish_fdt(void *);
+void loongarch_intr_enable_fdt(void *);
+void loongarch_intr_disable_fdt(void *);
 
 struct trapframe;
 void loongarch_cpu_intr(struct trapframe *);

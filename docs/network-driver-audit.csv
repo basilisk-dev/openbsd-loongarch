@@ -1,20 +1,20 @@
 driver,parent,upstream_declaration,candidate_configuration,audit_status
-acx,cardbus,dev/cardbus/files.cardbus:88,,pending dependency audit
+acx,cardbus,dev/cardbus/files.cardbus:88,DRIVERS,configured; see driver-coverage.csv for evidence
 acx,pci,dev/pci/files.pci:698,DRIVERS,configured; see driver-coverage.csv for evidence
 age,pci,dev/pci/files.pci:648,DRIVERS,configured; see driver-coverage.csv for evidence
 alc,pci,dev/pci/files.pci:653,DRIVERS,configured; see driver-coverage.csv for evidence
 ale,pci,dev/pci/files.pci:658,DRIVERS,configured; see driver-coverage.csv for evidence
 an,isapnp,dev/isa/files.isapnp:41,,pending dependency audit
 an,pci,dev/pci/files.pci:537,DRIVERS,configured; see driver-coverage.csv for evidence
-an,pcmcia,dev/pcmcia/files.pcmcia:54,,pending dependency audit
+an,pcmcia,dev/pcmcia/files.pcmcia:54,DRIVERS,configured; see driver-coverage.csv for evidence
 aq,pci,dev/pci/files.pci:235,DRIVERS,configured; see driver-coverage.csv for evidence
-ath,cardbus,dev/cardbus/files.cardbus:59,,pending dependency audit
+ath,cardbus,dev/cardbus/files.cardbus:59,DRIVERS,configured; see driver-coverage.csv for evidence
 ath,pci,dev/pci/files.pci:672,DRIVERS,configured; see driver-coverage.csv for evidence
-athn,cardbus,dev/cardbus/files.cardbus:65,,pending dependency audit
+athn,cardbus,dev/cardbus/files.cardbus:65,DRIVERS,configured; see driver-coverage.csv for evidence
 athn,pci,dev/pci/files.pci:676,DRIVERS,configured; see driver-coverage.csv for evidence
 athn,uhub,dev/usb/files.usb:465,DRIVERS,configured; see driver-coverage.csv for evidence
 atu,uhub,dev/usb/files.usb:401,DRIVERS,configured; see driver-coverage.csv for evidence
-atw,cardbus,dev/cardbus/files.cardbus:71,,pending dependency audit
+atw,cardbus,dev/cardbus/files.cardbus:71,DRIVERS,configured; see driver-coverage.csv for evidence
 atw,pci,dev/pci/files.pci:680,DRIVERS,configured; see driver-coverage.csv for evidence
 aue,uhub,dev/usb/files.usb:223,DRIVERS,configured; see driver-coverage.csv for evidence
 axe,uhub,dev/usb/files.usb:229,DRIVERS,configured; see driver-coverage.csv for evidence
@@ -28,9 +28,9 @@ bnxt,pci,dev/pci/files.pci:849,DRIVERS,configured; see driver-coverage.csv for e
 bse,acpi,dev/acpi/files.acpi:272,,pending dependency audit
 bse,fdt,dev/fdt/files.fdt:174,,pending dependency audit
 bwfm,pci,dev/pci/files.pci:839,DRIVERS,configured; see driver-coverage.csv for evidence
-bwfm,sdmmc,dev/sdmmc/files.sdmmc:15,,pending dependency audit
+bwfm,sdmmc,dev/sdmmc/files.sdmmc:15,DRIVERS,configured; see driver-coverage.csv for evidence
 bwfm,uhub,dev/usb/files.usb:488,DRIVERS,configured; see driver-coverage.csv for evidence
-bwi,cardbus,dev/cardbus/files.cardbus:124,,pending dependency audit
+bwi,cardbus,dev/cardbus/files.cardbus:124,DRIVERS,configured; see driver-coverage.csv for evidence
 bwi,pci,dev/pci/files.pci:716,DRIVERS,configured; see driver-coverage.csv for evidence
 cad,fdt,dev/fdt/files.fdt:331,,pending dependency audit
 cas,pci,dev/pci/files.pci:431,DRIVERS,configured; see driver-coverage.csv for evidence
@@ -38,7 +38,7 @@ cdce,uhub,dev/usb/files.usb:255,DRIVERS,configured; see driver-coverage.csv for 
 cnmac,octgmx,arch/octeon/conf/files.octeon:123,,pending dependency audit
 cpsw,fdt,arch/armv7/omap/files.omap:25,,pending dependency audit
 cue,uhub,dev/usb/files.usb:245,DRIVERS,configured; see driver-coverage.csv for evidence
-dc,cardbus,dev/cardbus/files.cardbus:35,,pending dependency audit
+dc,cardbus,dev/cardbus/files.cardbus:35,DRIVERS,configured; see driver-coverage.csv for evidence
 dc,pci,dev/pci/files.pci:410,DRIVERS,configured; see driver-coverage.csv for evidence
 de,pci,dev/pci/files.pci:240,DRIVERS,configured; see driver-coverage.csv for evidence
 dwge,fdt,dev/fdt/files.fdt:232,,pending dependency audit
@@ -54,12 +54,12 @@ ep,eisa,dev/eisa/files.eisa:28,,pending dependency audit
 ep,isa,dev/isa/files.isa:158,,pending dependency audit
 ep,isapnp,dev/isa/files.isapnp:47,,pending dependency audit
 ep,pci,dev/pci/files.pci:245,DRIVERS,configured; see driver-coverage.csv for evidence
-ep,pcmcia,dev/pcmcia/files.pcmcia:17,,pending dependency audit
+ep,pcmcia,dev/pcmcia/files.pcmcia:17,DRIVERS,configured; see driver-coverage.csv for evidence
 epic,pci,dev/pci/files.pci:414,DRIVERS,configured; see driver-coverage.csv for evidence
 et,pci,dev/pci/files.pci:638,DRIVERS,configured; see driver-coverage.csv for evidence
 ex,isa,dev/isa/files.isa:168,,pending dependency audit
 fec,fdt,dev/fdt/files.fdt:641,,pending dependency audit
-fxp,cardbus,dev/cardbus/files.cardbus:41,,pending dependency audit
+fxp,cardbus,dev/cardbus/files.cardbus:41,DRIVERS,configured; see driver-coverage.csv for evidence
 fxp,pci,dev/pci/files.pci:333,DRIVERS,configured; see driver-coverage.csv for evidence
 gem,pci,dev/pci/files.pci:426,DRIVERS,configured; see driver-coverage.csv for evidence
 gem,sbus,dev/sbus/files.sbus:50,,pending dependency audit
@@ -93,9 +93,9 @@ le,sbus,dev/sbus/files.sbus:21,,pending dependency audit
 le,tc,dev/tc/files.tc:23,,pending dependency audit
 lge,pci,dev/pci/files.pci:608,DRIVERS,configured; see driver-coverage.csv for evidence
 lii,pci,dev/pci/files.pci:746,DRIVERS,configured; see driver-coverage.csv for evidence
-malo,cardbus,dev/cardbus/files.cardbus:118,,pending dependency audit
+malo,cardbus,dev/cardbus/files.cardbus:118,DRIVERS,configured; see driver-coverage.csv for evidence
 malo,pci,dev/pci/files.pci:710,DRIVERS,configured; see driver-coverage.csv for evidence
-malo,pcmcia,dev/pcmcia/files.pcmcia:50,,pending dependency audit
+malo,pcmcia,dev/pcmcia/files.pcmcia:50,DRIVERS,configured; see driver-coverage.csv for evidence
 mc,macobio,arch/macppc/conf/files.macppc:120,,pending dependency audit
 mcx,pci,dev/pci/files.pci:854,DRIVERS,configured; see driver-coverage.csv for evidence
 mos,uhub,dev/usb/files.usb:265,DRIVERS,configured; see driver-coverage.csv for evidence
@@ -111,7 +111,7 @@ ne,cbus,arch/luna88k/conf/files.luna88k:75,,pending dependency audit
 ne,isa,dev/isa/files.isa:128,,pending dependency audit
 ne,isapnp,dev/isa/files.isapnp:54,,pending dependency audit
 ne,pci,dev/pci/files.pci:422,DRIVERS,configured; see driver-coverage.csv for evidence
-ne,pcmcia,dev/pcmcia/files.pcmcia:22,,pending dependency audit
+ne,pcmcia,dev/pcmcia/files.pcmcia:22,DRIVERS,configured; see driver-coverage.csv for evidence
 nep,pci,dev/pci/files.pci:436,DRIVERS,configured; see driver-coverage.csv for evidence
 nfe,pci,dev/pci/files.pci:633,DRIVERS,configured; see driver-coverage.csv for evidence
 ngbe,pci,dev/pci/files.pci:880,DRIVERS,configured; see driver-coverage.csv for evidence
@@ -121,20 +121,20 @@ oce,pci,dev/pci/files.pci:406,DRIVERS,configured; see driver-coverage.csv for ev
 ogx,ogxnexus,arch/octeon/conf/files.octeon:180,,pending dependency audit
 otus,uhub,dev/usb/files.usb:451,DRIVERS,configured; see driver-coverage.csv for evidence
 pcn,pci,dev/pci/files.pci:250,DRIVERS,configured; see driver-coverage.csv for evidence
-pgt,cardbus,dev/cardbus/files.cardbus:94,,pending dependency audit
+pgt,cardbus,dev/cardbus/files.cardbus:94,DRIVERS,configured; see driver-coverage.csv for evidence
 pgt,pci,dev/pci/files.pci:704,DRIVERS,configured; see driver-coverage.csv for evidence
 qe,qec,dev/sbus/files.sbus:37,,pending dependency audit
 qwx,pci,dev/pci/files.pci:571,DRIVERS,configured; see driver-coverage.csv for evidence
 qwz,pci,dev/pci/files.pci:575,DRIVERS,configured; see driver-coverage.csv for evidence
-ral,cardbus,dev/cardbus/files.cardbus:82,,pending dependency audit
+ral,cardbus,dev/cardbus/files.cardbus:82,DRIVERS,configured; see driver-coverage.csv for evidence
 ral,pci,dev/pci/files.pci:692,DRIVERS,configured; see driver-coverage.csv for evidence
-re,cardbus,dev/cardbus/files.cardbus:53,,pending dependency audit
+re,cardbus,dev/cardbus/files.cardbus:53,DRIVERS,configured; see driver-coverage.csv for evidence
 re,pci,dev/pci/files.pci:291,GENERIC,configured; see driver-coverage.csv for evidence
 rge,pci,dev/pci/files.pci:864,DRIVERS,configured; see driver-coverage.csv for evidence
-rl,cardbus,dev/cardbus/files.cardbus:47,,pending dependency audit
+rl,cardbus,dev/cardbus/files.cardbus:47,DRIVERS,configured; see driver-coverage.csv for evidence
 rl,pci,dev/pci/files.pci:287,GENERIC,configured; see driver-coverage.csv for evidence
 rsu,uhub,dev/usb/files.usb:446,DRIVERS,configured; see driver-coverage.csv for evidence
-rtw,cardbus,dev/cardbus/files.cardbus:76,,pending dependency audit
+rtw,cardbus,dev/cardbus/files.cardbus:76,DRIVERS,configured; see driver-coverage.csv for evidence
 rtw,pci,dev/pci/files.pci:684,DRIVERS,configured; see driver-coverage.csv for evidence
 rtwn,pci,dev/pci/files.pci:688,DRIVERS,configured; see driver-coverage.csv for evidence
 rum,uhub,dev/usb/files.usb:411,DRIVERS,configured; see driver-coverage.csv for evidence
@@ -144,7 +144,7 @@ sf,pci,dev/pci/files.pci:445,DRIVERS,configured; see driver-coverage.csv for evi
 sis,pci,dev/pci/files.pci:450,DRIVERS,configured; see driver-coverage.csv for evidence
 sk,skc,dev/pci/files.pci:509,DRIVERS,configured; see driver-coverage.csv for evidence
 sm,isa,dev/isa/files.isa:179,,pending dependency audit
-sm,pcmcia,dev/pcmcia/files.pcmcia:37,,pending dependency audit
+sm,pcmcia,dev/pcmcia/files.pcmcia:37,DRIVERS,configured; see driver-coverage.csv for evidence
 smsc,uhub,dev/usb/files.usb:240,DRIVERS,configured; see driver-coverage.csv for evidence
 smte,fdt,arch/riscv64/conf/files.riscv64:151,,pending dependency audit
 ste,pci,dev/pci/files.pci:460,DRIVERS,configured; see driver-coverage.csv for evidence
@@ -179,12 +179,12 @@ we,isa,dev/isa/files.isa:135,,pending dependency audit
 we,isapnp,dev/isa/files.isapnp:57,,pending dependency audit
 wi,macobio,arch/macppc/conf/files.macppc:234,,pending dependency audit
 wi,pci,dev/pci/files.pci:532,DRIVERS,configured; see driver-coverage.csv for evidence
-wi,pcmcia,dev/pcmcia/files.pcmcia:46,,pending dependency audit
+wi,pcmcia,dev/pcmcia/files.pcmcia:46,DRIVERS,configured; see driver-coverage.csv for evidence
 wi,uhub,dev/usb/files.usb:396,DRIVERS,configured; see driver-coverage.csv for evidence
 wpi,pci,dev/pci/files.pci:552,DRIVERS,configured; see driver-coverage.csv for evidence
-xe,pcmcia,dev/pcmcia/files.pcmcia:42,,pending dependency audit
+xe,pcmcia,dev/pcmcia/files.pcmcia:42,DRIVERS,configured; see driver-coverage.csv for evidence
 xge,pci,dev/pci/files.pci:384,DRIVERS,configured; see driver-coverage.csv for evidence
-xl,cardbus,dev/cardbus/files.cardbus:29,,pending dependency audit
+xl,cardbus,dev/cardbus/files.cardbus:29,DRIVERS,configured; see driver-coverage.csv for evidence
 xl,pci,dev/pci/files.pci:329,DRIVERS,configured; see driver-coverage.csv for evidence
 xnf,xen,dev/pv/files.pv:29,,pending dependency audit
 zyd,uhub,dev/usb/files.usb:426,DRIVERS,configured; see driver-coverage.csv for evidence

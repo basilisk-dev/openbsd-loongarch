@@ -188,3 +188,22 @@ loongarch_intr_disestablish_fdt(void *cookie)
 	free(ih, M_DEVBUF, sizeof(*ih));
 }
 
+void
+loongarch_intr_enable_fdt(void *cookie)
+{
+	struct machine_intr_handle *ih = cookie;
+	struct interrupt_controller *ic = ih->ih_ic;
+
+	KASSERT(ic->ic_enable != NULL);
+	ic->ic_enable(ih->ih_ih);
+}
+
+void
+loongarch_intr_disable_fdt(void *cookie)
+{
+	struct machine_intr_handle *ih = cookie;
+	struct interrupt_controller *ic = ih->ih_ic;
+
+	KASSERT(ic->ic_disable != NULL);
+	ic->ic_disable(ih->ih_ih);
+}

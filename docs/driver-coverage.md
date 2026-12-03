@@ -111,9 +111,9 @@ regressions remain pending. No complete exclusion inventory is claimed yet.
 
 `tools/audit-network-drivers.py --output docs/network-driver-audit.csv` scans
 upstream network device and attachment declarations, including architecture
-configuration files. It inventories 189 attachments; 117 are now present in the
+configuration files. It inventories 189 attachments; 139 are now present in the
 candidate configurations. No declared PCI or USB (`uhub`) network attachment is
-missing. This is declaration coverage, not 117 working drivers. The other 72
+missing. This is declaration coverage, not 139 working drivers. The other 50
 attachments remain pending bus/platform dependency investigation. Per-attachment
 source locations are recorded; no final exclusion is inferred automatically.
 
@@ -184,3 +184,32 @@ but submissions bypass the map's bus address. A bare `vtophys` implementation
 would conceal these addressability problems. These drivers remain candidates
 pending a complete DMA conversion, not qualified release drivers or final
 exclusions.
+
+## CardBus, PCMCIA and SDIO candidates
+
+The network inventory now includes every declared PCI, USB, CardBus, PCMCIA and
+SDIO network attachment. `DRIVERS` adds the PCI CardBus bridge, slot and PC Card
+buses, all 21 CardBus/PCMCIA Ethernet/Wi-Fi attachments, PCI SDHC and Realtek SD
+hosts, and `bwfm` at SDMMC. All new driver objects cross-compile. The complete
+candidate still fails on the five legacy PCI DMA drivers described above; it
+has not linked or booted with these additions.
+
+The LoongArch rbus adapter shares the existing PCI extents (retaining occupied
+BARs and firmware holes), clamps CardBus bridge windows to 32-bit addresses,
+and reverses direct-window mappings including the PCI I/O translation before
+freeing resources. `pci_intr_line` exposes the mapped INTx PCH input used by
+CardBus event counters and child attachment arguments. No interrupt routing is
+replaced. FDT interrupt enable/disable dispatches to the owning controller's
+callbacks using its private cookie, matching upstream RISC-V; a missing callback
+is asserted rather than silently ignoring an interrupt mask request. SDIO selects
+the GPIO and FDT interrupt services it references. No FDT backend or physical
+Wi-Fi operation is established by this change.
+
+Validation: `tools/check-rbus.py` checks missing/out-of-range resources, 32-bit
+limits, shared parent extents and cached/uncached translated unmapping;
+`tools/check-fdt-intr.py` additionally verifies enable/disable callback ownership.
+Both pass. `build/drivers-cardbus-sdio-compile.log` records the cross-build with
+only tl/wb/ste/nge/lge compilation failures. New attachment/core objects,
+`pccbb.o`, `rbus_machdep.o`, `sdhc_pci.o`, `rtsx_pci.o`, `if_bwfm_sdio.o`,
+`fdt_intr.o` and `ofw_gpio.o` exist. No virtual or physical test is claimed for
+these added devices, and release GENERIC/GENERIC.MP are not yet expanded.

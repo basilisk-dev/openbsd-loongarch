@@ -122,10 +122,16 @@ file dev/pci/if_hme_pci.c hme_pci
 
 # Shared FDT services for the DRM integration candidate.
 file dev/ofw/ofw_clock.c drm
-file dev/ofw/ofw_gpio.c drm
+file dev/ofw/ofw_gpio.c drm | bwfm_sdio
 file dev/ofw/ofw_misc.c drm
 file dev/ofw/ofw_pinctrl.c drm
 file dev/ofw/ofw_power.c drm
 file dev/ofw/ofw_regulator.c drm
 file dev/ofw/ofw_thermal.c drm
-file arch/loongarch64/loongarch64/fdt_intr.c drm
+file arch/loongarch64/loongarch64/fdt_intr.c drm | bwfm_sdio
+
+# Portable PCI CardBus bridges and PC Card buses.
+include "dev/cardbus/files.cardbus"
+include "dev/pcmcia/files.pcmcia"
+include "dev/sdmmc/files.sdmmc"
+file arch/loongarch64/loongarch64/rbus_machdep.c cardbus

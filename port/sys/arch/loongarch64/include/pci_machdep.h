@@ -109,6 +109,8 @@ struct machine_pci_chipset {
     (*(c)->pa_pc->pc_intr_map_msivec)((c), (vec), (ihp))
 #define	pci_intr_map_msix(c, vec, ihp)					\
     (*(c)->pa_pc->pc_intr_map_msix)((c), (vec), (ihp))
+/* INTx handles contain the routed PCH PIC input. */
+#define pci_intr_line(c, ih) ((ih).ih_type == PCI_INTX ? (ih).ih_intrpin : -1)
 #define	pci_intr_string(c, ih)						\
     (*(c)->pc_intr_string)((c)->pc_intr_v, (ih))
 #define	pci_intr_establish(c, ih, l, h, a, nm)				\

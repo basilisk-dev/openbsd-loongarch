@@ -145,6 +145,20 @@ removed outputs and excludes symlinks from timestamp restoration. The helper
 was verified inside the new FFS payload; actual native incremental completion
 remains pending the current build.
 
+**Native update timestamp finding:** `drivers-gpu-dma-alias-native` completed
+but reported `bsd` up to date: the host DMA-source timestamp predated the guest
+object built during the long initial run. Its output is not evidence that the
+DMA fix was compiled. The update builder now compares source contents before
+copying and refreshes timestamps of changed/new files. A generated-script test
+verified both changed/new freshness and unchanged-file behavior.
+
+The effective retry is `drivers-gpu-dma-fresh-native`, using
+`build/drivers-gpu-dma-fresh-updates.img` and the original completed
+`build/drivers-gpu-native-result.img`. Do not use the ineffective intermediate
+image: it contains new source text with old objects, defeating content-only
+comparison. Require evidence of `bus_dma.c` recompilation and a new link before
+exporting `build/drivers-gpu-dma-fresh-native-result.img`.
+
 ## Native candidate build
 
 The initial `drivers-gpu-native` run has completed: native BSD make compiled and

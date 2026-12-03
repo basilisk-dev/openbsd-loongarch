@@ -18,7 +18,20 @@ shutil.copytree(root/'port/sys', stage/'sys')
 shutil.copy2(root/'bootstrap/user/kernel-native-check.sh', stage/'kernel-check.sh')
 (stage/'check.sh').write_text(f'''#!/bin/sh
 set -eu
+# Guest objects can be newer than changed files copied from the host.
+# Compare before copying; only changed source content needs a fresh timestamp.
+changed=$(mktemp /tmp/kernel-overlay.XXXXXXXX)
+find /mnt/sys -type f | while IFS= read -r source; do
+    target=/usr/src/sys/${{source#/mnt/sys/}}
+    if ! cmp -s "$source" "$target"; then
+        printf '%s\\n' "$target"
+    fi
+done > "$changed"
 cp -Rp /mnt/sys/. /usr/src/sys/
+while IFS= read -r target; do
+    touch "$target"
+done < "$changed"
+rm -f "$changed"
 exec /bin/sh /mnt/kernel-check.sh {args.config}
 ''')
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),

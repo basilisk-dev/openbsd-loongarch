@@ -673,3 +673,23 @@ All 163 source/script files matched in
 `build/generic-idle-payload-audit.json`. The running original GENERIC build
 still predates the idle correction; this payload has not yet been applied to
 its saved result.
+
+
+The corrected installed kernel passed its fresh four-CPU, 8 GiB EFI boot,
+PF allow/block/restore traffic, NFS and kernel-symbol checks, followed by the
+idle fixture and clean synced shutdown (`generic-idle-corrected` logs).
+The exact running version was `GENERIC.MP#3`. During the ten-second idle
+sample, surviving host threads consumed **0.90% CPU total**, versus **274.44%**
+in the repeated old-kernel baseline. The four KVM CPU threads contributed
+0.30%, 0.20%, 0.20%, and 0.20%; all survived the sample. Guest interval samples
+reported 100% idle. The JSON records worker-thread turnover explicitly; this
+is a short measured comparison on this host, not a universal performance
+claim or long-duration stability qualification.
+
+Evidence is in `build/generic-idle-corrected-host-cpu.json` and the matching
+installed logs. A separate twenty-round four-CPU SMP stress run is now active
+(`generic-idle-smp-stress` logs), requiring the same kernel version and checking
+the source fixture digest before native compilation. Its result remains
+pending. The original native GENERIC build also finished successfully and
+shut down cleanly; saving its checkpoint is still in progress before applying
+the prepared idle correction.

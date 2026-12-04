@@ -1208,3 +1208,18 @@ hook. That diagnostic run (`installer-expanded-relink-assembly`) is superseded
 and must not be used for final media. The corrected payload is
 `installer-expanded-mp-assembly-updates.img`; full installation validation is
 still required. No base set or driver changes are involved.
+
+The corrected `installer-expanded-mp-assembly` run passed both assembly markers,
+chroot/script checks, embedded-filesystem round trip and synced shutdown. The
+runner exited 0 and saved `installer-expanded-mp-assembly-result.img`.
+Extracted `bsd.installer-expanded-mp.native` has SHA256
+`31698b21981f5160bb506b905e4dd3ef32c08b2213301befdba1681345307278`;
+`installer-expanded-mp-root.fs` has SHA256
+`2264eda5f47970cfeec28c72218561e5d2f960ea03528020ee6778362b3894ca`.
+Host extraction of `/install.md` from that filesystem confirms the
+`MDKERNEL=GENERIC.MP` setting. Media regeneration is running as
+`installer-expanded-mp-media`; installation relink success remains pending.
+
+The superseded diagnostic result disk was removed after its runner exited and
+open-descriptor checks passed, reclaiming 8,350,687,232 allocated bytes. Its logs
+and `cleanup-superseded-installer-diagnostic.json` remain in build/.

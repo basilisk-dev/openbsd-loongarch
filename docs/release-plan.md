@@ -1866,3 +1866,26 @@ existing EFI symbolic breakpoint, exact stepping and SMP resume acceptance.
 The early trace stops at the firmware-origin frame with its bounded walker
 check; arbitrary assembly-frame and thread-selected traces remain limitations.
 Only the native DEBUGGER build QEMU remains running; about 521 GiB is free.
+
+### Integrate upstream common release configuration (2026-12-04)
+
+GENERIC now includes upstream sys/conf/GENERIC instead of duplicating a subset
+of its options and pseudo-devices. The MD INET option, hardware inventory and
+maxusers remain local. SERVICES and DEBUGGER are retained as compatibility
+configuration names that include GENERIC.MP; historical built images preserve
+their original configuration and acceptance records. The already-running native
+DEBUGGER build uses its immutable earlier payload, with equivalent facilities.
+
+Generated GENERIC and GENERIC.MP successfully. The generated MP option set,
+object set and pseudo-device counts exactly match the previously tested
+DEBUGGER configuration. This is source integration, not qualification of a new
+release artifact: the integrated MP cross build is running, and release kernel,
+installer/sets and acceptance still need regeneration. The 58-file upstream
+overlay baseline audit passes; upstream sources remain pristine.
+
+Prepared world-integrated-updates.img with native tools and four build jobs.
+All 299 regular overlay files match the current repository. Started a fresh
+native make build under four-CPU/8-GiB KVM from a copy of the completed SERVICES
+native result, saving to world-integrated-result.img. It includes the ext2
+checker fix and current loader/configuration overlays. Its success and later
+release staging are pending; canonical release images remain unchanged.

@@ -1,37 +1,12 @@
 # LoongArch uniprocessor release configuration; GENERIC.MP adds SMP.
 machine loongarch64
+# Keep machine-independent release facilities aligned with upstream.
+include "conf/GENERIC"
 maxusers 32
-option DIAGNOSTIC
-option PTRACE
-option KTRACE
-option FFS
-option FFS2
-option MFS
-option NFSCLIENT
-option NFSSERVER
 option INET
-option INET6
-option SYSVMSG
-option SYSVSEM
-option SYSVSHM
-option FIFO
-option MSDOSFS
-option CD9660
 config bsd swap generic
 mainbus0 at root
 cpu* at mainbus0
-pseudo-device loop 1
-pseudo-device bpfilter 1
-pseudo-device ksyms 1
-pseudo-device pf
-pseudo-device pflog
-pseudo-device pfsync
-pseudo-device pflow
-pseudo-device carp
-pseudo-device vnd 4
-pseudo-device pty 16
-pseudo-device vether 1
-pseudo-device etherip 1
 
 pcie0 at mainbus0
 pci* at pcie?

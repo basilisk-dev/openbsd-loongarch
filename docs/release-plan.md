@@ -1078,3 +1078,22 @@ include or generator directories were staged.
 off. Native compilation and multicall dispatcher validation remain pending.
 This prepares refreshed installer userland; root assembly, media generation and
 installer acceptance must follow. Release-set packaging remains a separate job.
+
+
+### Expanded native release sets exported (2026-12-04)
+
+`release-expanded-native-sets` passed all four archive-content comparisons,
+all six artifact checksums and `RELEASE_SETS_OK`, followed by synced poweroff.
+The runner exited 0 and saved `release-expanded-native-sets-result.img`.
+`tools/extract-release-sets.py` then completed successfully, independently
+checking each exported file against the guest manifest. The new development
+release directory is `build/release-expanded-native/8.0/loongarch64/`; it contains
+`bsd`, `BOOTLOONGARCH64.EFI`, `base80.tgz`, `comp80.tgz`, `game80.tgz`, `man80.tgz`
+and `SHA256`. Extraction evidence is `release-expanded-native-extract.log`.
+The EFI loader matches the already tested expanded-kernel loader hash
+`fd62550a9299432f834e1e70c0242d8854c9e9b3e014a3883880d2f469c94db0`.
+
+These are unsigned development artifacts, not an accepted public release.
+Matching installer media, Xenocara integration, fresh installation, upgrade and
+post-installation runtime/device checks remain necessary. The previous release
+directories have not been replaced.

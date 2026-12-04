@@ -59,7 +59,8 @@
     "usr.sbin/gpioctl/Makefile": "959e95db43b0e95c1c81fb83b154de679384b75a1fd779a878d645693a90045e",
     "usr.sbin/installboot/Makefile": "d1cdef27a37a419ba60d632776bf29f0731e63ff23ebe1588838abe232e7d7ef",
     "usr.sbin/installboot/efi_installboot.c": "50a700baf9d6832fd4de3444c912ae1078b930092103dd5e7ca095c750d7b4c4",
-    "usr.sbin/pcidump/Makefile": "0f525e554933d3c438b690feb6ef8c6711dbbad30561743ff50cee94d0420dfb"
+    "usr.sbin/pcidump/Makefile": "0f525e554933d3c438b690feb6ef8c6711dbbad30561743ff50cee94d0420dfb",
+    "sbin/fsck_ext2fs/pass5.c": "9cca0cd3b80d61d3091e5c86e9804252a0a5b6e1c2feec0852236b345f026baf"
   },
   "release": "8.0"
 }

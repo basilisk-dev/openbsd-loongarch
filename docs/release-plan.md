@@ -1457,3 +1457,24 @@ content verification, followed by the pinned upstream minimal FUSE mount/unmount
 program. It uses a private 64 MiB image under /home and rejects occupied vnd0.
 Syntax validation passed; guest results remain pending. The FUSE test alone does
 not validate arbitrary userspace filesystems.
+
+### ext2 fsck bounds fix and filesystem acceptance (2026-12-04)
+
+`services-filesystems` failed: native ext2 formatting and writes succeeded, but
+fsck_ext2fs crashed in phase 5. In upstream pass5.c the last block group's loop
+calls testbmap(d) before checking d against the filesystem block count. On this
+64 MiB/1 KiB-block filesystem, the final group's range extends one block beyond
+the allocated 8 KiB bitmap. Reordered the short-circuit condition to test the
+bound first, leaving bitmap accounting unchanged. Added a direct source overlay;
+the original file was compared byte-for-byte with authenticated src.tar.gz and
+recorded in the upstream baseline (now 57 files). Upstream remains untouched.
+
+`services-ext2-fix` rebuilt fsck_ext2fs natively from authenticated upstream
+sources plus this one-line change, saved the original binary, and installed the
+candidate in the disposable guest. The same format/write/fsck/reattach/read-only
+comparison passed, as did the pinned upstream FUSE mount/unmount program.
+SERVICES_EXT2_PERSIST_OK, SERVICES_FUSE_MOUNT_OK and SERVICES_EXT2_FIX_OK were
+followed by installed success, completed relinking and synced shutdown; exit 0.
+This fixes the observed crash but still requires inclusion in the native world
+and refreshed release sets. FUSE acceptance is mount/unmount only. Filesystem
+checks now preserve their private image and diagnostics on failure.

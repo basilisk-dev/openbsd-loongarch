@@ -10,9 +10,14 @@ attached=no
 cleanup() {
     if test "$mounted" = yes; then umount "$work/mnt" || return; fi
     if test "$attached" = yes; then vnconfig -u vnd0 || return; fi
-    rm -rf "$work"
+    if test "$status" -eq 0; then
+        rm -rf "$work"
+    else
+        echo "Filesystem failure diagnostics retained at $work"
+    fi
 }
-trap cleanup EXIT HUP INT TERM
+trap 'status=$?; cleanup; exit "$status"' EXIT
+trap 'exit 1' HUP INT TERM
 cd "$work"
 mkdir mnt
 dd if=/dev/zero of=ext2.img bs=1m count=64

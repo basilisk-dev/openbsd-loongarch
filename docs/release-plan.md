@@ -2029,3 +2029,10 @@ compilation, installed relink and synced shutdown. Started integrated-swap-press
 on the now-inactive installed disk with four KVM CPUs and 3 GiB RAM. Its bounded
 paging/data-integrity outcome remains pending; native kernel/world builds are
 unaffected and continue on their separate copies.
+
+Prepared the test-only EFI launcher to supply -sdc as well as -sd, with separate
+build outputs. check-debugger.py now permits --efi --boot-config and selects
+the corresponding launcher, retaining the existing UKC find/disable/enable/DDB
+reentry assertions. Both launcher builds and Python syntax validation pass.
+EFI -c runtime acceptance remains pending the active paging test; normal loader
+boot defaults and firmware variables are unchanged.

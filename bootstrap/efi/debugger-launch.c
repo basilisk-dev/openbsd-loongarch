@@ -18,7 +18,11 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     EFI_STATUS status;
     UINTN prefix = 0, length, size;
     static const CHAR16 name[] = L"\\EFI\\BOOT\\LOADER.EFI";
+#ifdef DDB_BOOT_CONFIG
+    static CHAR16 options[] = L"-sdc";
+#else
     static CHAR16 options[] = L"-sd";
+#endif
 
     status = system->BootServices->HandleProtocol(image, &loaded_guid,
         (VOID **)&loaded);
@@ -60,7 +64,9 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     if (EFI_ERROR(status)) goto failed;
     child->LoadOptions = options;
     child->LoadOptionsSize = sizeof(options);
-    system->ConOut->OutputString(system->ConOut, L"EFI_DDB_LAUNCH: -sd\r\n");
+    system->ConOut->OutputString(system->ConOut, L"EFI_DDB_LAUNCH: ");
+    system->ConOut->OutputString(system->ConOut, options);
+    system->ConOut->OutputString(system->ConOut, L"\r\n");
     status = system->BootServices->StartImage(target, NULL, NULL);
 failed:
     system->ConOut->OutputString(system->ConOut, L"EFI_DDB_LAUNCH_FAILED\r\n");

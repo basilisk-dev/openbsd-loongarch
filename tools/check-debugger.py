@@ -30,8 +30,6 @@ parser.add_argument('--efi-loader',type=Path,default=root/'build/efi-loader/BOOT
 args=parser.parse_args()
 if args.efi and not args.efi_loader.is_file():
     parser.error('EFI loader must exist')
-if args.efi and args.boot_config:
-    parser.error('EFI launcher currently supplies -sd only')
 if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
     parser.error('invalid log prefix')
 if not args.kernel.is_file() or not args.disk.is_file():
@@ -68,7 +66,7 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
             entry=stream.read(128)
             offset=struct.unpack_from('<Q',entry,32)[0]*512
         for source,destination in (
-            (root/'build/ddb-efi-launcher/BOOTLOONGARCH64.EFI','BOOTLOONGARCH64.EFI'),
+            (root/'build'/('ddb-efi-bootconfig-launcher' if args.boot_config else 'ddb-efi-launcher')/'BOOTLOONGARCH64.EFI','BOOTLOONGARCH64.EFI'),
             (args.efi_loader,'LOADER.EFI')):
             subprocess.run(['mcopy','-o','-i',f'{disk}@@{offset}',
                             str(source),'::/EFI/BOOT/'+destination],check=True)
@@ -144,7 +142,7 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
         try:
             expect(rb'ddb(?:\{[0-9]+\})?> $')
             if args.efi:
-                for marker in (b'EFI_DDB_LAUNCH: -sd',b'EFI_FFS_KERNEL:',
+                for marker in (b'EFI_DDB_LAUNCH: -sdc' if args.boot_config else b'EFI_DDB_LAUNCH: -sd',b'EFI_FFS_KERNEL:',
                                b'EFI_SYMBOLS_OK:',b'bytes of bsd ELF symbol table'):
                     if marker not in transcript:
                         raise RuntimeError(f'missing EFI evidence: {marker!r}')

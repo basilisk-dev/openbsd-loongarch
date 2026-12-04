@@ -17,8 +17,10 @@ boot with expanded driver coverage; the corrected MP idle path and twenty-round
 SMP stress run have passed. Recovery of the clean-built compiler/runtime now
 passes native runtime validation and exact-binary/source export qualification
 (see below). Import into the completed world checkpoint passed. The consistent
-clean world rebuild is running; refreshed release/Xenocara sets and media,
-and final installation/upgrade acceptance remain unfinished. Individual
+clean world build/install and binary-tool checks have passed, with a saved
+result image and successful runner exit. Release staging from that image is
+running; refreshed release/Xenocara sets and media, and final
+installation/upgrade acceptance remain unfinished. Individual
 component tests do not establish complete OS or physical-hardware support.
 
 For a clean build from an already completed native world, stage updates with

@@ -1,6 +1,18 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Latest validation checkpoint: the installed four-CPU GENERIC.MP kernel completed
+Current checkpoint (2026-12-04): the clean native world build and installation
+passed, including native ELF binary-tool checks and synced shutdown
+(`build/world-expanded-idle-native-{test,validation}.log`). The saved result is
+`build/world-expanded-idle-native-result.img`. Release staging from that image
+is running under four-CPU KVM as `release-expanded-idle-stage`; its kernel
+build/relink and release file audit have not yet completed. Matching release
+sets, Xenocara integration, installer media, and final fresh-install/upgrade
+and device acceptance remain unfinished. Existing development release files
+below predate this rebuild. Physical hardware support remains unvalidated.
+See [the release plan](docs/release-plan.md) for detailed evidence and limitations.
+
+Earlier validation checkpoints (the updates below are chronological):
+the installed four-CPU GENERIC.MP kernel completed
 all 20 stress rounds and clean shutdown (`build/installed-mp-stress-test.log`).
 The expanded Xenocara overlay passed native application, repeat application,
 permission preservation and pre-write tamper rejection under that kernel
@@ -76,7 +88,7 @@ using the bootstrap compiler. The release compiler subtree now builds inside
 OpenBSD and passes native C/C++ runtime checks; rebuilding it with its own
 output remains unverified.
 
-Current milestone summary (2026-12-02):
+Historical milestone summary (2026-12-02):
 
 | Area | Verified state | Remaining gate |
 | --- | --- | --- |

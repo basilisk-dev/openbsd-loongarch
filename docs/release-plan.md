@@ -1605,3 +1605,23 @@ bringing the checked set to nine objects. These checks do not prove live SMP
 memory access. The immutable RAM inventory in dump.c includes kernel/loader
 allocations and is a candidate source for physical-address validation; ordinary
 pmap extraction takes locks that a stopped CPU could hold.
+
+### DDB RAM validation and access routines (2026-12-04)
+
+Added an overflow-safe containment query over the immutable dump RAM inventory,
+and debugger read/write routines using the bounded walker and cached RAM aliases.
+Each table entry and final data range must lie in known RAM; MMIO and holes are
+rejected. User addresses use the current process's pmap. Full-range preflight
+occurs before writes; reads initialize the output on validation failure. Access
+requires the backend to confirm acknowledged CPU quiescence, and writes call a
+backend instruction-synchronization hook. Those two hooks are declared contracts,
+not implemented yet; this remains unlinked groundwork with DDB disabled.
+
+`check-debugger-access.py` passed against the actual access and translation code
+and extracted RAM query, with synthetic RAM and mocked stop/sync hooks. It covers
+cross-page reads/writes to noncontiguous pages, cached direct-map reads, process
+selection, zero-length operations, RAM holes, missing directory entries, address
+overflow and refusal while CPUs run. A failure on a write's second page leaves
+all simulated RAM unchanged. The 527 walker fixtures and eleven-object interface
+cross-compilation check also pass. Hardware instruction synchronization, trap
+recovery, live page-table stability and SMP coordination still need runtime tests.

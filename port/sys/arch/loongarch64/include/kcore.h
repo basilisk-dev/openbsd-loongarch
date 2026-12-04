@@ -13,4 +13,7 @@ typedef struct cpu_kcore_hdr {
 	u_int32_t reserved;
 	phys_ram_seg_t ram_segs[NPHYS_RAM_SEGS];
 } cpu_kcore_hdr_t;
+#ifdef _KERNEL
+int loongarch_pa_is_ram(paddr_t, psize_t);
+#endif
 #endif

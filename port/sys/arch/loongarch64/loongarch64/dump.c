@@ -17,6 +17,25 @@ long dumplo;
     sizeof(cpu_kcore_hdr_t), DEV_BSIZE)
 static char dump_buffer[DUMP_HEADER_SIZE] __aligned(8);
 
+/* The inventory is immutable after early memory discovery. This query needs
+ * no VM locks and includes RAM reserved for the kernel and page tables.
+ */
+int
+loongarch_pa_is_ram(paddr_t pa, psize_t size)
+{
+	const phys_ram_seg_t *r = dump_header.ram_segs;
+	unsigned int i;
+
+	if (size == 0)
+		return 0;
+	for (i = 0; i < dump_header.nram_segs; i++) {
+		if (pa >= r[i].start && pa - r[i].start < r[i].size &&
+		    size <= r[i].size - (pa - r[i].start))
+			return 1;
+	}
+	return 0;
+}
+
 void
 loongarch_dumpmem_add(paddr_t start, psize_t size)
 {

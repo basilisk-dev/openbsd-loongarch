@@ -36,5 +36,10 @@ extern db_regs_t ddb_regs;
 
 int kdb_trap(int, db_regs_t *);
 void db_machine_init(void);
+/* Backend contracts: memory access requires acknowledged CPU quiescence;
+ * instruction synchronization must not acquire ordinary pmap locks.
+ */
+int db_cpus_stopped(void);
+void db_sync_instruction(void);
 
 #endif

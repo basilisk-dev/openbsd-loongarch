@@ -72,7 +72,9 @@ The normal native GENERIC.MP build also passed and exported its matching 1,671
 relink objects. That exact native kernel passed direct-boot configuration,
 debugger stepping/breakpoints, three four-CPU resumes, native compilation and
 clean shutdown (`integrated-native-kernel-acceptance`). The clean world rebuild
-remains running; installed EFI acceptance of this native kernel is pending.
+remains running. `integrated-native-kernel-efi` also passed installed EFI
+multiuser boot, native compilation, filtered traffic, NFSv2/UDP and NFSv3/UDP/TCP,
+kernel-symbol access, background relinking and clean shutdown.
 
 The integrated candidate also passed 20 SMP stress rounds, bounded paging with
 1,341,583,360 bytes of measured swap use and two full data-verification passes,

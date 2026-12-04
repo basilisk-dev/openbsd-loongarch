@@ -2322,3 +2322,18 @@ integrated-native-kernel-efi run on that updated disk with four KVM CPUs, 8 GiB
 RAM and irqchip off, requesting kernel-symbol, filtered-traffic and loopback
 NFS checks. That new boot remains pending; the installation run itself used
 the previous running kernel.
+
+### Installed native GENERIC.MP EFI acceptance passed (2026-12-04)
+
+integrated-native-kernel-efi exited 0 after EFI multiuser boot of the updated
+native kernel, native compilation, PF/CARP and filtered-traffic checks, NFSv2/UDP,
+NFSv3/UDP and NFSv3/TCP loopback checks, EFI kernel symbols and kvm_mkdb,
+background relink completion and synced shutdown. After the guest exited,
+extract-installed-kernel.py exported the newly randomized /bsd as
+bsd.integrated-native-efi-ddb, SHA256
+6f103dbc5455703d811614a48316cb1ab97df31eb7892cdb26fdbc17ab0741d1.
+
+Started integrated-native-kernel-efi-ddb on a private installed-disk copy using
+that exact ELF and BOOTLOONGARCH64.integrated-native.EFI, four KVM CPUs and
+boot-configuration checks. Its symbolic debugger acceptance remains pending.
+The world rebuild and final release staging/sets/installer work remain open.

@@ -1780,3 +1780,10 @@ DEBUGGER cross rebuild is running; corrected EFI runtime acceptance is pending.
 separate loader buffer and a mocked ELF consumer. It checks the exact start,
 end and size passed to the consumer, plus absent/empty symbols. All cases pass;
 the test explicitly selects LoongArch even on hosts with another architecture.
+
+The corrected DEBUGGER cross build completed all 1,669 objects and the final
+executable link; llvm-nm reports no undefined symbols in bsd. Exported matching
+kernel/relink artifacts to debugger-symbol-export. Replaced the disposable
+failed-test disk with the known SERVICES installed image, then started
+`debugger-symbol-install` to install the corrected candidate under KVM. Its
+completion and the subsequent EFI debugger run remain pending.

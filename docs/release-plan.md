@@ -1383,3 +1383,10 @@ config overlay, and refuses to overwrite an existing output. A fresh export
 matched the original candidate kernel and every object/relink support file;
 the generated Makefile differs only in its source/working paths. Guest relink
 validation remains required. This tool does not claim native compilation.
+
+`services-install` subsequently exited 0 after EFI boot of the original kernel,
+native compilation, candidate kernel/archive transfer, deferred SERVICES relink
+and synced shutdown. `services-functional` is now booting that installed
+candidate with four CPUs/8 GiB KVM, the service interface/traffic script, PF
+traffic checks and kernel-symbol validation. This second run must establish
+candidate EFI boot and native relinking; its results remain pending.

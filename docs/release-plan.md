@@ -1945,3 +1945,18 @@ paths for the two upstream Makefiles, FUSE source and quota helper. Generated
 integrated-services-acceptance and validated every component/wrapper shell's
 syntax. Runtime execution awaits the integrated candidate installation and EFI
 check; bundle creation alone is not service acceptance.
+
+### Integrated MP EFI debugger passed (2026-12-04)
+
+integrated-mp-install-pruned exited 0. Its log confirms removal of the obsolete
+SERVICES relink directory and INSTALLED_UPDATE_OK; the archive matches the new
+GENERIC.MP kernel. generic-mp-integrated-efi-ddb then exited 0, including readable
+ELF-symbol traces, symbolic main breakpoint, exact stepping, three four-CPU
+resumes, native compilation and synced shutdown. The guest-space correction and
+integrated release EFI debugger path are now runtime validated.
+
+Started integrated-services on the installed integrated kernel with the bundled
+six service checks, PF traffic and ksyms checks. The initial invocation used a
+nonexistent --require-carp-traffic flag and exited before launching QEMU; retried
+with the supported flags (CARP coverage remains in the existing PF checks).
+The service-bundle and installed randomized-relink outcomes remain pending.

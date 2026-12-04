@@ -1547,3 +1547,22 @@ must include early boot configuration, explicit entry/continue, register and
 memory inspection, stack traces, breakpoint insertion/removal, branch stepping,
 invalid-address recovery and repeated four-CPU stop/resume followed by normal
 guest work and synced shutdown. None of these debugger tests has passed yet.
+
+### DDB instruction decoder groundwork (2026-12-04)
+
+Added `db_instruction.c` and its machine header as groundwork for the DDB backend.
+They classify base-ISA conditional branches, direct branches/calls, JIRL and the
+conventional return, and calculate the possible taken target. MI stepping places
+breakpoints on both possible successors, so conditional evaluation is unnecessary.
+The decoder handles all three signed word-offset formats, split immediate fields,
+r0 and address wraparound. Reserved FP-branch encodings are rejected.
+
+`tools/check-debugger-instructions.py` assembled 1,138 instruction cases with LLVM,
+extracted their actual instruction bytes and tested the real C decoder against
+targets derived from the assembly operands. Cases include immediate extremes,
+random offsets, every JIRL source register, multiple link registers, calls/returns,
+ordinary instructions and reserved encodings. All passed. The decoder also
+cross-compiled with the OpenBSD kernel headers and -Wall -Wextra -Werror.
+It is not yet wired into a kernel DDB backend; breakpoint writes, entry/resume,
+SMP coordination and guest acceptance remain outstanding. Update media produced
+before this addition must be regenerated before building that backend.

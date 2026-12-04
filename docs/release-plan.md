@@ -2043,3 +2043,13 @@ pass with 1,341,583,360 bytes of swap in use after a zero-use baseline. It alloc
 coverage, not just virtual reservation. The second pass, swapoff/cleanup and
 synced shutdown are still pending. Host QEMU I/O counters continued increasing
 through the slow paging phase; no restart was performed.
+
+Added extract-installed-kernel.py to make the earlier manual relinked-kernel
+extraction reproducible. It requires an inactive installed disk, validates the
+primary GPT header/entry checksums and bounds, the OpenBSD disklabel checksum
+and root FFS bounds, then extracts /bsd and checks its LoongArch ELF header.
+It refuses an existing output and prints the exact file hash for later debugger
+symbol-map use. Validation on the inactive SERVICES disk succeeded; corrupt GPT
+signature/header/entry and disklabel fixtures were rejected. An initial disklabel
+version-offset error was corrected before validation (the version is at byte
+114). No active guest filesystem was read for extraction.

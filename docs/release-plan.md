@@ -1424,3 +1424,20 @@ of rebuilt release artifacts or the remaining filesystems/IPsec/RAID facilities.
 same installed candidate. It uses four pair interfaces and isolated endpoint
 rdomains to force bidirectional traffic across bridge and veb independently.
 Shell syntax passes; forwarding results remain pending.
+
+### SERVICES bridge forwarding passed (2026-12-04)
+
+`services-bridges` exited 0 after four-CPU EFI boot, native compilation and
+bidirectional traffic through both bridge and veb. Each direction received all
+three packets. The endpoints were in distinct rdomains, connected through two
+pair links and the bridge under test. SERVICES_bridge_TRAFFIC_OK,
+SERVICES_veb_TRAFFIC_OK and SERVICES_BRIDGES_OK were observed, followed by
+background relink completion and synced shutdown.
+
+`services-softraid` is now running the pinned upstream softraid regression suite
+through `services-softraid-check.sh`. The wrapper requires a disposable SERVICES
+guest, rejects pre-existing softraid volumes and occupied vnd1/2/3, and uses
+sparse backing files under /home. Upstream covers RAID0/1/5, concatenation, crypto
+and RAID1+crypto, including detach/reattach and /bin content comparison. Shell
+syntax passes; storage results remain pending. This test does not exercise boot
+from encrypted RAID or degraded-array recovery.

@@ -1138,3 +1138,21 @@ Root assembly is running from that successful checkpoint as
 It uses the prepared native-world assembly payload and qualified idle-corrected
 RAMDISK kernel. Release runlist/device/data/chroot checks and embedded filesystem
 round-trip validation remain pending, followed by media and installation tests.
+
+### Installer assembly setup correction
+
+The first `installer-expanded-assembly` run failed its second instbin link with
+missing libc symbols and exited 1 after synced shutdown. The completed world
+already supplied an `obj` symlink pointing at the standard ramdisk object tree,
+so the helper did not use `/usr/obj/installer` as intended. Separately, the new
+DESTDIR lacked static libraries: the trace link fell back to `/usr/lib`, while
+crunchgen selected members only from DESTDIR paths, producing empty `.olist`
+files and empty reduced archives. The saved failed checkpoint confirms the
+unexpected map location and empty libc object list.
+
+The helper now selects `/usr/obj/installer` explicitly and copies the eight
+matching native static libraries into DESTDIR before invoking the release rules.
+Shell syntax and payload generation passed. The corrected run is active as
+`installer-expanded-assembly-fixed`, starting from the successful utility-build
+checkpoint with four KVM CPUs and 8 GiB RAM. Full assembly validation remains
+pending; the failed checkpoint is not valid installer media.

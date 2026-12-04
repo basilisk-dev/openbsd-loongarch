@@ -29,6 +29,12 @@ cp -Rp /mnt/termtypes /usr/src/share/
 export DESTDIR=/usr/obj/installer-dest
 mkdir -p "$DESTDIR/dev" "$DESTDIR/etc/ssl" "$DESTDIR/etc/signify" \
     "$DESTDIR/usr/share"
+# crunchgen matches archive paths against DESTDIR when selecting library objects.
+# Supply the same native libraries used by the initial utility build there.
+mkdir -p "$DESTDIR/usr/lib"
+for library in util m tls ssl crypto event c z; do
+    cp -p /usr/lib/lib${library}.a "$DESTDIR/usr/lib/"
+done
 cp /mnt/cert.pem "$DESTDIR/etc/ssl/"
 cp /mnt/openbsd-80-base.pub "$DESTDIR/etc/signify/"
 test -e "$DESTDIR/usr/share/zoneinfo" || ln -s /usr/share/zoneinfo "$DESTDIR/usr/share/zoneinfo"
@@ -37,7 +43,13 @@ m4 -I. MAKEDEV.mi > "$DESTDIR/dev/MAKEDEV"
 sh -n "$DESTDIR/dev/MAKEDEV"
 cp /mnt/bsd.ramdisk /usr/obj/installer/bsd
 cd /usr/src/distrib/loongarch64/ramdisk
-test -e obj || ln -s /usr/obj/installer obj
+# A completed world may already have an obj link to its standard object tree.
+# Select the directory containing the qualified instbin and RAMDISK kernel.
+if test -L obj; then
+    rm obj
+fi
+test ! -e obj
+ln -s /usr/obj/installer obj
 # Reuse the completed native instbin and its generated makefile/cache, while
 # exercising the release runlist and the architecture's mr.fs/bsd.rd rules.
 make OSrev=80 bsd.rd

@@ -25,7 +25,11 @@ parser.add_argument('--timeout',type=int,default=600)
 parser.add_argument('--cpus',type=int,choices=(1,4),default=4)
 parser.add_argument('--boot-config',action='store_true',help='also exercise -c and the boot configuration console')
 parser.add_argument('--efi',action='store_true',help='boot installed DDB-enabled kernel through EFI and test symbolic commands')
+parser.add_argument('--efi-loader',type=Path,default=root/'build/efi-loader/BOOTLOONGARCH64.EFI',
+                    help='EFI loader artifact to validate, including a native-built loader')
 args=parser.parse_args()
+if args.efi and not args.efi_loader.is_file():
+    parser.error('EFI loader must exist')
 if args.efi and args.boot_config:
     parser.error('EFI launcher currently supplies -sd only')
 if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
@@ -64,10 +68,10 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
             entry=stream.read(128)
             offset=struct.unpack_from('<Q',entry,32)[0]*512
         for source,destination in (
-            ('ddb-efi-launcher/BOOTLOONGARCH64.EFI','BOOTLOONGARCH64.EFI'),
-            ('efi-loader/BOOTLOONGARCH64.EFI','LOADER.EFI')):
+            (root/'build/ddb-efi-launcher/BOOTLOONGARCH64.EFI','BOOTLOONGARCH64.EFI'),
+            (args.efi_loader,'LOADER.EFI')):
             subprocess.run(['mcopy','-o','-i',f'{disk}@@{offset}',
-                            str(root/'build'/source),'::/EFI/BOOT/'+destination],check=True)
+                            str(source),'::/EFI/BOOT/'+destination],check=True)
         command[-1]+=',bootindex=1'
         command+=['-drive','if=pflash,format=raw,readonly=on,file=/usr/share/qemu/edk2-loongarch64-code.fd',
                   '-drive',f'if=pflash,format=raw,file={variables}']

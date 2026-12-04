@@ -1960,3 +1960,14 @@ six service checks, PF traffic and ksyms checks. The initial invocation used a
 nonexistent --require-carp-traffic flag and exited before launching QEMU; retried
 with the supported flags (CARP coverage remains in the existing PF checks).
 The service-bundle and installed randomized-relink outcomes remain pending.
+
+Started native-efi-integrated from a copied completed native root with refreshed
+EFI sources, rebuilding/installing the current loader under BSD make. This
+covers the boot-option changes after the prior native loader qualification.
+Added --efi-loader to the debugger harness so its exact symbolic/stepping/resume
+acceptance can validate that native-built artifact on the installed disk rather
+than only the cross-built loader. Syntax passes; native loader runtime is pending.
+
+The integrated-services run has passed basic clone attachment, pair/VLAN,
+bridge/veb traffic, PF traffic and ksyms checks and has reached upstream WireGuard
+regressions. Remaining component outcomes and final shutdown are pending.

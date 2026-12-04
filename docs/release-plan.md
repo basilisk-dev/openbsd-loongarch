@@ -1775,3 +1775,8 @@ provides a separate buffer, so it must use ssym, as amd64 and mips already do.
 Added only __loongarch__ to both matching conditions in a db_sym.c overlay and
 recorded the pristine upstream hash; the 58-file baseline audit passes. The
 DEBUGGER cross rebuild is running; corrected EFI runtime acceptance is pending.
+
+`check-debugger-symbol-start.py` executes the actual overlaid ddb_init with a
+separate loader buffer and a mocked ELF consumer. It checks the exact start,
+end and size passed to the consumer, plus absent/empty symbols. All cases pass;
+the test explicitly selects LoongArch even on hosts with another architecture.

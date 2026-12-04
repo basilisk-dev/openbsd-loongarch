@@ -60,7 +60,8 @@
     "usr.sbin/installboot/Makefile": "d1cdef27a37a419ba60d632776bf29f0731e63ff23ebe1588838abe232e7d7ef",
     "usr.sbin/installboot/efi_installboot.c": "50a700baf9d6832fd4de3444c912ae1078b930092103dd5e7ca095c750d7b4c4",
     "usr.sbin/pcidump/Makefile": "0f525e554933d3c438b690feb6ef8c6711dbbad30561743ff50cee94d0420dfb",
-    "sbin/fsck_ext2fs/pass5.c": "9cca0cd3b80d61d3091e5c86e9804252a0a5b6e1c2feec0852236b345f026baf"
+    "sbin/fsck_ext2fs/pass5.c": "9cca0cd3b80d61d3091e5c86e9804252a0a5b6e1c2feec0852236b345f026baf",
+    "sys/ddb/db_sym.c": "895c1a59cf209230e3ba581dcc82c608b9bb69b19f74f81e95f0bb4e44022c72"
   },
   "release": "8.0"
 }

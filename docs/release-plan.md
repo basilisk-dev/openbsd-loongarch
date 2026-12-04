@@ -1766,3 +1766,12 @@ native compilation and clean shutdown checks. The launcher supplies -sd; EFI
 kernel and relink archive without relinking against the previously running
 SERVICES configuration. `debugger-install` reported INSTALLED_UPDATE_OK and
 synced powerdown. `debugger-efi` has started; runtime acceptance is pending.
+
+The first EFI run failed before requested entry: a page fault in memcmp at
+ffff80000063e580 while reading ffff80000130a000. The loader had retained the
+symbols and passed -sd. Inspection found MI ddb_init selects `end` as the symbol
+start for architectures outside its explicit `ssym` list. LoongArch's loader
+provides a separate buffer, so it must use ssym, as amd64 and mips already do.
+Added only __loongarch__ to both matching conditions in a db_sym.c overlay and
+recorded the pristine upstream hash; the 58-file baseline audit passes. The
+DEBUGGER cross rebuild is running; corrected EFI runtime acceptance is pending.

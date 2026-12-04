@@ -9,6 +9,6 @@
 #define DB_LA_RETURN 4
 
 int db_la_instruction(uint32_t);
-uint64_t db_la_branch_target(uint32_t, uint64_t, const uint64_t *);
+uint64_t db_la_branch_target(uint32_t, uint64_t, const register_t *);
 
 #endif

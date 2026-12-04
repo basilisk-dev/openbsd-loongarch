@@ -1566,3 +1566,21 @@ cross-compiled with the OpenBSD kernel headers and -Wall -Wextra -Werror.
 It is not yet wired into a kernel DDB backend; breakpoint writes, entry/resume,
 SMP coordination and guest acceptance remain outstanding. Update media produced
 before this addition must be regenerated before building that backend.
+
+### DDB machine interface and control-transfer disassembly (2026-12-04)
+
+Added the machine DDB header: tf_era is the program counter, software breakpoints
+use the assembled `break 0` encoding, ERTN is recognized, and MI software stepping
+uses the tested LoongArch decoder. Added control-transfer disassembly with symbolic
+PC-relative targets and register-relative JIRL operands. Other instructions remain
+raw words, except NOP, BREAK, SYSCALL and ERTN; this is not full ISA disassembly.
+
+The first MI compilation exposed a real interface mismatch: OpenBSD register_t
+is long while uint64_t is unsigned long long in these headers. Changed the
+decoder's register-array parameter to register_t rather than casting pointers.
+The 1,138 assembler-backed decoding cases still pass. New repeatable
+`tools/check-debugger-interface.py` passes cross-compilation of six MI consumers
+(access, breakpoints, stepping, trap handling, variables and examination), plus
+the decoder and disassembler, with -Wall -Werror. This checks C interfaces only;
+there is no complete DDB kernel link or runtime acceptance yet. The release and
+running native SERVICES build remain unchanged, with DDB disabled.

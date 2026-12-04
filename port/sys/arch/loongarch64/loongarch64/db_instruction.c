@@ -34,7 +34,7 @@ db_la_instruction(uint32_t insn)
 }
 
 uint64_t
-db_la_branch_target(uint32_t insn, uint64_t pc, const uint64_t *regs)
+db_la_branch_target(uint32_t insn, uint64_t pc, const register_t *regs)
 {
 	uint64_t imm, sign, base = pc;
 	unsigned int bits, rj;

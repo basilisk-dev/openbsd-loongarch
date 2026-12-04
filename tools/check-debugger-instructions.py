@@ -73,7 +73,8 @@ with tempfile.TemporaryDirectory(prefix='loong-ddb-decode-') as directory:
 #include <machine/db_instruction.h>
 int main(void) {
     uint32_t insn;
-    uint64_t pc, regs[32];
+    uint64_t pc;
+    register_t regs[32];
     for (unsigned i = 0; i < 32; i++)
         regs[i] = UINT64_C(0xffff800000010000) + i * 0x1000;
     while (scanf("%" SCNx32 " %" SCNx64, &insn, &pc) == 2)

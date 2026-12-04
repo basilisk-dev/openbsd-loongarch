@@ -1816,3 +1816,11 @@ mode as well. The follow-up `debugger-efi-symbolic-traces` reached all three
 resumes, DDB_NATIVE_OK, DDB_GUEST_OK and synced powerdown. Some caller frames
 resolve to compiler-local `.L0` labels; readable caller naming remains follow-up
 work, not a claim of complete stack trace support.
+
+`debugger-efi-symbolic-traces` exited 0 with the full acceptance PASS. SERVICES
+also reported NATIVE_KERNEL_CONFIG_OK and NATIVE_KERNEL_BUILD_OK, followed by
+synced powerdown. Its check-user harness is still copying the retained result
+image on the host. An export attempted before that copy completed failed with
+an invalid fragment address; this is not evidence of guest filesystem damage.
+Wait for the live copy/harness to finish before retrying extraction or starting
+a new build from that result image.

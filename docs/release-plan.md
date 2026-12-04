@@ -2023,3 +2023,9 @@ This tests data persistence through paging, not merely a successful mmap.
 LoongArch/OpenBSD-header C syntax with -Wall/-Wextra/-Werror and shell syntax
 pass. Prepared a hash-pinned integrated-swap fixture; runtime is pending the
 current 20-round SMP workload, which has reached round eight without failure.
+
+integrated-smp-stress exited 0 after all 20 four-CPU workload rounds, native
+compilation, installed relink and synced shutdown. Started integrated-swap-pressure
+on the now-inactive installed disk with four KVM CPUs and 3 GiB RAM. Its bounded
+paging/data-integrity outcome remains pending; native kernel/world builds are
+unaffected and continue on their separate copies.

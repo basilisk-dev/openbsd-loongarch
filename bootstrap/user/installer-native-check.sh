@@ -5,10 +5,22 @@ export PATH MAKECONF=/etc/kernel-mk.conf
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "NATIVE_INSTALLER_FAILED: %s\n" "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 3145728
 cp -Rp /mnt/src/. /usr/src/
-cp -p /mnt/lib/*.a /usr/lib/
-cp -Rp /mnt/include/. /usr/include/
-cp -p /mnt/bin/* /usr/bin/
-printf 'NATIVE_INSTALLER_BOOTSTRAP_LIBS: using cross-built TLS, crypto and event archives\n'
+if test -f /mnt/native-world; then
+    # Keep the libraries and generated headers from the completed native world.
+    for library in tls ssl crypto event; do
+        test -s /usr/lib/lib${library}.a
+    done
+    for program in m4 lex; do
+        test -x /usr/bin/$program
+    done
+    export MAKECONF=/etc/world-mk.conf
+    printf 'NATIVE_INSTALLER_NATIVE_LIBS: using installed native world prerequisites\n'
+else
+    cp -p /mnt/lib/*.a /usr/lib/
+    cp -Rp /mnt/include/. /usr/include/
+    cp -p /mnt/bin/* /usr/bin/
+    printf 'NATIVE_INSTALLER_BOOTSTRAP_LIBS: using cross-built TLS, crypto and event archives\n'
+fi
 for program in sort join lorder compress hexdump; do
     cd /usr/src/usr.bin/$program
     make obj

@@ -1062,3 +1062,19 @@ successful staging log; no kernel or loader replacement was requested.
 Archive inventories and checksums must pass before extraction and integration.
 Xenocara integration, matching installer media and exact-artifact installation,
 upgrade and device acceptance remain outstanding; physical hardware is untested.
+
+### Installer refresh from the completed native world
+
+`tools/build-installer-updates.py --native-tools --output IMAGE` now omits
+bootstrap libraries, headers and generators from its payload. The guest helper
+checks the installed prerequisites and uses the completed world's make
+configuration. Default bootstrap behavior remains available for earlier stages.
+Python and shell syntax checks passed; payload generation succeeded for all 61
+selected utilities, and a host inspection confirmed no bootstrap library,
+include or generator directories were staged.
+
+`installer-expanded-native` is running from a private copy of
+`world-expanded-idle-native-result.img`, with four KVM CPUs, 8 GiB RAM and irqchip
+off. Native compilation and multicall dispatcher validation remain pending.
+This prepares refreshed installer userland; root assembly, media generation and
+installer acceptance must follow. Release-set packaging remains a separate job.

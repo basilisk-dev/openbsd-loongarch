@@ -2070,3 +2070,17 @@ with four CPUs, irqchip off and the native EFI loader: crypto, IPv4/IPv6 TCP,
 and six controllers' FFS audit/write/reboot-read checks. It uses independent
 small fixture disks and does not access the active installed paging disk.
 Runtime device acceptance remains pending.
+
+### Paging data integrity passed (2026-12-04)
+
+integrated-swap-pressure exited 0. Both full verification passes preserved the
+page patterns with a measured swap peak of 1,341,583,360 bytes from a zero-use
+baseline. vm.swapencrypt.enable remained 1; swapoff of the temporary file,
+cleanup, installed relink and synced shutdown succeeded. The run used four
+KVM CPUs, 3 GiB RAM and a 3,623,878,656-byte allocation. It took several minutes
+under heavy paging and was not restarted or weakened. This is bounded paging
+coverage, not exhaustive VM stress qualification.
+
+Extracted the updated installed kernel after shutdown (SHA256
+bc0f9224c3c4a22d98bff837dbd264726d58ed17d421ba8989913302a519374c) and started
+integrated-native-efi-bootconfig with the native loader and -sdc test launcher.

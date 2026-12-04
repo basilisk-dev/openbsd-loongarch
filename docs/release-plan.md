@@ -1478,3 +1478,18 @@ followed by installed success, completed relinking and synced shutdown; exit 0.
 This fixes the observed crash but still requires inclusion in the native world
 and refreshed release sets. FUSE acceptance is mount/unmount only. Filesystem
 checks now preserve their private image and diagnostics on failure.
+
+### Quota enforcement test preparation (2026-12-04)
+
+Added a native quota helper and disposable FFS-image wrapper. The helper enables
+user quotas, imposes a hard block limit on uid 65534, drops privileges in a
+child, requires successful initial writes followed by EDQUOT, checks accounting,
+then disables quotas and requires a larger write to succeed. This tests actual
+enforcement rather than merely the presence of the quotactl syscall.
+
+The initial `services-quota` run stopped before exercising quotas because the
+helper's snprintf length comparison failed -Werror,-Wsign-compare. Corrected
+it to handle negative returns and compare a checked size_t value. Cross-target
+syntax checking with -Wall -Wextra -Werror and shell syntax now pass. The failed
+guest completed shutdown, and `services-quota-fixed` is running the corrected
+helper on the same disposable SERVICES guest. Functional results remain pending.

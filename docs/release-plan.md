@@ -1272,3 +1272,11 @@ keyboard/mouse. The test uses the previously qualified source hashes for X11
 readback, software GLX pixels and injected Xorg input, with fresh output images.
 Neither test replaces installed runtime or kernel files. Both post-upgrade boot
 and graphical acceptance remain pending.
+
+`expanded-release-xorg` subsequently exited 0 after clean shutdown. Software GLX
+reported llvmpipe (LLVM 22.1.6, Mesa 25.0.7) and verified all rendered color-band
+pixels. Xorg key press/release, pointer motion and button press/release passed;
+X11 framebuffer readback matched the host scanout. Output captures are
+`build/expanded-release-kernel.png` and `build/expanded-release-xorg.png`.
+This validates the integrated release's QEMU framebuffer/software-rendering and
+USB/Xorg input path; it does not validate physical AMD GPU acceleration.

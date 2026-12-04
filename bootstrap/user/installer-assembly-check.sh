@@ -4,15 +4,24 @@ PATH=/bin:/sbin:/usr/bin:/usr/sbin
 export PATH MAKECONF=/etc/kernel-mk.conf
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "INSTALLER_ASSEMBLY_FAILED: %s\n" "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 3145728
-cp /mnt/pax /bin/pax
-cd /
-/bin/pax -r -pe -f /mnt/support.tar
-ln -sf /usr/obj/installer/instbin /sbin/mknod
-ln -sf /usr/obj/installer/instbin /bin/tar
-cd /usr/src/usr.sbin/mtree
-make obj
-make -j 2 NOMAN=yes LDSTATIC=-static all
-make NOMAN=yes LDSTATIC=-static install
+if test -f /mnt/native-world; then
+    export MAKECONF=/etc/world-mk.conf
+    for program in pax mknod tar mtree tic makefs rdsetroot; do
+        command -v "$program"
+    done
+    test -s /usr/share/zoneinfo/UTC
+    printf 'INSTALLER_ASSEMBLY_NATIVE_TOOLS: using installed native world tools\n'
+else
+    cp /mnt/pax /bin/pax
+    cd /
+    /bin/pax -r -pe -f /mnt/support.tar
+    ln -sf /usr/obj/installer/instbin /sbin/mknod
+    ln -sf /usr/obj/installer/instbin /bin/tar
+    cd /usr/src/usr.sbin/mtree
+    make obj
+    make -j 2 NOMAN=yes LDSTATIC=-static all
+    make NOMAN=yes LDSTATIC=-static install
+fi
 cp /mnt/disktab /etc/disktab
 cp -Rp /mnt/loongarch64 /usr/src/distrib/
 mkdir -p /usr/src/share

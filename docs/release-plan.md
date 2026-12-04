@@ -1097,3 +1097,12 @@ These are unsigned development artifacts, not an accepted public release.
 Matching installer media, Xenocara integration, fresh installation, upgrade and
 post-installation runtime/device checks remain necessary. The previous release
 directories have not been replaced.
+
+The assembly helper also accepts `--native-tools --output IMAGE`. In this mode
+it uses installed native-world `pax`, device/archive tools, `mtree`, `tic`,
+`makefs`, `rdsetroot` and timezone data instead of importing the older bootstrap
+support archive. The original bootstrap path remains available. Python/shell
+syntax and payload generation passed. The prepared
+`installer-expanded-assembly-updates.img` excludes the old support archive and
+bootstrap pax; its RAMDISK kernel matches `bsd.ramdisk-idle.native` byte for byte.
+Guest assembly is pending the current native utility build's successful result.

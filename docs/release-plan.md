@@ -2187,3 +2187,23 @@ DIRECTORY to check-installed-release.py --check-script/--check-files with
 --audio-wav NEW.wav --cpus 4. After successful guest exit, run
 check-audio-wav.py NEW.wav --repetitions 10 --allow-unfinalized; guest markers
 alone do not qualify host audio output. No build artifacts are committed.
+
+### Integrated runtime and audio passed; installer kernel refresh queued (2026-12-04)
+
+integrated-runtime-audio exited 0 with MESA_TLS_OK, CXX_DLOPEN_OK, both linked
+C++ paths, CACHE_SYNC_OK (100 rewrites), COMPILER_RUNTIME_OK and all ten sndiod
+restart/playback cycles. Synced shutdown and installed native compiler/relink
+checks passed. Host check-audio-wav.py --repetitions 10 --allow-unfinalized
+exited 0: every signal was 2.000 seconds, 479 Hz, stereo correlation -1.000000.
+Evidence: integrated-runtime-audio-test.log and
+integrated-runtime-audio-validation.log. Unset QEMU WAV length fields were
+handled in memory; the capture file was not modified.
+
+Prepared ramdisk-integrated-updates.img; all 176 sys overlays matched the
+repository. Started its native RAMDISK refresh from a private copy of the
+completed debugger-native-result.img, with the integrated GENERIC.MP runtime
+kernel, four KVM CPUs and 8 GiB RAM. Host input copying is still underway.
+The first launch mistakenly supplied the disk in the QEMU-executable positional
+argument and failed before starting a guest; the corrected command explicitly
+supplies qemu-system-loongarch64 followed by the input image. No running guest
+was restarted. The pending result is ramdisk-integrated-result.img.

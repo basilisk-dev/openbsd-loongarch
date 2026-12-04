@@ -77,7 +77,11 @@ passed virtio IPv4/IPv6 and audit/write/reboot-read on virtio block/SCSI, AHCI,
 NVMe, xHCI and EHCI. The separate `integrated-extra-devices` suite also
 exited 0: e1000e/rtl8139 IPv4/IPv6 and OHCI/UHCI audit/write/reboot-read passed.
 Evidence prefixes are `integrated-smp-stress`, `integrated-swap-pressure`,
-`integrated-xorg` and `integrated-devices-single`.
+`integrated-xorg` and `integrated-devices-single`. The separate
+`integrated-runtime-audio` run passed TLS, late-loaded and linked C++ runtime,
+100 executable-page rewrites and ten sndiod restart/playback cycles. Host WAV
+validation checked ten two-second signals, each at 479 Hz with stereo
+correlation -1.000000; the guest exited successfully after synced shutdown.
 
 Regenerated release kernels, installer, sets and exact-artifact acceptance are
 still required. These focused results do not establish full protocol coverage,

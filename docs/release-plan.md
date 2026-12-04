@@ -1987,3 +1987,24 @@ The integrated service bundle passed upstream WireGuard regressions and entered
 the software-RAID phase. Earlier ignored cleanup commands are not terminal test
 failures; the phase success marker was observed. Final bundle acceptance is
 still pending the remaining phases and clean shutdown.
+
+### Integrated service bundle and native loader boot passed (2026-12-04)
+
+integrated-services exited 0 after all six service groups: clone/pair/VLAN,
+bridge/veb, upstream WireGuard and software RAID, ext2 persistence/basic FUSE
+mounting, and quota enforcement/accounting. PF traffic, CARP interface creation,
+ksyms, native compilation, installed relink and synced shutdown also passed.
+This remains targeted coverage, not all protocol or physical-device validation.
+
+Extracted /bsd from the now-inactive installed disk using its validated GPT
+OpenBSD partition and checksummed disklabel root offset (16,809,984 bytes).
+The relinked kernel hash is
+`0d36b7e6390ad7a7e9bf1279fc6d26c89f234e549ad5476b76e743713f6664c7`, distinct
+from the cross-link input. integrated-native-efi-ddb exited 0 using this exact
+symbol map and the native-built EFI loader: readable traces, symbolic main
+breakpoint, exact stepping, three four-CPU resumes, native work and clean
+powerdown all passed.
+
+Started integrated-smp-stress with the existing hash-pinned 20-round workload
+against the installed integrated kernel. Native DEBUGGER and world builds
+continue separately. Release artifact regeneration remains outstanding.

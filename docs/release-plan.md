@@ -1028,3 +1028,20 @@ kernel relink archive, and pass the release file-list audit before packaging.
 The pending output is `build/release-expanded-idle-stage-result.img`.
 Matching release sets, Xenocara integration, installer media, fresh installation,
 upgrade and final device/regression acceptance remain outstanding.
+
+
+## Expanded release manifest correction (2026-12-04)
+
+`release-expanded-idle-stage` passed distribution installation and the native
+GENERIC.MP build/relink check, then failed the strict release file audit. Its
+only inventory differences were four installed architecture headers missing
+from `comp/md.loongarch64`: `ipi.h`, `pmap_lock.h`, `rbus_machdep.h`, and
+`secondary.h`. The guest synced and powered down; the runner exited 1 and
+saved `build/release-expanded-idle-stage-result.img`. This is a failed staging
+checkpoint, not a release-set input.
+
+The compiler-set manifest now includes those four headers. A host inventory
+check confirms every header in the port's architecture include directory is
+listed. Full staging is running again from the clean world image as
+`release-expanded-manifest-stage`, using four KVM CPUs, 16 GiB RAM and
+`kernel-irqchip=off`. Native file-audit success and release sets remain pending.

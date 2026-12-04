@@ -21,6 +21,7 @@
 ./usr/include/loongarch64/ieeefp.h
 ./usr/include/loongarch64/intc.h
 ./usr/include/loongarch64/intr.h
+./usr/include/loongarch64/ipi.h
 ./usr/include/loongarch64/kcore.h
 ./usr/include/loongarch64/limits.h
 ./usr/include/loongarch64/loongarchreg.h
@@ -32,12 +33,15 @@
 ./usr/include/loongarch64/pci_machdep.h
 ./usr/include/loongarch64/platform.h
 ./usr/include/loongarch64/pmap.h
+./usr/include/loongarch64/pmap_lock.h
 ./usr/include/loongarch64/proc.h
 ./usr/include/loongarch64/profile.h
 ./usr/include/loongarch64/pte.h
 ./usr/include/loongarch64/ptrace.h
+./usr/include/loongarch64/rbus_machdep.h
 ./usr/include/loongarch64/reg.h
 ./usr/include/loongarch64/reloc.h
+./usr/include/loongarch64/secondary.h
 ./usr/include/loongarch64/setjmp.h
 ./usr/include/loongarch64/signal.h
 ./usr/include/loongarch64/spinlock.h

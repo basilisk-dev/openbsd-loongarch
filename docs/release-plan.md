@@ -2008,3 +2008,18 @@ powerdown all passed.
 Started integrated-smp-stress with the existing hash-pinned 20-round workload
 against the installed integrated kernel. Native DEBUGGER and world builds
 continue separately. Release artifact regeneration remains outstanding.
+
+### Bounded swap-pressure acceptance prepared (2026-12-04)
+
+Added swap-pressure-check.c/.sh for a disposable 3-GiB installed guest. The
+script requires swap encryption enabled, waits for the boot relinker, verifies
+space, creates a fully allocated private 1-GiB swap file and removes it after
+use. The native program bounds allocation against physical/free-swap capacity,
+touches more than physical RAM, verifies eight distributed words per page in
+reverse and forward passes, and requires at least 32 MiB additional measured
+swap use. Failure paths preserve an active swap file if swapoff cannot complete.
+This tests data persistence through paging, not merely a successful mmap.
+
+LoongArch/OpenBSD-header C syntax with -Wall/-Wextra/-Werror and shell syntax
+pass. Prepared a hash-pinned integrated-swap fixture; runtime is pending the
+current 20-round SMP workload, which has reached round eight without failure.

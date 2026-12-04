@@ -2219,3 +2219,20 @@ The two removals reclaimed 16,708,771,840 allocated bytes; failure/success logs
 remain and cleanup-old-installer-assembly.json records the exact files/sizes.
 Host free space increased to approximately 505 GiB. The three KVM build guests
 continue on their separate disks; no active build input was removed.
+
+### Native installer kernel refresh passed (2026-12-04)
+
+ramdisk-integrated completed its native link, make-q freshness check, entry/main
+and embedded-ramdisk symbol checks, then synced shutdown. The runner exited 0
+after the host result-disk copy completed. Exported bsd.ramdisk-integrated.native
+is a 19,791,928-byte LoongArch ELF executable, SHA256
+42c90c177582f64e405d083da6c02e738f1c00edbc9aed059ae22ca4933cba95.
+ramdisk-integrated-export.json records source disk/path and log hash.
+
+Prepared installer-integrated-assembly-updates.img using this native kernel and
+current installer scripts. Started installer-integrated-kernel-test on a private
+copy of installer-expanded-native-result.img with four KVM CPUs and 8 GiB RAM.
+This checks the new kernel with previously qualified installer utilities; it
+does not replace the final installer utility rebuild from the new native world.
+The assembly must pass before boot/network checks. Base and normal kernel
+builds remain active on their existing disks.

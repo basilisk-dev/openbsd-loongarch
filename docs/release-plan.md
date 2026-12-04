@@ -2151,3 +2151,21 @@ IPv4/IPv6 payload checks, and OHCI/UHCI passed audit/write/reboot-read with
 synced shutdown. Together with integrated-devices-single, all eight virtual
 storage controllers and all three virtual Ethernet models passed on the
 integrated candidate. These are virtual hardware results only.
+
+### Compiler-set debugger headers and installer preparation (2026-12-04)
+
+Preflight found db_instruction.h, db_machdep.h and db_memory.h missing from
+comp/md.loongarch64. Upstream include/Makefile installs all architecture *.h
+files, so the strict release inventory would reject these unlisted headers.
+Added the three entries; all 56 architecture headers now match the manifest.
+The release-stage payload builder now rejects missing header entries before
+creating staging files. A separate temporary-tree negative check confirmed
+that rejection without mutating repository sources; Python syntax passed.
+
+Regenerated release-integrated-stage-updates.img; all 299 overlay files match.
+Prepared installer-integrated-updates.img with native tools and 61 distinct
+release utilities. Read-only extraction confirmed its native-world marker and
+current compiler-set manifest. Neither payload is mounted by an active guest.
+The running world input retains the earlier manifest only; the corrected
+manifest is applied by release staging before its strict file-list audit.
+No compiled source changed and neither active native build was restarted.

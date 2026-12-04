@@ -27,6 +27,17 @@ if args.release_stage and args.binary_tools_only:
     parser.error('select either release staging or binary tools')
 if args.release_kernel_config and not args.release_stage:
     parser.error('--release-kernel-config requires --release-stage')
+if args.release_stage:
+    # include/Makefile installs every architecture header. Catch missing set
+    # entries before starting the expensive native distribution/kernel build.
+    manifest = root/'port/distrib/sets/lists/comp/md.loongarch64'
+    entries = set(manifest.read_text().splitlines())
+    headers = root/'port/sys/arch/loongarch64/include'
+    missing = sorted(f'./usr/include/loongarch64/{p.name}'
+                     for p in headers.glob('*.h')
+                     if f'./usr/include/loongarch64/{p.name}' not in entries)
+    if missing:
+        parser.error('compiler-set manifest lacks installed headers: '+', '.join(missing))
 if args.resume_after_clean:
     previous = args.resume_after_clean.read_text(errors='replace')
     for marker in ('WORLD_GENERATORS_OK:', 'WORLD_OBJECTS_OK:', 'exec make includes'):

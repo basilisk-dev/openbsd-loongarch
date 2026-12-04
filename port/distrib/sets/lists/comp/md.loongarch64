@@ -9,6 +9,9 @@
 ./usr/include/loongarch64/conf.h
 ./usr/include/loongarch64/cpu.h
 ./usr/include/loongarch64/cpufunc.h
+./usr/include/loongarch64/db_instruction.h
+./usr/include/loongarch64/db_machdep.h
+./usr/include/loongarch64/db_memory.h
 ./usr/include/loongarch64/disklabel.h
 ./usr/include/loongarch64/elf.h
 ./usr/include/loongarch64/endian.h

@@ -1375,3 +1375,11 @@ The candidate must subsequently pass EFI boot, native relinking and service
 checks. The service script now requires SERVICES and four online CPUs to avoid
 accidentally attributing results from the older release kernel to this candidate.
 Canonical release artifacts and original installed disks remain unchanged.
+
+The cross-candidate export procedure is now reproducible with
+`python3 tools/export-cross-kernel.py --config SERVICES --output NEW_DIRECTORY`.
+It requires the completed object inventory and kernel, uses a private native
+config overlay, and refuses to overwrite an existing output. A fresh export
+matched the original candidate kernel and every object/relink support file;
+the generated Makefile differs only in its source/working paths. Guest relink
+validation remains required. This tool does not claim native compilation.

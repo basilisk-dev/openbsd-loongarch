@@ -1971,3 +1971,19 @@ than only the cross-built loader. Syntax passes; native loader runtime is pendin
 The integrated-services run has passed basic clone attachment, pair/VLAN,
 bridge/veb traffic, PF traffic and ksyms checks and has reached upstream WireGuard
 regressions. Remaining component outcomes and final shutdown are pending.
+
+### Current native EFI loader built and extracted (2026-12-04)
+
+native-efi-integrated completed with PASS after BSD-make build/install,
+no-undefined-symbol checks and synced guest powerdown; its result-disk copy also
+finished. Added --extract-only and --output-loader to check-native-efi.py, keeping
+its completed-build and PE/LoongArch architecture validation while allowing
+installed-disk testing instead of the older small combined-media fixture.
+Extracted BOOTLOONGARCH64.integrated-native.EFI, SHA256
+`efa4602a0ae5d4ad8648996134761d619db98b707d453c579c766baf6339f39d`.
+Native loader runtime on the integrated disk is still pending service completion.
+
+The integrated service bundle passed upstream WireGuard regressions and entered
+the software-RAID phase. Earlier ignored cleanup commands are not terminal test
+failures; the phase success marker was observed. Final bundle acceptance is
+still pending the remaining phases and clean shutdown.

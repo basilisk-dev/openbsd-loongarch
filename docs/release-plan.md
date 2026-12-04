@@ -1187,3 +1187,24 @@ synced shutdown. Extracted media is
 `238974f14ae4fb2230e600333549b45da3baf5f7b479152fe85bf3cf6c5dc189`.
 Firmware boot/network checks are running as `installer-expanded-efi-network`.
 Fresh installation and upgrade of the combined release remain pending.
+
+### Fresh installation exposed installer relink configuration mismatch
+
+`installed-expanded-release` extracted all nine requested kernel/base/X entries
+and completed automatic disk setup, but reported `Relinking to create unique
+kernel... failed.` before its overall success message. The old test harness
+accepted that message; this run does not qualify final installation.
+`check-release-install.py` now requires the explicit successful relink line and
+rejects a failed line. Its check rejects the actual failed log and missing-result
+fixtures, and accepts a successful relink line.
+
+The release archive supplies GENERIC.MP, while the installer had left MDKERNEL
+at its GENERIC default. The LoongArch installer now declares GENERIC.MP at
+initialization, matching the release-stage default and the SMP-capable kernel
+shipped as bsd on both single- and multi-CPU machines. Host ksh syntax passed.
+An initial diagnostic assembly payload selected configuration inside the
+bootloader hook, but inspection showed finish_up captures MDKERNEL before that
+hook. That diagnostic run (`installer-expanded-relink-assembly`) is superseded
+and must not be used for final media. The corrected payload is
+`installer-expanded-mp-assembly-updates.img`; full installation validation is
+still required. No base set or driver changes are involved.

@@ -13,6 +13,12 @@ import tempfile
 import threading
 import time
 
+def console_relink_ok(output):
+    lines = bytes(output).replace(b'\r', b'').split(b'\n')
+    return (b'Relinking to create unique kernel... done.' in lines and
+            b'Relinking to create unique kernel... failed.' not in lines)
+
+
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--upgrade-from', type=Path, help='copy an existing installed disk and exercise the installer upgrade path')
@@ -116,6 +122,8 @@ Location of sets = done
         for marker in (('\n'+result+'_OK\r\n').encode(), b'CONGRATULATIONS!', b'syncing disks... done', b'Attempting to power down...'):
             if marker not in output:
                 raise RuntimeError('missing '+repr(marker))
+        if not console_relink_ok(output):
+            raise RuntimeError('installer kernel relinking did not complete successfully')
         for name in files:
             if not re.search(rb'Installing\s+' + re.escape(name.encode()) + rb'\s+100%', output):
                 raise RuntimeError('missing completed set extraction: '+name)

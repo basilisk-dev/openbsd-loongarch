@@ -34,6 +34,8 @@
 
 # QEMU virt: GPT/EFI boot; softraid boot is not implemented yet.
 MDBOOTSR=n
+# The LoongArch release installs the SMP-capable kernel as bsd, even on one CPU.
+MDKERNEL=GENERIC.MP
 NCPU=$(sysctl -n hw.ncpufound)
 
 md_installboot() {

@@ -1889,3 +1889,10 @@ native make build under four-CPU/8-GiB KVM from a copy of the completed SERVICES
 native result, saving to world-integrated-result.img. It includes the ext2
 checker fix and current loader/configuration overlays. Its success and later
 release staging are pending; canonical release images remain unchanged.
+
+The integrated GENERIC UP cross build is now running alongside MP. Extended
+check-debugger.py with --cpus 1 or 4 (default 4); the guest asserts the selected
+online-CPU count and runs the same stepping, breakpoint, repeated-resume and
+native-work checks. Syntax and CLI validation pass; UP runtime acceptance is
+pending its kernel build. The fresh native world guest has booted successfully
+and is compiling generator prerequisites; no build completion is implied.

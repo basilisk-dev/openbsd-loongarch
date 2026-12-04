@@ -22,8 +22,9 @@ parser.add_argument('--kernel',type=Path,default=root/'build/kernel/DEBUGGER/bsd
 parser.add_argument('--disk',type=Path,required=True,help='installed root; copied before use')
 parser.add_argument('--log-prefix',default='debugger-kvm')
 parser.add_argument('--timeout',type=int,default=600)
+parser.add_argument('--cpus',type=int,choices=(1,4),default=4)
 parser.add_argument('--boot-config',action='store_true',help='also exercise -c and the boot configuration console')
-parser.add_argument('--efi',action='store_true',help='boot installed DEBUGGER kernel through EFI and test symbolic commands')
+parser.add_argument('--efi',action='store_true',help='boot installed DDB-enabled kernel through EFI and test symbolic commands')
 args=parser.parse_args()
 if args.efi and args.boot_config:
     parser.error('EFI launcher currently supplies -sd only')
@@ -47,7 +48,7 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
     disk=Path(directory)/'root.img'
     subprocess.run(['cp','--reflink=auto','--sparse=always','--',str(args.disk),str(disk)],check=True)
     command=['qemu-system-loongarch64','-machine','virt','-accel','kvm,kernel-irqchip=off',
-             '-cpu','host','-smp','4','-m','2048M','-nographic','-monitor','none',
+             '-cpu','host','-smp',str(args.cpus),'-m','2048M','-nographic','-monitor','none',
              '-nic','none','-no-reboot',
              '-drive',f'file={disk},format=raw,if=none,id=root',
              '-device','virtio-blk-pci,drive=root,addr=2']
@@ -193,7 +194,7 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
             expect(rb'(?:^|[\r\n])DDB_FS_READY\r?\n')
             expect(rb'(?:^|[\r\n])# $')
             script=r'''set -e
-test "$(/sbin/sysctl -n hw.ncpuonline)" = 4
+test "$(/sbin/sysctl -n hw.ncpuonline)" = @CPUS@
 test "$(uname -m)" = loongarch64
 /sbin/sysctl ddb.console=1
 for round in 1 2 3; do
@@ -207,6 +208,7 @@ rm /home/ddb-check /home/ddb-check.c
 printf 'DDB_GUEST_OK\n'
 /sbin/halt -p
 '''
+            script=script.replace('@CPUS@',str(args.cpus))
             # Avoid mistaking the script's echoed text for a guest result.
             send("cat > /tmp/ddb-check.sh <<'DDB_SCRIPT_END'\n"+script+"DDB_SCRIPT_END")
             expect(rb'(?:^|[\r\n])# $')
@@ -233,4 +235,4 @@ printf 'DDB_GUEST_OK\n'
                 try: process.wait(timeout=10)
                 except subprocess.TimeoutExpired:
                     process.kill(); process.wait()
-print('PASS: DDB entry, memory recovery, stepping, breakpoint, four-CPU resumes and native work')
+print(f'PASS: DDB entry, memory recovery, stepping, breakpoint, {args.cpus}-CPU resumes and native work')

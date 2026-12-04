@@ -1303,3 +1303,11 @@ CPUs, 8 GiB RAM and the exact released bsd SHA256
 These device tests use dedicated fixture userland; installed release userland
 is covered separately above. The matrix JSON records individual exit codes;
 full completion remains pending.
+
+The integration candidate at `build/release-expanded-integrated/8.0/loongarch64/`
+now also includes the tested `bsd.rd` and `miniroot80.img`. Both source artifacts
+matched their recorded assembly/media hashes before and after copying; all ten
+existing artifacts were rechecked. Its combined SHA256 covers twelve artifacts,
+and provenance.json records the installer source paths and successful fresh
+installation log hash. It remains an unsigned development candidate pending the
+active runtime/stress/audio and released-kernel device matrix checks.

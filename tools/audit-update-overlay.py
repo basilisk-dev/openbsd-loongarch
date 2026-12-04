@@ -18,7 +18,12 @@ def main():
     parser.add_argument('--image', required=True, type=Path)
     parser.add_argument('--scope', default='.',
                         help='subdirectory within port, e.g. gnu')
+    parser.add_argument('--source-prefix', default='/root/usr/src',
+                        help='guest path before the port-relative path; use / for kernel update media')
     args = parser.parse_args()
+    prefix = Path(args.source_prefix)
+    if not prefix.is_absolute() or '..' in prefix.parts:
+        parser.error('source prefix must be an absolute guest path without parent traversal')
     overlay = root / 'port'
     scope = (overlay / args.scope).resolve()
     if not scope.is_relative_to(overlay) or not scope.is_dir():
@@ -28,7 +33,7 @@ def main():
     extractor = root / 'build/host/ffs-cat'
     if not extractor.is_file():
         parser.error('build the host ffs-cat extractor first')
-    report = {'image': str(args.image.resolve()), 'scope': args.scope,
+    report = {'image': str(args.image.resolve()), 'scope': args.scope, 'source_prefix': str(prefix),
               'matched': 0, 'changed': [], 'unreadable': [], 'symlinks': []}
     for path in sorted(scope.rglob('*')):
         relative = path.relative_to(overlay).as_posix()
@@ -38,7 +43,7 @@ def main():
         if not path.is_file():
             continue
         result = subprocess.run(
-            [str(extractor), str(args.image), '/root/usr/src/' + relative],
+            [str(extractor), str(args.image), str(prefix / relative)],
             capture_output=True)
         if result.returncode:
             report['unreadable'].append({

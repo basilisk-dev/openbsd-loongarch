@@ -1846,3 +1846,11 @@ four KVM CPUs and 8 GiB; this is not yet a completed native DEBUGGER build.
 SERVICES disk. Tightened EFI acceptance to require initloongarch in the early
 trace and ddb_sysctl in triggered traces, rejecting .L0 labels in both. These
 new runtime assertions are pending; Python syntax validation passes.
+
+Audited the mounted native DEBUGGER update image against all 176 current sys
+regular overlays: every file matches, with no unreadable files or symlinks. The
+read-only update auditor now accepts a guest source prefix so kernel update
+media can be checked as well as world media. Removed superseded debugger-export
+and debugger-symbol-export trees plus the stale world/services update images;
+kept logs, native exports, current candidates and active media. No build,
+download or upstream artifacts are tracked in Git.

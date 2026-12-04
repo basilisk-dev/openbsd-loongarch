@@ -1667,3 +1667,26 @@ and the kernel's existing unused-but-set/pointer-sign warning settings. CPU and
 trap sources also compile with DDB disabled in both modes. The 500-session
 coordination stress, 1,138 instruction cases and RAM-access tests still pass.
 These results do not yet establish real trap recovery or breakpoint operation.
+
+### DEBUGGER candidate build and frame tracing (2026-12-04)
+
+Added the separate DEBUGGER configuration over SERVICES with DDB/BOOT_CONFIG,
+conditional source-file wiring, early ddb_init and -d entry, and -c boot
+configuration. Both native and cross kernel rules retain frame pointers,
+including leaf frames, only when DDB is selected. The explicit assembly debugger
+entry now creates the same 16-byte frame record observed from LLVM output.
+
+Added a bounded current-stack trace walker with symbol printing, frame alignment
+and monotonicity checks, explicit frame-address support, kernel/user boundary
+handling and recognition of the trapframe above loongarch_trap's entry SP. Thread
+selection is explicitly unsupported for now, and frames without the expected
+record (including other assembly paths) remain a runtime-validation limitation.
+The walker caps traversal at 256 frames and uses the checked DDB memory routines.
+
+`check-debugger-trace.py` passes synthetic normal/trap frame chains, cycles,
+unaligned pointers, count limits, explicit frame addresses and kernel/user
+boundaries. All nineteen interface objects compile in both UP and MP modes.
+Configured DEBUGGER successfully and started its separate cross object build
+with four jobs (`build/debugger-kernel-objects.log`); final link and KVM debugger
+acceptance are pending. The existing native SERVICES build continues independently
+with its original update disk. Neither candidate has been promoted to release.

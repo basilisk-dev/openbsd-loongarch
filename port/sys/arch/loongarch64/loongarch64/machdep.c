@@ -9,6 +9,10 @@
 #include <uvm/uvm_extern.h>
 #include <machine/timer.h>
 #include <machine/bootinfo.h>
+#ifdef DDB
+#include <machine/db_machdep.h>
+#include <ddb/db_extern.h>
+#endif
 
 extern char __kernel_start[], etext[], __rodata_end[], __kernel_end[];
 extern char __table_start[], __table_end[], proc0_uarea[];
@@ -54,6 +58,8 @@ loongarch_bootargs(char *direct_args)
 		switch (args[i]) {
 		case 'a': boothowto |= RB_ASKNAME; break;
 		case 's': boothowto |= RB_SINGLE; break;
+		case 'd': boothowto |= RB_KDB; break;
+		case 'c': boothowto |= RB_CONFIG; break;
 		default: printf("bootargs: unsupported flag %c\n", args[i]); break;
 		}
 	}
@@ -159,6 +165,11 @@ initloongarch(register_t boot_protocol, paddr_t cmdline_pa)
 		loongarch_memory_init(bi.table_end);
 	}
 	loongarch_bootargs(direct_args);
+#ifdef DDB
+	ddb_init();
+	if (boothowto & RB_KDB)
+		db_enter();
+#endif
 	printf("OpenBSD/loongarch64: entering MI main\n");
 	main(&proc0tf);
 	panic("main returned");

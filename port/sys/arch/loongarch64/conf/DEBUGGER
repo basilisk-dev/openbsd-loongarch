@@ -1,0 +1,4 @@
+# DDB integration candidate; not release-qualified.
+include "arch/loongarch64/conf/SERVICES"
+option DDB
+option BOOT_CONFIG

@@ -5,6 +5,7 @@
 #include <sys/msgbuf.h>
 #include <sys/proc.h>
 #include <sys/user.h>
+#include <sys/reboot.h>
 #include <uvm/uvm_extern.h>
 
 /* Filled by the physical-memory/entry bootstrap before calling main(). */
@@ -61,4 +62,11 @@ cpu_startup(void)
 	bufinit();
 	printf("avail mem = %lu (%luMB)\n", ptoa((psize_t)uvmexp.free),
 	    ptoa((psize_t)uvmexp.free) / (1024 * 1024));
+	if (boothowto & RB_CONFIG) {
+#ifdef BOOT_CONFIG
+		user_config();
+#else
+		printf("kernel does not support -c; continuing\n");
+#endif
+	}
 }

@@ -17,7 +17,8 @@ files = [root / 'build/sys/ddb' / name for name in (
     'db_variables.c', 'db_examine.c')]
 files += [machine / 'loongarch64' / name for name in (
     'db_instruction.c', 'db_disasm.c', 'db_translate.c', 'db_memory.c',
-    'db_mp.c', 'db_interface.c', 'db_entry.S', 'trap.c', 'cpu.c', 'dump.c')]
+    'db_mp.c', 'db_interface.c', 'db_entry.S', 'db_trace.c', 'trap.c', 'cpu.c',
+    'machdep.c', 'startup.c', 'dump.c')]
 flags = [os.environ.get('CLANG', 'clang'),
          '--target=loongarch64-unknown-openbsd', '-ffreestanding', '-nostdinc',
          '-I' + str(root / 'build/kernel/SERVICES'),

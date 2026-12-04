@@ -20,6 +20,14 @@ file arch/loongarch64/loongarch64/signal_context.c
 file arch/loongarch64/loongarch64/sig_machdep.c
 file arch/loongarch64/loongarch64/sigcode.S
 file arch/loongarch64/loongarch64/trap.c
+file arch/loongarch64/loongarch64/db_entry.S ddb
+file arch/loongarch64/loongarch64/db_interface.c ddb
+file arch/loongarch64/loongarch64/db_instruction.c ddb
+file arch/loongarch64/loongarch64/db_disasm.c ddb
+file arch/loongarch64/loongarch64/db_translate.c ddb
+file arch/loongarch64/loongarch64/db_memory.c ddb
+file arch/loongarch64/loongarch64/db_mp.c ddb
+file arch/loongarch64/loongarch64/db_trace.c ddb
 file arch/loongarch64/loongarch64/intr.c
 file arch/loongarch64/loongarch64/cpu_intr.c
 file arch/loongarch64/loongarch64/ipi.c

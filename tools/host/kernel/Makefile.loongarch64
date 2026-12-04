@@ -60,6 +60,9 @@ CFLAGS = --target=loongarch64-unknown-openbsd -march=loongarch64 -mabi=lp64d \
     -O2 -gdwarf-4 -Wall -Werror -Wno-pointer-sign -Wno-unused-but-set-variable \
     -Wno-constant-conversion -Wno-address-of-packed-member -Wno-gnu-folding-constant
 C_ONLY_FLAGS = -Xclang -no-implicit-float -fno-vectorize -fno-slp-vectorize
+ifneq ($(filter -DDDB,$(IDENT)),)
+CFLAGS += -fno-omit-frame-pointer -mno-omit-leaf-frame-pointer
+endif
 NORMAL_C = ${CC} ${CPPFLAGS} ${CFLAGS} ${C_ONLY_FLAGS} -c $< -o $@
 NORMAL_S = ${CC} ${CPPFLAGS} ${CFLAGS} -D_LOCORE -c $< -o $@
 

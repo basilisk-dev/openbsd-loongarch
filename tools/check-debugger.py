@@ -144,7 +144,9 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
                     if marker not in transcript:
                         raise RuntimeError(f'missing EFI evidence: {marker!r}')
             ddb('set $lines = 0')
-            ddb('trace,4',rb'loongarch_ddb_entry' if args.efi else rb'ffff[0-9a-f]+')
+            early_trace=ddb('trace,4',rb'loongarch_ddb_entry' if args.efi else rb'ffff[0-9a-f]+')
+            if args.efi and (b'initloongarch' not in early_trace or b'.L0' in early_trace):
+                raise RuntimeError('EFI entry trace lacks readable C caller')
             ddb('x/x 0xffff900000000000',rb'DDB: unreadable RAM range')
             step_return()
             ddb('break main' if args.efi else f'break 0x{symbols["main"]:x}')
@@ -212,7 +214,9 @@ printf 'DDB_GUEST_OK\n'
             for round_number in range(1,4):
                 expect(rb'ddb(?:\{[0-9]+\})?> $')
                 ddb('set $lines = 0')
-                ddb('trace,4',rb'loongarch_ddb_entry' if args.efi else rb'ffff[0-9a-f]+')
+                late_trace=ddb('trace,4',rb'loongarch_ddb_entry' if args.efi else rb'ffff[0-9a-f]+')
+                if args.efi and (b'ddb_sysctl' not in late_trace or b'.L0' in late_trace):
+                    raise RuntimeError('EFI triggered trace lacks readable C caller')
                 ddb('x/x 0xffff900000000000',rb'DDB: unreadable RAM range')
                 step_return()
                 send('continue')

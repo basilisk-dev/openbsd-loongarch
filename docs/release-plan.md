@@ -1841,3 +1841,8 @@ ELF shrank from 160,774,464 to 141,784,032 bytes. Runtime caller-name acceptance
 remains pending. Refreshed debugger-native-updates.img with this change and
 started the native DEBUGGER build on a copy of services-native-result.img using
 four KVM CPUs and 8 GiB; this is not yet a completed native DEBUGGER build.
+
+`debugger-names-install` is installing the -X candidate on a refreshed disposable
+SERVICES disk. Tightened EFI acceptance to require initloongarch in the early
+trace and ddb_sysctl in triggered traces, rejecting .L0 labels in both. These
+new runtime assertions are pending; Python syntax validation passes.

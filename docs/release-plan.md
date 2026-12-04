@@ -1177,3 +1177,13 @@ KVM direct-boot/menu/DHCP/TLS checks are running as
 `installer-expanded-media`, using this installer kernel and the loader from the
 new base release. EFI boot, fresh installation, upgrade and post-installation
 acceptance remain pending.
+
+The direct-boot checks passed menu/shell, embedded-root writes, DHCP, rejection
+of an unknown TLS certificate, trusted HTTPS and the 256 KiB payload digest,
+then clean shutdown. The runner exited 0. `installer-expanded-media` also exited
+0 after GPT/FAT16/FFS checks, filesystem checking, loader/kernel readback and
+synced shutdown. Extracted media is
+`build/installer-miniroot80-expanded-native.img` (67,108,864 bytes), SHA256
+`238974f14ae4fb2230e600333549b45da3baf5f7b479152fe85bf3cf6c5dc189`.
+Firmware boot/network checks are running as `installer-expanded-efi-network`.
+Fresh installation and upgrade of the combined release remain pending.

@@ -1824,3 +1824,20 @@ image on the host. An export attempted before that copy completed failed with
 an invalid fragment address; this is not evidence of guest filesystem damage.
 Wait for the live copy/harness to finish before retrying extraction or starting
 a new build from that result image.
+
+### Native export and temporary symbol cleanup (2026-12-04)
+
+The SERVICES harness finished with PASS and its complete retained disk exported
+successfully: services-native-export contains the native kernel and 1,642
+matching relink objects. No guest filesystem error was found; the earlier
+export failure was a read of the still-in-progress host copy.
+
+LLVM emits temporary `.L0 ` labels that obscure DDB caller names. Added the
+standard linker -X option (also used by upstream riscv64) to the native kernel
+link and maintained cross-link entry points. Relinking DEBUGGER verified exact
+equality of every PT_LOAD byte, address, size and flags, no undefined symbols,
+retention of required debugger entry points, and removal of those labels. The
+ELF shrank from 160,774,464 to 141,784,032 bytes. Runtime caller-name acceptance
+remains pending. Refreshed debugger-native-updates.img with this change and
+started the native DEBUGGER build on a copy of services-native-result.img using
+four KVM CPUs and 8 GiB; this is not yet a completed native DEBUGGER build.

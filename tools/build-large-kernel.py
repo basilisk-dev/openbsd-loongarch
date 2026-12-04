@@ -12,7 +12,7 @@ padding.write_text('.section .data,"aw",@progbits\n.balign 4096\n.space 16 * 102
 subprocess.run(['clang', '--target=loongarch64-unknown-openbsd', '-c',
                 str(padding), '-o', str(out / 'padding.o')], check=True)
 kernel = out / 'bsd'
-subprocess.run(['ld.lld', '-m', 'elf64loongarch', '--no-relax', '-T',
+subprocess.run(['ld.lld', '-m', 'elf64loongarch', '-X', '--no-relax', '-T',
                 str(root / 'port/sys/arch/loongarch64/conf/kern.ldscript'),
                 str(root / 'build/kernel/BRINGUP/kernel-core.o'),
                 str(out / 'padding.o'), '-o', str(kernel)], check=True)

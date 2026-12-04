@@ -24,7 +24,7 @@ subprocess.run(['cc', '-O2', '-DELF_SYMTAB=".symtab"',
 if args.kernel:
     shutil.copyfile(args.kernel, kernel)
 else:
-    subprocess.run(['ld.lld', '-m', 'elf64loongarch', '--no-relax', '-T',
+    subprocess.run(['ld.lld', '-m', 'elf64loongarch', '-X', '--no-relax', '-T',
                     str(root / 'port/sys/arch/loongarch64/conf/kern.ldscript'),
                     str(root / 'build/kernel/RAMDISK/kernel-core.o'),
                     '-o', str(kernel)], check=True)

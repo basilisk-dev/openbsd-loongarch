@@ -24,7 +24,7 @@ kernel-objects: kernel-config
 	python3 tools/build-kernel-objects.py
 .PHONY: kernel check-kernel-entry
 kernel: kernel-objects
-	$(LD_LLD) -m elf64loongarch --no-relax -T port/sys/arch/loongarch64/conf/kern.ldscript build/kernel/BRINGUP/kernel-core.o -o build/kernel/BRINGUP/bsd
+	$(LD_LLD) -m elf64loongarch -X --no-relax -T port/sys/arch/loongarch64/conf/kern.ldscript build/kernel/BRINGUP/kernel-core.o -o build/kernel/BRINGUP/bsd
 check-kernel-entry: kernel
 	python3 tools/check-kernel-entry.py $(QEMU)
 # Keep experimental scheduler integration separate from the qualified UP kernel.
@@ -32,7 +32,7 @@ check-kernel-entry: kernel
 smp-kernel: host-tools
 	python3 tools/configure-kernel.py --config SMP
 	python3 tools/build-kernel-objects.py --config SMP
-	$(LD_LLD) -m elf64loongarch --no-relax -T port/sys/arch/loongarch64/conf/kern.ldscript build/kernel/SMP/kernel-core.o -o build/kernel/SMP/bsd
+	$(LD_LLD) -m elf64loongarch -X --no-relax -T port/sys/arch/loongarch64/conf/kern.ldscript build/kernel/SMP/kernel-core.o -o build/kernel/SMP/bsd
 
 .PHONY: ramdisk-kernel ramdisk-image check-ramdisk check-ramdisk-efi
 ramdisk-kernel: host-tools

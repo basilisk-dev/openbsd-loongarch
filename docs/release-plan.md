@@ -2145,3 +2145,9 @@ staging guest has been launched and the running world disk was not accessed.
 The stage retains its native compiler kernel build, independent randomized
 archive relink and strict distribution-file audit. Normal native GENERIC.MP
 and clean world builds remain active under KVM.
+
+integrated-extra-devices subsequently exited 0: both e1000e and rtl8139 passed
+IPv4/IPv6 payload checks, and OHCI/UHCI passed audit/write/reboot-read with
+synced shutdown. Together with integrated-devices-single, all eight virtual
+storage controllers and all three virtual Ethernet models passed on the
+integrated candidate. These are virtual hardware results only.

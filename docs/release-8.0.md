@@ -74,7 +74,8 @@ The integrated candidate also passed 20 SMP stress rounds, bounded paging with
 1,341,583,360 bytes of measured swap use and two full data-verification passes,
 and Xorg software GLX/input/scanout checks. The integrated EFI device suite
 passed virtio IPv4/IPv6 and audit/write/reboot-read on virtio block/SCSI, AHCI,
-NVMe, xHCI and EHCI. Additional Ethernet and OHCI/UHCI tests are separate.
+NVMe, xHCI and EHCI. The separate `integrated-extra-devices` suite also
+exited 0: e1000e/rtl8139 IPv4/IPv6 and OHCI/UHCI audit/write/reboot-read passed.
 Evidence prefixes are `integrated-smp-stress`, `integrated-swap-pressure`,
 `integrated-xorg` and `integrated-devices-single`.
 

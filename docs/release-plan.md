@@ -1738,3 +1738,13 @@ attachment, enter DDB from UKC, step through the entry return and resume UKC.
 The rest of the acceptance sequence must still pass afterward. Syntax passes;
 `debugger-bootconfig` is running on another disposable copy. EFI symbols and
 thread-selected stack traces remain outstanding.
+
+### Boot configuration and DDB reentry passed (2026-12-04)
+
+`debugger-bootconfig` exited 0. UKC found lsrtc0, acknowledged disable and enable,
+entered DDB, completed the entry/return stepping checks and returned to UKC.
+After quit, the RTC attached normally, all four CPUs came online, and all three
+later debugger sessions resumed successfully. Native compilation/execution,
+DDB_GUEST_OK and synced powerdown followed. This validates -c and basic device
+configuration editing in the DEBUGGER candidate on QEMU/KVM. It does not promote
+the candidate or substitute for EFI symbol and broader workload testing.

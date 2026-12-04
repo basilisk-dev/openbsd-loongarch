@@ -1690,3 +1690,20 @@ Configured DEBUGGER successfully and started its separate cross object build
 with four jobs (`build/debugger-kernel-objects.log`); final link and KVM debugger
 acceptance are pending. The existing native SERVICES build continues independently
 with its original update disk. Neither candidate has been promoted to release.
+
+### DEBUGGER cross link and first KVM acceptance run (2026-12-04)
+
+The cross build completed all 1,669 objects. Its nine intermediate unresolved
+symbols were linker-script boundaries, and the final link succeeded as
+`build/kernel/DEBUGGER/bsd`.
+
+Added `check-debugger.py`, which copies an installed disk and boots the exact
+candidate with four KVM CPUs, 2 GiB RAM and kernel-irqchip=off. It uses addresses
+from that kernel's ELF for a breakpoint at main because direct boot does not
+supply loader symbols. Planned checks are early -d entry, registers, trace,
+invalid-memory recovery, exact PC changes through the entry epilogue and its
+indirect return, breakpoint/step-over, then three late sysctl-triggered sessions
+with all four CPUs online. Native C compilation/execution and synced poweroff
+must succeed afterward. EFI symbol loading and the full branch instruction set
+remain separate tests. Syntax/CLI checks pass; `debugger-first` has started from
+a copy of services-installed.img. Runtime acceptance is pending.

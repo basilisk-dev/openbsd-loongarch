@@ -1,0 +1,179 @@
+#!/usr/bin/env python3
+"""Exercise DDB on a copied installed disk using a directly booted KVM kernel.
+
+Direct boot has no loader-supplied ELF symbols, so breakpoint addresses come
+from the exact kernel ELF. EFI symbol loading needs separate acceptance.
+"""
+import argparse
+import fcntl
+import os
+from pathlib import Path
+import re
+import select
+import subprocess
+import tempfile
+import time
+
+root=Path(__file__).resolve().parent.parent
+parser=argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--kernel',type=Path,default=root/'build/kernel/DEBUGGER/bsd')
+parser.add_argument('--disk',type=Path,required=True,help='installed root; copied before use')
+parser.add_argument('--log-prefix',default='debugger-kvm')
+parser.add_argument('--timeout',type=int,default=600)
+args=parser.parse_args()
+if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
+    parser.error('invalid log prefix')
+if not args.kernel.is_file() or not args.disk.is_file():
+    parser.error('kernel and installed disk must exist')
+with open('/dev/kvm','rb+') as device:
+    if fcntl.ioctl(device,0xAE00,0)!=12:
+        parser.error('unsupported KVM API')
+symbols={}
+for line in subprocess.check_output(['llvm-nm','--defined-only',str(args.kernel)],text=True).splitlines():
+    fields=line.split()
+    if len(fields)==3:
+        symbols[fields[2]]=int(fields[0],16)
+for name in ('main','loongarch_ddb_entry','kdb_trap','db_mp_enter'):
+    if name not in symbols:
+        parser.error(f'kernel lacks {name}')
+
+with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directory:
+    disk=Path(directory)/'root.img'
+    subprocess.run(['cp','--reflink=auto','--sparse=always','--',str(args.disk),str(disk)],check=True)
+    command=['qemu-system-loongarch64','-machine','virt','-accel','kvm,kernel-irqchip=off',
+             '-cpu','host','-smp','4','-m','2048M','-nographic','-monitor','none',
+             '-nic','none','-no-reboot','-kernel',str(args.kernel.resolve()),'-append','-sd',
+             '-drive',f'file={disk},format=raw,if=none,id=root',
+             '-device','virtio-blk-pci,drive=root,addr=2']
+    process=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    transcript=bytearray()
+    pending=bytearray()
+    deadline=time.monotonic()+args.timeout
+    with (root/'build'/f'{args.log_prefix}-test.log').open('wb',buffering=0) as log:
+        def receive():
+            if time.monotonic()>deadline:
+                raise RuntimeError('debugger test timed out')
+            if not select.select([process.stdout],[],[],0.2)[0]:
+                if process.poll() is not None:
+                    raise RuntimeError('QEMU exited before the expected prompt')
+                return
+            data=os.read(process.stdout.fileno(),65536)
+            if not data:
+                raise RuntimeError('QEMU closed its console before the expected prompt')
+            log.write(data); transcript.extend(data); pending.extend(data)
+            if b'panic:' in pending or b'DDB_TEST_FAILED' in pending:
+                raise RuntimeError('guest reported failure')
+
+        def expect(pattern):
+            while True:
+                match=re.search(pattern,pending)
+                if match:
+                    response=bytes(pending[:match.end()]); del pending[:match.end()]
+                    return response
+                receive()
+
+        def send(command):
+            process.stdin.write(command.encode()+b'\n'); process.stdin.flush()
+
+        def ddb(command,required=None):
+            send(command)
+            response=expect(rb'ddb> $')
+            if required is not None and not re.search(required,response):
+                raise RuntimeError(f'missing result for DDB command: {command}')
+            for failure in (b'No such command',b'Symbol not found',b'No symbol table',b'Syntax error'):
+                if failure in response:
+                    raise RuntimeError(f'DDB command failed: {command}')
+            return response
+
+        def registers():
+            result=ddb('show registers',rb'(?m)^r31\s+')
+            found={name.decode():int(value,16) for name,value in
+                   re.findall(rb'(?m)^(pc|ra)\s+(?:0x)?([0-9a-f]+)',result)}
+            if set(found)!= {'pc','ra'}:
+                raise RuntimeError('missing program counter or return address')
+            return found
+
+        def step_return():
+            state=registers()
+            if state['pc']!=symbols['loongarch_ddb_entry']+4:
+                raise RuntimeError('explicit entry did not skip its break instruction')
+            # ld ra; ld fp; add sp; ret: three sequential successors then JIRL.
+            for _ in range(3):
+                ddb('step',rb'Stopped at')
+                after=registers()
+                if after['pc']!=state['pc']+4:
+                    raise RuntimeError('incorrect sequential single step')
+                state=after
+            ddb('step',rb'Stopped at')
+            if registers()['pc']!=state['ra']:
+                raise RuntimeError('incorrect indirect-return single step')
+
+        try:
+            expect(rb'ddb> $')
+            ddb('set $lines = 0')
+            ddb('trace,4',rb'ffff[0-9a-f]+')
+            ddb('x/x 0xffff900000000000',rb'DDB: unreadable RAM range')
+            step_return()
+            ddb(f'break 0x{symbols["main"]:x}')
+            ddb('continue',rb'Breakpoint at')
+            if registers()['pc']!=symbols['main']:
+                raise RuntimeError('breakpoint stopped at the wrong address')
+            ddb(f'delete 0x{symbols["main"]:x}')
+            ddb('step',rb'Stopped at')
+            if registers()['pc']!=symbols['main']+4:
+                raise RuntimeError('breakpoint step-over failed')
+            send('continue')
+            # GPT/OpenBSD-label root selection may be automatic or prompted.
+            while not re.search(rb'(?:^|[\r\n])# $',pending):
+                if re.search(rb'root device[^\r\n]*: $',pending):
+                    pending.clear(); send('sd0a')
+                elif re.search(rb'swap device[^\r\n]*: $',pending):
+                    pending.clear(); send('')
+                elif re.search(rb'file system[^\r\n]*: $',pending):
+                    pending.clear(); send('ffs')
+                elif re.search(rb'Enter pathname of shell or RETURN for sh: $',pending):
+                    pending.clear(); send('')
+                receive()
+            expect(rb'(?:^|[\r\n])# $')
+            script=r'''set -e
+mount -u -w /
+mount -a
+test "$(/sbin/sysctl -n hw.ncpuonline)" = 4
+test "$(uname -m)" = loongarch64
+/sbin/sysctl ddb.console=1
+for round in 1 2 3; do
+    /sbin/sysctl ddb.trigger=1
+    printf 'DDB_RESUMED_%s\n' "$round"
+done
+printf '#include <stdio.h>\n#include <unistd.h>\nint main(void) { if (getpid() <= 1) return 1; puts("DDB_NATIVE_OK"); return 0; }\n' > /home/ddb-check.c
+cc -Wall -Wextra -Werror /home/ddb-check.c -o /home/ddb-check
+/home/ddb-check
+rm /home/ddb-check /home/ddb-check.c
+printf 'DDB_GUEST_OK\n'
+/sbin/halt -p
+'''
+            # Avoid mistaking the script's echoed text for a guest result.
+            send("cat > /tmp/ddb-check.sh <<'DDB_SCRIPT_END'\n"+script+"DDB_SCRIPT_END")
+            expect(rb'(?:^|[\r\n])# $')
+            send('/bin/sh /tmp/ddb-check.sh || echo DDB_TEST_FAILED')
+            for round_number in range(1,4):
+                expect(rb'ddb> $')
+                ddb('set $lines = 0')
+                ddb('trace,4',rb'ffff[0-9a-f]+')
+                ddb('x/x 0xffff900000000000',rb'DDB: unreadable RAM range')
+                step_return()
+                send('continue')
+                expect(f'DDB_RESUMED_{round_number}\r?\n'.encode())
+            expect(rb'DDB_NATIVE_OK\r?\n')
+            expect(rb'DDB_GUEST_OK\r?\n')
+            expect(rb'syncing disks\.\.\. done')
+            expect(rb'Attempting to power down')
+            if process.wait(timeout=30)!=0:
+                raise RuntimeError('QEMU exited unsuccessfully')
+        finally:
+            if process.poll() is None:
+                process.terminate()
+                try: process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    process.kill(); process.wait()
+print('PASS: DDB entry, memory recovery, stepping, breakpoint, four-CPU resumes and native work')

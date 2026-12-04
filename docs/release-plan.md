@@ -2315,3 +2315,10 @@ shutdown. Started integrated-native-kernel-install to update the inactive
 disposable installed candidate with this kernel and matching relink archive.
 That update run boots the previous kernel; a subsequent EFI boot is required
 to qualify the installed native kernel.
+
+integrated-native-kernel-install exited 0 after hash-verified kernel/archive
+transfer, INSTALLED_UPDATE_OK and synced shutdown. Started the subsequent
+integrated-native-kernel-efi run on that updated disk with four KVM CPUs, 8 GiB
+RAM and irqchip off, requesting kernel-symbol, filtered-traffic and loopback
+NFS checks. That new boot remains pending; the installation run itself used
+the previous running kernel.

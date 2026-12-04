@@ -6,6 +6,10 @@ runs. The consolidated local release is `build/release/8.0/loongarch64/`, includ
 `miniroot80.img`, `bsd.rd`, eight sets, kernel, EFI loader and SHA256.
 See [the current release evidence and limitations](docs/release-8.0.md).
 This is an unsigned development release; physical hardware remains unvalidated.
+The completion audit found missing standard MI kernel facilities, including
+VLAN/bridging, WireGuard/IPsec, encrypted swap and quotas. The separate SERVICES
+candidate is under build investigation; the current release does not supply
+these features. See the release guide before treating this as a complete router OS.
 The detailed [release plan](docs/release-plan.md) retains chronological results,
 including failures subsequently fixed. Earlier pending statements below are
 historical, not the current release status.

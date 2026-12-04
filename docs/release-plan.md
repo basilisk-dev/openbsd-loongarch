@@ -1330,3 +1330,18 @@ bidirectional 256 KiB IPv4 and IPv6 exchanges for virtio, e1000e and rtl8139.
 The matrix log and JSON retain each exit code and exact released-kernel hash.
 These runs validate QEMU virtual hardware only. Physical NIC/Wi-Fi/GPU support
 is still untested. Release inventory/documentation review remains outstanding.
+
+
+### Machine-independent kernel facilities audit (2026-12-04)
+
+Comparison with upstream sys/conf/GENERIC found that the release configuration
+still contains an early hand-selected option/pseudo-device list. Expanded PCI/USB
+driver coverage did not close this separate OS-facility gap. Added SERVICES as a
+candidate inheriting GENERIC.MP and selecting the missing upstream MI facilities,
+including CRYPTO/IPSEC/WireGuard, routing interfaces, encrypted swap, quotas,
+accounting, additional filesystems, softraid and vscsi. Config generation passed;
+the host cross-object build is running with output in
+`build/services-kernel-objects.log`. It is not release-qualified. DDB and
+BOOT_CONFIG require an MD debugger backend, absent from the current port, and
+remain explicit outstanding work. Existing canonical release artifacts remain
+unchanged while this candidate is investigated.

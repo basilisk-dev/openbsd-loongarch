@@ -54,6 +54,16 @@ The QEMU audio capture had unset WAV length fields; the validator's existing
 
 ## Limits and remaining qualification
 
+**Completion audit finding:** the current release kernel does not yet include
+all standard machine-independent GENERIC facilities. Missing facilities include
+VLAN/bridge/tunnel interfaces, WireGuard/IPsec, encrypted swap, quotas, software
+RAID and additional filesystems. Passing PF/CARP tests does not qualify these
+absent features or establish full router readiness. `conf/SERVICES` is a separate
+candidate adding the upstream MI options/pseudo-devices absent from GENERIC;
+compilation, boot, functional testing and release integration are still required.
+DDB and boot-time configuration also need a machine debugger backend and remain
+outstanding rather than silently excluded from the completion audit.
+
 - Physical NICs, Wi-Fi, USB controllers and GPUs have no hardware validation.
   Expanded driver compilation is recorded separately in `driver-coverage.csv`;
   network auditing reports 134 configured attachments and 55 reviewed exclusions.

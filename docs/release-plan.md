@@ -2277,3 +2277,14 @@ installer kernel. It is not a full base-set installation: the target holds the
 installer kernel and a persistence fixture, and the installer utilities still
 come from the previously qualified native build. Final refreshed sets, full
 installation and upgrade tests remain pending the active native world build.
+
+### Integrated installed NFS passed (2026-12-04)
+
+The earlier integrated-services run did not request NFS checks, so started
+integrated-nfs on the inactive installed candidate with four KVM CPUs, 8 GiB
+RAM and irqchip off. It exited 0 after NFS_PROTOCOL_OK for v2-udp, v3-udp and
+v3-tcp, INSTALLED_NFS_OK, filtered TCP traffic and kernel-symbol checks, native
+compilation, background randomized relink completion and synced shutdown.
+This covers the existing loopback server/client fixtures on the integrated
+kernel; it is not multi-host interoperability or performance qualification.
+The base and normal native kernel build guests remain active and untouched.

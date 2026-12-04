@@ -82,6 +82,8 @@ Evidence prefixes are `integrated-smp-stress`, `integrated-swap-pressure`,
 100 executable-page rewrites and ten sndiod restart/playback cycles. Host WAV
 validation checked ten two-second signals, each at 479 Hz with stereo
 correlation -1.000000; the guest exited successfully after synced shutdown.
+`integrated-nfs` passed the loopback NFSv2/UDP, NFSv3/UDP and NFSv3/TCP
+server/client checks, filtered traffic, kernel symbols, relink and clean shutdown.
 
 Regenerated release kernels, installer, sets and exact-artifact acceptance are
 still required. These focused results do not establish full protocol coverage,

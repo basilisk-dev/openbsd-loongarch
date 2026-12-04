@@ -1257,3 +1257,18 @@ private copy of the successful installed disk and the same corrected media and
 combined release. It must pass all selected set extractions, successful kernel
 relinking and synced shutdown. Version-to-version upgrades are not claimed.
 Graphics/input and additional final device/runtime acceptance remain pending.
+
+### Same-version expanded release upgrade passed (2026-12-04)
+
+`upgraded-expanded-mp-release` passed the strict installer harness with all nine
+kernel/base/X set extractions, successful kernel relinking and synced shutdown;
+the runner exited 0. The upgraded disk is
+`build/upgraded-expanded-mp-release.img`. Four-CPU EFI native-userland/PF/NFS/ksyms
+checks are now running as `upgraded-expanded-mp-boot`.
+
+The original installation is independently undergoing graphics/input validation
+as `expanded-release-xorg`, with four KVM CPUs, 8 GiB RAM, virtio GPU and xHCI
+keyboard/mouse. The test uses the previously qualified source hashes for X11
+readback, software GLX pixels and injected Xorg input, with fresh output images.
+Neither test replaces installed runtime or kernel files. Both post-upgrade boot
+and graphical acceptance remain pending.

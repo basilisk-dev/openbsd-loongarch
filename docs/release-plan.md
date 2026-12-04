@@ -2207,3 +2207,15 @@ The first launch mistakenly supplied the disk in the QEMU-executable positional
 argument and failed before starting a guest; the corrected command explicitly
 supplies qemu-system-loongarch64 followed by the input image. No running guest
 was restarted. The pending result is ramdisk-integrated-result.img.
+
+### Superseded installer work disks removed (2026-12-04)
+
+Removed installer-expanded-assembly-result.img (failed assembly) and
+installer-expanded-assembly-fixed-result.img (superseded before the corrected
+GENERIC.MP installer selection). lsof under the KVM group found no open handles.
+The successful installer-expanded-mp-assembly checkpoint remains, and canonical
+bsd.rd/miniroot80.img hashes matched release-promotion.json before deletion.
+The two removals reclaimed 16,708,771,840 allocated bytes; failure/success logs
+remain and cleanup-old-installer-assembly.json records the exact files/sizes.
+Host free space increased to approximately 505 GiB. The three KVM build guests
+continue on their separate disks; no active build input was removed.

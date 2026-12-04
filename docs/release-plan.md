@@ -2117,3 +2117,16 @@ The integrated EFI matrix passed crypto and IPv4/IPv6 TCP and is checking
 storage. Added selectable NIC/controller lists and --skip-crypto so follow-up
 coverage can include e1000e/rtl8139 and OHCI/UHCI without repeating the existing
 matrix. Syntax/CLI checks pass; those additional runtime checks are pending.
+
+### Integrated desktop acceptance passed (2026-12-04)
+
+integrated-xorg exited 0 with raw framebuffer/USB checks, GLX_DRAW_OK,
+X11_INPUT_OK, X11_DRAW_OK and XORG_FRAME_OK. All server pixels and host scanout
+were checked, including four rendered color bands at 1280x800; QMP-injected
+key press/release, pointer motion and button press/release reached X11. Native
+compilation, installed relink and synced shutdown passed. This remains QEMU
+framebuffer/software-rendered graphics coverage, not physical GPU acceleration.
+
+Started integrated-extra-devices with e1000e/rtl8139 IPv4/IPv6 payload checks
+and OHCI/UHCI audit/write/reboot-read checks. It uses separate fixture disks,
+log prefixes and output paths from the still-active base device matrix.

@@ -54,15 +54,22 @@ The QEMU audio capture had unset WAV length fields; the validator's existing
 
 ## Limits and remaining qualification
 
-**Completion audit finding:** the current release kernel does not yet include
-all standard machine-independent GENERIC facilities. Missing facilities include
-VLAN/bridge/tunnel interfaces, WireGuard/IPsec, encrypted swap, quotas, software
-RAID and additional filesystems. Passing PF/CARP tests does not qualify these
-absent features or establish full router readiness. `conf/SERVICES` is a separate
-candidate adding the upstream MI options/pseudo-devices absent from GENERIC;
-compilation, boot, functional testing and release integration are still required.
-DDB and boot-time configuration also need a machine debugger backend and remain
-outstanding rather than silently excluded from the completion audit.
+**Release-image gap:** the currently published local development artifacts
+still lack the newer standard machine-independent facilities. Current source
+GENERIC includes upstream sys/conf/GENERIC, including services and DDB/boot
+configuration. SERVICES and DEBUGGER now remain as compatibility configuration
+names; the earlier candidate artifacts retain their original configurations.
+
+Candidate runtime checks passed clone attachment, pair/VLAN/bridge traffic,
+upstream WireGuard and software-RAID regressions, quota enforcement, ext2
+persistence and basic FUSE mounting. The SERVICES native build passed. DDB
+passed EFI symbol loading, readable traces, breakpoints, stepping, repeated
+four-CPU resumes and native work after resume. Integrated GENERIC.MP passed its
+cross-build and direct-boot debugger/boot-configuration checks. Native DEBUGGER
+and clean world rebuilds are running; regenerated release kernels, installer,
+sets and exact-artifact acceptance are still required. These focused results do
+not establish full protocol coverage, swap-pressure behavior, complete debugger
+parity or physical router/desktop readiness.
 
 - Physical NICs, Wi-Fi, USB controllers and GPUs have no hardware validation.
   Expanded driver compilation is recorded separately in `driver-coverage.csv`;

@@ -6,10 +6,15 @@ runs. The consolidated local release is `build/release/8.0/loongarch64/`, includ
 `miniroot80.img`, `bsd.rd`, eight sets, kernel, EFI loader and SHA256.
 See [the current release evidence and limitations](docs/release-8.0.md).
 This is an unsigned development release; physical hardware remains unvalidated.
-The completion audit found missing standard MI kernel facilities, including
-VLAN/bridging, WireGuard/IPsec, encrypted swap and quotas. The separate SERVICES
-candidate is under build investigation; the current release does not supply
-these features. See the release guide before treating this as a complete router OS.
+The release images still lack the newer standard kernel facilities. Current
+source now includes upstream's shared GENERIC configuration, bringing those
+facilities and DDB/boot configuration into the normal kernel. Candidate tests
+have passed VLAN/bridge traffic, WireGuard regressions, software RAID, quotas,
+ext2 persistence, and basic FUSE mounting; DDB passed EFI symbols, stepping and
+repeated four-CPU resumes. The integrated GENERIC.MP cross-build and direct-boot
+debugger/boot-configuration tests passed. Native builds, regenerated release
+artifacts and acceptance of those exact artifacts remain in progress; broader
+protocol, workload and physical-hardware validation is still required.
 The detailed [release plan](docs/release-plan.md) retains chronological results,
 including failures subsequently fixed. Earlier pending statements below are
 historical, not the current release status.

@@ -1280,3 +1280,26 @@ X11 framebuffer readback matched the host scanout. Output captures are
 `build/expanded-release-kernel.png` and `build/expanded-release-xorg.png`.
 This validates the integrated release's QEMU framebuffer/software-rendering and
 USB/Xorg input path; it does not validate physical AMD GPU acceleration.
+
+
+### Post-upgrade boot passed; remaining runtime/device tests active
+
+`upgraded-expanded-mp-boot` exited 0 after four-CPU EFI boot, native compiler,
+PF/CARP/traffic, NFSv2/UDP and NFSv3/UDP/TCP, kernel-symbol checks, background
+relink completion and clean shutdown. This qualifies the same-version upgrade's
+installed runtime, without claiming a version-to-version upgrade.
+
+`expanded-release-runtime` is running on the original installation with the
+installed compiler/runtime, 20 SMP stress rounds and ten sndiod restart/playback
+cycles. Its QEMU WAV capture still requires host signal validation after exit.
+The helper sources are served with pinned hashes; the old kernel build-number
+assertion was changed to require GENERIC.MP with four CPUs.
+
+`expanded-release-device-matrix` is running sequential write/reboot/read checks
+for virtio, vioscsi, AHCI, NVMe, xHCI, EHCI, OHCI and UHCI, followed by bidirectional
+IPv4/IPv6 payload checks for virtio, e1000e and rtl8139. Every run uses four KVM
+CPUs, 8 GiB RAM and the exact released bsd SHA256
+`582ad5c05751bf715c6d9dc0fef6f68cb3b1cff61a1c22bd8a47ab5775384ca1`.
+These device tests use dedicated fixture userland; installed release userland
+is covered separately above. The matrix JSON records individual exit codes;
+full completion remains pending.

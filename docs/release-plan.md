@@ -2036,3 +2036,10 @@ the corresponding launcher, retaining the existing UKC find/disable/enable/DDB
 reentry assertions. Both launcher builds and Python syntax validation pass.
 EFI -c runtime acceptance remains pending the active paging test; normal loader
 boot defaults and firmware variables are unchanged.
+
+The active integrated-swap-pressure run completed its first full data-verification
+pass with 1,341,583,360 bytes of swap in use after a zero-use baseline. It allocated
+3,623,878,656 bytes against 3,221,225,472 physical bytes, so this is actual paging
+coverage, not just virtual reservation. The second pass, swapoff/cleanup and
+synced shutdown are still pending. Host QEMU I/O counters continued increasing
+through the slow paging phase; no restart was performed.

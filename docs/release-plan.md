@@ -1808,3 +1808,11 @@ incorrectly required kdb_trap in the saved entry-context trace (that context is
 before kdb_trap). Corrected the expected named frame to loongarch_ddb_entry;
 `debugger-efi-entry-fixed` is replaying the complete sequence. This proves symbol
 initialization and named entry only so far, not the remaining runtime checks.
+
+The next EFI run passed the symbolic main breakpoint, exact stepping and four-
+CPU boot, then exposed the remaining late-trace assertion that still expected
+raw hexadecimal addresses. Updated it to require the named entry frame in EFI
+mode as well. The follow-up `debugger-efi-symbolic-traces` reached all three
+resumes, DDB_NATIVE_OK, DDB_GUEST_OK and synced powerdown. Some caller frames
+resolve to compiler-local `.L0` labels; readable caller naming remains follow-up
+work, not a claim of complete stack trace support.

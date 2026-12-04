@@ -212,7 +212,7 @@ printf 'DDB_GUEST_OK\n'
             for round_number in range(1,4):
                 expect(rb'ddb(?:\{[0-9]+\})?> $')
                 ddb('set $lines = 0')
-                ddb('trace,4',rb'ffff[0-9a-f]+')
+                ddb('trace,4',rb'loongarch_ddb_entry' if args.efi else rb'ffff[0-9a-f]+')
                 ddb('x/x 0xffff900000000000',rb'DDB: unreadable RAM range')
                 step_return()
                 send('continue')

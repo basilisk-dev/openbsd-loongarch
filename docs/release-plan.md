@@ -1390,3 +1390,18 @@ and synced shutdown. `services-functional` is now booting that installed
 candidate with four CPUs/8 GiB KVM, the service interface/traffic script, PF
 traffic checks and kernel-symbol validation. This second run must establish
 candidate EFI boot and native relinking; its results remain pending.
+
+The first `services-functional` run reached EFI multiuser boot and passed native
+compilation, PF/CARP/allowed-blocked-restored traffic, kernel-symbol checks and
+all selected interface clone creations. Its pair traffic setup failed with
+`ifconfig: inet: bad value`: the test placed the address-family argument after
+configuration commands. Corrected it to use the documented implicit IPv4 form.
+This is a test setup failure, not evidence of working or broken pair/VLAN data
+paths. The runner is still waiting for background relinking before shutdown;
+rerun only after it terminates.
+
+Prepared `services-wg-check.sh` to run the authenticated upstream WireGuard
+regression Makefile (SHA256 pinned), including IPv4/IPv6 inner/outer combinations,
+encrypted packet capture, bad-key rejection and recovery. It requires a disposable
+four-CPU SERVICES guest and serves the upstream regress/sys/net/wg directory via
+`--check-files`. Shell syntax passes; protocol execution remains pending.

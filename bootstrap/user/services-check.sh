@@ -29,8 +29,8 @@ echo SERVICES_CLONES_OK
 # from satisfying the ping without traversing the interface data path.
 create pair20
 create pair21
-ifconfig pair20 rdomain 20 inet 192.0.2.1/24 up
-ifconfig pair21 rdomain 21 inet 192.0.2.2/24 up
+ifconfig pair20 rdomain 20 192.0.2.1/24 up
+ifconfig pair21 rdomain 21 192.0.2.2/24 up
 ifconfig pair20 patch pair21
 route -T 20 exec ping -n -c 3 -w 10 192.0.2.2
 route -T 21 exec ping -n -c 3 -w 10 192.0.2.1
@@ -38,8 +38,8 @@ echo SERVICES_PAIR_TRAFFIC_OK
 
 create vlan20
 create vlan21
-ifconfig vlan20 rdomain 20 vnetid 99 parent pair20 inet 198.51.100.1/24 up
-ifconfig vlan21 rdomain 21 vnetid 99 parent pair21 inet 198.51.100.2/24 up
+ifconfig vlan20 rdomain 20 vnetid 99 parent pair20 198.51.100.1/24 up
+ifconfig vlan21 rdomain 21 vnetid 99 parent pair21 198.51.100.2/24 up
 route -T 20 exec ping -n -c 3 -w 10 198.51.100.2
 route -T 21 exec ping -n -c 3 -w 10 198.51.100.1
 echo SERVICES_VLAN_TRAFFIC_OK

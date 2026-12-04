@@ -1584,3 +1584,24 @@ The 1,138 assembler-backed decoding cases still pass. New repeatable
 the decoder and disassembler, with -Wall -Werror. This checks C interfaces only;
 there is no complete DDB kernel link or runtime acceptance yet. The release and
 running native SERVICES build remain unchanged, with DDB disabled.
+
+### DDB page-table translation groundwork (2026-12-04)
+
+Added `db_translate.c`: a bounded four-level walker for the port's page-table
+format, with no allocation or VM locks. Its physical-entry reader is supplied by
+the caller and must validate RAM before dereferencing tables. The walker rejects
+zero/malformed directory pointers and invalid VA ranges, uses software PRESENT
+rather than hardware V for resident mappings, and handles the cached direct map
+only for kernel translations. It leaves the output untouched on failure. Final
+leaf RAM validation and stopping other CPUs are explicit caller requirements;
+the routine is not yet connected to DDB memory reads/writes.
+
+`check-debugger-memory.py` passed 527 translation fixtures plus injected failures,
+using the real walker with synthetic tables. Coverage includes all table indices,
+user/kernel/direct-map limits, byte offsets at both ends of pages, physical page
+zero, high physical addresses, missing leaves, malformed directories and failed
+reads at each level. `check-debugger-interface.py` also cross-compiles the walker,
+bringing the checked set to nine objects. These checks do not prove live SMP
+memory access. The immutable RAM inventory in dump.c includes kernel/loader
+allocations and is a candidate source for physical-address validation; ordinary
+pmap extraction takes locks that a stopped CPU could hold.

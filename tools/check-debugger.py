@@ -20,6 +20,7 @@ parser.add_argument('--kernel',type=Path,default=root/'build/kernel/DEBUGGER/bsd
 parser.add_argument('--disk',type=Path,required=True,help='installed root; copied before use')
 parser.add_argument('--log-prefix',default='debugger-kvm')
 parser.add_argument('--timeout',type=int,default=600)
+parser.add_argument('--boot-config',action='store_true',help='also exercise -c and the boot configuration console')
 args=parser.parse_args()
 if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
     parser.error('invalid log prefix')
@@ -42,7 +43,8 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
     subprocess.run(['cp','--reflink=auto','--sparse=always','--',str(args.disk),str(disk)],check=True)
     command=['qemu-system-loongarch64','-machine','virt','-accel','kvm,kernel-irqchip=off',
              '-cpu','host','-smp','4','-m','2048M','-nographic','-monitor','none',
-             '-nic','none','-no-reboot','-kernel',str(args.kernel.resolve()),'-append','-sd',
+             '-nic','none','-no-reboot','-kernel',str(args.kernel.resolve()),'-append',
+             '-sdc' if args.boot_config else '-sd',
              '-drive',f'file={disk},format=raw,if=none,id=root',
              '-device','virtio-blk-pci,drive=root,addr=2']
     process=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
@@ -61,7 +63,7 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
             if not data:
                 raise RuntimeError('QEMU closed its console before the expected prompt')
             log.write(data); transcript.extend(data); pending.extend(data)
-            if b'panic:' in pending or b'DDB_TEST_FAILED' in pending:
+            if b'panic:' in pending or re.search(rb'(?:^|[\r\n])DDB_TEST_FAILED[\r\n]',pending):
                 raise RuntimeError('guest reported failure')
 
         def expect(pattern):
@@ -123,6 +125,25 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
             if registers()['pc']!=symbols['main']+4:
                 raise RuntimeError('breakpoint step-over failed')
             send('continue')
+            if args.boot_config:
+                expect(rb'UKC> $')
+                send('find lsrtc0')
+                result=expect(rb'UKC> $')
+                if not re.search(rb'lsrtc0 at mainbus',result):
+                    raise RuntimeError('boot configuration did not find the RTC')
+                # Reversible configuration edits, restored before attachment.
+                for action in ('disable','enable'):
+                    send(action+' lsrtc0')
+                    result=expect(rb'UKC> $')
+                    if (action+'d').encode() not in result:
+                        raise RuntimeError('boot configuration edit was not acknowledged')
+                send('ddb')
+                expect(rb'ddb(?:\{[0-9]+\})?> $')
+                ddb('set $lines = 0')
+                step_return()
+                send('continue')
+                expect(rb'UKC> $')
+                send('quit')
             # GPT/OpenBSD-label root selection may be automatic or prompted.
             while not re.search(rb'(?:^|[\r\n])# $',pending):
                 if re.search(rb'root device[^\r\n]*: $',pending):
@@ -135,9 +156,10 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
                     pending.clear(); send('')
                 receive()
             expect(rb'(?:^|[\r\n])# $')
+            send("mount -u -w / && mount -a && stty -echo && printf 'DDB_FS_READY\\n'")
+            expect(rb'(?:^|[\r\n])DDB_FS_READY\r?\n')
+            expect(rb'(?:^|[\r\n])# $')
             script=r'''set -e
-mount -u -w /
-mount -a
 test "$(/sbin/sysctl -n hw.ncpuonline)" = 4
 test "$(uname -m)" = loongarch64
 /sbin/sysctl ddb.console=1

@@ -1716,3 +1716,25 @@ Normalized CR in command responses; replaying the captured output now verifies
 the register and recovery matches. Both failures were harness parsing errors,
 not kernel acceptance passes. `debugger-console-fixed` is running the corrected
 harness; stepping, breakpoint, late SMP sessions and shutdown remain pending.
+
+### First complete DDB KVM acceptance (2026-12-04)
+
+`debugger-console-fixed` passed early instruction/indirect-return stepping and
+the main breakpoint/step-over, then reached the single-user shell. The harness
+had attempted to create its script before remounting root writable. Corrected
+mount setup, disabled shell echo for transfer and restricted the failure marker
+match to a complete output line rather than echoed command text.
+
+`debugger-mounted` then passed the entire test and exited 0: early entry, register
+and trace output, invalid-memory recovery, exact sequential/return PCs, main
+breakpoint and step-over, four online CPUs, and three later triggered sessions
+with the same recovery/stepping checks. DDB_RESUMED_1/2/3, DDB_NATIVE_OK and
+DDB_GUEST_OK were followed by synced disks and guest powerdown. This establishes
+working debugger entry, basic stepping and repeated SMP resume on QEMU/KVM,
+not full ISA stepping, arbitrary interrupted VM workloads or physical hardware.
+
+Added `--boot-config` to exercise -c: find the RTC, disable/re-enable it before
+attachment, enter DDB from UKC, step through the entry return and resume UKC.
+The rest of the acceptance sequence must still pass afterward. Syntax passes;
+`debugger-bootconfig` is running on another disposable copy. EFI symbols and
+thread-selected stack traces remain outstanding.

@@ -10,8 +10,10 @@ The runner exited 0 and saved `release-expanded-manifest-stage-result.img`.
 Release-set generation passed under four-CPU KVM as
 `release-expanded-native-sets`; the exported base sets, kernel and EFI loader
 are in `build/release-expanded-native/8.0/loongarch64/`, with verified SHA256
-checksums. Refreshed installer utility compilation is running as
-`installer-expanded-native`. Xenocara integration, installer media, and final
+checksums. Refreshed installer utility compilation passed as
+`installer-expanded-native`, including all 61 utilities, combined executable
+link and shell/architecture dispatch. Installer root assembly is running as
+`installer-expanded-assembly`. Xenocara integration, installer media, and final
 fresh-install/upgrade and device acceptance remain unfinished. Existing development release files
 below predate this rebuild. Physical hardware support remains unvalidated.
 See [the release plan](docs/release-plan.md) for detailed evidence and limitations.

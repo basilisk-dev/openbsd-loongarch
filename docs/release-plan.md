@@ -1122,3 +1122,19 @@ checking for open descriptors and confirming its successful replacement.
 Failure logs remain; `build/cleanup-failed-release-stage.json` records the
 removal and 10,534,694,912 allocated bytes reclaimed. The successful staging,
 release-set and clean-world checkpoints remain available.
+
+
+### Refreshed native installer utility build passed (2026-12-04)
+
+`installer-expanded-native` completed all 61 selected release special utilities
+using the completed native world's libraries, headers and generators. Its log
+records `NATIVE_INSTALLER_NATIVE_LIBS`, `NATIVE_INSTALLER_OBJECTS_OK`, the combined
+executable link, `loongarch64` architecture dispatch, `NATIVE_INSTALLER_SHELL_OK`
+and `NATIVE_INSTALLER_BUILD_OK`, then synced poweroff. The host runner exited 0
+with PASS and saved `build/installer-expanded-native-result.img`.
+
+Root assembly is running from that successful checkpoint as
+`installer-expanded-assembly` with four KVM CPUs, 8 GiB RAM and irqchip off.
+It uses the prepared native-world assembly payload and qualified idle-corrected
+RAMDISK kernel. Release runlist/device/data/chroot checks and embedded filesystem
+round-trip validation remain pending, followed by media and installation tests.

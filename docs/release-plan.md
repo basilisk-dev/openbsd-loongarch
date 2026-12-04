@@ -2306,3 +2306,12 @@ candidate, using the exact exported kernel, four KVM CPUs and boot-configuration
 checks. Runtime acceptance is pending. The clean native world build continues;
 this independent kernel build does not replace release staging with the newly
 rebuilt world compiler or final installation and upgrade acceptance.
+
+integrated-native-kernel-acceptance subsequently exited 0. The exact native
+kernel passed early debugger entry, unreadable-memory recovery, instruction
+stepping and breakpoint checks, reversible RTC boot configuration, three
+four-CPU debugger resume cycles, native compilation/execution and synced
+shutdown. Started integrated-native-kernel-install to update the inactive
+disposable installed candidate with this kernel and matching relink archive.
+That update run boots the previous kernel; a subsequent EFI boot is required
+to qualify the installed native kernel.

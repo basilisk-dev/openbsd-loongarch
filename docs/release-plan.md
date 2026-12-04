@@ -1508,3 +1508,42 @@ from the retained completed-world disk with four CPUs, 8 GiB RAM and KVM, saving
 its result separately. Native compilation and link acceptance remain pending.
 The expanded kernel and ext2 fix still need integration into refreshed release
 artifacts; the canonical release does not yet contain them.
+
+### Native build running; world update and DDB integration audit (2026-12-04)
+
+`services-native` finished its host disk copy, booted the SERVICES kernel with
+four KVM CPUs and reached native kernel object compilation. Its log is
+`build/services-native-test.log`; final link and shutdown remain pending.
+
+Prepared `build/world-services-updates.img` with native tools retained and four
+build jobs, including the ext2 pass5 fix. `audit-update-overlay.py` matched all
+286 regular overlay files with no changed, unreadable or symlink entries. This
+proves the update media contents, not a rebuilt world. The image is ready for a
+subsequent clean world build after kernel integration settles.
+
+Reviewed DDB dependencies against the actual port and upstream MI debugger:
+
+- `trap.c` currently panics on unhandled kernel exceptions, including BRK.
+  Debugger entry must distinguish an explicit entry instruction from a planted
+  breakpoint and preserve the correct resume PC. The PC is tf_era; tf_ra is a
+  return address and must not be substituted for it.
+- `cpu.c` registers only TLB and WAKE IPI reasons on boot and secondary CPUs.
+  ci_ddb_paused fields alone provide no stop/resume protocol. Add a debugger IPI
+  with acknowledgement and account for simultaneous entry and CPUs holding locks.
+- `cache.c` uses the pmap lock and acknowledged remote invalidation for ordinary
+  instruction synchronization. Calling that path while debugger CPUs are stopped
+  could deadlock. Debugger text writes need their own synchronization protocol,
+  with instruction barriers on the stopped CPUs before execution resumes.
+- MI software stepping requires actual LoongArch branch targets, including
+  indirect jumps and sign-extended split immediates. The riscv64 reference has
+  placeholder branch decoding and writes, so it cannot simply be copied.
+- The native kernel flags do not explicitly retain frame pointers. Stack
+  tracing needs a verified compiler/frame strategy, bounded reads and handling
+  of trap/switch frames. Read/write helpers must handle invalid addresses and
+  page boundaries without recursing into an unrecoverable debugger fault.
+
+Keep DDB/BOOT_CONFIG disabled until the backend is built and tested. Acceptance
+must include early boot configuration, explicit entry/continue, register and
+memory inspection, stack traces, breakpoint insertion/removal, branch stepping,
+invalid-address recovery and repeated four-CPU stop/resume followed by normal
+guest work and synced shutdown. None of these debugger tests has passed yet.

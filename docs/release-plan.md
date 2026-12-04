@@ -1917,3 +1917,22 @@ unused-device checks, fixture hashes and functional assertions are unchanged.
 All six scripts pass shell syntax validation. This enables reuse of the same
 functional checks on release candidates; it does not claim they have already
 passed against the new installed integrated kernel.
+
+### UP acceptance and guest relink-space correction (2026-12-04)
+
+The integrated GENERIC UP cross build completed all 1,669 objects and final
+link with no undefined symbols. generic-up-integrated-ddb exited 0 with the
+one-CPU boot-configuration, debugger stepping/breakpoint, repeated-resume,
+native-work and clean-shutdown checks.
+
+integrated-mp-install failed in the disposable guest: /usr filled with relink
+objects from successive SERVICES/DEBUGGER configurations, and installing the
+new archive reported No space left on device. Host free space remained about
+511 GiB. The guest shut down cleanly. Restoring the disposable disk from the
+known SERVICES image before retrying, rather than reusing its partial update.
+Added an explicit --prune-old-kernel-configs update option: after verifying both
+new downloads and waiting for rc's relinker, remove only other known kernel
+configuration directories, preserving the incoming configuration and unrelated
+paths. Symlinked configuration directories are rejected. Syntax passes; runtime
+retry remains pending. This is test-guest maintenance, not a change to upstream
+reorder_kernel or installed system defaults.

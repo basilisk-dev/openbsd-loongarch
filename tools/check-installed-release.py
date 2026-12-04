@@ -54,6 +54,8 @@ def kernel_archive_config(path):
 
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--prune-old-kernel-configs', action='store_true',
+                    help='with --update-kernel, remove other known relink configuration directories in the disposable guest')
 parser.add_argument('--check-script', type=Path, help='additional shell checks to run inside the disposable installed guest')
 parser.add_argument('--check-files', type=Path, help='files served to the extra script at CHECK_HTTP_ROOT')
 parser.add_argument('--usb-input', action='store_true', help='verify xHCI USB keyboard and mouse events injected through QMP')
@@ -111,6 +113,8 @@ if not args.disk.is_file():
     parser.error('installed disk does not exist')
 if args.data_disk and (not args.data_disk.is_file() or args.data_disk.samefile(args.disk)):
     parser.error('--data-disk must be an existing disk distinct from the boot disk')
+if args.prune_old_kernel_configs and not args.update_kernel:
+    parser.error('--prune-old-kernel-configs requires --update-kernel')
 update = b''
 server = None
 requests = []
@@ -161,6 +165,7 @@ if args.update_kernel:
 while pgrep -f '^(/bin/ksh )?/usr/libexec/reorder_kernel$' >/dev/null; do
     tries=$((tries+1)); test "$tries" -lt 300; sleep 1
 done
+# PRUNE_OLD_KERNEL_CONFIGS
 install -F -m 700 /tmp/kernel-refresh/bsd /bsd
 install -m 644 /tmp/kernel-refresh/kernel.tgz /usr/share/relink/kernel.tgz
 sha256 -h /var/db/kernel.SHA256 /bsd
@@ -173,6 +178,19 @@ else
 fi
 printf 'INSTALLED_UPDATE_OK\\n'
 '''
+    if args.prune_old_kernel_configs:
+        update = update.replace(b'# PRUNE_OLD_KERNEL_CONFIGS', b'''# Both new artifacts have been downloaded and hash-verified, and rc's
+# relinker has stopped. Keep the incoming configuration and unrelated paths.
+for old_config in GENERIC GENERIC.MP DRIVERS DRIVERS.GPU SERVICES DEBUGGER; do
+    test "$old_config" != @UPDATE_CONFIG@ || continue
+    old_dir=/usr/share/relink/kernel/$old_config
+    test ! -L "$old_dir"
+    if test -d "$old_dir"; then
+        rm -rf "$old_dir"
+        printf 'INSTALLED_OLD_RELINK_REMOVED: %s\\n' "$old_config"
+    fi
+done
+''')
     update = update.replace(b'@UPDATE_CONFIG@', update_config.encode())
 with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
     variables = Path(temp)/'vars.fd'

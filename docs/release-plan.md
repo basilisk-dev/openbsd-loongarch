@@ -2337,3 +2337,10 @@ Started integrated-native-kernel-efi-ddb on a private installed-disk copy using
 that exact ELF and BOOTLOONGARCH64.integrated-native.EFI, four KVM CPUs and
 boot-configuration checks. Its symbolic debugger acceptance remains pending.
 The world rebuild and final release staging/sets/installer work remain open.
+
+integrated-native-kernel-efi-ddb subsequently exited 0. The native EFI loader
+loaded the installed native kernel and its symbols; the exact-ELF checks passed
+symbolic traces, memory-access recovery, sequential/return stepping, breakpoint
+handling, reversible boot configuration, three four-CPU debugger resumes and
+native compilation/execution. The guest synced and powered down. The native
+world build is still live; release staging must wait for its completed result.

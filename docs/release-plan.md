@@ -2261,3 +2261,19 @@ firmware entropy handoff, installer menu/shell/root writes, DHCP, download diges
 and clean shutdown. Both boot paths use KVM. This is the refreshed native kernel
 with previously qualified installer utilities, not the final rebuilt release
 installer. The running native world and normal GENERIC.MP builds remain pending.
+
+### Refreshed installer disk setup and prepared-disk boot passed (2026-12-04)
+
+installer-integrated-disk-setup exited 0 after the current installer MD hooks
+partitioned a disposable 512-MiB target, created FFS2, installed the EFI loader
+and verified its hash, remounted persistent data and passed filesystem checks.
+The guest synced and powered down before saving installer-integrated-prepared-disk.img.
+installer-integrated-prepared-boot then booted that target through EFI, loaded
+the installer kernel from its new FFS filesystem, passed menu/shell/ramdisk-write
+and DHCP/download checks, and exited 0 after synced shutdown.
+
+This validates disk preparation and bootloader installation with the refreshed
+installer kernel. It is not a full base-set installation: the target holds the
+installer kernel and a persistence fixture, and the installer utilities still
+come from the previously qualified native build. Final refreshed sets, full
+installation and upgrade tests remain pending the active native world build.

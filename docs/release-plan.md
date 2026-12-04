@@ -2288,3 +2288,21 @@ compilation, background randomized relink completion and synced shutdown.
 This covers the existing loopback server/client fixtures on the integrated
 kernel; it is not multi-host interoperability or performance qualification.
 The base and normal native kernel build guests remain active and untouched.
+
+### Integrated native GENERIC.MP build and export passed (2026-12-04)
+
+integrated-native-kernel exited 0 after the native compiler and BSD make linked
+the standard GENERIC.MP configuration, verified the up-to-date build and entry
+symbols, and completed synced shutdown. The host result image copy completed
+before extraction. extract-generic-kernel.py exited 0 and exported the native
+kernel plus 1,671 matching relink objects to integrated-native-kernel-export.
+The kernel SHA256 is
+b74009242f1a7fc70b7afd8ca18b3a496c263d96515f41b091543be253160af9;
+kernel.tgz SHA256 is
+8fd151c3908c2236f7b273ca46a0a942d75746fe95f31a5a6cf0d7f862c2fdf4.
+
+Started integrated-native-kernel-acceptance on a private copy of the installed
+candidate, using the exact exported kernel, four KVM CPUs and boot-configuration
+checks. Runtime acceptance is pending. The clean native world build continues;
+this independent kernel build does not replace release staging with the newly
+rebuilt world compiler or final installation and upgrade acceptance.

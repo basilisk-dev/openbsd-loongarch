@@ -68,7 +68,9 @@ four-CPU resumes and native work after resume. Integrated GENERIC.MP passed its
 cross-build and direct-boot debugger/boot-configuration checks. The native
 DEBUGGER build and export completed; its runtime log records boot configuration,
 three four-CPU debugger resumes, native compilation and synced powerdown.
-The normal native GENERIC.MP and clean world rebuilds remain running.
+The normal native GENERIC.MP build also passed and exported its matching 1,671
+relink objects. Runtime acceptance of that exact native kernel is pending;
+the clean world rebuild remains running.
 
 The integrated candidate also passed 20 SMP stress rounds, bounded paging with
 1,341,583,360 bytes of measured swap use and two full data-verification passes,

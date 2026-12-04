@@ -2053,3 +2053,20 @@ symbol-map use. Validation on the inactive SERVICES disk succeeded; corrupt GPT
 signature/header/entry and disklabel fixtures were rejected. An initial disklabel
 version-offset error was corrected before validation (the version is at byte
 114). No active guest filesystem was read for extraction.
+
+### Integrated EFI device matrix started (2026-12-04)
+
+Prepared a device-test copy of integrated GENERIC.MP with DWARF sections removed
+(18,841,712 bytes), verifying exact equality of PT_LOAD contents/addresses and
+retention of DDB symbols. The actual release/cross kernel remains unchanged.
+The old gpt-newfs-result nested fixture had an unusable 4-MiB ESP; the initial
+media command failed before QEMU. Added --media-template to copy the existing
+validated GPT/FAT medium with its 64-MiB ESP instead. Its FFS partition contains
+no /bsd, so the updated ESP /bsd.elf is the loader's kernel source.
+
+Added CPU-count and KVM irqchip forwarding to check-efi-kernel.py while preserving
+its defaults. Syntax checks and media creation pass. Started integrated-devices
+with four CPUs, irqchip off and the native EFI loader: crypto, IPv4/IPv6 TCP,
+and six controllers' FFS audit/write/reboot-read checks. It uses independent
+small fixture disks and does not access the active installed paging disk.
+Runtime device acceptance remains pending.

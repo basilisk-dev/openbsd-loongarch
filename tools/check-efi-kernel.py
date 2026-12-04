@@ -12,10 +12,13 @@ parser.add_argument('qemu', nargs='?', default='qemu-system-loongarch64')
 parser.add_argument('--media', type=Path, default=root/'build/efi-kernel-media.img')
 parser.add_argument('--storage', action='store_true', help='include six storage controller configurations')
 parser.add_argument('--log-prefix', default='efi-platform')
+parser.add_argument('--cpus', type=int, choices=(1,2,4), default=1)
+parser.add_argument('--kernel-irqchip', choices=('on','off'), default='on')
 args = parser.parse_args()
 if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
     parser.error('--log-prefix must be a filename prefix')
-common = ['--efi-media', str(args.media.resolve()), '--require-efi-entropy']
+common = ['--efi-media', str(args.media.resolve()), '--require-efi-entropy',
+          '--cpus', str(args.cpus), '--kernel-irqchip', args.kernel_irqchip]
 
 def check(tool, suffix, *options):
     subprocess.run([sys.executable, str(root/'tools'/tool), args.qemu,

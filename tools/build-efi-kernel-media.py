@@ -3,17 +3,25 @@
 import argparse
 from pathlib import Path
 import struct
+import shutil
 import subprocess
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--loader', type=Path, default=root/'build/efi-loader/BOOTLOONGARCH64.EFI')
-parser.add_argument('--image', type=Path, default=root/'build/gpt-newfs-result.img')
+inputs = parser.add_mutually_exclusive_group()
+inputs.add_argument('--media-template', type=Path, help='copy an existing GPT/FAT boot medium instead of extracting /nested.img')
+inputs.add_argument('--image', type=Path, default=root/'build/gpt-newfs-result.img')
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd')
 parser.add_argument('--output', type=Path, default=root/'build/efi-kernel-media.img')
 args = parser.parse_args()
-with args.output.open('wb') as stream:
-    subprocess.run([str(root/'build/host/ffs-cat'), str(args.image), '/nested.img'],
-        stdout=stream, check=True)
+if args.media_template:
+    if args.media_template.resolve() == args.output.resolve():
+        parser.error('output must differ from the media template')
+    shutil.copyfile(args.media_template, args.output)
+else:
+    with args.output.open('wb') as stream:
+        subprocess.run([str(root/'build/host/ffs-cat'), str(args.image), '/nested.img'],
+            stdout=stream, check=True)
 with args.output.open('rb') as stream:
     stream.seek(512)
     header = stream.read(512)

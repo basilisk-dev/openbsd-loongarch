@@ -1,27 +1,14 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Current checkpoint (2026-12-04): the clean native world build and installation
-passed, including native ELF binary-tool checks and synced shutdown
-(`build/world-expanded-idle-native-{test,validation}.log`). The saved result is
-`build/world-expanded-idle-native-result.img`. Release staging from that image
-passed as `release-expanded-manifest-stage`, including the native GENERIC.MP
-build, relink from its archive, strict release file audit and synced shutdown.
-The runner exited 0 and saved `release-expanded-manifest-stage-result.img`.
-Release-set generation passed under four-CPU KVM as
-`release-expanded-native-sets`; the exported base sets, kernel and EFI loader
-are in `build/release-expanded-native/8.0/loongarch64/`, with verified SHA256
-checksums. Refreshed installer utility compilation passed as
-`installer-expanded-native`, including all 61 utilities, combined executable
-link and shell/architecture dispatch. Installer root assembly passed as
-`installer-expanded-assembly-fixed`. The corrected EFI installer completed a fresh installation of all base and
-Xenocara sets, including successful GENERIC.MP relinking, as
-`installed-expanded-mp-release`. Four-CPU post-installation EFI boot, native compilation, PF/CARP/traffic,
-NFSv2/v3 and kernel-symbol checks passed. Same-version upgrade, post-upgrade boot/services, Xorg/software GLX and USB
-input checks also passed. Compiler/runtime, 20-round SMP stress, ten-cycle audio and released-kernel
-storage/Ethernet checks passed. Final release inventory/documentation review
-remains unfinished. Existing development release files
-below predate this rebuild. Physical hardware support remains unvalidated.
-See [the release plan](docs/release-plan.md) for detailed evidence and limitations.
+Current checkpoint (2026-12-04): the rebuilt native world, expanded GENERIC.MP
+kernel, installer and base/Xenocara sets have passed the QEMU release acceptance
+runs. The consolidated local release is `build/release/8.0/loongarch64/`, including
+`miniroot80.img`, `bsd.rd`, eight sets, kernel, EFI loader and SHA256.
+See [the current release evidence and limitations](docs/release-8.0.md).
+This is an unsigned development release; physical hardware remains unvalidated.
+The detailed [release plan](docs/release-plan.md) retains chronological results,
+including failures subsequently fixed. Earlier pending statements below are
+historical, not the current release status.
 
 Earlier validation checkpoints (the updates below are chronological):
 the installed four-CPU GENERIC.MP kernel completed

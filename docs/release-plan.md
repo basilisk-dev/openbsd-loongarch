@@ -10,18 +10,17 @@ devices, SMP, regression coverage, and complete installation/upgrade tests.
 Package builds and public server deployment are deferred until the OS is built,
 as requested by the user. Do not divert OS work into a ports bulk build.
 
-Native compiler and base builds, development release sets, and fresh installation
-with EFI multiuser boot have passed. The README milestone summary records the
-current artifacts and tests. Native GENERIC and GENERIC.MP now compile and
-boot with expanded driver coverage; the corrected MP idle path and twenty-round
-SMP stress run have passed. Recovery of the clean-built compiler/runtime now
-passes native runtime validation and exact-binary/source export qualification
-(see below). Import into the completed world checkpoint passed. The consistent
-clean world build/install and binary-tool checks have passed, with a saved
-result image and successful runner exit. Release staging from that image is
-running; refreshed release/Xenocara sets and media, and final
-installation/upgrade acceptance remain unfinished. Individual
-component tests do not establish complete OS or physical-hardware support.
+The clean native world, release staging, expanded GENERIC.MP kernel, sets and
+installer have passed. Fresh installation, same-version upgrade, installed EFI
+boot/services, graphics/input, runtime/SMP/audio and the released-kernel device
+matrix also passed. The consolidated development release is now
+`build/release/8.0/loongarch64/`. See [the current evidence summary](release-8.0.md)
+for test scope, artifacts and unresolved architecture limitations.
+
+Current work is the completion audit and maintenance documentation. Public
+signing/distribution and packages remain deferred. Physical hardware is
+unvalidated. Entries below retain chronological failures and pending states;
+later results supersede them where explicitly recorded.
 
 For a clean build from an already completed native world, stage updates with
 `tools/build-world-updates.py --native-tools --output <new-image>`. This keeps

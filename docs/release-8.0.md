@@ -1,0 +1,88 @@
+# OpenBSD 8.0 LoongArch64 development release
+
+Status: 2026-12-04. The local consolidated release is
+`build/release/8.0/loongarch64/`. It is an unsigned development port, not an
+upstream OpenBSD distribution or a physical-hardware qualification.
+
+## Artifacts and provenance
+
+The directory contains `bsd`, `bsd.rd`, `BOOTLOONGARCH64.EFI`,
+`miniroot80.img`, `base80.tgz`, `comp80.tgz`, `game80.tgz`, `man80.tgz`,
+`xbase80.tgz`, `xfont80.tgz`, `xserv80.tgz`, `xshare80.tgz` and `SHA256`.
+The installer image is a raw disk image, not an ISO. All twelve artifacts were
+hash-checked against the integrated candidate during canonical promotion.
+`build/release-promotion.json` records hashes and source/destination paths.
+There is no `SHA256.sig`; the automated installation explicitly accepts
+unsigned development sets. Public signing, hosting and packages are deferred.
+
+The upstream source archive signature and src/sys/xenocara archive checksums
+were reverified using the OpenBSD 8.0 release key; local evidence is
+`build/release-source-reaudit.json`. The 56-file overlay baseline check passed.
+Upstream source trees remain separate from tracked port adaptations.
+
+## Acceptance evidence
+
+The test names below identify local `build/` logs and result files. These
+artifacts are deliberately excluded from git. Tests passed under KVM on the
+LoongArch Linux host. Installed SMP acceptance uses QEMU `virt`, host CPU,
+four CPUs, 8 GiB RAM and `kernel-irqchip=off`, with EDK2 EFI firmware.
+The installer acceptance uses one CPU and 2 GiB RAM. These are tested profiles,
+not a claim that arbitrary machine configurations work.
+
+| Requirement | Evidence and scope |
+| --- | --- |
+| Native base and toolchain | `world-expanded-idle-native`: clean build/install, native ELF binary tools, clean shutdown |
+| Native release kernel and file inventory | `release-expanded-manifest-stage`: GENERIC.MP build, independent archive relink, strict set-file audit |
+| Base sets | `release-expanded-native-sets`: archive inventories and checksums; native export verified |
+| Installer | `installer-expanded-native`: 61 utilities and multicall link; `installer-expanded-mp-assembly`: root filesystem round trip; `installer-expanded-mp-media`: GPT/FAT/FFS checks |
+| Fresh installation | `installed-expanded-mp-release`: partitioning, filesystem creation, base/X extraction, successful GENERIC.MP relink |
+| Installed system | `installed-expanded-mp-boot`: EFI multiuser boot, native compilation, PF/CARP and filtered traffic, NFSv2/v3, kernel symbols, clean shutdown |
+| Upgrade | `upgraded-expanded-mp-release` and `upgraded-expanded-mp-boot`: same-version upgrade and repeated installed-system checks |
+| Desktop | `expanded-release-xorg`: X11 readback matches host scanout, software GLX pixels, keyboard and pointer events |
+| Runtime and SMP | `expanded-release-runtime`: TLS, C++ loading/exceptions, executable-cache synchronization, 20 four-CPU/eight-worker stress rounds |
+| Audio | Same runtime run, plus `expanded-release-audio-validation.log`: ten sndiod restart/playback cycles, each two seconds with matching frequency/stereo checks |
+| Storage | `expanded-release-device-matrix.json`: write/reboot/read for virtio block/SCSI, AHCI, NVMe and xHCI/EHCI/OHCI/UHCI storage |
+| Ethernet | Same matrix: bidirectional 256 KiB payloads over IPv4 and IPv6 for virtio, e1000e and rtl8139 |
+
+All 22 device-matrix runs exited successfully using the exact released kernel
+SHA256 `582ad5c05751bf715c6d9dc0fef6f68cb3b1cff61a1c22bd8a47ab5775384ca1`.
+Device fixtures use dedicated userland; installed userland is tested separately.
+The QEMU audio capture had unset WAV length fields; the validator's existing
+`--allow-unfinalized` mode checked complete PCM frames without modifying it.
+
+## Limits and remaining qualification
+
+- Physical NICs, Wi-Fi, USB controllers and GPUs have no hardware validation.
+  Expanded driver compilation is recorded separately in `driver-coverage.csv`;
+  network auditing reports 134 configured attachments and 55 reviewed exclusions.
+  Intel graphics and `ste`, `wb`, `tl`, `nge`, `lge` are excluded by user request.
+- Graphics acceptance covers QEMU framebuffer and llvmpipe software rendering,
+  not accelerated physical AMD graphics. Firmware-dependent devices need
+  appropriate firmware and hardware testing.
+- DMA tags currently require coherent DMA. `bus_dma.c` explicitly rejects
+  non-coherent tags. PCI interrupt mapping requires the supported PCH controller
+  binding; other platform interrupt topologies are not established by these tests.
+- Kernel profiling and assembly retguard are explicitly unimplemented in
+  `include/profile.h` and `include/asm.h`. Userland profiling has a separate
+  implementation; these compile-time errors must not be described as a blanket
+  absence of all profiling. No complete hardening-parity claim is made.
+- External Linux-style initrd handoff is rejected by `memory.c`. The supported
+  installer embeds its ramdisk in `bsd.rd` and does not use that path.
+- Preservation of the previous boot's message buffer is not implemented.
+- Installer `MDKERNEL=GENERIC.MP` matches the shipped kernel. A custom UP release
+  would need corresponding installer metadata; it is not this release profile.
+- Upgrade validation is same-version only. OpenBSD 8.1 migration, future source
+  compatibility and version-to-version upgrades remain future work.
+
+## Maintenance
+
+Keep downloaded upstream sources pristine and commit adaptations on `master`.
+Do not commit `build/`, `downloads/` or `upstream/`. Before a source refresh,
+verify the new official signing key/archive signatures, run the upstream baseline
+check, and review changed overlays rather than silently accepting drift.
+Repeat clean native world, kernel, set inventory, installer, installation/upgrade
+and device/runtime acceptance for the refreshed release. A baseline match or
+successful compilation alone cannot qualify a future release.
+
+See [the release plan](release-plan.md) for build-stage recovery details and
+[driver coverage](driver-coverage.md) for exclusions and historical evidence.

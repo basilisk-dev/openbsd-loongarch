@@ -1,5 +1,13 @@
 # LoongArch driver coverage
 
+Current release (2026-12-04): expanded GENERIC.MP is included in
+`build/release/8.0/loongarch64/`. Its 22 final storage/Ethernet checks passed,
+as did installed Xorg/software GLX, USB input and ten audio cycles. See
+[release evidence and limitations](release-8.0.md). No physical hardware is
+validated. The development history below records earlier candidate results;
+its pending-build and audio-investigation statements are historical and are
+superseded by the final release results, not outstanding failures.
+
 **Current scope:** `ste`, `wb`, `tl`, `nge`, and `lge` are excluded at the
 user’s request: these legacy PCI NICs are unlikely in the intended deployments.
 This is a deployment choice, not inherent LoongArch incompatibility. Their

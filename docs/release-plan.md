@@ -1345,3 +1345,15 @@ the host cross-object build is running with output in
 BOOT_CONFIG require an MD debugger backend, absent from the current port, and
 remain explicit outstanding work. Existing canonical release artifacts remain
 unchanged while this candidate is investigated.
+
+The SERVICES cross-build subsequently compiled and verified 1,640 LoongArch
+objects. The eight intermediate unresolved symbols were linker-script boundary
+symbols; the final executable linked successfully. `services-crypto` then passed
+four-CPU/8 GiB KVM boot, static/shared SHA256, big-integer, AES-GCM and Ed25519
+checks and synced poweroff (runner exit 0). This direct-kernel fixture does not
+validate EFI entropy/symbol handoff or the newly selected service data paths.
+`bootstrap/user/services-check.sh` prepares clone attachment checks and paired
+interface/VLAN traffic across separate routing domains; shell syntax passes,
+but guest execution remains pending. PPPX requires its device API rather than
+ifconfig cloning and still needs separate npppd coverage. Full service tests,
+DDB/BOOT_CONFIG, native rebuild and release integration remain outstanding.

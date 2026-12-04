@@ -10,6 +10,12 @@
 #include <machine/pmap_lock.h>
 #include <machine/secondary.h>
 #include <machine/tlb.h>
+#ifdef DDB
+#include <machine/db_machdep.h>
+#define CPU_IPI_REASONS (LOONGARCH_IPI_TLB | LOONGARCH_IPI_WAKE | LOONGARCH_IPI_DDB)
+#else
+#define CPU_IPI_REASONS (LOONGARCH_IPI_TLB | LOONGARCH_IPI_WAKE)
+#endif
 
 struct cpu_info cpu_info_primary = {
 	.ci_self = &cpu_info_primary,
@@ -56,9 +62,13 @@ cpu_ipi(void *arg, unsigned int pending, struct trapframe *tf)
 	struct cpu_info *ci = arg;
 
 	KASSERT(ci == curcpu());
-	KASSERT((pending & ~(LOONGARCH_IPI_TLB | LOONGARCH_IPI_WAKE)) == 0);
+	KASSERT((pending & ~CPU_IPI_REASONS) == 0);
 	if (pending & LOONGARCH_IPI_TLB)
 		loongarch_tlb_service();
+#ifdef DDB
+	if (pending & LOONGARCH_IPI_DDB)
+		db_mp_ipi(tf);
+#endif
 	/* WAKE only breaks IDLE; scheduler work was published by the sender. */
 }
 
@@ -99,7 +109,7 @@ cpu_attach(struct device *parent, struct device *self, void *aux)
 	/* CPU interrupt registration is static and safe at attachment IPL.
 	 * Keep bootstrap on local flushes until this handler is installed.
 	 */
-	loongarch_ipi_init(LOONGARCH_IPI_TLB | LOONGARCH_IPI_WAKE, cpu_ipi, ci);
+	loongarch_ipi_init(CPU_IPI_REASONS, cpu_ipi, ci);
 	loongarch_pmap_cpu_register();
 	printf(": %s, TLB IPI ready\n", cpu_model);
 }
@@ -112,7 +122,7 @@ static void
 cpu_start_secondary(struct cpu_info *ci)
 {
 	KASSERT(ci == curcpu() && ci->ci_curproc == NULL);
-	loongarch_ipi_init(LOONGARCH_IPI_TLB | LOONGARCH_IPI_WAKE, cpu_ipi, ci);
+	loongarch_ipi_init(CPU_IPI_REASONS, cpu_ipi, ci);
 	loongarch_pmap_cpu_register();
 	atomic_setbits_int(&ci->ci_flags, CPUF_PRESENT);
 	membar_producer();

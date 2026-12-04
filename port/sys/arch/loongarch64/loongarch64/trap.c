@@ -7,6 +7,9 @@
 #include <sys/siginfo.h>
 #include <sys/syscall_mi.h>
 #include <machine/syscall.h>
+#ifdef DDB
+#include <machine/db_machdep.h>
+#endif
 
 void loongarch_cpu_intr(struct trapframe *);
 
@@ -106,6 +109,14 @@ loongarch_trap(struct trapframe *tf)
 	int error;
 
 	KASSERT((csr_read(LA_CSR_CRMD) & LA_CRMD_IE) == 0);
+#ifdef DDB
+	if (!user && code != 0 &&
+	    (code == LA_ECODE_BRK || (db_active && db_cpus_stopped()))) {
+		if (kdb_trap(code, tf))
+			return;
+		panic("unrecoverable debugger exception %u", code);
+	}
+#endif
 	if (user) {
 		KASSERT(p != NULL);
 		p->p_addr->u_pcb.pcb_tf = tf;

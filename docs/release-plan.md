@@ -1645,3 +1645,25 @@ servicing and instruction barriers are mocked, so this is protocol evidence only
 `check-debugger-interface.py` now explicitly compiles both UP and MULTIPROCESSOR
 variants: all twelve objects pass in both modes. Hardware ordering, actual trap
 frames and integration with interrupted VM operations still require KVM tests.
+
+### DDB trap, register and CPU entry integration (2026-12-04)
+
+Added the debugger register table, explicit assembly entry and kdb_trap wrapper.
+The wrapper preserves the original frame during command recovery, coordinates
+CPU stopping, brackets MI DDB with console polling, and restores the edited frame
+before resume. r0 and exception metadata are read-only; numeric GPRs and pc/ra/sp/fp
+are exposed. Explicit entry advances over its own instruction even on a CPU that
+joins another CPU's session. MI's PC_ADVANCE handles unregistered BREAK instructions
+without advancing planted or temporary breakpoints.
+
+Under DDB, kernel BREAK and debugger faults enter this path before VM fault
+handling. CPU registration includes the debugger IPI, and busy loops poll for
+requests while retaining TLB servicing. Normal configurations still omit DDB;
+file-list wiring, initialization, stack tracing and a candidate configuration
+remain to be added before a full kernel link and KVM acceptance.
+
+All sixteen interface objects cross-compile in UP and MP modes with DIAGNOSTIC
+and the kernel's existing unused-but-set/pointer-sign warning settings. CPU and
+trap sources also compile with DDB disabled in both modes. The 500-session
+coordination stress, 1,138 instruction cases and RAM-access tests still pass.
+These results do not yet establish real trap recovery or breakpoint operation.

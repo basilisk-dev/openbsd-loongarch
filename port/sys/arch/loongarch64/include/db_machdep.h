@@ -19,6 +19,7 @@ extern db_regs_t ddb_regs;
 #define BKPT_INST 0x002a0000 /* break 0 */
 #define BKPT_SIZE 4
 #define BKPT_SET(inst) BKPT_INST
+#define PC_ADVANCE(regs) ((regs)->tf_era += BKPT_SIZE)
 #define IS_BREAKPOINT_TRAP(type, code) ((type) == LA_ECODE_BRK)
 #define IS_WATCHPOINT_TRAP(type, code) 0
 

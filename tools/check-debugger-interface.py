@@ -17,12 +17,13 @@ files = [root / 'build/sys/ddb' / name for name in (
     'db_variables.c', 'db_examine.c')]
 files += [machine / 'loongarch64' / name for name in (
     'db_instruction.c', 'db_disasm.c', 'db_translate.c', 'db_memory.c',
-    'db_mp.c', 'dump.c')]
+    'db_mp.c', 'db_interface.c', 'db_entry.S', 'trap.c', 'cpu.c', 'dump.c')]
 flags = [os.environ.get('CLANG', 'clang'),
          '--target=loongarch64-unknown-openbsd', '-ffreestanding', '-nostdinc',
          '-I' + str(root / 'build/kernel/SERVICES'),
          '-I' + str(root / 'build/sys'), '-I' + str(root / 'build/sys/arch'),
-         '-D_KERNEL', '-DDDB', '-Wall', '-Werror']
+         '-D_KERNEL', '-DDDB', '-DDIAGNOSTIC', '-Wall', '-Werror', '-Wno-unused-but-set-variable',
+         '-Wno-pointer-sign']
 for mode, extra in (('up', []), ('mp', ['-DMULTIPROCESSOR'])):
     for source in files:
         target = output / (mode + '-' + source.with_suffix('.o').name)

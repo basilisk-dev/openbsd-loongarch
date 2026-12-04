@@ -126,6 +126,9 @@ void cpu_kick(struct cpu_info *);
 #endif
 #ifdef MULTIPROCESSOR
 void loongarch_tlb_service(void);
+#ifdef DDB
+void db_mp_poll(void);
+#endif
 static __inline void
 loongarch_cpu_busy_cycle(void)
 {
@@ -136,6 +139,12 @@ loongarch_cpu_busy_cycle(void)
      */
     if (ci->ci_tlb_request != ci->ci_tlb_done)
         loongarch_tlb_service();
+#ifdef DDB
+    /* DDB's polling entry can stop a CPU spinning with interrupts masked.
+     * Stopped CPUs keep servicing only the lock-free TLB request path.
+     */
+    db_mp_poll();
+#endif
     __asm__ volatile("nop" ::: "memory");
 }
 #define CPU_BUSY_CYCLE() loongarch_cpu_busy_cycle()

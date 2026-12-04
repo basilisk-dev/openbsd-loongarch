@@ -6,10 +6,10 @@ import shutil
 import subprocess
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--config', choices=('BRINGUP', 'RAMDISK', 'GENERIC', 'GENERIC.MP', 'DRIVERS', 'DRIVERS.GPU'), default='BRINGUP')
+parser.add_argument('--config', choices=('BRINGUP', 'RAMDISK', 'GENERIC', 'GENERIC.MP', 'DRIVERS', 'DRIVERS.GPU', 'SERVICES'), default='BRINGUP')
 parser.add_argument('--output', type=Path, help='new update image path; use a distinct path while an older payload is mounted')
 args = parser.parse_args()
-name = {'BRINGUP': 'kernel-updates', 'RAMDISK': 'ramdisk-kernel-updates', 'GENERIC': 'generic-kernel-updates', 'GENERIC.MP': 'generic-mp-kernel-updates', 'DRIVERS': 'drivers-kernel-updates', 'DRIVERS.GPU': 'drivers-gpu-kernel-updates'}[args.config]
+name = {'BRINGUP': 'kernel-updates', 'RAMDISK': 'ramdisk-kernel-updates', 'GENERIC': 'generic-kernel-updates', 'GENERIC.MP': 'generic-mp-kernel-updates', 'DRIVERS': 'drivers-kernel-updates', 'DRIVERS.GPU': 'drivers-gpu-kernel-updates', 'SERVICES': 'services-kernel-updates'}[args.config]
 output = args.output or root/'build'/f'{name}.img'
 stage = root/'build'/(name if args.output is None else output.stem + '-stage')
 if stage.exists(): shutil.rmtree(stage)

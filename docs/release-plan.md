@@ -1493,3 +1493,18 @@ it to handle negative returns and compare a checked size_t value. Cross-target
 syntax checking with -Wall -Wextra -Werror and shell syntax now pass. The failed
 guest completed shutdown, and `services-quota-fixed` is running the corrected
 helper on the same disposable SERVICES guest. Functional results remain pending.
+
+### Quota acceptance and native SERVICES build (2026-12-04)
+
+`services-quota-fixed` passed quota enforcement, accounting and successful writes
+after quota removal. SERVICES_QUOTA_ENFORCEMENT_OK, SERVICES_QUOTA_OK and
+INSTALLED_RELEASE_OK were followed by completed relinking and synced shutdown.
+The disposable filesystem also passed fsck.
+
+The native kernel update builder, guest build script and result checker now
+accept SERVICES. Python compilation, shell syntax and diff checks pass; the
+32 MiB source update image was generated successfully. Started `services-native`
+from the retained completed-world disk with four CPUs, 8 GiB RAM and KVM, saving
+its result separately. Native compilation and link acceptance remain pending.
+The expanded kernel and ext2 fix still need integration into refreshed release
+artifacts; the canonical release does not yet contain them.

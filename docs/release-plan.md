@@ -985,3 +985,24 @@ compiler checkpoint, successful libm/runtime checkpoint, qualified export,
 completed world checkpoint, and imported world checkpoint are retained.
 The ignored cleanup manifest is `cleanup-compiler-recoveries-20261203.json`.
 The new world build has booted and passed its native prerequisite checks.
+
+
+### Additional historical artifact cleanup
+
+Removed nineteen superseded kernel/EFI disk checkpoints and obsolete compiler
+recovery payload images, reclaiming 55.96 GiB of allocated space. The deletion
+manifest is `build/cleanup-historical-checkpoints-20261203.json` (ignored).
+Historical commands referring to those images require recreating them; their
+logs and exported binaries remain available. Images still used as tool/Makefile
+defaults were retained.
+
+The active KVM world build, its private disk and inputs, current validated
+UP/MP/RAMDISK checkpoints, latest EFI loader, compiler provenance checkpoints,
+qualified compiler export, installation fixtures and release layouts were
+preserved. Candidate paths were checked against visible process file descriptors
+and tracked code references before deletion. The build continues compiling libc.
+
+An audit of all 646 tracked files found no build/download/upstream artifacts,
+ELF binaries, ar archives or qcow2 images. The existing ignore rules protect all
+three artifact directories. Only this cleanup record is committed; the manifest
+and generated files remain untracked. Free space after cleanup is about 607 GiB.

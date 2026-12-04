@@ -16,7 +16,9 @@ There is no `SHA256.sig`; the automated installation explicitly accepts
 unsigned development sets. Public signing, hosting and packages are deferred.
 
 The upstream source archive signature and src/sys/xenocara archive checksums
-were reverified using the OpenBSD 8.0 release key; local evidence is
+were reverified using the OpenBSD 8.0 release key. Repeat this without downloading
+or extracting with `python3 tools/fetch-source.py --component all --verify-only`.
+Local evidence is
 `build/release-source-reaudit.json`. The 56-file overlay baseline check passed.
 Upstream source trees remain separate from tracked port adaptations.
 
@@ -64,7 +66,9 @@ The QEMU audio capture had unset WAV length fields; the validator's existing
   binding; other platform interrupt topologies are not established by these tests.
 - Kernel profiling and assembly retguard are explicitly unimplemented in
   `include/profile.h` and `include/asm.h`. Userland profiling has a separate
-  implementation; these compile-time errors must not be described as a blanket
+  implementation. The upstream LoongArch LLVM backend also lacks target-specific
+  return-protector lowering; assembly macros alone would not close that gap.
+  These compile-time errors must not be described as a blanket
   absence of all profiling. No complete hardening-parity claim is made.
 - External Linux-style initrd handoff is rejected by `memory.c`. The supported
   installer embeds its ramdisk in `bsd.rd` and does not use that path.

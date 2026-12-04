@@ -17,15 +17,21 @@ KEY = base64.b64decode("RWSMSt0erHTctUxq2JDAgQRo64ztikp8JvQeiSPte3NZ0Geou0TkTEiE
 DEST = ROOT / "downloads"
 DEST.mkdir(exist_ok=True)
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--component', choices=('base', 'xenocara'), default='base',
+parser.add_argument('--component', choices=('base', 'xenocara', 'all'), default='base',
                     help='authenticated release source component to fetch and extract')
+parser.add_argument('--verify-only', action='store_true',
+                    help='authenticate cached archives without downloading or extracting')
 args = parser.parse_args()
-archives = ('src.tar.gz', 'sys.tar.gz') if args.component == 'base' else ('xenocara.tar.gz',)
+archives = {'base': ('src.tar.gz', 'sys.tar.gz'),
+            'xenocara': ('xenocara.tar.gz',),
+            'all': ('src.tar.gz', 'sys.tar.gz', 'xenocara.tar.gz')}[args.component]
 
 
 def fetch(name):
     path = DEST / name
     if not path.exists():
+        if args.verify_only:
+            raise SystemExit(f"Missing cached source: {path}")
         temporary = path.with_suffix(path.suffix + ".part")
         urllib.request.urlretrieve(BASE + name, temporary)
         temporary.replace(path)
@@ -45,9 +51,13 @@ for name in archives:
     if actual != hashes[name.encode()]:
         raise SystemExit(f"Checksum failure: {archive}; remove it and retry")
     print(f"Authenticated {name}: {actual.decode()}", flush=True)
-destination = ROOT / "upstream" / ("openbsd-8.0" if args.component == "base" else "xenocara-8.0")
-destination.mkdir(parents=True, exist_ok=True)
+if args.verify_only:
+    print("Source verification complete; no archives downloaded or extracted")
+    raise SystemExit(0)
 for name in archives:
+    component = "xenocara-8.0" if name == "xenocara.tar.gz" else "openbsd-8.0"
+    destination = ROOT / "upstream" / component
+    destination.mkdir(parents=True, exist_ok=True)
     subprocess.run(["tar", "xzf", str(DEST / name), "--no-same-owner",
                     "-C", str(destination)], check=True)
-print(f"Extracted authenticated sources into {destination}")
+    print(f"Extracted authenticated {name} into {destination}")

@@ -15,8 +15,9 @@ checksums. Refreshed installer utility compilation passed as
 link and shell/architecture dispatch. Installer root assembly passed as
 `installer-expanded-assembly-fixed`. The corrected EFI installer completed a fresh installation of all base and
 Xenocara sets, including successful GENERIC.MP relinking, as
-`installed-expanded-mp-release`. Four-CPU post-installation boot/service checks
-are running. Upgrade, graphics and final device acceptance remain unfinished. Existing development release files
+`installed-expanded-mp-release`. Four-CPU post-installation EFI boot, native compilation, PF/CARP/traffic,
+NFSv2/v3 and kernel-symbol checks passed. A same-version upgrade test is
+running. Upgrade, graphics and final device acceptance remain unfinished. Existing development release files
 below predate this rebuild. Physical hardware support remains unvalidated.
 See [the release plan](docs/release-plan.md) for detailed evidence and limitations.
 

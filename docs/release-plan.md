@@ -1240,3 +1240,20 @@ Four-CPU KVM EFI post-installation checks are running as
 `installed-expanded-mp-boot`, with 8 GiB RAM and irqchip off, requiring native
 userland, PF traffic, NFS and kernel-symbol checks. This fresh installation
 success does not establish upgrade or graphical/runtime acceptance.
+
+
+### Installed expanded release boot and services passed (2026-12-04)
+
+`installed-expanded-mp-boot` exited 0 after four-CPU EFI boot, multiuser login,
+native compilation, PF/CARP and filtered TCP traffic, NFSv2/UDP, NFSv3/UDP,
+NFSv3/TCP, kernel-symbol tools, completed background relinking and clean shutdown.
+The required `INSTALLED_COMPILER_OK`, `INSTALLED_PF_CARP_OK`,
+`INSTALLED_PF_TRAFFIC_OK`, `INSTALLED_NFS_OK`, `INSTALLED_KSYMS_OK` and
+`INSTALLED_RELEASE_OK` markers are present. This tests the freshly installed
+expanded base/X release without replacing its runtime or kernel artifacts.
+
+A same-version upgrade is running as `upgraded-expanded-mp-release`, using a
+private copy of the successful installed disk and the same corrected media and
+combined release. It must pass all selected set extractions, successful kernel
+relinking and synced shutdown. Version-to-version upgrades are not claimed.
+Graphics/input and additional final device/runtime acceptance remain pending.

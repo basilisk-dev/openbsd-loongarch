@@ -1,6 +1,8 @@
 #!/bin/sh
 # Run only in a disposable installed guest with the SERVICES candidate kernel.
 set -eu
+test "$(sysctl -n kern.osversion | cut -d'#' -f1)" = SERVICES
+test "$(sysctl -n hw.ncpuonline)" = 4
 created=""
 cleanup() {
     for interface in $created; do

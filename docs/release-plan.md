@@ -1357,3 +1357,21 @@ interface/VLAN traffic across separate routing domains; shell syntax passes,
 but guest execution remains pending. PPPX requires its device API rather than
 ifconfig cloning and still needs separate npppd coverage. Full service tests,
 DDB/BOOT_CONFIG, native rebuild and release integration remain outstanding.
+
+### SERVICES installed-system preparation (2026-12-04)
+
+Prepared `build/services-export` from the verified cross-built SERVICES objects
+and kernel, with a config-generated native Makefile, upstream makegap.sh,
+architecture linker script and compiled gapdummy.o for randomized relinking.
+The native config generation uses a separate symlink overlay at
+`build/services-native-sys`; it does not replace the host build template or
+modify upstream. This is a cross-built candidate export, not a native kernel
+build qualification. The installed harness now accepts SERVICES as an explicit
+relink archive configuration while retaining its archive member validation.
+
+`services-install` is installing the export into the separate
+`build/services-installed.img`, copied from the validated installed release.
+The candidate must subsequently pass EFI boot, native relinking and service
+checks. The service script now requires SERVICES and four online CPUs to avoid
+accidentally attributing results from the older release kernel to this candidate.
+Canonical release artifacts and original installed disks remain unchanged.

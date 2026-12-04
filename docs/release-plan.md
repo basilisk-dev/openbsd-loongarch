@@ -1405,3 +1405,22 @@ regression Makefile (SHA256 pinned), including IPv4/IPv6 inner/outer combination
 encrypted packet capture, bad-key rejection and recovery. It requires a disposable
 four-CPU SERVICES guest and serves the upstream regress/sys/net/wg directory via
 `--check-files`. Shell syntax passes; protocol execution remains pending.
+
+### SERVICES pair/VLAN and WireGuard acceptance passed (2026-12-04)
+
+`services-functional-fixed` exited 0 after EFI multiuser boot, native compilation,
+PF/CARP and allowed-blocked-restored TCP traffic, kernel-symbol checks, all
+selected clone creations, bidirectional pair/VLAN traffic in isolated rdomains,
+and the full pinned upstream WireGuard regression suite. WireGuard covered
+IPv4/IPv6 outer and inner address combinations in both directions, encrypted
+UDP packet captures, wrong-key rejection and restored-key recovery. Required
+markers include SERVICES_PAIR_TRAFFIC_OK, SERVICES_VLAN_TRAFFIC_OK,
+SERVICES_WIREGUARD_REGRESS_OK, INSTALLED_EXTRA_CHECK_OK and INSTALLED_RELEASE_OK.
+The runner waited for background relinking and observed synced poweroff with
+no reorder_kernel failure. This is candidate-kernel acceptance, not qualification
+of rebuilt release artifacts or the remaining filesystems/IPsec/RAID facilities.
+
+`services-bridges` is now running the new `services-bridge-check.sh` against the
+same installed candidate. It uses four pair interfaces and isolated endpoint
+rdomains to force bidirectional traffic across bridge and veb independently.
+Shell syntax passes; forwarding results remain pending.

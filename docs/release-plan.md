@@ -1006,3 +1006,23 @@ An audit of all 646 tracked files found no build/download/upstream artifacts,
 ELF binaries, ar archives or qcow2 images. The existing ignore rules protect all
 three artifact directories. Only this cleanup record is committed; the manifest
 and generated files remain untracked. Free space after cleanup is about 607 GiB.
+
+### Clean world completion and release staging (2026-12-04)
+
+The full clean `world-expanded-idle-native` build and installation passed.
+`world-expanded-idle-native-test.log` records `BINARY_TOOLS_OK` for native ELF
+relocations, disassembly, debug lookup, strings, demangling and stripped
+execution, followed by `WORLD_BUILD_OK` and synced poweroff. The host runner
+exited 0 with PASS and saved `build/world-expanded-idle-native-result.img`.
+This supersedes the pending-world status above; it does not establish final
+release acceptance.
+
+Release staging is now running as `release-expanded-idle-stage`, on a private
+copy of that completed image with four KVM CPUs, 16 GiB RAM, irqchip off and
+the validated idle-corrected GENERIC.MP kernel. Its native-tools payload was
+built with `tools/build-world-updates.py --release-stage`, targeting
+GENERIC.MP. It must populate a separate `/release-dest`, build and exercise the
+kernel relink archive, and pass the release file-list audit before packaging.
+The pending output is `build/release-expanded-idle-stage-result.img`.
+Matching release sets, Xenocara integration, installer media, fresh installation,
+upgrade and final device/regression acceptance remain outstanding.

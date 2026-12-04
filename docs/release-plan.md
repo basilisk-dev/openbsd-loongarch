@@ -1748,3 +1748,21 @@ later debugger sessions resumed successfully. Native compilation/execution,
 DDB_GUEST_OK and synced powerdown followed. This validates -c and basic device
 configuration editing in the DEBUGGER candidate on QEMU/KVM. It does not promote
 the candidate or substitute for EFI symbol and broader workload testing.
+
+### EFI debugger boot path (2026-12-04)
+
+The real EFI loader now accepts -d and -c in its existing bounded LoadOptions
+parser. Ordinary firmware boot still supplies no flags. The extracted-parser
+check passes combined/separate flags, malformed metadata and capacity cases;
+the actual DEBUGGER ELF also passes the symbol bounds check (20,910,048 bytes
+retained). The loader and a test-only child-image launcher build successfully.
+
+`check-debugger.py --efi` copies an installed disk, patches only that copy's ESP
+with the launcher and real loader, and boots through EDK2/KVM. It requires the
+FFS loader and retained-symbol markers, a named kdb_trap stack frame and a
+symbolic main breakpoint, followed by the existing stepping, SMP resumes,
+native compilation and clean shutdown checks. The launcher supplies -sd; EFI
+-c testing remains separate. DEBUGGER export/update support installs a matching
+kernel and relink archive without relinking against the previously running
+SERVICES configuration. `debugger-install` reported INSTALLED_UPDATE_OK and
+synced powerdown. `debugger-efi` has started; runtime acceptance is pending.

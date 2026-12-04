@@ -11,7 +11,7 @@ import tarfile
 
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--config', choices=('SERVICES', 'GENERIC', 'GENERIC.MP'), required=True)
+parser.add_argument('--config', choices=('SERVICES', 'DEBUGGER', 'GENERIC', 'GENERIC.MP'), required=True)
 parser.add_argument('--output', type=Path, required=True)
 args = parser.parse_args()
 if args.output.exists():

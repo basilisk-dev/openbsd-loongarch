@@ -79,7 +79,7 @@ done:
     return status;
 }
 
-/* EFI load options may explicitly request -a or -s. An ordinary firmware
+/* EFI load options may explicitly request -a, -s, -d or -c. An ordinary firmware
  * boot has no options and must enter multiuser mode. Reject malformed or
  * unsupported options rather than silently changing the requested mode. */
 static EFI_STATUS
@@ -112,7 +112,7 @@ read_boot_options(EFI_HANDLE image, char *cmdline, UINTN capacity)
         } else if (c == '-' && !in_flags) {
             in_flags = 1;
             cmdline[out++] = '-';
-        } else if (in_flags && (c == 'a' || c == 's')) {
+        } else if (in_flags && (c == 'a' || c == 's' || c == 'd' || c == 'c')) {
             cmdline[out++] = c;
         } else return EFI_UNSUPPORTED;
     }

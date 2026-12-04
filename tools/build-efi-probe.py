@@ -7,9 +7,11 @@ import struct
 import subprocess
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--loader', action='store_true', help='build the development kernel loader instead of the ABI probe')
+mode = parser.add_mutually_exclusive_group()
+mode.add_argument('--loader', action='store_true', help='build the development kernel loader instead of the ABI probe')
+mode.add_argument('--debugger-launcher', action='store_true', help='build the test-only EFI -sd launcher')
 args = parser.parse_args()
-out = root/'build'/('efi-loader' if args.loader else 'efi-probe')
+out = root/'build'/('efi-loader' if args.loader else 'ddb-efi-launcher' if args.debugger_launcher else 'efi-probe')
 out.mkdir(exist_ok=True)
 source = root/'port/sys/arch/loongarch64/stand/efiboot'
 machine = out/'machine'
@@ -25,7 +27,8 @@ flags = ['clang', '--target=loongarch64-unknown-openbsd', '-march=loongarch64',
     '-I'+str(root/'upstream/openbsd-8.0/sys/arch/riscv64/stand/efiboot'),
     '-I'+str(root/'port/sys/stand/efi/include/loongarch64')]
 objects = []
-paths = [source/'start.S', source/'self_reloc.c', source/'loader.c' if args.loader else root/'bootstrap/efi/probe.c',
+entry = source/'loader.c' if args.loader else root/'bootstrap/efi'/('debugger-launch.c' if args.debugger_launcher else 'probe.c')
+paths = [source/'start.S', source/'self_reloc.c', entry,
     root/'upstream/openbsd-8.0/sys/arch/riscv64/stand/efiboot/fdt.c']
 paths += [root/'upstream/openbsd-8.0/sys/lib/libsa'/name for name in
     ('memcmp.c', 'memcpy.c', 'memmove.c', 'memset.c', 'strchr.c', 'strcmp.c', 'strncmp.c')]
@@ -47,7 +50,7 @@ if undefined.strip():
     raise SystemExit('EFI executable has unresolved symbols: ' + undefined)
 relocations = subprocess.check_output(['llvm-readelf', '-r', str(elf)], text=True)
 types = re.findall(r'R_LARCH_[A-Z0-9_]+', relocations)
-if (not types and not args.loader) or set(types) - {'R_LARCH_NONE', 'R_LARCH_RELATIVE'}:
+if (not types and not (args.loader or args.debugger_launcher)) or set(types) - {'R_LARCH_NONE', 'R_LARCH_RELATIVE'}:
     raise SystemExit('EFI startup supports only relative relocations: ' + relocations)
 subprocess.run(['llvm-objcopy', '-O', 'binary',
     *[arg for section in ('.text', '.data', '.sdata', '.dynamic', '.dynsym', '.dynstr', '.rela.dyn', '.reloc')

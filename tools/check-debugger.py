@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
-"""Exercise DDB on a copied installed disk using a directly booted KVM kernel.
+"""Exercise DDB on a copied installed disk using KVM.
 
 Direct boot has no loader-supplied ELF symbols, so breakpoint addresses come
-from the exact kernel ELF. EFI symbol loading needs separate acceptance.
+from the exact kernel ELF. EFI mode also verifies loader-supplied symbols.
 """
 import argparse
 import fcntl
@@ -10,6 +10,8 @@ import os
 from pathlib import Path
 import re
 import select
+import shutil
+import struct
 import subprocess
 import tempfile
 import time
@@ -21,7 +23,10 @@ parser.add_argument('--disk',type=Path,required=True,help='installed root; copie
 parser.add_argument('--log-prefix',default='debugger-kvm')
 parser.add_argument('--timeout',type=int,default=600)
 parser.add_argument('--boot-config',action='store_true',help='also exercise -c and the boot configuration console')
+parser.add_argument('--efi',action='store_true',help='boot installed DEBUGGER kernel through EFI and test symbolic commands')
 args=parser.parse_args()
+if args.efi and args.boot_config:
+    parser.error('EFI launcher currently supplies -sd only')
 if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
     parser.error('invalid log prefix')
 if not args.kernel.is_file() or not args.disk.is_file():
@@ -43,10 +48,31 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
     subprocess.run(['cp','--reflink=auto','--sparse=always','--',str(args.disk),str(disk)],check=True)
     command=['qemu-system-loongarch64','-machine','virt','-accel','kvm,kernel-irqchip=off',
              '-cpu','host','-smp','4','-m','2048M','-nographic','-monitor','none',
-             '-nic','none','-no-reboot','-kernel',str(args.kernel.resolve()),'-append',
-             '-sdc' if args.boot_config else '-sd',
+             '-nic','none','-no-reboot',
              '-drive',f'file={disk},format=raw,if=none,id=root',
              '-device','virtio-blk-pci,drive=root,addr=2']
+    if args.efi:
+        variables=Path(directory)/'vars.fd'
+        shutil.copyfile('/usr/share/qemu/edk2-loongarch64-vars.fd',variables)
+        with disk.open('rb') as stream:
+            stream.seek(512)
+            header=stream.read(512)
+            if header[:8]!=b'EFI PART':
+                raise RuntimeError('installed disk lacks GPT')
+            stream.seek(struct.unpack_from('<Q',header,72)[0]*512)
+            entry=stream.read(128)
+            offset=struct.unpack_from('<Q',entry,32)[0]*512
+        for source,destination in (
+            ('ddb-efi-launcher/BOOTLOONGARCH64.EFI','BOOTLOONGARCH64.EFI'),
+            ('efi-loader/BOOTLOONGARCH64.EFI','LOADER.EFI')):
+            subprocess.run(['mcopy','-o','-i',f'{disk}@@{offset}',
+                            str(root/'build'/source),'::/EFI/BOOT/'+destination],check=True)
+        command[-1]+=',bootindex=1'
+        command+=['-drive','if=pflash,format=raw,readonly=on,file=/usr/share/qemu/edk2-loongarch64-code.fd',
+                  '-drive',f'if=pflash,format=raw,file={variables}']
+    else:
+        command+=['-kernel',str(args.kernel.resolve()),'-append',
+                  '-sdc' if args.boot_config else '-sd']
     process=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     transcript=bytearray()
     pending=bytearray()
@@ -112,11 +138,16 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
 
         try:
             expect(rb'ddb(?:\{[0-9]+\})?> $')
+            if args.efi:
+                for marker in (b'EFI_DDB_LAUNCH: -sd',b'EFI_FFS_KERNEL:',
+                               b'EFI_SYMBOLS_OK:',b'bytes of bsd ELF symbol table'):
+                    if marker not in transcript:
+                        raise RuntimeError(f'missing EFI evidence: {marker!r}')
             ddb('set $lines = 0')
-            ddb('trace,4',rb'ffff[0-9a-f]+')
+            ddb('trace,4',rb'kdb_trap' if args.efi else rb'ffff[0-9a-f]+')
             ddb('x/x 0xffff900000000000',rb'DDB: unreadable RAM range')
             step_return()
-            ddb(f'break 0x{symbols["main"]:x}')
+            ddb('break main' if args.efi else f'break 0x{symbols["main"]:x}')
             ddb('continue',rb'Breakpoint at')
             if registers()['pc']!=symbols['main']:
                 raise RuntimeError('breakpoint stopped at the wrong address')

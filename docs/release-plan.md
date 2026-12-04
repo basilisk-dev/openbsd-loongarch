@@ -2169,3 +2169,21 @@ current compiler-set manifest. Neither payload is mounted by an active guest.
 The running world input retains the earlier manifest only; the corrected
 manifest is applied by release staging before its strict file-list audit.
 No compiled source changed and neither active native build was restarted.
+
+### Integrated compiler runtime and audio acceptance started (2026-12-04)
+
+Started integrated-runtime-audio on the inactive integrated-installed.img,
+with four KVM CPUs, 8 GiB RAM, irqchip off and QEMU HD Audio. The payload pins
+current compiler-runtime/TLS/C++/cache-sync fixtures and runs ten normal sndiod
+restart/playback cycles. Completion and the host WAV check remain pending.
+The separate world and normal native kernel builds continue on private disks.
+
+Added tools/build-runtime-acceptance.py to reproduce this bundle for refreshed
+release artifacts. It refuses an existing output directory, validates playback
+count, pins each fetched file and checks generated shell syntax. A temporary
+regeneration matched all bytes of the active guest payload; Python syntax also
+passed. Run it with --output DIRECTORY, then pass DIRECTORY/check.sh and
+DIRECTORY to check-installed-release.py --check-script/--check-files with
+--audio-wav NEW.wav --cpus 4. After successful guest exit, run
+check-audio-wav.py NEW.wav --repetitions 10 --allow-unfinalized; guest markers
+alone do not qualify host audio output. No build artifacts are committed.

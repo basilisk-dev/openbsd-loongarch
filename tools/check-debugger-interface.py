@@ -16,13 +16,16 @@ files = [root / 'build/sys/ddb' / name for name in (
     'db_access.c', 'db_break.c', 'db_run.c', 'db_trap.c',
     'db_variables.c', 'db_examine.c')]
 files += [machine / 'loongarch64' / name for name in (
-    'db_instruction.c', 'db_disasm.c', 'db_translate.c', 'db_memory.c', 'dump.c')]
+    'db_instruction.c', 'db_disasm.c', 'db_translate.c', 'db_memory.c',
+    'db_mp.c', 'dump.c')]
 flags = [os.environ.get('CLANG', 'clang'),
          '--target=loongarch64-unknown-openbsd', '-ffreestanding', '-nostdinc',
          '-I' + str(root / 'build/kernel/SERVICES'),
          '-I' + str(root / 'build/sys'), '-I' + str(root / 'build/sys/arch'),
          '-D_KERNEL', '-DDDB', '-Wall', '-Werror']
-for source in files:
-    subprocess.run(flags + ['-c', str(source), '-o',
-                           str(output / source.with_suffix('.o').name)], check=True)
-    print(f'PASS: {source.name}')
+for mode, extra in (('up', []), ('mp', ['-DMULTIPROCESSOR'])):
+    for source in files:
+        target = output / (mode + '-' + source.with_suffix('.o').name)
+        subprocess.run(flags + extra + ['-c', str(source), '-o', str(target)],
+                       check=True)
+        print(f'PASS: {mode}: {source.name}')

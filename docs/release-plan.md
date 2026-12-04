@@ -1625,3 +1625,23 @@ overflow and refusal while CPUs run. A failure on a write's second page leaves
 all simulated RAM unchanged. The 527 walker fixtures and eleven-object interface
 cross-compilation check also pass. Hardware instruction synchronization, trap
 recovery, live page-table stability and SMP coordination still need runtime tests.
+
+### DDB CPU coordination implementation and host stress (2026-12-04)
+
+Added `db_mp.c` with atomic debugger ownership, per-CPU stop/resume handshakes,
+simultaneous-entry handling, IPI and polling entry points, and the memory-access
+quiescence predicate. Wait loops continue servicing local TLB requests without
+normal kernel locks. Each CPU executes DBAR/IBAR before acknowledging resume;
+debugger writes use the local barrier path instead of pmap_proc_iflush. Every
+initialized target must have the new DDB IPI reason registered. The module is
+not yet wired into CPU registration, busy loops or kernel traps, and DDB remains
+disabled in all existing configurations.
+
+`check-debugger-mp.py` ran the real coordination code for 500 four-thread sessions:
+250 simultaneous-entry rounds and 250 owner-driven rounds split between IPI and
+polling entry, with late IPIs after resume. It checks exclusive ownership,
+quiescence gating and resume barriers. CPU identity, interrupt delivery, TLB
+servicing and instruction barriers are mocked, so this is protocol evidence only.
+`check-debugger-interface.py` now explicitly compiles both UP and MULTIPROCESSOR
+variants: all twelve objects pass in both modes. Hardware ordering, actual trap
+frames and integration with interrupted VM operations still require KVM tests.

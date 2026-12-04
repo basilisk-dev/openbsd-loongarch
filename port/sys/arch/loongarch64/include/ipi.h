@@ -5,6 +5,7 @@
 struct trapframe;
 struct cpu_info;
 #define LOONGARCH_IPI_WAKE (1U << 9)
+#define LOONGARCH_IPI_DDB (1U << 10)
 /* Publish scheduler work before waking an initialized remote CPU. */
 void loongarch_cpu_wake(struct cpu_info *);
 /* Initialize on the receiving CPU. Bit 0 is reserved for firmware startup.

@@ -41,5 +41,9 @@ void db_machine_init(void);
  */
 int db_cpus_stopped(void);
 void db_sync_instruction(void);
+int db_mp_enter(void);
+void db_mp_leave(void);
+void db_mp_poll(void);
+void db_mp_ipi(struct trapframe *);
 
 #endif

@@ -2084,3 +2084,21 @@ coverage, not exhaustive VM stress qualification.
 Extracted the updated installed kernel after shutdown (SHA256
 bc0f9224c3c4a22d98bff837dbd264726d58ed17d421ba8989913302a519374c) and started
 integrated-native-efi-bootconfig with the native loader and -sdc test launcher.
+
+### Native EFI boot configuration passed; device fixture corrected (2026-12-04)
+
+integrated-native-efi-bootconfig exited 0 with native loader -sdc options, named
+symbols, UKC find/disable/enable, DDB reentry, four-CPU resumes, native compilation
+and clean powerdown. This closes the EFI -c test gap.
+
+The initial integrated-devices crypto guest completed both crypto programs and
+synced shutdown, but check-user correctly rejected its missing bootargs: -s.
+The real loader's normal multiuser default is correct; these small root fixtures
+lack /etc/rc and explicitly require single-user boot. Added a test-only -s
+launcher variant and --single-user media assembly, preserving normal loader
+behavior. Launcher build, Python syntax and media assembly pass; restarted the
+matrix as integrated-devices-single using separate logs/media.
+
+Started integrated-xorg on the installed integrated kernel with the existing
+hash-pinned Xorg/GLX/input checks, raw framebuffer verification, QMP-injected
+USB keyboard/mouse and host scanout capture. Runtime outcomes remain pending.

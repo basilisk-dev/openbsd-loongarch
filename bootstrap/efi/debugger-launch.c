@@ -18,7 +18,9 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     EFI_STATUS status;
     UINTN prefix = 0, length, size;
     static const CHAR16 name[] = L"\\EFI\\BOOT\\LOADER.EFI";
-#ifdef DDB_BOOT_CONFIG
+#if defined(EFI_TEST_SINGLE_USER)
+    static CHAR16 options[] = L"-s";
+#elif defined(DDB_BOOT_CONFIG)
     static CHAR16 options[] = L"-sdc";
 #else
     static CHAR16 options[] = L"-sd";

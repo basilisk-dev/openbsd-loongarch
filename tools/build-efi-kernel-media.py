@@ -13,6 +13,7 @@ inputs.add_argument('--media-template', type=Path, help='copy an existing GPT/FA
 inputs.add_argument('--image', type=Path, default=root/'build/gpt-newfs-result.img')
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd')
 parser.add_argument('--output', type=Path, default=root/'build/efi-kernel-media.img')
+parser.add_argument('--single-user', action='store_true', help='install the test-only -s launcher in front of the loader')
 args = parser.parse_args()
 if args.media_template:
     if args.media_template.resolve() == args.output.resolve():
@@ -30,7 +31,11 @@ with args.output.open('rb') as stream:
     stream.seek(table * 512)
     entry = stream.read(128)
     offset = struct.unpack_from('<Q', entry, 32)[0] * 512
-for source, destination in ((args.loader,
-        '::/EFI/BOOT/BOOTLOONGARCH64.EFI'), (args.kernel, '::/bsd.elf')):
+files = [(args.loader, '::/EFI/BOOT/LOADER.EFI' if args.single_user else
+          '::/EFI/BOOT/BOOTLOONGARCH64.EFI'), (args.kernel, '::/bsd.elf')]
+if args.single_user:
+    files.append((root/'build/single-user-efi-launcher/BOOTLOONGARCH64.EFI',
+                  '::/EFI/BOOT/BOOTLOONGARCH64.EFI'))
+for source, destination in files:
     subprocess.run(['mcopy', '-o', '-i', f'{args.output}@@{offset}', str(source), destination], check=True)
 print(args.output)

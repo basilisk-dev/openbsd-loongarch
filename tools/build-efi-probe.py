@@ -10,11 +10,13 @@ parser = argparse.ArgumentParser(description=__doc__)
 mode = parser.add_mutually_exclusive_group()
 mode.add_argument('--loader', action='store_true', help='build the development kernel loader instead of the ABI probe')
 mode.add_argument('--debugger-launcher', action='store_true', help='build the test-only EFI -sd launcher')
-parser.add_argument('--boot-config', action='store_true', help='with --debugger-launcher, supply -sdc')
+boot_flags = parser.add_mutually_exclusive_group()
+boot_flags.add_argument('--single-user', action='store_true', help='with --debugger-launcher, supply only -s')
+boot_flags.add_argument('--boot-config', action='store_true', help='with --debugger-launcher, supply -sdc')
 args = parser.parse_args()
-if args.boot_config and not args.debugger_launcher:
-    parser.error('--boot-config requires --debugger-launcher')
-out = root/'build'/('ddb-efi-bootconfig-launcher' if args.boot_config else 'efi-loader' if args.loader else 'ddb-efi-launcher' if args.debugger_launcher else 'efi-probe')
+if (args.boot_config or args.single_user) and not args.debugger_launcher:
+    parser.error('boot flag selection requires --debugger-launcher')
+out = root/'build'/('single-user-efi-launcher' if args.single_user else 'ddb-efi-bootconfig-launcher' if args.boot_config else 'efi-loader' if args.loader else 'ddb-efi-launcher' if args.debugger_launcher else 'efi-probe')
 out.mkdir(exist_ok=True)
 source = root/'port/sys/arch/loongarch64/stand/efiboot'
 machine = out/'machine'
@@ -31,6 +33,8 @@ flags = ['clang', '--target=loongarch64-unknown-openbsd', '-march=loongarch64',
     '-I'+str(root/'port/sys/stand/efi/include/loongarch64')]
 if args.boot_config:
     flags.append('-DDDB_BOOT_CONFIG')
+if args.single_user:
+    flags.append('-DEFI_TEST_SINGLE_USER')
 objects = []
 entry = source/'loader.c' if args.loader else root/'bootstrap/efi'/('debugger-launch.c' if args.debugger_launcher else 'probe.c')
 paths = [source/'start.S', source/'self_reloc.c', entry,

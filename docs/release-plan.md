@@ -1106,3 +1106,19 @@ syntax and payload generation passed. The prepared
 `installer-expanded-assembly-updates.img` excludes the old support archive and
 bootstrap pax; its RAMDISK kernel matches `bsd.ramdisk-idle.native` byte for byte.
 Guest assembly is pending the current native utility build's successful result.
+
+### Expanded base/Xenocara integration candidate
+
+`build/release-expanded-integrated/8.0/loongarch64/` now combines the six new
+base/kernel/EFI artifacts with all four previously audited Xenocara archives.
+All ten files matched their respective source manifests before and after
+copying; all eight compressed archives passed `gzip -t`. The combined SHA256
+manifest and `build/release-expanded-integrated/provenance.json` retain the
+artifact identities. This is an unsigned integration candidate awaiting the
+refreshed installer and exact-artifact runtime checks, including Xorg/GLX.
+
+The superseded failed `release-expanded-idle-stage-result.img` was removed after
+checking for open descriptors and confirming its successful replacement.
+Failure logs remain; `build/cleanup-failed-release-stage.json` records the
+removal and 10,534,694,912 allocated bytes reclaimed. The successful staging,
+release-set and clean-world checkpoints remain available.

@@ -1787,3 +1787,13 @@ kernel/relink artifacts to debugger-symbol-export. Replaced the disposable
 failed-test disk with the known SERVICES installed image, then started
 `debugger-symbol-install` to install the corrected candidate under KVM. Its
 completion and the subsequent EFI debugger run remain pending.
+
+### Native DEBUGGER build preparation (2026-12-04)
+
+Added DEBUGGER to the native update builder, guest kernel-build driver and
+check-user acceptance configuration. The guest additionally requires ddb_init,
+kdb_trap, db_mp_enter, db_stack_trace_print and loongarch_ddb_entry in the linked
+kernel, then packages its native relink objects just like SERVICES. Python and
+shell syntax checks pass; debugger-native-updates.img was generated successfully
+from the current overlays, including the db_sym correction. No native DEBUGGER
+build has been claimed; the existing SERVICES build is still running.

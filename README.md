@@ -13,9 +13,10 @@ are in `build/release-expanded-native/8.0/loongarch64/`, with verified SHA256
 checksums. Refreshed installer utility compilation passed as
 `installer-expanded-native`, including all 61 utilities, combined executable
 link and shell/architecture dispatch. Installer root assembly passed as
-`installer-expanded-assembly-fixed`. EFI media generation and installer
-network checks are running. Xenocara integration, installer media, and final
-fresh-install/upgrade and device acceptance remain unfinished. Existing development release files
+`installer-expanded-assembly-fixed`. The corrected EFI installer completed a fresh installation of all base and
+Xenocara sets, including successful GENERIC.MP relinking, as
+`installed-expanded-mp-release`. Four-CPU post-installation boot/service checks
+are running. Upgrade, graphics and final device acceptance remain unfinished. Existing development release files
 below predate this rebuild. Physical hardware support remains unvalidated.
 See [the release plan](docs/release-plan.md) for detailed evidence and limitations.
 

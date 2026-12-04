@@ -1223,3 +1223,20 @@ Host extraction of `/install.md` from that filesystem confirms the
 The superseded diagnostic result disk was removed after its runner exited and
 open-descriptor checks passed, reclaiming 8,350,687,232 allocated bytes. Its logs
 and `cleanup-superseded-installer-diagnostic.json` remain in build/.
+
+
+### Fresh expanded release installation passed (2026-12-04)
+
+Corrected media generation passed as `installer-expanded-mp-media`. The 64 MiB
+`build/installer-miniroot80-expanded-mp.img` has SHA256
+`dbb534fbdb7534af070de941c396dd685549c7774eeb96891361fe24045cccb6`.
+Using that media, `installed-expanded-mp-release` completed automatic partitioning
+and filesystem creation, all nine requested kernel/base/X set extractions,
+configuration/device creation and `Relinking to create unique kernel... done.`.
+The strict harness passed after synced shutdown and exited 0. The installed disk
+is `build/installed-expanded-mp-release.img`.
+
+Four-CPU KVM EFI post-installation checks are running as
+`installed-expanded-mp-boot`, with 8 GiB RAM and irqchip off, requiring native
+userland, PF traffic, NFS and kernel-symbol checks. This fresh installation
+success does not establish upgrade or graphical/runtime acceptance.

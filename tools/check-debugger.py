@@ -77,7 +77,7 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
 
         def ddb(command,required=None):
             send(command)
-            response=expect(rb'ddb> $')
+            response=expect(rb'ddb(?:\{[0-9]+\})?> $').replace(b'\r', b'')
             if required is not None and not re.search(required,response):
                 raise RuntimeError(f'missing result for DDB command: {command}')
             for failure in (b'No such command',b'Symbol not found',b'No symbol table',b'Syntax error'):
@@ -109,7 +109,7 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
                 raise RuntimeError('incorrect indirect-return single step')
 
         try:
-            expect(rb'ddb> $')
+            expect(rb'ddb(?:\{[0-9]+\})?> $')
             ddb('set $lines = 0')
             ddb('trace,4',rb'ffff[0-9a-f]+')
             ddb('x/x 0xffff900000000000',rb'DDB: unreadable RAM range')
@@ -157,7 +157,7 @@ printf 'DDB_GUEST_OK\n'
             expect(rb'(?:^|[\r\n])# $')
             send('/bin/sh /tmp/ddb-check.sh || echo DDB_TEST_FAILED')
             for round_number in range(1,4):
-                expect(rb'ddb> $')
+                expect(rb'ddb(?:\{[0-9]+\})?> $')
                 ddb('set $lines = 0')
                 ddb('trace,4',rb'ffff[0-9a-f]+')
                 ddb('x/x 0xffff900000000000',rb'DDB: unreadable RAM range')

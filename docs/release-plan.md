@@ -1707,3 +1707,12 @@ with all four CPUs online. Native C compilation/execution and synced poweroff
 must succeed afterward. EFI symbol loading and the full branch instruction set
 remain separate tests. Syntax/CLI checks pass; `debugger-first` has started from
 a copy of services-installed.img. Runtime acceptance is pending.
+
+The first boot reached DDB successfully. The harness expected the UP `ddb>`
+prompt instead of MP `ddb{0}>`; stopped that test and corrected the matcher.
+The next run executed trace and invalid-memory recovery and printed registers,
+then failed its register-output assertion because early console lines use LF/CR.
+Normalized CR in command responses; replaying the captured output now verifies
+the register and recovery matches. Both failures were harness parsing errors,
+not kernel acceptance passes. `debugger-console-fixed` is running the corrected
+harness; stepping, breakpoint, late SMP sessions and shutdown remain pending.

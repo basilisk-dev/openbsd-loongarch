@@ -1936,3 +1936,12 @@ configuration directories, preserving the incoming configuration and unrelated
 paths. Symlinked configuration directories are rejected. Syntax passes; runtime
 retry remains pending. This is test-guest maintenance, not a change to upstream
 reorder_kernel or installed system defaults.
+
+Prepared build-services-acceptance.py to bundle the six existing service checks
+for one disposable installed-guest run. Each component runs in its own shell
+so cleanup traps remain isolated; downloaded scripts are hash-verified, and
+component fixture hashes remain enforced. The bundle supplies separate fixture
+paths for the two upstream Makefiles, FUSE source and quota helper. Generated
+integrated-services-acceptance and validated every component/wrapper shell's
+syntax. Runtime execution awaits the integrated candidate installation and EFI
+check; bundle creation alone is not service acceptance.

@@ -1896,3 +1896,10 @@ online-CPU count and runs the same stepping, breakpoint, repeated-resume and
 native-work checks. Syntax and CLI validation pass; UP runtime acceptance is
 pending its kernel build. The fresh native world guest has booted successfully
 and is compiling generator prerequisites; no build completion is implied.
+
+The integrated GENERIC.MP cross build completed all 1,669 objects and its final
+executable link; llvm-nm reports no undefined symbols. Exporting matching native
+relink rules/objects to generic-mp-integrated-export and running the existing
+--boot-config debugger acceptance as generic-mp-integrated-ddb on a disposable
+installed disk under KVM. Runtime acceptance and the separate UP link are still
+pending. This does not replace the canonical release kernel or sets.

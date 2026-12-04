@@ -1156,3 +1156,24 @@ Shell syntax and payload generation passed. The corrected run is active as
 `installer-expanded-assembly-fixed`, starting from the successful utility-build
 checkpoint with four KVM CPUs and 8 GiB RAM. Full assembly validation remains
 pending; the failed checkpoint is not valid installer media.
+
+
+### Refreshed installer root assembly passed (2026-12-04)
+
+`installer-expanded-assembly-fixed` passed release runlist/device/data checks,
+chroot shell and architecture checks, and extraction/comparison of its embedded
+8 MiB filesystem. Both `INSTALLER_ASSEMBLY_ROOT_OK` and
+`INSTALLER_ASSEMBLY_BUILD_OK` preceded synced poweroff; the runner exited 0 and
+saved `installer-expanded-assembly-fixed-result.img`.
+
+Extracted `build/bsd.installer-expanded.native` is 22,288,608 bytes with SHA256
+`c002e2570d181c6eba75e781649c80ec480e33d18919dd0237963f0647e0d09c`.
+The filesystem is `build/installer-expanded-root.fs`, SHA256
+`3360bea94dbf4c567b99d96de53dc52ad58d8d1504f486c086b07d8aada4f5d9`.
+Source paths and sizes are recorded in `build/installer-expanded-artifacts.json`.
+
+KVM direct-boot/menu/DHCP/TLS checks are running as
+`installer-expanded-direct-network`. GPT/FAT16/FFS media assembly is running as
+`installer-expanded-media`, using this installer kernel and the loader from the
+new base release. EFI boot, fresh installation, upgrade and post-installation
+acceptance remain pending.

@@ -2236,3 +2236,28 @@ This checks the new kernel with previously qualified installer utilities; it
 does not replace the final installer utility rebuild from the new native world.
 The assembly must pass before boot/network checks. Base and normal kernel
 builds remain active on their existing disks.
+
+### Refreshed installer kernel assembly and boot checks passed (2026-12-04)
+
+installer-integrated-kernel-test exited 0 after native root assembly, device/data
+and chroot checks, embedded filesystem extraction/comparison and synced shutdown;
+its result-disk copy completed before extraction. Exported kernel
+bsd.installer-integrated-kernel-test is 19,791,928 bytes, SHA256
+601c536a3a51051161721f16bf1181c08bb748bdc5ab9e574a40a475425ec8a0.
+The 8-MiB root filesystem and kernel provenance are recorded in
+installer-integrated-kernel-test-export.json; /install.md selects GENERIC.MP.
+
+installer-integrated-kernel-network passed direct boot, menu/shell, writable
+embedded root, DHCP and the authenticated 256-KiB download, then clean shutdown.
+An initial EFI run completed those guest checks but failed the harness's required
+EFI_FFS_KERNEL marker: the convenience test medium loaded from FAT. The harness
+was not relaxed. Built the standard 64-MiB GPT/FAT16/FFS1 miniroot using native
+guest tools; installer-integrated-miniroot passed fsck, loader/kernel readback
+and synced shutdown, exiting 0. Extracted installer-integrated-kernel-miniroot.img
+has SHA256 4b1920f286929174d79645b04c02db4669d1c4fd5633e42e8808da946b25a625.
+
+installer-integrated-ffs-network then exited 0, including EFI FFS kernel loading,
+firmware entropy handoff, installer menu/shell/root writes, DHCP, download digest
+and clean shutdown. Both boot paths use KVM. This is the refreshed native kernel
+with previously qualified installer utilities, not the final rebuilt release
+installer. The running native world and normal GENERIC.MP builds remain pending.

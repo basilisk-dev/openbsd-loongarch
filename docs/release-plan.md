@@ -1854,3 +1854,15 @@ media can be checked as well as world media. Removed superseded debugger-export
 and debugger-symbol-export trees plus the stale world/services update images;
 kept logs, native exports, current candidates and active media. No build,
 download or upstream artifacts are tracked in Git.
+
+### Readable EFI debugger traces passed (2026-12-04)
+
+`debugger-names-install` passed. `debugger-efi-readable-traces` then exited 0:
+its early trace named loongarch_ddb_entry and initloongarch; triggered traces
+named ddb_sysctl, sys_sysctl and loongarch_syscall before the user exception
+boundary. The three DDB_RESUMED markers, DDB_NATIVE_OK, DDB_GUEST_OK, synced
+disks and powerdown all passed. This validates -X caller naming along with the
+existing EFI symbolic breakpoint, exact stepping and SMP resume acceptance.
+The early trace stops at the firmware-origin frame with its bounded walker
+check; arbitrary assembly-frame and thread-selected traces remain limitations.
+Only the native DEBUGGER build QEMU remains running; about 521 GiB is free.

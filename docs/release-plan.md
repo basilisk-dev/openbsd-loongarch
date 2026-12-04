@@ -1903,3 +1903,10 @@ relink rules/objects to generic-mp-integrated-export and running the existing
 --boot-config debugger acceptance as generic-mp-integrated-ddb on a disposable
 installed disk under KVM. Runtime acceptance and the separate UP link are still
 pending. This does not replace the canonical release kernel or sets.
+
+`generic-mp-integrated-ddb` exited 0: boot-configuration edits and reentry,
+stepping, breakpoint, four-CPU resumes, native work and clean powerdown passed
+on the integrated GENERIC.MP kernel. Its cross export completed. Renamed the
+retained disposable debugger-installed.img to integrated-installed.img and
+started integrated-mp-install to update it to GENERIC.MP for EFI validation.
+The active native DEBUGGER and world builds use separate copied disks.

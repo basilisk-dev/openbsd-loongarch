@@ -1,6 +1,9 @@
 #!/bin/sh
 set -eu
-test "$(sysctl -n kern.osversion | cut -d'#' -f1)" = SERVICES
+case $(sysctl -n kern.osversion | cut -d'#' -f1) in
+SERVICES|DEBUGGER|GENERIC.MP) ;;
+*) echo 'Unsupported kernel configuration for services acceptance' >&2; exit 1 ;;
+esac
 (cd /dev && sh MAKEDEV vnd0)
 vnconfig -l vnd0 | grep 'not in use'
 work=$(mktemp -d /home/services-quota.XXXXXXXX)

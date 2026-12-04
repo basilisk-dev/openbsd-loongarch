@@ -1,7 +1,10 @@
 #!/bin/sh
-# Run in a disposable SERVICES guest; use only an unused vnd0 and private files.
+# Run in a disposable integrated-kernel guest; use only an unused vnd0 and private files.
 set -eu
-test "$(sysctl -n kern.osversion | cut -d'#' -f1)" = SERVICES
+case $(sysctl -n kern.osversion | cut -d'#' -f1) in
+SERVICES|DEBUGGER|GENERIC.MP) ;;
+*) echo 'Unsupported kernel configuration for services acceptance' >&2; exit 1 ;;
+esac
 (cd /dev && sh MAKEDEV vnd0 fuse)
 vnconfig -l vnd0 | grep 'not in use'
 work=$(mktemp -d /home/services-filesystems.XXXXXXXX)

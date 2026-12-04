@@ -1910,3 +1910,10 @@ on the integrated GENERIC.MP kernel. Its cross export completed. Renamed the
 retained disposable debugger-installed.img to integrated-installed.img and
 started integrated-mp-install to update it to GENERIC.MP for EFI validation.
 The active native DEBUGGER and world builds use separate copied disks.
+
+The services acceptance scripts now accept integrated GENERIC.MP and DEBUGGER
+as well as the historical SERVICES configuration. Existing four-CPU checks,
+unused-device checks, fixture hashes and functional assertions are unchanged.
+All six scripts pass shell syntax validation. This enables reuse of the same
+functional checks on release candidates; it does not claim they have already
+passed against the new installed integrated kernel.

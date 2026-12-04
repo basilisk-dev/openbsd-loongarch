@@ -1,7 +1,10 @@
 #!/bin/sh
 # Forward real frames between isolated rdomains through each bridge driver.
 set -eu
-test "$(sysctl -n kern.osversion | cut -d'#' -f1)" = SERVICES
+case $(sysctl -n kern.osversion | cut -d'#' -f1) in
+SERVICES|DEBUGGER|GENERIC.MP) ;;
+*) echo 'Unsupported kernel configuration for services acceptance' >&2; exit 1 ;;
+esac
 test "$(sysctl -n hw.ncpuonline)" = 4
 created=""
 cleanup() {

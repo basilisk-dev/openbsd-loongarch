@@ -1,8 +1,11 @@
 #!/bin/sh
-# Destructive regression, exclusively for a disposable SERVICES test guest.
+# Destructive regression, exclusively for a disposable integrated-kernel test guest.
 # Upstream uses only vnd1/2/3, but its cleanup detaches all softraid volumes.
 set -eu
-test "$(sysctl -n kern.osversion | cut -d'#' -f1)" = SERVICES
+case $(sysctl -n kern.osversion | cut -d'#' -f1) in
+SERVICES|DEBUGGER|GENERIC.MP) ;;
+*) echo 'Unsupported kernel configuration for services acceptance' >&2; exit 1 ;;
+esac
 test "$(sysctl -n hw.ncpuonline)" = 4
 (cd /dev && sh MAKEDEV bio vnd1 vnd2 vnd3 sd1 sd2 sd3 sd4)
 # Refuse to run on a guest with any existing softraid volume or occupied test vnd.

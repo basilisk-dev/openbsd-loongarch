@@ -1441,3 +1441,19 @@ sparse backing files under /home. Upstream covers RAID0/1/5, concatenation, cryp
 and RAID1+crypto, including detach/reattach and /bin content comparison. Shell
 syntax passes; storage results remain pending. This test does not exercise boot
 from encrypted RAID or degraded-array recovery.
+
+### SERVICES softraid regression passed (2026-12-04)
+
+`services-softraid` exited 0 after all upstream RAID0/1/5, concatenation, CRYPTO
+and RAID1+CRYPTO mount and fill/compare targets. The tests formatted and mounted
+volumes, copied /bin, detached and reattached backing devices, and compared the
+stored data. SERVICES_SOFTRAID_REGRESS_OK and installed success markers were
+followed by synced shutdown. These are vnd-backed functional results, not
+physical-array failure recovery or encrypted-root boot qualification.
+
+`services-filesystems` is now running the new filesystem script: native ext2
+formatting, writes/hard links/rename, unmount/fsck, detach/reattach and read-only
+content verification, followed by the pinned upstream minimal FUSE mount/unmount
+program. It uses a private 64 MiB image under /home and rejects occupied vnd0.
+Syntax validation passed; guest results remain pending. The FUSE test alone does
+not validate arbitrary userspace filesystems.

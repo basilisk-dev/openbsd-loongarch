@@ -2102,3 +2102,18 @@ matrix as integrated-devices-single using separate logs/media.
 Started integrated-xorg on the installed integrated kernel with the existing
 hash-pinned Xorg/GLX/input checks, raw framebuffer verification, QMP-injected
 USB keyboard/mouse and host scanout capture. Runtime outcomes remain pending.
+
+The native DEBUGGER harness and result-disk copy completed with PASS. Exported
+its native kernel with 1,671 matching relink objects to debugger-native-export;
+native-debugger-acceptance is booting that exact native link under KVM for the
+existing -c/DDB/stepping/resume/native-work checks. Runtime is still pending.
+
+Started the normal native GENERIC.MP build from a copy of the completed DEBUGGER
+root using current integrated source updates. All 176 kernel overlay files on
+integrated-native-kernel-updates.img match the repository. This produces the
+normal release configuration name; native DEBUGGER remains separate evidence.
+
+The integrated EFI matrix passed crypto and IPv4/IPv6 TCP and is checking
+storage. Added selectable NIC/controller lists and --skip-crypto so follow-up
+coverage can include e1000e/rtl8139 and OHCI/UHCI without repeating the existing
+matrix. Syntax/CLI checks pass; those additional runtime checks are pending.

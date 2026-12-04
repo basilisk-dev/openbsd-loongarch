@@ -2130,3 +2130,18 @@ framebuffer/software-rendered graphics coverage, not physical GPU acceleration.
 Started integrated-extra-devices with e1000e/rtl8139 IPv4/IPv6 payload checks
 and OHCI/UHCI audit/write/reboot-read checks. It uses separate fixture disks,
 log prefixes and output paths from the still-active base device matrix.
+
+### Integrated storage matrix passed; next release payload prepared (2026-12-04)
+
+integrated-devices-single exited 0 after crypto, virtio IPv4/IPv6 and all six
+controllers' FFS audit/write/reboot-read tests. The native-debugger-acceptance
+console records DDB_RESUMED_1 through DDB_RESUMED_3, DDB_NATIVE_OK, DDB_GUEST_OK
+and synced powerdown; its process handle is no longer available.
+
+Prepared release-integrated-stage-updates.img with build-world-updates.py
+--native-tools --release-stage --jobs 4. The read-only overlay audit matched
+299 current files. This payload is ready for the completed world result; no
+staging guest has been launched and the running world disk was not accessed.
+The stage retains its native compiler kernel build, independent randomized
+archive relink and strict distribution-file audit. Normal native GENERIC.MP
+and clean world builds remain active under KVM.

@@ -65,11 +65,23 @@ upstream WireGuard and software-RAID regressions, quota enforcement, ext2
 persistence and basic FUSE mounting. The SERVICES native build passed. DDB
 passed EFI symbol loading, readable traces, breakpoints, stepping, repeated
 four-CPU resumes and native work after resume. Integrated GENERIC.MP passed its
-cross-build and direct-boot debugger/boot-configuration checks. Native DEBUGGER
-and clean world rebuilds are running; regenerated release kernels, installer,
-sets and exact-artifact acceptance are still required. These focused results do
-not establish full protocol coverage, swap-pressure behavior, complete debugger
-parity or physical router/desktop readiness.
+cross-build and direct-boot debugger/boot-configuration checks. The native
+DEBUGGER build and export completed; its runtime log records boot configuration,
+three four-CPU debugger resumes, native compilation and synced powerdown.
+The normal native GENERIC.MP and clean world rebuilds remain running.
+
+The integrated candidate also passed 20 SMP stress rounds, bounded paging with
+1,341,583,360 bytes of measured swap use and two full data-verification passes,
+and Xorg software GLX/input/scanout checks. The integrated EFI device suite
+passed virtio IPv4/IPv6 and audit/write/reboot-read on virtio block/SCSI, AHCI,
+NVMe, xHCI and EHCI. Additional Ethernet and OHCI/UHCI tests are separate.
+Evidence prefixes are `integrated-smp-stress`, `integrated-swap-pressure`,
+`integrated-xorg` and `integrated-devices-single`.
+
+Regenerated release kernels, installer, sets and exact-artifact acceptance are
+still required. These focused results do not establish full protocol coverage,
+exhaustive VM stress, complete debugger parity or physical router/desktop
+readiness.
 
 - Physical NICs, Wi-Fi, USB controllers and GPUs have no hardware validation.
   Expanded driver compilation is recorded separately in `driver-coverage.csv`;

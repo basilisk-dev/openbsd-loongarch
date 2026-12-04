@@ -1311,3 +1311,23 @@ existing artifacts were rechecked. Its combined SHA256 covers twelve artifacts,
 and provenance.json records the installer source paths and successful fresh
 installation log hash. It remains an unsigned development candidate pending the
 active runtime/stress/audio and released-kernel device matrix checks.
+
+
+### Final runtime, stress, audio and device checks passed (2026-12-04)
+
+`expanded-release-runtime` exited 0 after installed TLS, late-loaded C++ runtime,
+exceptions/destructors and executable-cache synchronization checks, all 20
+four-CPU/eight-worker SMP stress rounds, ten sndiod restart/playback cycles and
+clean shutdown. Markers include `COMPILER_RUNTIME_OK`,
+`INSTALLED_SMP_STRESS_OK`, `AUDIO_CYCLES_OK` and `EXPANDED_RELEASE_RUNTIME_OK`.
+QEMU left RIFF/data length fields unset; the existing `--allow-unfinalized`
+validator analyzed complete PCM frames in memory without changing the capture.
+All ten signals passed: exactly 2.000 seconds, 479 measured Hz and stereo
+correlation -1.000000. Evidence is `expanded-release-audio-validation.log`.
+
+`expanded-release-device-matrix` exited 0 with 22 successful runs: write/reboot/
+read for virtio block, virtio SCSI, AHCI, NVMe, xHCI, EHCI, OHCI and UHCI, plus
+bidirectional 256 KiB IPv4 and IPv6 exchanges for virtio, e1000e and rtl8139.
+The matrix log and JSON retain each exit code and exact released-kernel hash.
+These runs validate QEMU virtual hardware only. Physical NIC/Wi-Fi/GPU support
+is still untested. Release inventory/documentation review remains outstanding.

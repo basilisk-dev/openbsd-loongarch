@@ -1800,3 +1800,11 @@ build has been claimed; the existing SERVICES build is still running.
 The native kernel exporter now accepts SERVICES and DEBUGGER too, retaining its
 existing completed-build-log, LoongArch ELF and matching-object checks. Syntax
 validation passes; exports still require completed native builds.
+
+`debugger-symbol-install` passed. The corrected EFI boot printed `[ using
+20910048 bytes of bsd ELF symbol table ]` and reached the named
+loongarch_ddb_entry+0x4 stop without the former page fault. The harness then
+incorrectly required kdb_trap in the saved entry-context trace (that context is
+before kdb_trap). Corrected the expected named frame to loongarch_ddb_entry;
+`debugger-efi-entry-fixed` is replaying the complete sequence. This proves symbol
+initialization and named entry only so far, not the remaining runtime checks.

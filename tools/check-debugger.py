@@ -144,7 +144,7 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
                     if marker not in transcript:
                         raise RuntimeError(f'missing EFI evidence: {marker!r}')
             ddb('set $lines = 0')
-            ddb('trace,4',rb'kdb_trap' if args.efi else rb'ffff[0-9a-f]+')
+            ddb('trace,4',rb'loongarch_ddb_entry' if args.efi else rb'ffff[0-9a-f]+')
             ddb('x/x 0xffff900000000000',rb'DDB: unreadable RAM range')
             step_return()
             ddb('break main' if args.efi else f'break 0x{symbols["main"]:x}')

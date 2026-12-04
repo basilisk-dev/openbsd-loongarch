@@ -1797,3 +1797,6 @@ kernel, then packages its native relink objects just like SERVICES. Python and
 shell syntax checks pass; debugger-native-updates.img was generated successfully
 from the current overlays, including the db_sym correction. No native DEBUGGER
 build has been claimed; the existing SERVICES build is still running.
+The native kernel exporter now accepts SERVICES and DEBUGGER too, retaining its
+existing completed-build-log, LoongArch ELF and matching-object checks. Syntax
+validation passes; exports still require completed native builds.

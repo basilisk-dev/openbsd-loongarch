@@ -11,7 +11,7 @@ import tarfile
 
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
-parser.add_argument('--config', choices=('GENERIC', 'GENERIC.MP', 'DRIVERS', 'DRIVERS.GPU'), default='GENERIC')
+parser.add_argument('--config', choices=('GENERIC', 'GENERIC.MP', 'DRIVERS', 'DRIVERS.GPU', 'SERVICES', 'DEBUGGER'), default='GENERIC')
 parser.add_argument('--image', type=Path, required=True)
 parser.add_argument('--build-log', type=Path, required=True)
 parser.add_argument('--output', type=Path, help='export directory; defaults to build/<configuration>-export')

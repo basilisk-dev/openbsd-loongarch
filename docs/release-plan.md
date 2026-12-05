@@ -2509,3 +2509,23 @@ menu/shell/root writes, DHCP, download checksum and clean shutdown. Both boot
 paths used KVM. These validate installer boot and networking, not installation
 of the refreshed sets. release-integrated-sets is now generating the base
 archive; archive inventory and checksum completion remain pending.
+
+### Integrated release sets passed; fresh installation started (2026-12-05)
+
+release-integrated-sets exited 0 with exact archive content checks for base,
+comp, game and man, all checksums verified, synced shutdown and completed
+saved-image copy. Exported all six artifacts from
+build/release-integrated-sets-result.img into
+build/release-integrated-candidate/8.0/loongarch64; host extraction verified
+each against the guest SHA256 manifest. The release bsd has SHA256
+928d219cf892829602fac9ca3f37383f8cec76a9e090814fc975d4c8afca008c.
+The EFI loader matches the previously validated native loader.
+
+Copied all four previously audited Xenocara sets from
+build/xenocara-release-export after checking their retained manifest and
+verifying copied bytes. Their hashes also match the existing canonical X
+sets. Started release-integrated-fresh-install with --with-xenocara, the new
+candidate release tree and installer-integrated-native-miniroot.img, targeting
+build/release-integrated-fresh-installed.img. This is a KVM fresh-install
+acceptance run; partitioning, extraction, relinking and installed-system
+validation remain pending. The canonical release directory is unchanged.

@@ -2409,3 +2409,20 @@ previously built programs without repeating compilation. Shell syntax and
 diff checks pass. dns-integrated-verify is running on the retained result,
 with intended output build/world-integrated-dns-verified-result.img. This
 remains pending; the initial failed run is not a successful final DNS gate.
+
+### Integrated DNS validation passed; release staging started (2026-12-05)
+
+The dns-integrated-verify harness exited 0 with both DNS_CONFIGURE_OK and
+DNS_INSTALL_OK markers, successful explicit NSD/Unbound configuration checks,
+DNS_REBUILD_OK, and synced shutdown. The completed saved image is
+build/world-integrated-dns-verified-result.img. Read-only extraction from this
+image confirms NONBLOCKING_IS_BROKEN remains undefined in both object-tree
+config.h files. Together with the preceding native compilation log, this
+completes the DNS configure correction before staging.
+
+Started release-integrated-stage from that verified image using the prepared
+release-integrated-stage-updates.img payload, GENERIC.MP, four KVM CPUs and
+8192 MiB RAM. Expected result: build/release-integrated-stage-result.img;
+log: build/release-integrated-stage-test.log. Distribution installation,
+native release kernel build, independent relinking and file-manifest checks
+are pending. This does not yet update the canonical release directory.

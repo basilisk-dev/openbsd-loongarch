@@ -2473,3 +2473,23 @@ off. Expected result: build/installer-integrated-native-assembly-result.img;
 log: build/installer-integrated-native-assembly-test.log. Root filesystem
 assembly, chroot checks and embedded-root round-trip validation are pending.
 This is not yet a fresh-install or refreshed release-set acceptance result.
+
+### Integrated native installer assembly passed (2026-12-05)
+
+installer-integrated-native-assembly exited 0 after root runlist/device/data
+checks, chroot shell checks, embedded-root extraction/comparison and synced
+shutdown. The saved-image copy completed before exporting artifacts from
+build/installer-integrated-native-assembly-result.img. Export provenance is
+build/installer-integrated-native-export.json. The 19,791,928-byte kernel
+build/bsd.installer-integrated-native has SHA256
+3de078ba663d95f56543807243eeeacda9940e01aa6cd23c58fa2963062ed4cc.
+The 8-MiB build/installer-integrated-native-root.fs has SHA256
+3127fdface0a531a99ce587f0e7b0d266ce44ed6c62b285e8a3fae73809b63f5.
+Boot/network/media and fresh-install acceptance of these exact new artifacts
+remain pending.
+
+Started release-integrated-sets from the completed assembly image with the
+prepared release-integrated-sets-updates.img payload, four KVM CPUs and 8 GiB
+RAM, irqchip off. Expected result: build/release-integrated-sets-result.img;
+log: build/release-integrated-sets-test.log. Archive creation, inventory checks
+and checksums are pending; the canonical release directory is unchanged.

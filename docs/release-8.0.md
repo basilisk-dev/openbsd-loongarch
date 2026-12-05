@@ -1,22 +1,22 @@
 # OpenBSD 8.0 LoongArch64 development release
 
-Status: 2026-12-05. The rebuilt candidate is
-`build/release-integrated-candidate/8.0/loongarch64/`. Final paging acceptance
-is still running; promotion to `build/release/8.0/loongarch64/` is pending.
-The canonical directory currently retains the previous development release.
+Status: 2026-12-05. The rebuilt and accepted local development release is
+`build/release/8.0/loongarch64/`. The candidate passed final paging acceptance
+and was promoted with all twelve checksums verified. The previous release is
+preserved in `build/release-before-integrated/8.0/loongarch64/`.
 This is an unsigned development port, not an upstream OpenBSD distribution
 or a physical-hardware qualification.
 
 ## Artifacts and provenance
 
-The candidate contains `bsd`, `bsd.rd`, `BOOTLOONGARCH64.EFI`,
+The release contains `bsd`, `bsd.rd`, `BOOTLOONGARCH64.EFI`,
 `miniroot80.img`, `base80.tgz`, `comp80.tgz`, `game80.tgz`, `man80.tgz`,
 `xbase80.tgz`, `xfont80.tgz`, `xserv80.tgz`, `xshare80.tgz` and `SHA256`.
 The installer image is a raw disk image, not an ISO. All twelve candidate
 artifacts were independently checked against its SHA256 manifest. The X sets
 retain the previously audited Xenocara build; no Xenocara source changed.
-`build/release-promotion.json` describes the previous canonical promotion,
-not this candidate.
+`build/release-integrated-promotion.json` records this promotion and both
+artifact manifests. `build/release-promotion.json` is historical.
 There is no `SHA256.sig`; the automated installation explicitly accepts
 unsigned development sets. Public signing, hosting and packages are deferred.
 
@@ -51,7 +51,7 @@ not a claim that arbitrary machine configurations work.
 | Storage | `release-integrated-devices`: write/reboot/read for virtio block/SCSI, AHCI, NVMe and xHCI/EHCI/OHCI/UHCI storage |
 | Ethernet | Same device suite: bidirectional IPv4/IPv6 payloads for virtio, e1000e and rtl8139 |
 | Debugger | `release-integrated-efi-ddb`: exact installed symbols, boot configuration, traces, stepping, breakpoints, memory-fault recovery and three four-CPU resumes |
-| Paging | `release-integrated-swap-pressure`: running; final-candidate result pending |
+| Paging | `release-integrated-swap-pressure`: both data-verification passes, measured swap use, private swap removal and clean shutdown |
 
 The device suite exited successfully using a debug-stripped copy of release
 kernel SHA256
@@ -67,14 +67,16 @@ The QEMU audio capture had unset WAV length fields; the validator's existing
 The rebuilt candidate includes upstream machine-independent GENERIC facilities,
 services, DDB and boot configuration. The clean world build, native kernel,
 installer and release sets are complete, and the acceptance results above
-apply to the regenerated candidate. Final paging acceptance and canonical
-promotion remain pending.
+apply to the regenerated and promoted release. Final paging acceptance
+allocated 3,623,878,656 bytes against 3 GiB RAM and measured peak swap use of
+1,341,587,456 bytes. Both verification passes, encrypted swap, cleanup and
+synced shutdown passed; the host harness exited zero.
 
 Additional integrated-kernel checks passed clone attachment, pair/VLAN/bridge
 traffic, upstream WireGuard and software-RAID regressions, quota enforcement,
 ext2 persistence and basic FUSE mounting (`integrated-services`). Earlier
 paging acceptance passed two data-verification passes with measured swap use
-(`integrated-swap-pressure`); the final upgraded-system rerun is still active.
+(`integrated-swap-pressure`); the final upgraded-system rerun also passed.
 These results do not establish exhaustive protocol or VM coverage, complete
 debugger parity or physical router/desktop readiness.
 

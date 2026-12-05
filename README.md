@@ -4,12 +4,11 @@ Current checkpoint (2026-12-05): the integrated native world, GENERIC.MP,
 installer and base/Xenocara release candidate are built. Fresh installation,
 same-version upgrade, EFI multiuser runtime, desktop software rendering/input,
 audio, SMP, debugger and the virtual network/storage device matrix have passed.
-Final paging acceptance is running; its first data-verification pass passed.
-The candidate is `build/release-integrated-candidate/8.0/loongarch64/`.
-`build/release/8.0/loongarch64/` still contains the previous development release
-until candidate acceptance and promotion finish. Both use upstream-style paths
-and include raw `miniroot80.img`, `bsd.rd`, eight sets, kernel, EFI loader and
-SHA256. See [current evidence and limitations](docs/release-8.0.md).
+Final paging acceptance passed both data-verification passes, swap cleanup
+and clean shutdown. The accepted release is `build/release/8.0/loongarch64/`,
+with raw `miniroot80.img`, `bsd.rd`, eight sets, kernel, EFI loader and SHA256.
+Promotion verified all twelve artifact checksums and preserved the previous
+release in `build/release-before-integrated/8.0/loongarch64/`. See [current evidence and limitations](docs/release-8.0.md).
 
 The new candidate includes upstream's shared GENERIC facilities and DDB/boot
 configuration. Integrated tests also passed VLAN/bridge traffic, WireGuard
@@ -1423,9 +1422,9 @@ release evidence is maintained in [release-8.0.md](docs/release-8.0.md).
 Native world/kernel/installer builds, SMP, Xenocara software rendering and
 fresh-install/same-version-upgrade acceptance have completed. Remaining work:
 
-1. Finish final-candidate paging acceptance and promote the verified artifacts
-   into the canonical local release tree. Preserve provenance and build recovery
-   inputs while removing superseded artifacts.
+1. Preserve release provenance and build recovery inputs while removing
+   superseded artifacts. The final integrated candidate has passed paging
+   acceptance and is now promoted into the canonical local release tree.
 2. Close the documented architecture gaps: kernel profiling, compiler and
    assembly return-protector support, and remaining debugger facilities.
    Broaden fault, signal, FPU/vector, process-isolation and VM stress coverage;

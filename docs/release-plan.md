@@ -2696,3 +2696,19 @@ the destination, promoted a valid candidate while retaining the old release,
 and rejected a repeated invocation that would overwrite its backup/record.
 The real release has not yet been promoted: final paging remains active after
 its first successful data-verification pass.
+
+### Final paging acceptance and canonical promotion passed (2026-12-05)
+
+release-integrated-swap-pressure exited zero after both data-verification
+passes over 3,623,878,656 allocated bytes with 3 GiB guest RAM. Measured swap
+use peaked at 1,341,587,456 bytes. Encrypted swap remained enabled, the private
+swap file was removed, installed relinking passed and disks synced before
+powerdown. No QEMU process remains from the acceptance jobs.
+
+Promoted release-integrated-candidate/8.0/loongarch64 to the canonical
+build/release/8.0/loongarch64 directory using tools/promote-release.py. All
+twelve candidate and old-release artifact checksums were verified; the staged
+copy was reverified before promotion. The previous canonical directory is
+preserved at build/release-before-integrated/8.0/loongarch64. Provenance:
+build/release-integrated-promotion.json. This is an unsigned development
+release; architecture gaps and physical qualification remain as documented.

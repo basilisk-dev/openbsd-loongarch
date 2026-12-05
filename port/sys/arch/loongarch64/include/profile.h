@@ -2,9 +2,54 @@
 #ifndef _MACHINE_PROFILE_H_
 #define _MACHINE_PROFILE_H_
 #ifdef _KERNEL
-#ifdef GPROF
-#error "LoongArch kernel profiling entry is not implemented"
-#endif
+/* Kernel C never uses floating-point/vector registers. The profiling entry
+ * must also avoid them: user state may be live while handling a trap.
+ * Clang supplies the caller PC in a0; ra identifies the instrumented function.
+ */
+#define _MCOUNT_DECL static void __loongarch_mcount
+/* Mask only CRMD.IE (bit 2 in CSR 0); preserve its incoming state. */
+#define MCOUNT_ENTER do { \
+    unsigned long state = 0; \
+    __asm__ volatile("csrxchg %0, %1, 0" : "+r"(state) : \
+        "r"(4UL) : "memory"); \
+    s = state & 4; \
+} while (0)
+#define MCOUNT_EXIT do { \
+    unsigned long state = s; \
+    __asm__ volatile("csrxchg %0, %1, 0" : "+r"(state) : \
+        "r"(4UL) : "memory"); \
+} while (0)
+#define MCOUNT __asm__( \
+    ".text\n" \
+    ".p2align 2\n" \
+    ".globl _mcount\n" \
+    ".type _mcount,@function\n" \
+    "_mcount:\n" \
+    "addi.d $sp, $sp, -80\n" \
+    "st.d $a0, $sp, 0\n" \
+    "st.d $a1, $sp, 8\n" \
+    "st.d $a2, $sp, 16\n" \
+    "st.d $a3, $sp, 24\n" \
+    "st.d $a4, $sp, 32\n" \
+    "st.d $a5, $sp, 40\n" \
+    "st.d $a6, $sp, 48\n" \
+    "st.d $a7, $sp, 56\n" \
+    "st.d $ra, $sp, 64\n" \
+    "move $a1, $ra\n" \
+    "bl __loongarch_mcount\n" \
+    "ld.d $a0, $sp, 0\n" \
+    "ld.d $a1, $sp, 8\n" \
+    "ld.d $a2, $sp, 16\n" \
+    "ld.d $a3, $sp, 24\n" \
+    "ld.d $a4, $sp, 32\n" \
+    "ld.d $a5, $sp, 40\n" \
+    "ld.d $a6, $sp, 48\n" \
+    "ld.d $a7, $sp, 56\n" \
+    "ld.d $ra, $sp, 64\n" \
+    "addi.d $sp, $sp, 80\n" \
+    "jr $ra\n" \
+    ".size _mcount, .-_mcount\n" \
+    );
 #else
 /* Clang passes the caller PC in a0 using the normal function-call ABI.
  * The return address of this call identifies the instrumented function.

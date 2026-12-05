@@ -2712,3 +2712,28 @@ copy was reverified before promotion. The previous canonical directory is
 preserved at build/release-before-integrated/8.0/loongarch64. Provenance:
 build/release-integrated-promotion.json. This is an unsigned development
 release; architecture gaps and physical qualification remain as documented.
+
+### Kernel profiling entry and isolated build (2026-12-05)
+
+Implemented an integer-only kernel _mcount entry, preserving a0-a7 and ra,
+passing caller/function PCs to upstream's per-CPU collector, and masking and
+restoring CRMD.IE around updates. The userland scalar/vector profiling entry
+is unchanged. Kernel assembly ENTRY can now use the existing argument-preserving
+profiling prologue. Both native and host kernel templates apply PROF flags
+and compile mcount.o without instrumentation to avoid recursion.
+
+configure-kernel.py, build-kernel-objects.py and build-version.py now accept
+--profile and isolate config -p output under <configuration>.PROF. Built all
+1,670 GENERIC.MP.PROF objects and linked its kernel. Compiler assembly confirms
+the a0 caller-PC convention. Object inspection confirmed interrupt masking,
+no floating/vector instructions in the collector, no recursive _mcount
+relocation, and -pg on normal C objects but not mcount.o. Existing gprof
+call-decoding checks also passed.
+
+kernel-profile-boot-ddb exited zero under four-CPU KVM after boot configuration,
+DDB stepping/breakpoints, memory-fault recovery, three SMP resumes, native C
+execution and synced shutdown. The test used a private installed-disk copy.
+Profiling collection was not enabled in that run. Next gates are enabling
+collection, verifying nonzero call arcs and timer samples, resetting/stopping
+per-CPU data, and native profiling-build validation. The promoted release
+artifacts remain unchanged; full kernel profiling support is not yet qualified.

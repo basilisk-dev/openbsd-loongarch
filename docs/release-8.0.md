@@ -90,12 +90,12 @@ debugger parity or physical router/desktop readiness.
 - DMA tags currently require coherent DMA. `bus_dma.c` explicitly rejects
   non-coherent tags. PCI interrupt mapping requires the supported PCH controller
   binding; other platform interrupt topologies are not established by these tests.
-- Kernel profiling and assembly retguard are explicitly unimplemented in
-  `include/profile.h` and `include/asm.h`. Userland profiling has a separate
-  implementation. The upstream LoongArch LLVM backend also lacks target-specific
+- The promoted release lacks kernel profiling and assembly retguard support.
+  A subsequent source change adds kernel profiling entry/build support and
+  passes a separate four-CPU boot/debugger check; collection and native-build
+  validation remain pending. Userland profiling has a separate implementation. The upstream LoongArch LLVM backend also lacks target-specific
   return-protector lowering; assembly macros alone would not close that gap.
-  These compile-time errors must not be described as a blanket
-  absence of all profiling. No complete hardening-parity claim is made.
+  These gaps must not be described as a blanket absence of all profiling. No complete hardening-parity claim is made.
 - External Linux-style initrd handoff is rejected by `memory.c`. The supported
   installer embeds its ramdisk in `bsd.rd` and does not use that path.
 - Preservation of the previous boot's message buffer is not implemented.

@@ -10,11 +10,12 @@ import subprocess
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--config", choices=("BRINGUP", "SMP", "RAMDISK", "GENERIC", "GENERIC.MP", "DRIVERS", "DRIVERS.GPU", "SERVICES", "DEBUGGER"), default="BRINGUP")
+parser.add_argument("--profile", action="store_true", help="build a separate config -p profiling kernel")
 args = parser.parse_args()
-out = root / "build/kernel" / args.config
-log = root / ("build/kernel-objects.log" if args.config == "BRINGUP" else
-              f"build/{args.config.lower()}-kernel-objects.log")
-subprocess.run(["python3", str(root / "tools/build-version.py"), "--config", args.config], check=True)
+out = root / "build/kernel" / (args.config + (".PROF" if args.profile else ""))
+log = root / ("build/kernel-objects.log" if args.config == "BRINGUP" and not args.profile else
+              f"build/{args.config.lower()}{'.prof' if args.profile else ''}-kernel-objects.log")
+subprocess.run(["python3", str(root / "tools/build-version.py"), "--config", args.config, *(["--profile"] if args.profile else [])], check=True)
 swap = "swapbsd.o" if (out / "swapbsd.c").exists() else "swapgeneric.o"
 with log.open("w") as stream:
     result = subprocess.run(["make", "-k", "-j" + os.environ.get("JOBS", "8"),

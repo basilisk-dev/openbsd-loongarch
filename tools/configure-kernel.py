@@ -7,10 +7,11 @@ import subprocess
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--config", choices=("BRINGUP", "SMP", "RAMDISK", "GENERIC", "GENERIC.MP", "DRIVERS", "DRIVERS.GPU", "SERVICES", "DEBUGGER"), default="BRINGUP")
+parser.add_argument("--profile", action="store_true", help="build a separate config -p profiling kernel")
 args = parser.parse_args()
 source = root / "upstream/openbsd-8.0/sys"
 overlay = root / "build/sys"
-out = root / "build/kernel" / args.config
+out = root / "build/kernel" / (args.config + (".PROF" if args.profile else ""))
 if not source.is_dir():
     raise SystemExit("Run make source first")
 overlay.mkdir(parents=True, exist_ok=True)
@@ -74,7 +75,7 @@ for path in port_arch.iterdir():
 for path in (port_arch / "conf").iterdir():
     target = root / "tools/host/kernel/Makefile.loongarch64" if path.name == "Makefile.loongarch64" else path
     link(target, arch / "conf" / path.name)
-subprocess.run([str(root / "build/host/config/config"), "-s", str(overlay),
+subprocess.run([str(root / "build/host/config/config"), *(["-p"] if args.profile else []), "-s", str(overlay),
                 "-b", str(out),
                 str(overlay / "arch/loongarch64/conf" / args.config)], check=True)
 print(f"Generated LoongArch {args.config} configuration: {out}")

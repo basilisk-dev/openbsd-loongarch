@@ -8,9 +8,10 @@ import subprocess
 root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("--config", choices=("BRINGUP", "SMP", "RAMDISK", "GENERIC", "GENERIC.MP", "DRIVERS", "DRIVERS.GPU", "SERVICES", "DEBUGGER"), default="BRINGUP")
+parser.add_argument("--profile", action="store_true", help="build a separate config -p profiling kernel")
 args = parser.parse_args()
 source = root / "upstream/openbsd-8.0/sys/conf/newvers.sh"
-out = root / "build/kernel" / args.config
+out = root / "build/kernel" / (args.config + (".PROF" if args.profile else ""))
 script = source.read_text()
 # logname requires a login session, which API/CI shells need not have.
 # Keep release identity and all version formatting in the upstream generator.

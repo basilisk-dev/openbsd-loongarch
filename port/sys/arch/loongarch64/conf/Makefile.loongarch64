@@ -66,8 +66,8 @@ C_ONLY_FLAGS=-Xclang -no-implicit-float -fno-vectorize -fno-slp-vectorize
 .if !empty(IDENT:M-DDDB)
 CFLAGS+=-fno-omit-frame-pointer -mno-omit-leaf-frame-pointer
 .endif
-NORMAL_C=${CC} ${CPPFLAGS} ${CFLAGS} ${C_ONLY_FLAGS} -c $< -o $@
-NORMAL_S=${CC} ${CPPFLAGS} ${CFLAGS} -D_LOCORE -c $< -o $@
+NORMAL_C=${CC} ${CPPFLAGS} ${CFLAGS} ${C_ONLY_FLAGS} ${PROF} -c $< -o $@
+NORMAL_S=${CC} ${CPPFLAGS} ${CFLAGS} ${PROF} -D_LOCORE -c $< -o $@
 
 %OBJS
 %CFILES
@@ -136,3 +136,7 @@ newinstall:
 	install -F -m 700 bsd /bsd && sha256 -h /var/db/kernel.SHA256 /bsd
 
 %RULES
+
+# The profiling collector must never instrument itself.
+mcount.o: $S/lib/libkern/mcount.c
+	${CC} ${CPPFLAGS} ${CFLAGS} ${C_ONLY_FLAGS} -c $< -o $@

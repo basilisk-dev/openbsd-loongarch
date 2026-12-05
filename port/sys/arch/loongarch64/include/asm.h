@@ -5,9 +5,6 @@
 #define _ASM_LABEL(x) x
 #define _ENTRY_NB(x) .text; .p2align 2; .type x,@function; x:
 #define _ENTRY(x) .globl x; _ENTRY_NB(x)
-#if (defined(PROF) || defined(GPROF)) && defined(_KERNEL)
-#error LoongArch kernel assembly profiling is not implemented
-#endif
 #if defined(PROF) || defined(GPROF)
 /* _mcount preserves argument registers; pass the caller PC in a0. */
 #define _PROF_PROLOGUE \

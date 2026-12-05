@@ -90,16 +90,18 @@ debugger parity or physical router/desktop readiness.
 - DMA tags currently require coherent DMA. `bus_dma.c` explicitly rejects
   non-coherent tags. PCI interrupt mapping requires the supported PCH controller
   binding; other platform interrupt topologies are not established by these tests.
-- The promoted release lacks kernel profiling and assembly retguard support.
-  A subsequent source change adds kernel profiling entry/build support and
-  passes separate four-CPU boot/debugger, profiling collection/reset and
-  matching-kernel gprof report checks;
-  native profiling-build validation remains pending. Subsequent opt-in assembly
-  return-check primitives also pass PIE/static runtime checks. Initial compiler
-  target lowering passes initial O0/O2 leaf/non-leaf execution tests in PIE
-  and static modes; broader qualification and driver integration remain pending. Userland profiling has a separate implementation. The upstream LoongArch LLVM backend also lacks target-specific
-  return-protector lowering; assembly macros alone would not close that gap.
-  These gaps must not be described as a blanket absence of all profiling. No complete hardening-parity claim is made.
+- The promoted sets do not yet contain the subsequent kernel profiling and
+  assembly/compiler return-check changes. Those changes are committed in the
+  source repository. Separate cross-built profiling kernels passed four-CPU
+  boot/debugger, collection/reset and matching-kernel gprof report tests. The
+  native profiling kernel also passed those checks with matching symbols
+  (`kernel-profile-native-report`). Userland profiling has a separate implementation.
+- The updated compiler driver passed default-option selection, twelve C ABI
+  cases, twelve C++ unwinding/thread-local cases and six mismatch cases in KVM.
+  Assembly return-check primitives also passed separate runtime tests. Native
+  compiler/runtime integration and clean self-rebuilding remain pending; the
+  release artifacts must then be rebuilt and requalified. These results do not
+  establish complete compiler or platform parity.
 - External Linux-style initrd handoff is rejected by `memory.c`. The supported
   installer embeds its ramdisk in `bsd.rd` and does not use that path.
 - Preservation of the previous boot's message buffer is not implemented.

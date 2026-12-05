@@ -38,11 +38,18 @@ driver.parent.mkdir(parents=True, exist_ok=True)
 shutil.copy2(root/'port/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp', driver)
 (stage/'check.sh').write_text('''#!/bin/sh
 set -eu
+export PATH=/bin:/sbin:/usr/bin:/usr/sbin MAKECONF=/etc/world-mk.conf
 cp -Rp /mnt/root/. /
 # Copying preserved timestamps can otherwise leave newer stale objects in use.
 find /mnt/root/usr/src -type f | while IFS= read -r source; do
     touch "${source#/mnt/root}"
 done
+# Retained compiler roots may only have the bootstrap tar binary, not pax.
+# Install this prerequisite before include/copies replaces installed headers.
+if ! command -v pax >/dev/null 2>&1; then
+    (cd /usr/src/bin/pax && make obj && make NOMAN=yes all && make NOMAN=yes install)
+fi
+command -v pax >/dev/null
 # Runtime assembly must see the same machine headers as the new compiler.
 (cd /usr/src/include && make MAKECONF=/etc/world-mk.conf includes)
 cmp /usr/src/sys/arch/loongarch64/include/asm.h /usr/include/machine/asm.h

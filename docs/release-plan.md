@@ -2956,3 +2956,34 @@ integration stage; clean self-rebuild with its resulting compiler is a separate
 remaining gate. The native profiling build has emitted its success marker and
 shut down; its runner is still saving the result disk, so export and runtime
 qualification must wait for terminal success.
+
+### Native profiling qualification and compiler prerequisites (2026-12-05)
+
+kernel-profile-native exited zero after successful GENERIC.MP.PROF compilation,
+linking and synced shutdown. Exported build/kernel-profile-native-export/bsd
+(SHA256 d918e71f482de87ffbc73799d7107e620d10d98ae38f3d1e5eff4d037aad7513)
+and its matching archive of 1672 relink objects
+(61f7c488c0dbad72fb084d6fbfc81aa9665df7251963b341f39ababed29631a2).
+The kernel-profile-native-report KVM run passed debugger/resume checks,
+profiling collection on all four CPUs (about 191 million calls and 9740-9770
+samples each), matching-symbol gprof reports, zeroed counters after reset,
+and synced shutdown with terminal status zero.
+
+The first compiler integration attempt failed before compilation because the
+retained root lacked pax, required by include/copies. The first prerequisite
+retry then exposed missing MAKECONF setup before pax's object-directory step.
+The update launcher now exports the retained world build configuration before
+any make invocation and builds/installs pax before header replacement.
+compiler-driver-native-prereq has successfully built pax and is installing
+headers from the current source tree; the complete compiler/runtime result is
+still pending. Its immutable input is compiler-runtime-libm-recovery-result.img,
+its media compiler-driver-native-prereq-updates.img, and its expected saved
+output compiler-driver-native-prereq-result.img. Clean self-rebuild remains a
+subsequent gate.
+
+Both failed compiler checkpoint disks were deleted only after terminal failure
+and a no-open-user check, reclaiming 16,337,186,816 allocated bytes in total.
+Failure logs and the unchanged input remain. Cleanup records are in
+build/cleanup-failed-compiler-native.json and
+build/cleanup-failed-compiler-native-pax.json. Release notes now distinguish the
+promoted artifact snapshot from subsequent source and test progress.

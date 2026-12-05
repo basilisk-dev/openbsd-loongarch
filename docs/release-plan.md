@@ -2529,3 +2529,18 @@ candidate release tree and installer-integrated-native-miniroot.img, targeting
 build/release-integrated-fresh-installed.img. This is a KVM fresh-install
 acceptance run; partitioning, extraction, relinking and installed-system
 validation remain pending. The canonical release directory is unchanged.
+
+### Integrated full fresh installation passed (2026-12-05)
+
+release-integrated-fresh-install exited 0 using the refreshed installer and
+candidate release tree, including all four retained Xenocara sets. The normal
+installer completed partitioning, set extraction and randomized kernel
+relinking, reported RELEASE_INSTALL_OK, and synced/powered down. Evidence:
+build/release-integrated-fresh-install-test.log. Installed target:
+build/release-integrated-fresh-installed.img.
+
+Started release-integrated-fresh-runtime on that installed disk through EFI,
+with four KVM CPUs, 8192 MiB RAM, irqchip off, and required NFS, kernel-symbol
+and filtered-traffic checks in addition to the native-userland checks.
+Runtime acceptance and upgrade testing remain pending. This does not yet
+replace the canonical release directory or validate physical hardware.

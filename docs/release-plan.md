@@ -2426,3 +2426,23 @@ release-integrated-stage-updates.img payload, GENERIC.MP, four KVM CPUs and
 log: build/release-integrated-stage-test.log. Distribution installation,
 native release kernel build, independent relinking and file-manifest checks
 are pending. This does not yet update the canonical release directory.
+
+### Integrated release staging passed; installer build started (2026-12-05)
+
+The release-integrated-stage harness exited 0 after native GENERIC.MP linking,
+source-independent randomized relinking, strict release file-manifest checks,
+and synced shutdown. The completed saved image is
+build/release-integrated-stage-result.img; evidence is retained in
+build/release-integrated-stage-test.log. RELEASE_DISTRIBUTION_OK,
+RELEASE_KERNEL_RELINK_OK and RELEASE_STAGE_OK all passed. This validates
+staging; it does not yet replace the canonical release artifacts or prove
+installation of the refreshed sets.
+
+Started installer-integrated-native from that completed staging image with
+the prepared installer-integrated-updates.img payload, four KVM CPUs,
+8192 MiB RAM and irqchip off. Expected output:
+build/installer-integrated-native-result.img; log:
+build/installer-integrated-native-test.log. Native utility compilation,
+multicall linking and dispatcher validation remain pending. Release-set
+creation, refreshed media assembly and exact-artifact install/upgrade testing
+remain subsequent work.

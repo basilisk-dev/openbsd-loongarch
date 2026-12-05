@@ -2446,3 +2446,14 @@ build/installer-integrated-native-test.log. Native utility compilation,
 multicall linking and dispatcher validation remain pending. Release-set
 creation, refreshed media assembly and exact-artifact install/upgrade testing
 remain subsequent work.
+
+Prepared build/release-integrated-sets-updates.img from the successful staging
+log for the subsequent archive-generation run. Read-only extraction confirms
+its release-sets.sh matches the repository script. Also prepared
+build/installer-integrated-native-assembly-updates.img with native-world tools
+and build/bsd.ramdisk-integrated.native. Extracted kernel SHA256 is
+42c90c177582f64e405d083da6c02e738f1c00edbc9aed059ae22ca4933cba95;
+the embedded assembly script also matches the repository. These payloads
+are prepared inputs, not completed archive or installer-assembly results.
+The running installer build has passed its generator checks and is compiling
+its compact library using native-world prerequisites.

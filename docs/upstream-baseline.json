@@ -27,6 +27,7 @@
     "distrib/special/installboot/Makefile": "6cedfedb67474cedb0da2a1311cb5fc00371ac8703a2cd77f8735978a82566c6",
     "etc/mtree/4.4BSD.dist": "583d178ced0e3ee72bf3710ba276b67d81142b78654fbfcaa597be4ab33fa659",
     "gnu/lib/libcompiler_rt/Makefile": "600c07c2d5059e44e62be21b8d64557922c161cfbe32dfbc6f293c9133297b05",
+    "gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp": "2ec0017cc61544f8d91426112dba91d4c18aafcc092d045dc654586a52da8f5b",
     "gnu/llvm/clang/lib/Sema/SemaChecking.cpp": "10b1d3c4a876dc72a62b58821c3d179001287f1a520451f8e6cb41ed493d5a65",
     "gnu/llvm/compiler-rt/lib/builtins/clear_cache.c": "f802e4263d5c1c4d52281d739c032eb7081a7a34c12084b960769b62a7e1fafc",
     "gnu/llvm/llvm/lib/Target/LoongArch/CMakeLists.txt": "14b90804e466ff59e770e9283e64d8ff77301a667ac603b4e68e5cf6b72dfea6",

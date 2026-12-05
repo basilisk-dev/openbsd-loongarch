@@ -32,7 +32,7 @@ if args.rebuild_runtime:
     shutil.copytree(root/'port/libexec/ld.so', payload/'usr/src/libexec/ld.so', symlinks=True)
 driver = payload/'usr/src/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp'
 driver.parent.mkdir(parents=True, exist_ok=True)
-shutil.copy2(root/'build/native-llvm/libclangDriver/Clang.cpp', driver)
+shutil.copy2(root/'port/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp', driver)
 (stage/'check.sh').write_text('''#!/bin/sh
 set -eu
 cp -Rp /mnt/root/. /

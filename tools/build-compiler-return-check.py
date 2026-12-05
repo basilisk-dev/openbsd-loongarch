@@ -13,6 +13,8 @@ parser.add_argument('--compiler', type=Path, required=True)
 parser.add_argument('--disk-output', type=Path, required=True)
 parser.add_argument('--script-output', type=Path, required=True)
 parser.add_argument('--mismatch-only', action='store_true')
+parser.add_argument('--driver-default', action='store_true',
+                    help='test driver defaults instead of explicit cc1 selection')
 args = parser.parse_args()
 paths = [p.resolve() for p in (args.compiler, args.disk_output, args.script_output)]
 if len(set(paths)) != 3 or args.disk_output.exists():
@@ -42,6 +44,17 @@ candidate=/mnt/compiler-return/clang
 resource=$(cc -print-resource-dir)
 test "$(sha256 -q "$candidate")" = @DIGEST@
 "$candidate" --version
+'''
+if args.driver_default:
+    script += '''"$candidate" -resource-dir "$resource" -### -c /mnt/compiler-return/check.c 2> "$work/driver"
+    grep -q '"-ret-protector"' "$work/driver"
+    grep -q '"-D_RET_PROTECTOR"' "$work/driver"
+    for option in -fno-ret-protector -fno-stack-protector -pg --target=loongarch64-unknown-linux-gnu; do
+        "$candidate" -resource-dir "$resource" $option -### -c /mnt/compiler-return/check.c 2> "$work/driver"
+        if grep -q '"-ret-protector"' "$work/driver"; then exit 1; fi
+        if grep -q '"-D_RET_PROTECTOR"' "$work/driver"; then exit 1; fi
+    done
+    echo COMPILER_RETURN_DRIVER_OK
 '''
 if not args.mismatch_only:
     script += '''for optimization in 0 2; do
@@ -83,6 +96,8 @@ done
 umount /mnt/compiler-return
 echo COMPILER_RETURN_CHECKS_OK
 '''
+if args.driver_default:
+    script = script.replace('-fno-stack-protector -Xclang -ret-protector', '')
 script = script.replace('@DIGEST@', digest)
 args.script_output.parent.mkdir(parents=True, exist_ok=True)
 args.script_output.write_text(script)

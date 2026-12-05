@@ -20,8 +20,8 @@ shutil.rmtree(source)
 shutil.copytree(root/'upstream/openbsd-8.0', source, symlinks=True,
     ignore=shutil.ignore_patterns('CVS'))
 shutil.copytree(root/'port', source, symlinks=True, dirs_exist_ok=True)
-# Reuse the guarded source adaptation that produced the validated native driver.
-shutil.copy2(root/'build/native-llvm/libclangDriver/Clang.cpp',
+# Use the tracked driver overlay, independently of host build artifacts.
+shutil.copy2(root/'port/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp',
     source/'gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp')
 install(stage)
 if args.perl_archive:

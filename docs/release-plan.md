@@ -2916,3 +2916,25 @@ focused run used here without repeating unchanged ABI cases. This covers a
 saved-return-address mismatch, not every possible cookie/register layout.
 Driver integration/default selection, native compiler self-rebuild, and release
 refresh remain outstanding. The native profiling build is still active.
+
+### Tracked compiler driver defaults qualified (2026-12-05)
+
+Moved the existing LoongArch TLS-model adjustment into a tracked Clang.cpp
+source overlay and added OpenBSD LoongArch64 to the driver's return-check
+selection. Existing -fno-ret-protector, -fno-stack-protector and -pg behavior is
+preserved. Other target selection is unchanged. The overlay's upstream file is
+baseline-pinned (64 upstream files now checked). Native compiler/world payloads
+and compiler export verification use this overlay directly instead of taking
+source from a potentially stale host-build artifact. The cross builder copies
+the same overlay into its compilation directory without reapplying adaptations.
+
+Compiled the driver and linked a separate candidate at
+build/compiler-driver-default/clang, SHA256
+540a101b3b0494712a284ccb92ea8cd403c7cef5f2404c0f6994e84fdd4e3d4e.
+The compiler-driver-default KVM run verified driver command selection including
+the three disabling options and Linux LoongArch exclusion. All twelve C ABI,
+twelve C++ unwinding, and six mismatch executions then passed using driver
+defaults, with no explicit internal return-check option. The checker exited
+zero after synced shutdown. The promoted release remains unchanged; native
+compiler/runtime self-rebuilding and subsequent release validation are pending.
+The independent native profiling kernel build remains active.

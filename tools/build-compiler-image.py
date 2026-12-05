@@ -10,7 +10,7 @@ stage = root/'build/compiler-build-test-root'
 if stage.exists(): shutil.rmtree(stage)
 shutil.copytree(root/'build/world-build-test-root', stage, symlinks=True)
 shutil.copytree(root/'port', stage/'usr/src', dirs_exist_ok=True, symlinks=True)
-shutil.copy2(root/'build/native-llvm/libclangDriver/Clang.cpp',
+shutil.copy2(root/'port/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp',
     stage/'usr/src/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp')
 install(stage)
 shutil.copy2(root/'bootstrap/user/compiler-build.sh', stage/'etc/compiler-build.sh')

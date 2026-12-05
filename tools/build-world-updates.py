@@ -56,7 +56,7 @@ if args.perl_archive:
 shutil.copytree(root/'port', payload/'usr/src', dirs_exist_ok=True)
 driver = payload/'usr/src/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp'
 driver.parent.mkdir(parents=True, exist_ok=True)
-shutil.copy2(root/'build/native-llvm/libclangDriver/Clang.cpp', driver)
+shutil.copy2(root/'port/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp', driver)
 # Restore the release Makefile for fresh runs; only skip the clean already
 # completed by this retained image for an explicitly evidenced continuation.
 makefile = (root/'upstream/openbsd-8.0/Makefile').read_text()

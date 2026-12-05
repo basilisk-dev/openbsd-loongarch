@@ -126,7 +126,7 @@ def main():
             if data != source.read_bytes():
                 raise ValueError('saved compiler source differs: ' + target)
             sources[target] = hashlib.sha256(data).hexdigest()
-    driver = ROOT/'build/native-llvm/libclangDriver/Clang.cpp'
+    driver = ROOT/'port/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp'
     target = '/usr/src/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp'
     data = read(target)
     if data != driver.read_bytes():

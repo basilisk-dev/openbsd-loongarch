@@ -166,12 +166,6 @@ for component in components:
     if component == 'libclangDriver':
         original = clang/'lib/Driver/ToolChains/Clang.cpp'
         contents = original.read_text()
-        old = '  Args.AddLastArg(CmdArgs, options::OPT_ftlsmodel_EQ);'
-        new = ('  if (Triple.isOSOpenBSD() && Triple.isLoongArch64() &&\n'
-               '      !Args.hasArg(options::OPT_ftlsmodel_EQ))\n'
-               '    CmdArgs.push_back("-ftls-model=initial-exec");\n' + old)
-        assert contents.count(old) == 1
-        contents = contents.replace(old, new)
         clang_driver_override = dest/'Clang.cpp'
         if not clang_driver_override.exists() or clang_driver_override.read_text() != contents:
             clang_driver_override.write_text(contents)

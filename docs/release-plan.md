@@ -2394,3 +2394,18 @@ repository script to clean before configuration and recheck config.h after
 compilation. Shell syntax and diff checks pass; this does not modify the
 running read-only payload. Inspect both final saved config.h files before
 release staging, including for this initial run.
+
+The dns-integrated run rebuilt and installed both NSD and Unbound, with four
+successful upstream nonblocking probes (the initial and post-clean configure
+passes). It then failed its final configuration check because the build root
+has no /var/nsd/etc/nsd.conf. The harness exited 1 after synced poweroff and
+saved build/world-integrated-dns-result.img. Read-only extraction confirms
+both final config.h files contain /* #undef NONBLOCKING_IS_BROKEN */.
+
+The follow-up script now uses explicit local test configurations rather than
+assuming distribution configuration files were installed by make build. An
+--install-existing mode rechecks retained configuration headers and reinstalls
+previously built programs without repeating compilation. Shell syntax and
+diff checks pass. dns-integrated-verify is running on the retained result,
+with intended output build/world-integrated-dns-verified-result.img. This
+remains pending; the initial failed run is not a successful final DNS gate.

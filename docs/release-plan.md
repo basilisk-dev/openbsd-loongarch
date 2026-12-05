@@ -2597,3 +2597,17 @@ virtio/e1000e/rtl8139 IPv4/IPv6 checks and virtio/vioscsi/AHCI/NVMe/xHCI/EHCI/
 OHCI/UHCI storage audit, write and reboot/read checks. Results remain pending.
 The separate release-integrated-runtime-audio run continues on the fresh
 installation. These are virtual-device checks, not physical driver results.
+
+### Final installation compiler runtime and audio passed (2026-12-05)
+
+release-integrated-runtime-audio exited 0 after C/C++ emulated TLS,
+post-thread-creation dynamic loading, shared/static C++ exceptions and TLS
+isolation, 100 executable-page rewrites and native calls, plus ten normal
+sndiod restart/playback cycles. INTEGRATED_RUNTIME_AUDIO_OK, installed kernel
+relink and synced shutdown passed. Host check-audio-wav.py --repetitions 10
+--allow-unfinalized validated every captured two-second signal at 479 Hz,
+with stereo correlation -1.000000; it analyzed the unfinalized QEMU header
+without modifying the WAV. Evidence:
+build/release-integrated-runtime-audio-test.log and
+build/release-integrated-runtime-audio-validation.log.
+The final-kernel device matrix is still running; its completion is pending.

@@ -17,6 +17,9 @@ mount -u -w /
 # Preserve a synced disk even when the first unsupported build rule fails.
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "WORLD_BUILD_FAILED: status %s\n" "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 6291456
+# Single-user boots do not run rc's loopback setup. Configure probes in
+# nsd and unbound send local UDP traffic to test nonblocking socket behavior.
+/sbin/ifconfig lo0 inet 127.0.0.1 up
 /bin/sh /etc/clang-resource-install.sh
 # Release includes uses Perl before make build reaches Perl's own directory.
 # Check the installed target runtime before native seed builds and cleandir.

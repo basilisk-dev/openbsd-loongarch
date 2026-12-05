@@ -2344,3 +2344,18 @@ symbolic traces, memory-access recovery, sequential/return stepping, breakpoint
 handling, reversible boot configuration, three four-CPU debugger resumes and
 native compilation/execution. The guest synced and powered down. The native
 world build is still live; release staging must wait for its completed result.
+
+### Native world configure loopback follow-up (2026-12-04)
+
+The live integrated world log reports "checking if nonblocking sockets work...
+no" for both nsd and unbound. Their upstream ACX_CHECK_NONBLOCKING_BROKEN
+probe binds and sends UDP to 127.0.0.1. The single-user world-build driver did
+not initialize lo0. Added explicit loopback setup before the build for future
+runs; shell syntax and diff checks pass. This does not change the running
+build's payload. The missing setup is a suspected cause, not yet confirmed
+from the guest config.log.
+
+Before staging this world result, inspect both saved config.log files and
+config.h values, verify loopback and the upstream probe in the guest, and
+reconfigure/rebuild/install affected DNS tools if necessary. Do not accept a
+spurious NONBLOCKING_IS_BROKEN fallback as final release configuration.

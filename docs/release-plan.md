@@ -2493,3 +2493,19 @@ prepared release-integrated-sets-updates.img payload, four KVM CPUs and 8 GiB
 RAM, irqchip off. Expected result: build/release-integrated-sets-result.img;
 log: build/release-integrated-sets-test.log. Archive creation, inventory checks
 and checksums are pending; the canonical release directory is unchanged.
+
+### Integrated native installer direct and EFI boot passed (2026-12-05)
+
+installer-integrated-native-network exited 0 with the new installer kernel:
+menu, LoongArch shell, embedded-root writes, DHCP, authenticated local download
+and 256-KiB payload checksum all passed, followed by clean shutdown.
+
+Built the standard 64-MiB GPT/FAT16/FFS1 medium with native guest tools.
+installer-integrated-native-miniroot exited 0 after filesystem checks and
+loader/kernel readback. Extracted build/installer-integrated-native-miniroot.img
+has SHA256 bc141d345965999a616b024ae86bad19b4384dbbf5d9072c329a4a855ff83020.
+installer-integrated-native-efi-network then exited 0 with EFI FFS loading,
+menu/shell/root writes, DHCP, download checksum and clean shutdown. Both boot
+paths used KVM. These validate installer boot and networking, not installation
+of the refreshed sets. release-integrated-sets is now generating the base
+archive; archive inventory and checksum completion remain pending.

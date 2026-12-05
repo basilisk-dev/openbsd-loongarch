@@ -21,6 +21,30 @@ def load(name):
 
 exporter = load('export-native-compiler')
 importer = load('build-compiler-import')
+# Use actual overlay contents to check source and installed-header provenance.
+source_files = {}
+for subtree in ('gnu', 'libexec/ld.so', 'lib/libm', 'sys/arch/loongarch64/include'):
+    for source in (ROOT.parent/'port'/subtree).rglob('*'):
+        if source.is_file():
+            source_files['/usr/src/' + str(source.relative_to(ROOT.parent/'port'))] = source.read_bytes()
+            if subtree == 'sys/arch/loongarch64/include' and source.suffix == '.h':
+                for directory in ('loongarch64', 'machine'):
+                    source_files['/usr/include/' + directory + '/' + source.name] = source.read_bytes()
+source_hashes = exporter.validate_sources(source_files.__getitem__)
+for target in ('/usr/src/lib/libm/Makefile', '/usr/include/loongarch64/asm.h',
+               '/usr/include/machine/asm.h',
+               '/usr/src/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp'):
+    assert target in source_hashes
+    original = source_files[target]
+    source_files[target] += b'\n/* stale */\n'
+    try:
+        exporter.validate_sources(source_files.__getitem__)
+    except ValueError:
+        pass
+    else:
+        raise AssertionError('accepted mismatched build input: ' + target)
+    source_files[target] = original
+
 good_log = '\n'.join(exporter.MARKERS).encode()
 exporter.validate_log(good_log)
 for marker in exporter.MARKERS:

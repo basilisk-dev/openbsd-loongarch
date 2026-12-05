@@ -44,14 +44,14 @@ cp -Rp /mnt/root/. /
 find /mnt/root/usr/src -type f | while IFS= read -r source; do
     touch "${source#/mnt/root}"
 done
-# Retained compiler roots may only have the bootstrap tar binary, not pax.
-# Install this prerequisite before include/copies replaces installed headers.
-if ! command -v pax >/dev/null 2>&1; then
-    (cd /usr/src/bin/pax && make obj && make NOMAN=yes all && make NOMAN=yes install)
-fi
-command -v pax >/dev/null
-# Runtime assembly must see the same machine headers as the new compiler.
-(cd /usr/src/include && make MAKECONF=/etc/world-mk.conf includes)
+# Install the architecture headers needed by runtime assembly directly.
+# The general includes target also regenerates unrelated library headers and
+# requires world-build prerequisites not present in retained compiler roots.
+install -d -o root -g bin -m 755 /usr/include/loongarch64
+install -c -o root -g bin -m 444 /usr/src/sys/arch/loongarch64/include/*.h /usr/include/loongarch64/
+# Bootstrap roots can have a real machine directory instead of a symlink.
+test -d /usr/include/machine
+install -c -o root -g bin -m 444 /usr/src/sys/arch/loongarch64/include/*.h /usr/include/machine/
 cmp /usr/src/sys/arch/loongarch64/include/asm.h /usr/include/machine/asm.h
 echo COMPILER_MACHINE_HEADERS_OK
 ''' + f'export COMPILER_JOBS={args.jobs}\n' +

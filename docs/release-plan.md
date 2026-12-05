@@ -2987,3 +2987,30 @@ Failure logs and the unchanged input remain. Cleanup records are in
 build/cleanup-failed-compiler-native.json and
 build/cleanup-failed-compiler-native-pax.json. Release notes now distinguish the
 promoted artifact snapshot from subsequent source and test progress.
+
+### Retained-root header layout handled explicitly (2026-12-05)
+
+The full include target proved unsuitable for a retained compiler root: after
+pax succeeded it entered unrelated library header generation that required
+Perl. Replaced that broad step with direct installation of the current
+LoongArch machine headers. A byte comparison then caught that this bootstrap
+root has a separate /usr/include/machine directory rather than an alias to
+/usr/include/loongarch64. Both locations are now refreshed; neither location
+is assumed to be a symlink. No source change was omitted to bypass a compiler
+failure: these attempts stopped during header setup, before LLVM compilation.
+
+compiler-driver-native-machine has passed COMPILER_MACHINE_HEADERS_OK and is
+building native archive-tool prerequisites. It uses the unchanged
+compiler-runtime-libm-recovery-result.img input and
+compiler-driver-native-machine-updates.img media, with four KVM CPUs and 12 GiB
+RAM. Output compiler-driver-native-machine-result.img remains pending, as do
+compiler/runtime qualification and the later clean self-rebuild.
+
+Native compiler export now validates libm overlays, machine-header source and
+both installed header locations in addition to compiler and loader overlays.
+Removed the redundant separate driver comparison, since the driver is now a
+tracked overlay covered by the common source check. Host transfer regressions
+pass and explicitly reject modified libm, driver and either installed asm.h;
+this does not itself qualify a native compiler binary. Shell syntax and upstream
+baseline checks also pass. The last two failed checkpoints were deleted after
+terminal failure and no-open-user checks; logs and cleanup records remain.

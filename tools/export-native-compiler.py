@@ -88,6 +88,28 @@ def validate_binary(name, data):
         raise ValueError('not a LoongArch ELF executable/shared object: ' + name)
 
 
+def validate_sources(read):
+    """Pin source overlays and installed machine headers used by the build."""
+    sources = {}
+    for subtree in ('gnu', 'libexec/ld.so', 'lib/libm',
+                    'sys/arch/loongarch64/include'):
+        for source in sorted((ROOT/'port'/subtree).rglob('*')):
+            if not source.is_file():
+                continue
+            target = '/usr/src/' + str(source.relative_to(ROOT/'port'))
+            data = read(target)
+            if data != source.read_bytes():
+                raise ValueError('saved compiler source differs: ' + target)
+            sources[target] = hashlib.sha256(data).hexdigest()
+            if subtree == 'sys/arch/loongarch64/include' and source.suffix == '.h':
+                for directory in ('loongarch64', 'machine'):
+                    installed = '/usr/include/' + directory + '/' + source.name
+                    if read(installed) != data:
+                        raise ValueError('installed machine header differs: ' + installed)
+                    sources[installed] = sources[target]
+    return sources
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--image', type=Path, required=True)
@@ -116,22 +138,7 @@ def main():
         return subprocess.check_output([
             str(ROOT/'build/host/ffs-cat'), str(image or args.image), path])
 
-    sources = {}
-    for subtree in ('gnu', 'libexec/ld.so'):
-        for source in sorted((ROOT/'port'/subtree).rglob('*')):
-            if not source.is_file():
-                continue
-            target = '/usr/src/' + str(source.relative_to(ROOT/'port'))
-            data = read(target)
-            if data != source.read_bytes():
-                raise ValueError('saved compiler source differs: ' + target)
-            sources[target] = hashlib.sha256(data).hexdigest()
-    driver = ROOT/'port/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp'
-    target = '/usr/src/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp'
-    data = read(target)
-    if data != driver.read_bytes():
-        raise ValueError('saved generated Clang driver differs')
-    sources[target] = hashlib.sha256(data).hexdigest()
+    sources = validate_sources(read)
 
     if args.clean_image:
         for target, digest in sources.items():

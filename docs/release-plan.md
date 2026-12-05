@@ -2580,3 +2580,20 @@ Prepared the current hash-pinned runtime bundle and started
 release-integrated-runtime-audio on the fresh installation with four KVM CPUs,
 8 GiB RAM and HD Audio capture. Native compiler/TLS/C++/cache-sync checks,
 ten sndiod restart/playback cycles, and host WAV validation remain pending.
+
+### Final release device matrix started (2026-12-05)
+
+Prepared build/bsd.release-integrated-device-test from the exported final
+release bsd using llvm-objcopy --strip-debug. Verified identical ELF machine,
+entry point, flags and every PT_LOAD address, size, alignment, flag and byte.
+The compact test copy is 18,915,904 bytes, SHA256
+bcd7eec0d1db64328c20e4130c5e48181a93099ca115353dfbc15dc5d54cd6b0;
+build/release-integrated-device-kernel.json records source/output hashes.
+Created build/release-integrated-device-media.img with the validated native
+loader and the test-only single-user launcher for the small root fixtures.
+
+Started release-integrated-devices with four KVM CPUs and irqchip off:
+virtio/e1000e/rtl8139 IPv4/IPv6 checks and virtio/vioscsi/AHCI/NVMe/xHCI/EHCI/
+OHCI/UHCI storage audit, write and reboot/read checks. Results remain pending.
+The separate release-integrated-runtime-audio run continues on the fresh
+installation. These are virtual-device checks, not physical driver results.

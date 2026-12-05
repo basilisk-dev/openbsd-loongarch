@@ -96,7 +96,8 @@ debugger parity or physical router/desktop readiness.
   matching-kernel gprof report checks;
   native profiling-build validation remains pending. Subsequent opt-in assembly
   return-check primitives also pass PIE/static runtime checks. Initial compiler
-  target lowering is under build/test; driver defaults remain unchanged. Userland profiling has a separate implementation. The upstream LoongArch LLVM backend also lacks target-specific
+  target lowering passes initial O0/O2 leaf/non-leaf execution tests in PIE
+  and static modes; broader qualification and driver integration remain pending. Userland profiling has a separate implementation. The upstream LoongArch LLVM backend also lacks target-specific
   return-protector lowering; assembly macros alone would not close that gap.
   These gaps must not be described as a blanket absence of all profiling. No complete hardening-parity claim is made.
 - External Linux-style initrd handoff is rejected by `memory.c`. The supported

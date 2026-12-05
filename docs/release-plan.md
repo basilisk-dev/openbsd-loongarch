@@ -2831,3 +2831,32 @@ and a relinked candidate compiler still need completion and runtime tests.
 The native profiling build remains live independently; it has reached over
 500 compile commands without a reported error. Neither workstream changes
 the promoted release or qualifies compiler-generated return checks yet.
+
+### Compiler backend rebuilt and initial generated-code execution passed (2026-12-05)
+
+The first backend build failed because existing native TableGen outputs did
+not depend on included instruction-definition files. Added TableGen depfiles,
+loaded them with OpenBSD make, tracked the generator rules, and kept the input
+.td explicit instead of passing every dependency as an input file. The build
+now regenerates stale tables automatically. The regression uses a private
+included .td copy, changes a definition without touching LoongArch.td, and
+verifies the resulting instruction enum changes. All 14 table checks pass.
+
+The resumed backend build exited zero, including all 17 CodeGen objects.
+Linked a separate compiler using the rebuilt target libraries and retained
+frontend/common objects: build/compiler-return-candidate/clang, SHA256
+804f9259ba0dfcb93b03ea76341c297bbfcffd62c7a0cf4df0a8a4db3654782a.
+This is a cross-built candidate, not a completed native compiler self-rebuild.
+
+compiler-return-initial exited zero under four-CPU KVM after explicit
+-Xclang -ret-protector compilation and execution of leaf, stack-array and
+non-leaf functions at O0/O2 in dynamic PIE, static PIE and static non-PIE modes.
+Generated assembly contains cookie accesses and branch/trap checks. Debugger
+checks, native work and synced shutdown also passed. Added the source fixture
+and build-compiler-return-check.py; verified its packaged compiler/workload
+against their source bytes and checked the generated shell syntax.
+
+Remaining compiler gates include broader ABI/register-pressure/unwind and
+mismatch tests, driver integration/default selection, native build/self-rebuild,
+and release integration. The native profiling kernel build is still live;
+the promoted release remains unchanged.

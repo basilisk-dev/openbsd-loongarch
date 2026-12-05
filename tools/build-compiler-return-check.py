@@ -1,0 +1,61 @@
+#!/usr/bin/env python3
+"""Package an isolated candidate compiler and its initial return-check workload."""
+import argparse
+import hashlib
+from pathlib import Path
+import shutil
+import subprocess
+import tempfile
+
+root = Path(__file__).resolve().parent.parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--compiler', type=Path, required=True)
+parser.add_argument('--disk-output', type=Path, required=True)
+parser.add_argument('--script-output', type=Path, required=True)
+args = parser.parse_args()
+paths = [p.resolve() for p in (args.compiler, args.disk_output, args.script_output)]
+if len(set(paths)) != 3 or args.disk_output.exists():
+    parser.error('use distinct paths and a new check disk output')
+with tempfile.TemporaryDirectory(prefix='compiler-return-input-') as directory:
+    stage = Path(directory)
+    shutil.copyfile(args.compiler, stage/'clang')
+    (stage/'clang').chmod(0o755)
+    shutil.copyfile(root/'bootstrap/user/compiler-return-check.c', stage/'check.c')
+    digest = hashlib.sha256((stage/'clang').read_bytes()).hexdigest()
+    size = max(32, ((stage/'clang').stat().st_size + (1 << 20) - 1) // (1 << 20) + 16)
+    subprocess.run(['python3', str(root/'tools/build-root-image.py'),
+                    '--source', str(stage), '--output', str(args.disk_output),
+                    '--size-mib', str(size)], check=True)
+script = '''set -eu
+ulimit -c 0
+work=$(mktemp -d /home/compiler-return.XXXXXXXX)
+trap 'rm -rf "$work"' EXIT
+mkdir -p /mnt/compiler-return
+(cd /dev; sh MAKEDEV sd1)
+mount -r /dev/sd1a /mnt/compiler-return
+candidate=/mnt/compiler-return/clang
+resource=$(cc -print-resource-dir)
+test "$(sha256 -q "$candidate")" = @DIGEST@
+"$candidate" --version
+for optimization in 0 2; do
+    "$candidate" -resource-dir "$resource" -fno-stack-protector -Xclang -ret-protector -O$optimization -S /mnt/compiler-return/check.c -o "$work/check.s"
+    grep -q __retguard_ "$work/check.s"
+    grep -q break "$work/check.s"
+    cat "$work/check.s"
+    for mode in pie static-pie static; do
+        case $mode in
+        pie) flags= ;;
+        static-pie) flags="-static -pie" ;;
+        static) flags="-static -nopie" ;;
+        esac
+        "$candidate" -resource-dir "$resource" -fno-stack-protector -Xclang -ret-protector -O$optimization $flags /mnt/compiler-return/check.c -o "$work/check"
+        "$work/check"
+        echo "COMPILER_RETURN_MODE_OK: O$optimization $mode"
+    done
+done
+umount /mnt/compiler-return
+echo COMPILER_RETURN_INITIAL_OK
+'''.replace('@DIGEST@', digest)
+args.script_output.parent.mkdir(parents=True, exist_ok=True)
+args.script_output.write_text(script)
+print(args.script_output)

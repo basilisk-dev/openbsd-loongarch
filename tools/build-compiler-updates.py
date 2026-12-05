@@ -22,6 +22,7 @@ if stage.exists():
 payload = stage/'root'
 (payload/'etc').mkdir(parents=True)
 shutil.copy2(root/'bootstrap/user/compiler-build.sh', payload/'etc/compiler-build.sh')
+shutil.copy2(root/'bootstrap/user/compiler-source-install.sh', payload/'etc/compiler-source-install.sh')
 shutil.copy2(root/'bootstrap/user/clang-resource-install.sh', payload/'etc/clang-resource-install.sh')
 shutil.copy2(root/'bootstrap/user/rounding-builtin-check.c', payload/'etc/rounding-builtin-check.c')
 for fixture in ('compiler-runtime-build.sh', 'compiler-runtime-install.sh', 'compiler-runtime-check.sh', 'mesa-tls-check.sh',
@@ -39,19 +40,21 @@ shutil.copy2(root/'port/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp', driver)
 (stage/'check.sh').write_text('''#!/bin/sh
 set -eu
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin MAKECONF=/etc/world-mk.conf
-cp -Rp /mnt/root/. /
-# Copying preserved timestamps can otherwise leave newer stale objects in use.
-find /mnt/root/usr/src -type f | while IFS= read -r source; do
-    touch "${source#/mnt/root}"
-done
+/bin/sh /mnt/root/etc/compiler-source-install.sh /mnt/root /
 # Install the architecture headers needed by runtime assembly directly.
 # The general includes target also regenerates unrelated library headers and
 # requires world-build prerequisites not present in retained compiler roots.
 install -d -o root -g bin -m 755 /usr/include/loongarch64
-install -c -o root -g bin -m 444 /usr/src/sys/arch/loongarch64/include/*.h /usr/include/loongarch64/
 # Bootstrap roots can have a real machine directory instead of a symlink.
 test -d /usr/include/machine
-install -c -o root -g bin -m 444 /usr/src/sys/arch/loongarch64/include/*.h /usr/include/machine/
+for directory in /usr/include/loongarch64 /usr/include/machine; do
+    for header in /usr/src/sys/arch/loongarch64/include/*.h; do
+        target=$directory/${header##*/}
+        if ! cmp -s "$header" "$target"; then
+            install -c -o root -g bin -m 444 "$header" "$target"
+        fi
+    done
+done
 cmp /usr/src/sys/arch/loongarch64/include/asm.h /usr/include/machine/asm.h
 echo COMPILER_MACHINE_HEADERS_OK
 ''' + f'export COMPILER_JOBS={args.jobs}\n' +

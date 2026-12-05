@@ -3014,3 +3014,26 @@ pass and explicitly reject modified libm, driver and either installed asm.h;
 this does not itself qualify a native compiler binary. Shell syntax and upstream
 baseline checks also pass. The last two failed checkpoints were deleted after
 terminal failure and no-open-user checks; logs and cleanup records remain.
+
+### Preserve unchanged compiler dependencies during updates (2026-12-05)
+
+The compiler update launcher previously copied and touched every staged source,
+invalidating retained objects even when their inputs were unchanged. Added
+compiler-source-install.sh: it compares file contents and executable status,
+leaves identical files untouched, copies changed/new files and refreshes their
+mtimes, and rejects unsupported payload entries before installation. Machine
+header installation also skips byte-identical installed files. Explicit clean
+self-rebuild still removes all compiler objects as before.
+
+check-compiler-source-install.py passes host regressions for unchanged mtimes,
+changed/new/nested files, executable-mode changes, repeat application, and
+rejection before writes. compiler-source-install-native passed the timestamp,
+content, repeat and rejection cases under four-CPU KVM, followed by synced
+shutdown and checker exit zero. The active compiler-driver-native-machine run
+was not altered or restarted and is still compiling libLLVM without reported
+errors.
+
+Prepared build/compiler-driver-self-incremental-updates.img for the subsequent
+clean self-rebuild/runtime stage and verified its helper bytes against the
+native-tested source. This supersedes the earlier prepared self-update media
+for the next launch; it must still wait for successful first-stage completion.

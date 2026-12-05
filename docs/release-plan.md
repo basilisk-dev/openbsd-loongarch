@@ -2457,3 +2457,19 @@ the embedded assembly script also matches the repository. These payloads
 are prepared inputs, not completed archive or installer-assembly results.
 The running installer build has passed its generator checks and is compiling
 its compact library using native-world prerequisites.
+
+### Integrated native installer utilities passed (2026-12-05)
+
+installer-integrated-native exited 0 with native-world prerequisites,
+generator checks, all selected release utility objects, multicall linking,
+LoongArch64 architecture identification and shell dispatch checks. Synced
+shutdown and the retained-image copy completed. Evidence:
+build/installer-integrated-native-test.log; result:
+build/installer-integrated-native-result.img.
+
+Started installer-integrated-native-assembly from that completed image using
+the prepared native assembly payload, four KVM CPUs, 8192 MiB RAM and irqchip
+off. Expected result: build/installer-integrated-native-assembly-result.img;
+log: build/installer-integrated-native-assembly-test.log. Root filesystem
+assembly, chroot checks and embedded-root round-trip validation are pending.
+This is not yet a fresh-install or refreshed release-set acceptance result.

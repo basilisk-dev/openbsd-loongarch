@@ -2561,3 +2561,22 @@ Result: build/release-integrated-upgraded.img. Started
 release-integrated-upgraded-runtime on that result with the same four-CPU
 KVM runtime checks. Upgraded-system runtime validation remains pending, as
 do remaining exact-artifact desktop/device checks and canonical publication.
+
+### Integrated upgraded runtime and desktop passed (2026-12-05)
+
+release-integrated-upgraded-runtime exited 0 after four-CPU EFI multiuser
+boot, native compiler, PF/CARP/traffic, all three NFS protocol checks,
+kernel-symbol checks and synced shutdown on the upgraded disk.
+
+release-integrated-xorg separately exited 0 on the fresh installation with
+USB_INPUT_OK, GLX_DRAW_OK, X11_INPUT_OK, X11_DRAW_OK and XORG_FRAME_OK.
+The checks verified all server pixels and host scanout at 1280x800, plus
+keyboard press/release, pointer movement and button press/release. Captures:
+build/release-integrated-xorg-kernel.png and
+build/release-integrated-xorg-display.png. This is QEMU framebuffer and
+software GLX coverage, not physical accelerated graphics validation.
+
+Prepared the current hash-pinned runtime bundle and started
+release-integrated-runtime-audio on the fresh installation with four KVM CPUs,
+8 GiB RAM and HD Audio capture. Native compiler/TLS/C++/cache-sync checks,
+ten sndiod restart/playback cycles, and host WAV validation remain pending.

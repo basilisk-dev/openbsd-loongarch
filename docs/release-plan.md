@@ -2664,3 +2664,19 @@ not yet reported. No passing result is inferred from the allocation marker.
 Reverified the 8.0 signing-key-authenticated src, sys and xenocara archives
 with fetch-source.py --component all --verify-only; no source tree was changed.
 The upstream baseline recheck also passed for all 58 overlaid files.
+
+### Obsolete release staging disks removed (2026-12-05)
+
+Reverified all 12 artifacts in both release-expanded-integrated and the new
+release-integrated-candidate trees. Removed the superseded
+release-expanded-manifest-stage-result.img and
+release-expanded-native-sets-result.img after checking active QEMU/Python
+references and confirming current replacement result disks and completed logs.
+Retained both exported release trees, test logs and current build recovery disks.
+The cleanup reclaimed 21,606,817,792 allocated bytes (about 20.1 GiB); host
+free space increased to 445 GiB. Local inventory:
+build/cleanup-obsolete-release-stages.json. No generated artifacts were committed.
+
+The final paging workload has completed its first data-verification pass with
+1,341,583,360 bytes of measured swap use. Its second pass and cleanup are
+still pending; the existing KVM process remains active.

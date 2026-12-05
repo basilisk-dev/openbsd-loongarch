@@ -2368,3 +2368,21 @@ This establishes an address-setup failure in the retained input, rather than
 a demonstrated nonblocking socket defect. The running rebuild's own saved logs
 still need inspection, and a successful probe with loopback configured plus
 rebuilding the affected programs remains required before release staging.
+
+### Integrated world completion and DNS rebuild (2026-12-05)
+
+The world-integrated check exited 0 with WORLD_BUILD_OK, BINARY_TOOLS_OK,
+synced poweroff, and the completed saved build/world-integrated-result.img.
+The native base rebuild is complete. Read-only inspection of this saved image
+confirms both nsd and unbound configure probes failed at bind with "Can't
+assign requested address" and defined NONBLOCKING_IS_BROKEN 1.
+
+Added bootstrap/user/dns-rebuild.sh and check-user.py --require-dns-rebuild.
+The script configures loopback, reruns each upstream Makefile.bsd-wrapper
+configure target, requires the fallback macro to be undefined, cleans and
+rebuilds both tools with the installed native compiler, installs them and
+checks their installed configurations. Shell/Python syntax and diff checks
+pass. Runtime validation is pending in dns-integrated on a private copy of
+the completed world image; its intended saved output is
+build/world-integrated-dns-result.img. Do not stage that output until the
+check exits successfully with synced shutdown and the image copy completes.

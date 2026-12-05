@@ -55,6 +55,7 @@ parser.add_argument('--require-compiler-self-rebuild', action='store_true', help
 parser.add_argument('--require-libc-jump', action='store_true', help='also require native libc FPU jump regressions')
 library_checks = parser.add_mutually_exclusive_group()
 library_checks.add_argument('--require-native-ldso', action='store_true', help='require native loader rebuild and upstream loader regressions')
+library_checks.add_argument('--require-dns-rebuild', action='store_true', help='require native DNS configure and rebuild checks')
 library_checks.add_argument('--require-base-regress', action='store_true', help='require upstream libc and pthread regression suite checks')
 library_checks.add_argument('--require-installer-assembly', action='store_true', help='require native installer filesystem assembly and chroot checks')
 library_checks.add_argument('--require-installer-support', action='store_true', help='require native installer image tools, data and embedding checks')
@@ -131,7 +132,7 @@ if args.log_prefix is not None and not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*
     parser.error('--log-prefix must be a filename prefix without directory separators')
 if args.memory_mib is not None and args.memory_mib < 128:
     parser.error('--memory-mib must be at least 128')
-if (args.require_native_ldso or args.require_base_regress or args.require_installer_assembly or args.require_installer_support or args.require_native_installer or args.require_native_libc or args.require_native_csu or args.require_native_pthread or args.require_native_perl or args.require_native_world or args.require_native_kernel or args.require_native_efi or args.require_native_compiler or args.require_compiler_import or args.require_binary_tools or args.require_release_stage or args.require_release_sets) and not args.library_sources:
+if (args.require_native_ldso or args.require_dns_rebuild or args.require_base_regress or args.require_installer_assembly or args.require_installer_support or args.require_native_installer or args.require_native_libc or args.require_native_csu or args.require_native_pthread or args.require_native_perl or args.require_native_world or args.require_native_kernel or args.require_native_efi or args.require_native_compiler or args.require_compiler_import or args.require_binary_tools or args.require_release_stage or args.require_release_sets) and not args.library_sources:
     parser.error('native build checks require --source-image/--library-sources')
 if args.native_kernel_config != 'BRINGUP' and not args.require_native_kernel:
     parser.error('--native-kernel-config requires --require-native-kernel')
@@ -186,11 +187,11 @@ if args.network_port:
     log_name = 'network'
 if args.entropy:
     log_name = 'entropy' if args.entropy_devices == 1 else 'entropy-many'
-log_prefix = 'compiler-import' if args.require_compiler_import else 'native-ldso' if args.require_native_ldso else 'base-regress' if args.require_base_regress else 'release-sets' if args.require_release_sets else 'release-stage' if args.require_release_stage else 'binary-tools' if args.require_binary_tools else 'installer-assembly' if args.require_installer_assembly else 'installer-support' if args.require_installer_support else 'native-installer' if args.require_native_installer else 'compiler-resumed' if args.require_native_compiler else 'native-efi' if args.require_native_efi else 'native-kernel-relinked' if args.require_native_kernel else 'world-resumed' if args.require_native_world else 'native-perl' if args.require_native_perl else 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
+log_prefix = 'dns-rebuild' if args.require_dns_rebuild else 'compiler-import' if args.require_compiler_import else 'native-ldso' if args.require_native_ldso else 'base-regress' if args.require_base_regress else 'release-sets' if args.require_release_sets else 'release-stage' if args.require_release_stage else 'binary-tools' if args.require_binary_tools else 'installer-assembly' if args.require_installer_assembly else 'installer-support' if args.require_installer_support else 'native-installer' if args.require_native_installer else 'compiler-resumed' if args.require_native_compiler else 'native-efi' if args.require_native_efi else 'native-kernel-relinked' if args.require_native_kernel else 'world-resumed' if args.require_native_world else 'native-perl' if args.require_native_perl else 'native-pthread' if args.require_native_pthread else 'native-libc' if args.require_native_libc else 'native-csu' if args.require_native_csu else log_name
 if args.network_ipv6:
     log_prefix = 'network6'
 log_prefix = args.log_prefix or ('ramdisk' if args.ramdisk_root else log_prefix)
-memory_mib = args.memory_mib or (8192 if args.require_native_ldso or args.require_base_regress or args.require_installer_assembly or args.require_installer_support or args.require_native_installer or args.require_native_compiler or args.require_compiler_import or args.require_binary_tools or args.require_release_stage or args.require_release_sets or args.require_native_world or args.require_native_kernel or log_name in ('compiler-build', 'memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
+memory_mib = args.memory_mib or (8192 if args.require_native_ldso or args.require_dns_rebuild or args.require_base_regress or args.require_installer_assembly or args.require_installer_support or args.require_native_installer or args.require_native_compiler or args.require_compiler_import or args.require_binary_tools or args.require_release_stage or args.require_release_sets or args.require_native_world or args.require_native_kernel or log_name in ('compiler-build', 'memory', 'world-build', 'perl', 'kernel-native') else 1024 if log_name in ('toolchain', 'build-tools', 'native-libraries') else 512)
 interactive = log_name in ('smp', 'gpu', 'compiler-build', 'makedev', 'installboot', 'futex', 'extent', 'newfs', 'vnd', 'tcpdump', 'bpf', 'pty', 'filesystems', 'ipc', 'kernel-native', 'kernel-config', 'perl', 'bootstrap-tools', 'world-build', 'crypto-tools', 'tls', 'crypto', 'memory', 'init', 'network', 'math', 'login', 'dynamic', 'pie', 'pthread', 'entropy', 'entropy-many', 'balloon', 'rtc', 'hid', 'utils', 'kvm', 'archive', 'native-make', 'sdk', 'cxx', 'cxx-shared', 'vector', 'tablegen', 'toolchain', 'build-tools', 'native-libraries') or args.storage_phase is not None
 with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
         tempfile.TemporaryDirectory(prefix="qemu-disk-", dir=root / "build") as disk_tmp:
@@ -441,7 +442,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     gpu_captured = False
     try:
         # Full native libraries compile normal, profiled and PIC variants under TCG.
-        deadline = time.monotonic() + (1800 if args.require_compiler_import else 600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_ldso or args.require_base_regress or args.require_installer_assembly or args.require_installer_support or args.require_native_installer or args.require_native_compiler or args.require_compiler_import or args.require_binary_tools or args.require_release_stage or args.require_release_sets or args.require_native_world or log_name in ('compiler-build', 'world-build')) else 120 if log_name == 'smp' else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 90 if args.network_dhcp else 45 if interactive else 15) + (60 if efi_boot else 0)
+        deadline = time.monotonic() + (1800 if args.require_compiler_import else 600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_ldso or args.require_dns_rebuild or args.require_base_regress or args.require_installer_assembly or args.require_installer_support or args.require_native_installer or args.require_native_compiler or args.require_compiler_import or args.require_binary_tools or args.require_release_stage or args.require_release_sets or args.require_native_world or log_name in ('compiler-build', 'world-build')) else 120 if log_name == 'smp' else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 90 if args.network_dhcp else 45 if interactive else 15) + (60 if efi_boot else 0)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue
@@ -676,6 +677,12 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 for marker in (b'\nNATIVE_LDSO_BUILD_OK\r\n', b'\nNATIVE_LDSO_REGRESS_OK\r\n'):
                     assert marker in output, 'missing native loader verification: ' + repr(marker)
                 assert b'NATIVE_LDSO_FAILED:' not in output, 'native loader build/regression failure'
+            elif args.require_dns_rebuild:
+                for marker in (b'DNS_CONFIGURE_OK: nsd', b'DNS_CONFIGURE_OK: unbound',
+                               b'DNS_INSTALL_OK: nsd', b'DNS_INSTALL_OK: unbound',
+                               b'DNS_REBUILD_OK:'):
+                    assert marker in output, output
+                assert b'DNS_REBUILD_FAILED:' not in output, output
             elif args.require_base_regress:
                 for marker in (b'BASE_REGRESS_SUITE_OK: libc', b'BASE_REGRESS_SUITE_OK: libpthread', b'BASE_REGRESS_OK:'):
                     assert marker in output, output

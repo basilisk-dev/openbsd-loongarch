@@ -2617,3 +2617,11 @@ four KVM CPUs, 8 GiB RAM and the current hash-pinned 20-round SMP workload.
 Its outcome is pending. The final device matrix has completed IPv4/IPv6
 transfers on virtio, e1000e and rtl8139, and storage audit/write/reboot-read
 on virtio and virtio-SCSI; AHCI and subsequent controllers remain in progress.
+
+Started release-integrated-swap-pressure on the separately validated upgraded
+installation with four KVM CPUs and 3 GiB RAM. The current hash-pinned bounded
+paging check verifies data through swap use, then removes its private swap
+file. The fresh installation remains dedicated to the SMP workload; neither
+test shares an active guest disk. Host available RAM was 50 GiB before launch.
+The device matrix has also passed AHCI audit/write/reboot-read; remaining
+controller results and paging/SMP outcomes are pending.

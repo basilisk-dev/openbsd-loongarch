@@ -12,6 +12,21 @@ GENERIC|GENERIC.MP|DRIVERS|DRIVERS.GPU|SERVICES|DEBUGGER)
 RAMDISK) kernel_obj=/usr/obj/kernel-RAMDISK; kernel_output=/bsd.ramdisk.native ;;
 *) echo "Unknown kernel configuration: $kernel_config" >&2; exit 1 ;;
 esac
+kernel_build_config=$kernel_config
+config_profile=
+if test "${2:-}" = --profile; then
+    case $kernel_config in
+    GENERIC|GENERIC.MP) ;;
+    *) echo "Profiling build requires GENERIC or GENERIC.MP" >&2; exit 1 ;;
+    esac
+    config_profile=-p
+    kernel_build_config=$kernel_config.PROF
+    kernel_obj=$kernel_obj.PROF
+    kernel_suffix=$kernel_suffix.prof
+    kernel_output=/bsd.$kernel_suffix.native
+elif test -n "${2:-}"; then
+    echo "Unknown kernel build option: $2" >&2; exit 1
+fi
 mount -u -w /
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "NATIVE_KERNEL_BUILD_FAILED: status %s\n" "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 3145728
@@ -33,7 +48,7 @@ for generated in "$kernel_obj/Makefile" "$kernel_obj/ioconf.c" "$kernel_obj/"*.h
         cp -p "$generated" "$config_previous/"
     fi
 done
-config -s /usr/src/sys -b "$kernel_obj" /usr/src/sys/arch/loongarch64/conf/"$kernel_config"
+config $config_profile -s /usr/src/sys -b "$kernel_obj" /usr/src/sys/arch/loongarch64/conf/"$kernel_config"
 for previous in "$config_previous/"*; do
     test -f "$previous" || continue
     generated="$kernel_obj/${previous##*/}"
@@ -68,10 +83,10 @@ case $kernel_config in
 GENERIC|GENERIC.MP|DRIVERS|DRIVERS.GPU|SERVICES|DEBUGGER)
     # Keep the installed kernel and its future randomized relinks in sync.
     cd /usr/obj/release-kernel
-    tar -czf /kernel.$kernel_suffix.tgz "$kernel_config/Makefile" "$kernel_config/ld.script" \
-        "$kernel_config/makegap.sh" "$kernel_config/"*.o
+    tar -czf /kernel.$kernel_suffix.tgz "$kernel_build_config/Makefile" "$kernel_build_config/ld.script" \
+        "$kernel_build_config/makegap.sh" "$kernel_build_config/"*.o
     test -s /kernel.$kernel_suffix.tgz ;;
 esac
-printf 'NATIVE_KERNEL_CONFIG_OK: %s\n' "$kernel_config"
+printf 'NATIVE_KERNEL_CONFIG_OK: %s\n' "$kernel_build_config"
 sync
 printf 'NATIVE_KERNEL_BUILD_OK: release config, native compiler and BSD make linked %s\n' "$kernel_output"

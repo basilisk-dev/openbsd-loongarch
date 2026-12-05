@@ -24,10 +24,14 @@ parser.add_argument('--log-prefix',default='debugger-kvm')
 parser.add_argument('--timeout',type=int,default=600)
 parser.add_argument('--cpus',type=int,choices=(1,4),default=4)
 parser.add_argument('--boot-config',action='store_true',help='also exercise -c and the boot configuration console')
+parser.add_argument('--check-script',type=Path,help='extra guest shell checks after debugger/native checks, on the private disk copy')
 parser.add_argument('--efi',action='store_true',help='boot installed DDB-enabled kernel through EFI and test symbolic commands')
 parser.add_argument('--efi-loader',type=Path,default=root/'build/efi-loader/BOOTLOONGARCH64.EFI',
                     help='EFI loader artifact to validate, including a native-built loader')
 args=parser.parse_args()
+extra_script=args.check_script.read_text() if args.check_script else ''
+if any(line in ('DDB_SCRIPT_END','DDB_EXTRA_END') for line in extra_script.splitlines()):
+    parser.error('extra script contains a reserved heredoc delimiter')
 if args.efi and not args.efi_loader.is_file():
     parser.error('EFI loader must exist')
 if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
@@ -207,10 +211,14 @@ printf '#include <stdio.h>\n#include <unistd.h>\nint main(void) { if (getpid() <
 cc -Wall -Wextra -Werror /home/ddb-check.c -o /home/ddb-check
 /home/ddb-check
 rm /home/ddb-check /home/ddb-check.c
+@EXTRA_CHECK@
 printf 'DDB_GUEST_OK\n'
 /sbin/halt -p
 '''
             script=script.replace('@CPUS@',str(args.cpus))
+            extra=("cat > /tmp/ddb-extra.sh <<'DDB_EXTRA_END'\n"+
+                   extra_script+"\nDDB_EXTRA_END\n/bin/sh /tmp/ddb-extra.sh") if args.check_script else ''
+            script=script.replace('@EXTRA_CHECK@',extra)
             # Avoid mistaking the script's echoed text for a guest result.
             send("cat > /tmp/ddb-check.sh <<'DDB_SCRIPT_END'\n"+script+"DDB_SCRIPT_END")
             expect(rb'(?:^|[\r\n])# $')

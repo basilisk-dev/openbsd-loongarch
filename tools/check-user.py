@@ -48,6 +48,7 @@ parser.add_argument('--require-high-bars', action='store_true', help='enable hig
 parser.add_argument('--log-prefix', help='independent console/QMP log filename prefix')
 parser.add_argument('--save-image', type=Path, help='preserve the final disk, including on test failure')
 parser.add_argument('--library-sources', '--source-image', dest='library_sources', type=Path, help='read-only source/update disk for native builds')
+parser.add_argument('--native-kernel-profile', action='store_true', help='require a profiling native kernel configuration marker')
 parser.add_argument('--native-kernel-config', choices=('BRINGUP', 'RAMDISK', 'GENERIC', 'GENERIC.MP', 'DRIVERS', 'DRIVERS.GPU', 'SERVICES', 'DEBUGGER'), default='BRINGUP', help='expected configuration for a native kernel build')
 parser.add_argument('--require-perl-export', action='store_true', help='also require a packaged native Perl runtime')
 parser.add_argument('--require-compiler-runtime', action='store_true', help='require native runtime rebuild and TLS/C++/cache qualification')
@@ -134,7 +135,7 @@ if args.memory_mib is not None and args.memory_mib < 128:
     parser.error('--memory-mib must be at least 128')
 if (args.require_native_ldso or args.require_dns_rebuild or args.require_base_regress or args.require_installer_assembly or args.require_installer_support or args.require_native_installer or args.require_native_libc or args.require_native_csu or args.require_native_pthread or args.require_native_perl or args.require_native_world or args.require_native_kernel or args.require_native_efi or args.require_native_compiler or args.require_compiler_import or args.require_binary_tools or args.require_release_stage or args.require_release_sets) and not args.library_sources:
     parser.error('native build checks require --source-image/--library-sources')
-if args.native_kernel_config != 'BRINGUP' and not args.require_native_kernel:
+if (args.native_kernel_config != 'BRINGUP' or args.native_kernel_profile) and not args.require_native_kernel:
     parser.error('--native-kernel-config requires --require-native-kernel')
 if args.require_perl_export and not args.require_native_perl:
     parser.error('--require-perl-export requires --require-native-perl')
@@ -636,7 +637,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
                 assert len(addresses) == 2 and len(set(addresses)) == 2, output
             elif args.require_native_kernel:
                 assert b'NATIVE_KERNEL_BUILD_OK:' in output, output
-                assert ('NATIVE_KERNEL_CONFIG_OK: ' + args.native_kernel_config).encode() in output.replace(b'\r', b'').splitlines(), output
+                assert ('NATIVE_KERNEL_CONFIG_OK: ' + args.native_kernel_config + ('.PROF' if args.native_kernel_profile else '')).encode() in output.replace(b'\r', b'').splitlines(), output
                 assert b'NATIVE_KERNEL_BUILD_FAILED:' not in output, output
             elif args.require_native_efi:
                 assert b'NATIVE_EFI_BUILD_OK:' in output and b'NATIVE_EFI_SYMBOLS_OK:' in output, output

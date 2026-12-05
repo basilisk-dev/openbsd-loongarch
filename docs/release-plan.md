@@ -2737,3 +2737,29 @@ Profiling collection was not enabled in that run. Next gates are enabling
 collection, verifying nonzero call arcs and timer samples, resetting/stopping
 per-CPU data, and native profiling-build validation. The promoted release
 artifacts remain unchanged; full kernel profiling support is not yet qualified.
+
+### Kernel profiling collection validated; native build started (2026-12-05)
+
+Added kernel-profile-check.c and build-kernel-profile-check.py. The guest
+workload verifies profiling is stopped and reset on every CPU, enables it,
+runs four concurrent syscall workloads, stops it, checks valid call-arc PCs
+and nonzero per-CPU call counts/timer samples, dumps with kgmon, then resets
+and verifies zero counters again. check-debugger.py --check-script runs extra
+shell checks after its debugger/native checks on the same private disk copy.
+
+Both kernel-profile-collection and the reproducible kernel-profile-collection-repro
+exited zero with synced shutdown. The latter recorded approximately 183-185
+million calls and 9,377-9,406 timer samples per CPU; every CPU returned to zero
+after reset. This proves collection/control on the cross-built profiled kernel,
+not native-build parity, long-duration profiling or gprof report validation.
+
+Native update, kernel-build and export tools now support separate profiling
+configurations. A source-verified kernel-profile-native-updates.img requests
+GENERIC.MP --profile. Started kernel-profile-native with the current native
+release-stage disk, four KVM CPUs and 8 GiB RAM; its output is
+build/kernel-profile-native-result.img. Compilation and runtime qualification
+of that eventual native output remain pending. The canonical release is unchanged.
+
+The config timestamp regression initially lacked the new config_profile test
+environment variable. Updated the fixture to cover both ordinary and -p
+invocations; unchanged/changed/generated-file and symlink cases pass in both.

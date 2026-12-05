@@ -15,7 +15,10 @@ parser.add_argument('--config', choices=('GENERIC', 'GENERIC.MP', 'DRIVERS', 'DR
 parser.add_argument('--image', type=Path, required=True)
 parser.add_argument('--build-log', type=Path, required=True)
 parser.add_argument('--output', type=Path, help='export directory; defaults to build/<configuration>-export')
+parser.add_argument('--profile', action='store_true', help='export the separately built profiling configuration')
 args = parser.parse_args()
+if args.profile:
+    args.config += '.PROF'
 if args.output is None:
     args.output = root/'build'/(args.config.lower().replace('.', '-')+'-export')
 log = args.build_log.read_bytes()

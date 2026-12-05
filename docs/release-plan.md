@@ -2938,3 +2938,21 @@ defaults, with no explicit internal return-check option. The checker exited
 zero after synced shutdown. The promoted release remains unchanged; native
 compiler/runtime self-rebuilding and subsequent release validation are pending.
 The independent native profiling kernel build remains active.
+
+### Native compiler integration build launched (2026-12-05)
+
+Compiler update media now also carries current LoongArch machine headers and,
+when rebuilding runtimes, the current libm overlay. Its guest setup installs
+source-tree includes and compares installed asm.h with its source before the
+compiler build. This prevents retained compiler disks from using pre-update
+assembly macros with the new compiler. Payload contents and shell syntax were
+verified before launch.
+
+compiler-driver-native is preparing a private copy of
+compiler-runtime-libm-recovery-result.img with compiler-driver-native-updates.img,
+four KVM CPUs and 12 GiB RAM, requiring native compiler and runtime checks.
+Expected output is compiler-driver-native-result.img. This is the first native
+integration stage; clean self-rebuild with its resulting compiler is a separate
+remaining gate. The native profiling build has emitted its success marker and
+shut down; its runner is still saving the result disk, so export and runtime
+qualification must wait for terminal success.

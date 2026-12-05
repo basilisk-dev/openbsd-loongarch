@@ -28,7 +28,10 @@ for fixture in ('compiler-runtime-build.sh', 'compiler-runtime-install.sh', 'com
                 'cxx-dlopen-check.sh', 'cache-sync-check.c'):
     shutil.copy2(root/'bootstrap/user'/fixture, payload/'etc'/fixture)
 shutil.copytree(root/'port/gnu', payload/'usr/src/gnu', symlinks=True)
+shutil.copytree(root/'port/sys/arch/loongarch64/include',
+                payload/'usr/src/sys/arch/loongarch64/include', symlinks=True)
 if args.rebuild_runtime:
+    shutil.copytree(root/'port/lib/libm', payload/'usr/src/lib/libm', symlinks=True)
     shutil.copytree(root/'port/libexec/ld.so', payload/'usr/src/libexec/ld.so', symlinks=True)
 driver = payload/'usr/src/gnu/llvm/clang/lib/Driver/ToolChains/Clang.cpp'
 driver.parent.mkdir(parents=True, exist_ok=True)
@@ -40,6 +43,10 @@ cp -Rp /mnt/root/. /
 find /mnt/root/usr/src -type f | while IFS= read -r source; do
     touch "${source#/mnt/root}"
 done
+# Runtime assembly must see the same machine headers as the new compiler.
+(cd /usr/src/include && make MAKECONF=/etc/world-mk.conf includes)
+cmp /usr/src/sys/arch/loongarch64/include/asm.h /usr/include/machine/asm.h
+echo COMPILER_MACHINE_HEADERS_OK
 ''' + f'export COMPILER_JOBS={args.jobs}\n' +
     ('export COMPILER_REBUILD_RUNTIME=1\n' if args.rebuild_runtime else '') + ('export COMPILER_SELF_REBUILD=1\n' if args.self_rebuild else '') +
     'exec /bin/sh /etc/compiler-build.sh\n')

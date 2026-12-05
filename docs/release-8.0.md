@@ -94,7 +94,9 @@ debugger parity or physical router/desktop readiness.
   A subsequent source change adds kernel profiling entry/build support and
   passes separate four-CPU boot/debugger, profiling collection/reset and
   matching-kernel gprof report checks;
-  native profiling-build validation remains pending. Userland profiling has a separate implementation. The upstream LoongArch LLVM backend also lacks target-specific
+  native profiling-build validation remains pending. Subsequent opt-in assembly
+  return-check primitives also pass PIE/static runtime checks; compiler target
+  lowering remains absent. Userland profiling has a separate implementation. The upstream LoongArch LLVM backend also lacks target-specific
   return-protector lowering; assembly macros alone would not close that gap.
   These gaps must not be described as a blanket absence of all profiling. No complete hardening-parity claim is made.
 - External Linux-style initrd handoff is rejected by `memory.c`. The supported

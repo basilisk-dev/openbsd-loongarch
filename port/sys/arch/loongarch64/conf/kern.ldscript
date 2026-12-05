@@ -23,7 +23,7 @@ SECTIONS
         edata = .;
     } :data
     .openbsd.randomdata : AT(ADDR(.openbsd.randomdata) - KERNEL_OFFSET) {
-        *(.openbsd.randomdata)
+        *(.openbsd.randomdata .openbsd.randomdata.*)
     } :data :randomize
     .bss (NOLOAD) : AT(ADDR(.bss) - KERNEL_OFFSET) {
         . = ALIGN(16);

@@ -2780,3 +2780,29 @@ build/kernel-profile-report-input.img. This extends the cross-built kernel's
 qualification through the installed native gprof reader and symbol lookup.
 The native profiling build remains live in kernel-profile-native; its final
 link, export and equivalent runtime validation are still pending.
+
+### Assembly return-check support validated (2026-12-05)
+
+Implemented the existing RETGUARD setup/check/load/symbol and push/pop hooks
+in the LoongArch assembly header. They use a hidden, weak, aligned per-function
+cookie, PC-relative loads, the incoming return address, an integer temporary,
+and a break on mismatch. The cookie register must differ from t0; CHECK uses
+t0 as scratch. Non-leaf callers preserve the cookie and incoming return address.
+Disabled macros remain empty. The kernel linker script now includes randomdata
+subsections in PT_OPENBSD_RANDOMIZE; a linked fixture verified all four cookie
+words occupy that segment. Upstream sources remain pristine.
+
+Added asm-return-check.c/.S and build-asm-return-check.py. The native guest
+workload verifies loader initialization of a cookie, all eight integer arguments,
+a result across a nested call and signal, saved-cookie restoration, and expected
+SIGTRAP for modified-cookie and modified-return-address cases. The initial run
+passed dynamic PIE but stopped because OpenBSD's compiler rejects -static-pie;
+the corrected fixture uses -static -pie. asm-return-runtime-corrected exited
+zero for dynamic PIE, static PIE and static non-PIE, with debugger/native checks
+and synced shutdown. No mismatch test escaped its child process.
+
+This qualifies the opt-in assembly primitives, not compiler-generated return
+checks or broad adoption throughout hand-written assembly. LLVM LoongArch target
+lowering and its compiler/runtime matrix remain outstanding. The canonical
+release artifacts are unchanged. The separate native profiling build continues
+with its already captured source payload.

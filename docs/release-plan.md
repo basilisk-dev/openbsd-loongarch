@@ -2638,3 +2638,19 @@ disk, with four KVM CPUs, native EFI loader and boot-configuration checks.
 Debugger results remain pending. The separate paging test has allocated
 3,623,878,656 bytes against 3 GiB guest RAM; data-verification completion is
 still pending. USB storage checks continue in the final device matrix.
+
+### Final device matrix and EFI debugger acceptance passed (2026-12-05)
+
+release-integrated-devices exited 0: IPv4/IPv6 payload checks passed on virtio,
+e1000e and rtl8139, and filesystem audit/write/reboot-read passed on all eight
+storage configurations (virtio, virtio-SCSI, AHCI, NVMe, xHCI, EHCI, OHCI, UHCI).
+These use the final release kernel's identical loadable bytes under KVM.
+
+release-integrated-efi-ddb exited 0 with exact installed-kernel symbols,
+boot-configuration checks, DDB entry, memory-fault recovery, stepping,
+breakpoints, three four-CPU resumes, native work and synced shutdown.
+
+Added the accepted bsd.rd and miniroot80.img to the candidate release tree and
+its SHA256 manifest; independently verified all 12 artifacts. The canonical
+release tree is still unchanged. Final paging acceptance remains active on
+the upgraded disk; no completion is claimed for that check yet.

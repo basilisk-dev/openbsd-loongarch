@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Package an isolated candidate compiler and its initial return-check workload."""
+"""Package an isolated candidate compiler and its ABI return-check workload."""
 import argparse
 import hashlib
 from pathlib import Path
@@ -38,23 +38,25 @@ resource=$(cc -print-resource-dir)
 test "$(sha256 -q "$candidate")" = @DIGEST@
 "$candidate" --version
 for optimization in 0 2; do
-    "$candidate" -resource-dir "$resource" -fno-stack-protector -Xclang -ret-protector -O$optimization -S /mnt/compiler-return/check.c -o "$work/check.s"
+  for frame in -fomit-frame-pointer -fno-omit-frame-pointer; do
+    "$candidate" -resource-dir "$resource" -fno-stack-protector -Xclang -ret-protector -O$optimization $frame -S /mnt/compiler-return/check.c -o "$work/check.s"
     grep -q __retguard_ "$work/check.s"
     grep -q break "$work/check.s"
-    cat "$work/check.s"
+    # Keep the generated assembly checks without flooding the console.
     for mode in pie static-pie static; do
         case $mode in
         pie) flags= ;;
         static-pie) flags="-static -pie" ;;
         static) flags="-static -nopie" ;;
         esac
-        "$candidate" -resource-dir "$resource" -fno-stack-protector -Xclang -ret-protector -O$optimization $flags /mnt/compiler-return/check.c -o "$work/check"
+        "$candidate" -resource-dir "$resource" -fno-stack-protector -Xclang -ret-protector -O$optimization $frame $flags /mnt/compiler-return/check.c -o "$work/check"
         "$work/check"
-        echo "COMPILER_RETURN_MODE_OK: O$optimization $mode"
+        echo "COMPILER_RETURN_MODE_OK: O$optimization $frame $mode"
     done
 done
+done
 umount /mnt/compiler-return
-echo COMPILER_RETURN_INITIAL_OK
+echo COMPILER_RETURN_ABI_OK
 '''.replace('@DIGEST@', digest)
 args.script_output.parent.mkdir(parents=True, exist_ok=True)
 args.script_output.write_text(script)

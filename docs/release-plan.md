@@ -2860,3 +2860,22 @@ Remaining compiler gates include broader ABI/register-pressure/unwind and
 mismatch tests, driver integration/default selection, native build/self-rebuild,
 and release integration. The native profiling kernel build is still live;
 the promoted release remains unchanged.
+
+### Broader compiler ABI execution passed (2026-12-05)
+
+Expanded compiler-return-check.c to exercise twelve integer arguments, ten
+floating-point arguments, aggregate argument/return handling, variadic calls,
+dynamic stack allocation, recursion, signals, and setjmp/longjmp. The candidate
+compiler workload now runs O0/O2 with frame pointers enabled/disabled in dynamic
+PIE, static PIE and static non-PIE modes (twelve combinations). Generated
+assembly is checked for cookie references and trap instructions.
+
+The first compiler-return-abi run stopped at compilation because the fixture
+included alloca.h; corrected it to OpenBSD's stdlib.h declaration. The corrected
+compiler-return-abi-corrected run passed all twelve runtime cases, debugger
+checks and shutdown with terminal status zero under four-CPU KVM. The candidate
+compiler hash is unchanged from the initial execution test. These cases extend
+ABI evidence, but do not yet test mismatch traps in compiler-generated code,
+C++ exception unwinding, or qualify a native compiler self-rebuild. Driver
+integration and release refresh remain pending. The independent native
+profiling kernel build remains active.

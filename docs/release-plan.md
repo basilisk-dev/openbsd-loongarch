@@ -2611,3 +2611,9 @@ without modifying the WAV. Evidence:
 build/release-integrated-runtime-audio-test.log and
 build/release-integrated-runtime-audio-validation.log.
 The final-kernel device matrix is still running; its completion is pending.
+
+Started release-integrated-smp-stress on the final fresh installation with
+four KVM CPUs, 8 GiB RAM and the current hash-pinned 20-round SMP workload.
+Its outcome is pending. The final device matrix has completed IPv4/IPv6
+transfers on virtio, e1000e and rtl8139, and storage audit/write/reboot-read
+on virtio and virtio-SCSI; AHCI and subsequent controllers remain in progress.

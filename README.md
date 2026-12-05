@@ -1,20 +1,21 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Current checkpoint (2026-12-04): the rebuilt native world, expanded GENERIC.MP
-kernel, installer and base/Xenocara sets have passed the QEMU release acceptance
-runs. The consolidated local release is `build/release/8.0/loongarch64/`, including
-`miniroot80.img`, `bsd.rd`, eight sets, kernel, EFI loader and SHA256.
-See [the current release evidence and limitations](docs/release-8.0.md).
-This is an unsigned development release; physical hardware remains unvalidated.
-The release images still lack the newer standard kernel facilities. Current
-source now includes upstream's shared GENERIC configuration, bringing those
-facilities and DDB/boot configuration into the normal kernel. Candidate tests
-have passed VLAN/bridge traffic, WireGuard regressions, software RAID, quotas,
-ext2 persistence, and basic FUSE mounting; DDB passed EFI symbols, stepping and
-repeated four-CPU resumes. The integrated GENERIC.MP cross-build and direct-boot
-debugger/boot-configuration tests passed. Native builds, regenerated release
-artifacts and acceptance of those exact artifacts remain in progress; broader
-protocol, workload and physical-hardware validation is still required.
+Current checkpoint (2026-12-05): the integrated native world, GENERIC.MP,
+installer and base/Xenocara release candidate are built. Fresh installation,
+same-version upgrade, EFI multiuser runtime, desktop software rendering/input,
+audio, SMP, debugger and the virtual network/storage device matrix have passed.
+Final paging acceptance is running; its first data-verification pass passed.
+The candidate is `build/release-integrated-candidate/8.0/loongarch64/`.
+`build/release/8.0/loongarch64/` still contains the previous development release
+until candidate acceptance and promotion finish. Both use upstream-style paths
+and include raw `miniroot80.img`, `bsd.rd`, eight sets, kernel, EFI loader and
+SHA256. See [current evidence and limitations](docs/release-8.0.md).
+
+The new candidate includes upstream's shared GENERIC facilities and DDB/boot
+configuration. Integrated tests also passed VLAN/bridge traffic, WireGuard
+regressions, software RAID, quotas, ext2 persistence and basic FUSE mounting.
+This is an unsigned development port. Physical hardware remains unvalidated;
+architecture gaps and broader workload/protocol qualification remain.
 The detailed [release plan](docs/release-plan.md) retains chronological results,
 including failures subsequently fixed. Earlier pending statements below are
 historical, not the current release status.
@@ -1417,33 +1418,32 @@ OpenBSD executable identification and linker integration remain unresolved.
 
 ## Work remaining
 
-The sections preceding this list include historical bring-up results. Native
-compiler/base builds, EFI multiuser boot, a working installer, and development
-release sets now exist; see the current milestone summary at the top.
-Remaining acceptance work includes:
+The bring-up entries elsewhere in this README are historical. The current
+release evidence is maintained in [release-8.0.md](docs/release-8.0.md).
+Native world/kernel/installer builds, SMP, Xenocara software rendering and
+fresh-install/same-version-upgrade acceptance have completed. Remaining work:
 
-1. Run a clean native base-system rebuild and rebuild the release compiler
-   with its own output. Establish repeatable source-to-release builds, then
-   run the relevant upstream ABI, libc, ld.so, pthread and compiler regressions.
-2. Complete SMP support, including CPU startup, scheduler/locking integration,
-   remote TLB shootdowns and concurrent VM mapping/page-fault stress tests.
-3. Implement the remaining architecture debugger/profiling facilities and
-   broaden fault, signal, FPU/vector, process-isolation and hardening tests.
-   Test crash dumps after real panics and on additional storage controllers.
-4. Bring the kernel feature configuration toward normal GENERIC coverage,
-   including currently omitted network/filesystem features and their tests.
-   Validate installed services, DHCP renewal, CARP failover and sustained I/O.
-5. Extend platform and driver support beyond the tested QEMU combinations:
-   firmware/ACPI integration, PCI/USB controllers, networking/Wi-Fi, graphics,
-   physical hardware, interrupt stress, high-address DMA and error recovery.
-6. Port and validate Xenocara and graphics/input integration. A serial-console
-   installation does not establish a working graphical system.
-7. Complete standard release assembly, installer/upgrade coverage, signing,
-   provenance and upstream-style distribution. Validate upgrades and clients
-   against a staged release before public deployment; preserve maintainable
-   source overlays for future upstream releases.
-8. Build and validate third-party packages after OS completion, as requested.
-   Package ABI compatibility and pkg_add delivery require their own tests.
+1. Finish final-candidate paging acceptance and promote the verified artifacts
+   into the canonical local release tree. Preserve provenance and build recovery
+   inputs while removing superseded artifacts.
+2. Close the documented architecture gaps: kernel profiling, compiler and
+   assembly return-protector support, and remaining debugger facilities.
+   Broaden fault, signal, FPU/vector, process-isolation and VM stress coverage;
+   retain existing tests as regression gates when changing architecture code.
+3. Broaden installed-service and sustained-I/O qualification, including CARP
+   failover and crash dumps on additional storage controllers. A successful
+   build or focused test does not establish exhaustive behavior.
+4. Extend validation beyond the defined QEMU device matrix: physical Ethernet,
+   Wi-Fi, USB and graphics, platform firmware/interrupt topology, high-address
+   DMA and error recovery. Preserve documented driver exclusions and distinguish
+   compilation from virtual and physical validation. Accelerated physical GPUs
+   have not been validated.
+5. Keep source-to-release adaptations maintainable across upstream refreshes.
+   Verify each release's signed sources and overlay drift, rebuild and repeat
+   acceptance. The tested same-version upgrade does not establish an 8.1 upgrade.
+6. Prepare signing and public upstream-style distribution after OS readiness.
+   Third-party packages and pkg_add delivery remain deferred as requested;
+   they need separate builds and ABI/client validation.
 
 The release includes LLVM LoongArch sources. Port overlays now add native
 backend selection, source lists, TableGen rules, and LoongArch in the cross-build

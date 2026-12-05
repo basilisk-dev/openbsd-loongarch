@@ -2897,3 +2897,22 @@ installed C++ runtime; it does not replace building that runtime with the
 candidate compiler. Compiler-generated mismatch tests, default driver selection,
 native self-rebuild and release integration remain pending. The separate
 native profiling kernel build remains active.
+
+### Compiler-generated mismatch path passed (2026-12-05)
+
+Added compiler-return-mismatch.c/.S and included them in the candidate compiler
+check builder. The C function has compiler-generated entry/exit checks; a tiny
+assembly helper verifies the saved return address against the compiler builtin,
+then optionally changes that saved address. The unchanged control call must
+return normally, and the changed case runs only in a child that must terminate
+with SIGTRAP. The helper itself contains no trap or return-check instructions.
+The fixture requires frame pointers and documents the saved-ra location used.
+
+compiler-return-mismatch passed all six combinations of O0/O2 and dynamic PIE,
+static PIE, and static non-PIE under four-CPU KVM. The checker exited zero after
+normal debugger checks and synced shutdown. The default compiler check script
+now includes both ABI/C++ and mismatch workloads; --mismatch-only permits the
+focused run used here without repeating unchanged ABI cases. This covers a
+saved-return-address mismatch, not every possible cookie/register layout.
+Driver integration/default selection, native compiler self-rebuild, and release
+refresh remain outstanding. The native profiling build is still active.

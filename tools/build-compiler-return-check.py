@@ -12,6 +12,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--compiler', type=Path, required=True)
 parser.add_argument('--disk-output', type=Path, required=True)
 parser.add_argument('--script-output', type=Path, required=True)
+parser.add_argument('--mismatch-only', action='store_true')
 args = parser.parse_args()
 paths = [p.resolve() for p in (args.compiler, args.disk_output, args.script_output)]
 if len(set(paths)) != 3 or args.disk_output.exists():
@@ -22,6 +23,9 @@ with tempfile.TemporaryDirectory(prefix='compiler-return-input-') as directory:
     (stage/'clang').chmod(0o755)
     shutil.copyfile(root/'bootstrap/user/compiler-return-check.c', stage/'check.c')
     shutil.copyfile(root/'bootstrap/user/compiler-return-check.cc', stage/'check.cc')
+    for suffix in ('c', 'S'):
+        shutil.copyfile(root/f'bootstrap/user/compiler-return-mismatch.{suffix}',
+                        stage/f'mismatch.{suffix}')
     digest = hashlib.sha256((stage/'clang').read_bytes()).hexdigest()
     size = max(32, ((stage/'clang').stat().st_size + (1 << 20) - 1) // (1 << 20) + 16)
     subprocess.run(['python3', str(root/'tools/build-root-image.py'),
@@ -38,7 +42,9 @@ candidate=/mnt/compiler-return/clang
 resource=$(cc -print-resource-dir)
 test "$(sha256 -q "$candidate")" = @DIGEST@
 "$candidate" --version
-for optimization in 0 2; do
+'''
+if not args.mismatch_only:
+    script += '''for optimization in 0 2; do
   for frame in -fomit-frame-pointer -fno-omit-frame-pointer; do
     "$candidate" -resource-dir "$resource" -fno-stack-protector -Xclang -ret-protector -O$optimization $frame -S /mnt/compiler-return/check.c -o "$work/check.s"
     grep -q __retguard_ "$work/check.s"
@@ -60,9 +66,24 @@ for optimization in 0 2; do
     done
 done
 done
-umount /mnt/compiler-return
 echo COMPILER_RETURN_ABI_OK
-'''.replace('@DIGEST@', digest)
+'''
+script += '''for optimization in 0 2; do
+    for mode in pie static-pie static; do
+        case $mode in
+        pie) flags= ;;
+        static-pie) flags="-static -pie" ;;
+        static) flags="-static -nopie" ;;
+        esac
+        "$candidate" -resource-dir "$resource" -fno-stack-protector -Xclang -ret-protector -fno-omit-frame-pointer -O$optimization $flags /mnt/compiler-return/mismatch.c /mnt/compiler-return/mismatch.S -o "$work/mismatch"
+        "$work/mismatch"
+        echo "COMPILER_RETURN_MISMATCH_MODE_OK: O$optimization $mode"
+    done
+done
+umount /mnt/compiler-return
+echo COMPILER_RETURN_CHECKS_OK
+'''
+script = script.replace('@DIGEST@', digest)
 args.script_output.parent.mkdir(parents=True, exist_ok=True)
 args.script_output.write_text(script)
 print(args.script_output)

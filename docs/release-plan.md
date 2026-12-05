@@ -2386,3 +2386,11 @@ pass. Runtime validation is pending in dns-integrated on a private copy of
 the completed world image; its intended saved output is
 build/world-integrated-dns-result.img. Do not stage that output until the
 check exits successfully with synced shutdown and the image copy completes.
+
+The live dns-integrated run reports NSD's nonblocking socket probe as "yes"
+and DNS_CONFIGURE_OK: nsd. Its wrapper clean target subsequently removed
+config.status and caused an unnecessary second configure pass. Reordered the
+repository script to clean before configuration and recheck config.h after
+compilation. Shell syntax and diff checks pass; this does not modify the
+running read-only payload. Inspect both final saved config.h files before
+release staging, including for this initial run.

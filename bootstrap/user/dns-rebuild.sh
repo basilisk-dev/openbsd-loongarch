@@ -8,12 +8,14 @@ ulimit -d 6291456
 /sbin/ifconfig lo0
 for program in nsd unbound; do
     cd /usr/src/usr.sbin/$program
+    # The wrapper clean target removes config.status as well as objects.
+    make -f Makefile.bsd-wrapper clean
     make -f Makefile.bsd-wrapper config
     obj=$(make -f Makefile.bsd-wrapper -V .OBJDIR)
     grep -q '^/\* #undef NONBLOCKING_IS_BROKEN \*/' "$obj/config.h"
     printf 'DNS_CONFIGURE_OK: %s\n' "$program"
-    make -f Makefile.bsd-wrapper clean
     make -f Makefile.bsd-wrapper -j 4 all
+    grep -q '^/\* #undef NONBLOCKING_IS_BROKEN \*/' "$obj/config.h"
     make -f Makefile.bsd-wrapper install
     printf 'DNS_INSTALL_OK: %s\n' "$program"
 done

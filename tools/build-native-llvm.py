@@ -8,13 +8,15 @@ import re
 import shutil
 import shlex
 import subprocess
+from llvm_overlay import prepare
 root = Path(__file__).resolve().parent.parent
 release = root/'upstream/openbsd-8.0'
-llvm = release/'gnu/llvm/llvm'
+llvm_source = prepare(root)
+llvm = llvm_source/'llvm'
 rules = release/'gnu/usr.bin/clang'
 sdk = root/'build/cross-sdk'
-clang = release/'gnu/llvm/clang'
-lld = release/'gnu/llvm/lld'
+clang = llvm_source/'clang'
+lld = llvm_source/'lld'
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--jobs', type=int, default=8)
 parser.add_argument('--backend', action='store_true', help='also build all five LoongArch backend libraries')
@@ -144,7 +146,12 @@ for component in components:
             driver.write_text(contents)
         names.append(driver.name)
     expanded = '\n'.join(line for line in body.splitlines() if not line.lstrip().startswith('#')).replace('\\\n',' ').replace('${.CURDIR}',str(source)).replace('${LLVM_SRCS}',str(llvm)).replace('${LLVM_SRC}',str(llvm)).replace('${CLANG_INCLUDES}', '-I'+str(clang/'include')).replace('${CLANG_SRCS}',str(clang)).replace('${LLD_SRCS}',str(lld))
-    paths = [Path(p).resolve() for line in expanded.splitlines() if line.startswith('.PATH:') for p in line.split(':',1)[1].split()]
+    def source_path(value):
+        path = Path(os.path.normpath(value))
+        if path.is_relative_to(release/'gnu/llvm'):
+            return llvm_source/path.relative_to(release/'gnu/llvm')
+        return path
+    paths = [source_path(p) for line in expanded.splitlines() if line.startswith('.PATH:') for p in line.split(':',1)[1].split()]
     component_flags = ['-I'+str(dest)] if component.startswith(('libclang','liblld','clang')) or component in ('lld', 'libLLVMDlltoolDriver', 'libLLVMLibDriver') else []
     expanded = expanded.replace('${.OBJDIR}', str(dest))
     for line in expanded.splitlines():
@@ -170,7 +177,7 @@ for component in components:
             clang_driver_override.write_text(contents)
     aliases = dict(re.findall(r'^(\w+\.cpp):\n\s+ln -s (\S+) \$@',expanded,re.M))
     def compile(name):
-        path = Path(aliases[name]) if name in aliases else next(p/name for p in [dest,*paths] if (p/name).exists())
+        path = source_path(aliases[name]) if name in aliases else next(p/name for p in [dest,*paths] if (p/name).exists())
         obj = dest/(Path(name).stem+'.o')
         lang = ['-std=c++17'] if name.endswith('.cpp') else ['-x','c']
         deps = obj.with_suffix('.d')

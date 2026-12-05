@@ -29,7 +29,12 @@
     "gnu/lib/libcompiler_rt/Makefile": "600c07c2d5059e44e62be21b8d64557922c161cfbe32dfbc6f293c9133297b05",
     "gnu/llvm/clang/lib/Sema/SemaChecking.cpp": "10b1d3c4a876dc72a62b58821c3d179001287f1a520451f8e6cb41ed493d5a65",
     "gnu/llvm/compiler-rt/lib/builtins/clear_cache.c": "f802e4263d5c1c4d52281d739c032eb7081a7a34c12084b960769b62a7e1fafc",
+    "gnu/llvm/llvm/lib/Target/LoongArch/CMakeLists.txt": "14b90804e466ff59e770e9283e64d8ff77301a667ac603b4e68e5cf6b72dfea6",
+    "gnu/llvm/llvm/lib/Target/LoongArch/LoongArchAsmPrinter.cpp": "552581caf97e133e33d62217c3171a820b9bc2a8b85c2201afd3b01d8e8d47ee",
+    "gnu/llvm/llvm/lib/Target/LoongArch/LoongArchFrameLowering.cpp": "0d1b254e9db74931e249a677e4d49a4d51ce60fd97c428c37f8e6cd22851d8a2",
+    "gnu/llvm/llvm/lib/Target/LoongArch/LoongArchFrameLowering.h": "a76d022597055601978b2bc788a26c552a4e2a13b3ee35be25f911266768447b",
     "gnu/llvm/llvm/lib/Target/LoongArch/LoongArchISelLowering.cpp": "3e4f3a2458e07cf9c8817aa9f13424ae7651eb1350132e3b091e3990091b8dfb",
+    "gnu/llvm/llvm/lib/Target/LoongArch/LoongArchInstrInfo.td": "1b8a5c528d4e3e9ce807b40b700ea10f4420cfd4f972ed19f3de1802d5a87275",
     "gnu/usr.bin/Makefile": "feb28f431e7e4ab1dbd90b9602aedea3017577701bee4ade414a98fbf2782148",
     "gnu/usr.bin/clang/Makefile": "6fd3e95783adeaabc09546ad9bd68cf31591422009515ce19a22ef6c9baa5053",
     "gnu/usr.bin/clang/Makefile.arch": "1166f07bf8229da5038fc348ed46452f6bf4a4117105fcc03da5e56e6e0786ff",
@@ -41,9 +46,11 @@
     "lib/libm/Makefile": "40468eb5e6cc005e4166f3fd2007053284867a2f43b23f5b10d3078593090fba",
     "libexec/ld.so/loader.c": "78420c4de379342d393f58d8c78fe5a762720245cd7820977244e13e5363f2a0",
     "libexec/ld.so/resolve.c": "cfc03107874c0db9c51b93adf733f2ccfebe82ac49fe4f1658c11886286259aa",
+    "sbin/fsck_ext2fs/pass5.c": "9cca0cd3b80d61d3091e5c86e9804252a0a5b6e1c2feec0852236b345f026baf",
     "sbin/newfs_msdos/newfs_msdos.c": "159e12ce69b3b9f7afeccf603cfcc26aa7418576e90030bb9ae1f420d132e4bd",
     "share/mk/bsd.own.mk": "4135e6fe830e6aa28b4a568e339f3afc2c38fb60909eaa98982530675e85db52",
     "sys/Makefile": "1005f2c396555cdef768a4f96a003c5a9048349056412f71f64d342fe96d1d88",
+    "sys/ddb/db_sym.c": "895c1a59cf209230e3ba581dcc82c608b9bb69b19f74f81e95f0bb4e44022c72",
     "sys/dev/ksyms.c": "e652f0b1d9bdedc352b3417f27eb42a41a1550364eaa318830c18843ae5b7bce",
     "sys/dev/pci/azalia.c": "6bfae21cbb60c2f7e2f72fe467803dc5be266b287b9769c8c82bb3b344d193ef",
     "sys/dev/pci/drm/amd/amdgpu/amdgpu_drv.c": "032c185ac01cac0318d7c4484119afacf04670e9d26a85ff6243f5732e38066c",
@@ -59,9 +66,7 @@
     "usr.sbin/gpioctl/Makefile": "959e95db43b0e95c1c81fb83b154de679384b75a1fd779a878d645693a90045e",
     "usr.sbin/installboot/Makefile": "d1cdef27a37a419ba60d632776bf29f0731e63ff23ebe1588838abe232e7d7ef",
     "usr.sbin/installboot/efi_installboot.c": "50a700baf9d6832fd4de3444c912ae1078b930092103dd5e7ca095c750d7b4c4",
-    "usr.sbin/pcidump/Makefile": "0f525e554933d3c438b690feb6ef8c6711dbbad30561743ff50cee94d0420dfb",
-    "sbin/fsck_ext2fs/pass5.c": "9cca0cd3b80d61d3091e5c86e9804252a0a5b6e1c2feec0852236b345f026baf",
-    "sys/ddb/db_sym.c": "895c1a59cf209230e3ba581dcc82c608b9bb69b19f74f81e95f0bb4e44022c72"
+    "usr.sbin/pcidump/Makefile": "0f525e554933d3c438b690feb6ef8c6711dbbad30561743ff50cee94d0420dfb"
   },
   "release": "8.0"
 }

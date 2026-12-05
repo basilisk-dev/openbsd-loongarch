@@ -2806,3 +2806,28 @@ checks or broad adoption throughout hand-written assembly. LLVM LoongArch target
 lowering and its compiler/runtime matrix remain outstanding. The canonical
 release artifacts are unchanged. The separate native profiling build continues
 with its already captured source payload.
+
+### Compiler return-check backend implementation in progress (2026-12-05)
+
+Added initial LoongArch64 ReturnProtectorLowering, frame-lowering integration,
+a size-accounted branch/trap pseudo and assembly-printer expansion. Cookie
+loads use local PC-relative relocations; the selected cookie register excludes
+argument/result, reserved and callee-saved registers, including PreserveMost's
+additional saved temporaries. The common LLVM pass manages cookie spills.
+LoongArch32 does not select this lowering. Driver defaults are unchanged;
+explicit frontend instrumentation and executable/runtime validation are pending.
+
+Added a merged LLVM source view so adapted headers, TableGen files and C++
+sources are consistently visible to host checks and cross builds without
+editing upstream trees. Verified every current LLVM adaptation is selected.
+The five new upstream overlays are baseline-pinned; all 63 checks pass.
+Native source-list selection and all 14 generated table checks pass, retaining
+other architecture selections. C++ syntax compilation passed for the changed
+lowering/frame/printer sources after correcting an iterator type mismatch.
+
+Started build-native-llvm.py --backend --jobs 6, with output in
+build/compiler-return-backend-build.log. Its OpenBSD-targeted backend libraries
+and a relinked candidate compiler still need completion and runtime tests.
+The native profiling build remains live independently; it has reached over
+500 compile commands without a reported error. Neither workstream changes
+the promoted release or qualifies compiler-generated return checks yet.

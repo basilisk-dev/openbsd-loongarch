@@ -18,6 +18,7 @@ SRCS+=	LoongArchAsmPrinter.cpp \
 	LoongArchMergeBaseOffset.cpp \
 	LoongArchOptWInstrs.cpp \
 	LoongArchRegisterInfo.cpp \
+	LoongArchReturnProtectorLowering.cpp \
 	LoongArchSelectionDAGInfo.cpp \
 	LoongArchSubtarget.cpp \
 	LoongArchTargetMachine.cpp \

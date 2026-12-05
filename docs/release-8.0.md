@@ -24,7 +24,7 @@ The upstream source archive signature and src/sys/xenocara archive checksums
 were reverified using the OpenBSD 8.0 release key. Repeat this without downloading
 or extracting with `python3 tools/fetch-source.py --component all --verify-only`.
 Local evidence is
-`build/release-source-reaudit.json`. The 58-file overlay baseline check passed on 2026-12-05.
+`build/release-source-reaudit.json`. The 63-file overlay baseline check passed on 2026-12-05.
 Upstream source trees remain separate from tracked port adaptations.
 
 ## Acceptance evidence
@@ -95,8 +95,8 @@ debugger parity or physical router/desktop readiness.
   passes separate four-CPU boot/debugger, profiling collection/reset and
   matching-kernel gprof report checks;
   native profiling-build validation remains pending. Subsequent opt-in assembly
-  return-check primitives also pass PIE/static runtime checks; compiler target
-  lowering remains absent. Userland profiling has a separate implementation. The upstream LoongArch LLVM backend also lacks target-specific
+  return-check primitives also pass PIE/static runtime checks. Initial compiler
+  target lowering is under build/test; driver defaults remain unchanged. Userland profiling has a separate implementation. The upstream LoongArch LLVM backend also lacks target-specific
   return-protector lowering; assembly macros alone would not close that gap.
   These gaps must not be described as a blanket absence of all profiling. No complete hardening-parity claim is made.
 - External Linux-style initrd handoff is rejected by `memory.c`. The supported

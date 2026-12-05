@@ -7,11 +7,12 @@ import os
 from pathlib import Path
 import re
 import subprocess
+from llvm_overlay import prepare
 
 root = Path(__file__).resolve().parent.parent
 release = root/'upstream/openbsd-8.0'
 port = root/'port/gnu/usr.bin/clang'
-llvm = release/'gnu/llvm/llvm'
+llvm = prepare(root)/'llvm'
 backend = llvm/'lib/Target/LoongArch'
 out = root/'build/compiler-rules'
 out.mkdir(exist_ok=True)

@@ -2625,3 +2625,16 @@ file. The fresh installation remains dedicated to the SMP workload; neither
 test shares an active guest disk. Host available RAM was 50 GiB before launch.
 The device matrix has also passed AHCI audit/write/reboot-read; remaining
 controller results and paging/SMP outcomes are pending.
+
+### Final installation SMP stress passed (2026-12-05)
+
+release-integrated-smp-stress exited 0 after all 20 four-CPU workload rounds,
+native compilation, installed relinking and synced shutdown. Extracted the
+now-inactive installed /bsd for exact-symbol EFI debugger acceptance:
+build/bsd.release-integrated-efi-ddb, SHA256
+0416e98f45057044228c8367335cd0e9292ea7abbd9678c935a550541986d73d.
+Started release-integrated-efi-ddb on a private copy of the fresh installed
+disk, with four KVM CPUs, native EFI loader and boot-configuration checks.
+Debugger results remain pending. The separate paging test has allocated
+3,623,878,656 bytes against 3 GiB guest RAM; data-verification completion is
+still pending. USB storage checks continue in the final device matrix.

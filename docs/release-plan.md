@@ -2359,3 +2359,12 @@ Before staging this world result, inspect both saved config.log files and
 config.h values, verify loopback and the upstream probe in the guest, and
 reconfigure/rebuild/install affected DNS tools if necessary. Do not accept a
 spurious NONBLOCKING_IS_BROKEN fallback as final release configuration.
+
+Read-only extraction from the inactive services-native-result.img (the current
+world build's input) confirms that both previous configure probes compiled
+successfully but exited at bind with "Can't assign requested address". Both
+/usr/obj/usr.sbin/{nsd,unbound}/config.h files define NONBLOCKING_IS_BROKEN 1.
+This establishes an address-setup failure in the retained input, rather than
+a demonstrated nonblocking socket defect. The running rebuild's own saved logs
+still need inspection, and a successful probe with loopback configured plus
+rebuilding the affected programs remains required before release staging.

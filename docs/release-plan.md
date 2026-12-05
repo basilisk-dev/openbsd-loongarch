@@ -2544,3 +2544,20 @@ with four KVM CPUs, 8192 MiB RAM, irqchip off, and required NFS, kernel-symbol
 and filtered-traffic checks in addition to the native-userland checks.
 Runtime acceptance and upgrade testing remain pending. This does not yet
 replace the canonical release directory or validate physical hardware.
+
+### Integrated fresh runtime and upgrade passed (2026-12-05)
+
+release-integrated-fresh-runtime exited 0 after four-CPU EFI multiuser boot,
+native compiler execution, PF/CARP and filtered-traffic checks, NFSv2/UDP,
+NFSv3/UDP and NFSv3/TCP loopback checks, kernel-symbol access and clean
+shutdown. The log records INSTALLED_COMPILER_OK, INSTALLED_PF_TRAFFIC_OK,
+INSTALLED_NFS_OK, INSTALLED_KSYMS_OK and INSTALLED_RELEASE_OK.
+
+release-integrated-upgrade separately exited 0 using a private copy of the
+previously validated build/integrated-installed.img. The normal upgrade path
+installed the refreshed base and all four retained Xenocara sets, completed
+kernel relinking, reported RELEASE_UPGRADE_OK and synced/powered down.
+Result: build/release-integrated-upgraded.img. Started
+release-integrated-upgraded-runtime on that result with the same four-CPU
+KVM runtime checks. Upgraded-system runtime validation remains pending, as
+do remaining exact-artifact desktop/device checks and canonical publication.

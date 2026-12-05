@@ -25,6 +25,7 @@ parser.add_argument('--timeout',type=int,default=600)
 parser.add_argument('--cpus',type=int,choices=(1,4),default=4)
 parser.add_argument('--boot-config',action='store_true',help='also exercise -c and the boot configuration console')
 parser.add_argument('--check-script',type=Path,help='extra guest shell checks after debugger/native checks, on the private disk copy')
+parser.add_argument('--check-disk',type=Path,help='read-only virtio sd1 image for the extra guest checks')
 parser.add_argument('--efi',action='store_true',help='boot installed DDB-enabled kernel through EFI and test symbolic commands')
 parser.add_argument('--efi-loader',type=Path,default=root/'build/efi-loader/BOOTLOONGARCH64.EFI',
                     help='EFI loader artifact to validate, including a native-built loader')
@@ -38,6 +39,8 @@ if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
     parser.error('invalid log prefix')
 if not args.kernel.is_file() or not args.disk.is_file():
     parser.error('kernel and installed disk must exist')
+if args.check_disk and (not args.check_script or not args.check_disk.is_file() or args.check_disk.samefile(args.disk)):
+    parser.error('--check-disk requires --check-script and a separate existing image')
 with open('/dev/kvm','rb+') as device:
     if fcntl.ioctl(device,0xAE00,0)!=12:
         parser.error('unsupported KVM API')
@@ -80,6 +83,9 @@ with tempfile.TemporaryDirectory(prefix='ddb-disk-',dir=root/'build') as directo
     else:
         command+=['-kernel',str(args.kernel.resolve()),'-append',
                   '-sdc' if args.boot_config else '-sd']
+    if args.check_disk:
+        command+=['-drive',f'file={args.check_disk.resolve()},format=raw,if=none,id=checks,readonly=on',
+                  '-device','virtio-blk-pci,drive=checks,addr=3']
     process=subprocess.Popen(command,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     transcript=bytearray()
     pending=bytearray()

@@ -92,7 +92,8 @@ debugger parity or physical router/desktop readiness.
   binding; other platform interrupt topologies are not established by these tests.
 - The promoted release lacks kernel profiling and assembly retguard support.
   A subsequent source change adds kernel profiling entry/build support and
-  passes separate four-CPU boot/debugger and profiling collection/reset checks;
+  passes separate four-CPU boot/debugger, profiling collection/reset and
+  matching-kernel gprof report checks;
   native profiling-build validation remains pending. Userland profiling has a separate implementation. The upstream LoongArch LLVM backend also lacks target-specific
   return-protector lowering; assembly macros alone would not close that gap.
   These gaps must not be described as a blanket absence of all profiling. No complete hardening-parity claim is made.

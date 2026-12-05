@@ -2763,3 +2763,20 @@ of that eventual native output remain pending. The canonical release is unchange
 The config timestamp regression initially lacked the new config_profile test
 environment variable. Updated the fixture to cover both ordinary and -p
 invocations; unchanged/changed/generated-file and symlink cases pass in both.
+
+### Matching-kernel gprof report validation passed (2026-12-05)
+
+build-kernel-profile-check.py now accepts --kernel and --disk-output to package
+the exact profiling kernel in a read-only FFS image. The generated guest
+script checks its SHA256 before running gprof against all per-CPU kgmon dumps,
+and requires the exercised sys_read and sys_getppid symbols in the report.
+check-debugger.py --check-disk attaches this image read-only as a separate
+virtio disk; the installed root remains a private test copy.
+
+kernel-profile-report exited zero with KERNEL_PROFILE_COLLECTION_OK,
+KERNEL_PROFILE_REPORT_OK, a final all-CPU reset-to-zero check and synced
+shutdown. It used build/kernel/GENERIC.MP.PROF/bsd and
+build/kernel-profile-report-input.img. This extends the cross-built kernel's
+qualification through the installed native gprof reader and symbol lookup.
+The native profiling build remains live in kernel-profile-native; its final
+link, export and equivalent runtime validation are still pending.

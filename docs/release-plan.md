@@ -2680,3 +2680,19 @@ build/cleanup-obsolete-release-stages.json. No generated artifacts were committe
 The final paging workload has completed its first data-verification pass with
 1,341,583,360 bytes of measured swap use. Its second pass and cleanup are
 still pending; the existing KVM process remains active.
+
+### Repeatable local release promotion (2026-12-05)
+
+Added tools/promote-release.py for already accepted candidates. It requires
+exactly the twelve expected artifact checksums for the requested version,
+verifies source and old destination, copies and verifies the candidate before
+renaming, preserves the previous directory, and records both manifests.
+Existing backup/record paths and overlapping paths are rejected. Renames are
+restricted to one filesystem. This checks integrity, not runtime acceptance;
+callers must finish candidate qualification before using it.
+
+Disposable fixture validation rejected a corrupt candidate without touching
+the destination, promoted a valid candidate while retaining the old release,
+and rejected a repeated invocation that would overwrite its backup/record.
+The real release has not yet been promoted: final paging remains active after
+its first successful data-verification pass.

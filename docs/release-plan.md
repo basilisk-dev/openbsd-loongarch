@@ -2654,3 +2654,13 @@ Added the accepted bsd.rd and miniroot80.img to the candidate release tree and
 its SHA256 manifest; independently verified all 12 artifacts. The canonical
 release tree is still unchanged. Final paging acceptance remains active on
 the upgraded disk; no completion is claimed for that check yet.
+
+### Final candidate documentation and source recheck (2026-12-05)
+
+Updated release-8.0.md to replace obsolete rebuild-pending statements with
+final candidate acceptance evidence. Canonical promotion remains pending;
+the final paging workload is still live under KVM, with data verification
+not yet reported. No passing result is inferred from the allocation marker.
+Reverified the 8.0 signing-key-authenticated src, sys and xenocara archives
+with fetch-source.py --component all --verify-only; no source tree was changed.
+The upstream baseline recheck also passed for all 58 overlaid files.

@@ -21,6 +21,7 @@ with tempfile.TemporaryDirectory(prefix='compiler-return-input-') as directory:
     shutil.copyfile(args.compiler, stage/'clang')
     (stage/'clang').chmod(0o755)
     shutil.copyfile(root/'bootstrap/user/compiler-return-check.c', stage/'check.c')
+    shutil.copyfile(root/'bootstrap/user/compiler-return-check.cc', stage/'check.cc')
     digest = hashlib.sha256((stage/'clang').read_bytes()).hexdigest()
     size = max(32, ((stage/'clang').stat().st_size + (1 << 20) - 1) // (1 << 20) + 16)
     subprocess.run(['python3', str(root/'tools/build-root-image.py'),
@@ -42,7 +43,9 @@ for optimization in 0 2; do
     "$candidate" -resource-dir "$resource" -fno-stack-protector -Xclang -ret-protector -O$optimization $frame -S /mnt/compiler-return/check.c -o "$work/check.s"
     grep -q __retguard_ "$work/check.s"
     grep -q break "$work/check.s"
-    # Keep the generated assembly checks without flooding the console.
+    "$candidate" --driver-mode=g++ -resource-dir "$resource" -std=c++17 -pthread -fno-stack-protector -Xclang -ret-protector -O$optimization $frame -S /mnt/compiler-return/check.cc -o "$work/check-cxx.s"
+    grep -q __retguard_ "$work/check-cxx.s"
+    grep -q break "$work/check-cxx.s"
     for mode in pie static-pie static; do
         case $mode in
         pie) flags= ;;
@@ -51,6 +54,8 @@ for optimization in 0 2; do
         esac
         "$candidate" -resource-dir "$resource" -fno-stack-protector -Xclang -ret-protector -O$optimization $frame $flags /mnt/compiler-return/check.c -o "$work/check"
         "$work/check"
+        "$candidate" --driver-mode=g++ -resource-dir "$resource" -std=c++17 -pthread -fno-stack-protector -Xclang -ret-protector -O$optimization $frame $flags /mnt/compiler-return/check.cc -o "$work/check-cxx"
+        "$work/check-cxx"
         echo "COMPILER_RETURN_MODE_OK: O$optimization $frame $mode"
     done
 done

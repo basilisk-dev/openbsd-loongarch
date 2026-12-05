@@ -2879,3 +2879,21 @@ ABI evidence, but do not yet test mismatch traps in compiler-generated code,
 C++ exception unwinding, or qualify a native compiler self-rebuild. Driver
 integration and release refresh remain pending. The independent native
 profiling kernel build remains active.
+
+### Candidate compiler C++ unwinding execution passed (2026-12-05)
+
+Added compiler-return-check.cc to the isolated candidate compiler payload. It
+checks destructor cleanup through thirteen recursive frames, catching through
+a polymorphic secondary base class, exception_ptr rethrowing, and repeating
+the workload in a worker thread with independent thread-local counters. The
+candidate compiles the C++ workload with explicit return checks and pthread
+support; generated assembly must contain cookie references and trap code.
+
+compiler-return-cxx completed all twelve C and twelve C++ runtime cases at
+O0/O2, with frame pointers enabled/disabled, and dynamic PIE/static PIE/static
+non-PIE linkage. The four-CPU KVM checker exited zero after debugger checks
+and synced shutdown. This validates the tested exception paths against the
+installed C++ runtime; it does not replace building that runtime with the
+candidate compiler. Compiler-generated mismatch tests, default driver selection,
+native self-rebuild and release integration remain pending. The separate
+native profiling kernel build remains active.

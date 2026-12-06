@@ -3052,3 +3052,21 @@ compiler-driver-self-incremental-updates.img under four-CPU, 12-GiB KVM.
 This stage must remove previous compiler objects, rebuild with the newly built
 compiler and pass runtime validation before export and base integration.
 The clean self-rebuild and refreshed release qualification remain pending.
+
+### Clean compiler self-rebuild passes (2026-12-06)
+
+compiler-driver-self completed with checker exit zero, synced poweroff and
+saved compiler-driver-self-result.img. The clean rebuild used the first-stage
+native compiler and passed COMPILER_SELF_HOST_OK, COMPILER_CLEAN_OK and
+COMPILER_SELF_REBUILD_OK. Rebuilt compiler-rt, libm, C++ libraries and ld.so
+passed TLS, late runtime loading, C++ thread/exception/destructor and executable
+page cache synchronization checks. The TLS relocation rejection diagnostics
+are expected negative cases in mesa-tls-check.sh.
+
+export-native-compiler.py successfully exported 14 artifacts to
+build/compiler-driver-self-export, verifying tracked source overlays and both
+installed machine-header locations. The manifest records artifact and source
+hashes. The exported Clang is now undergoing the driver-default C/C++ ABI and
+mismatch workload in compiler-driver-self-check on a private installed-root
+copy under four-CPU KVM. That qualification, native base import/rebuild and
+refreshed release artifact validation remain pending.

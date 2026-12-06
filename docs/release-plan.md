@@ -3079,3 +3079,19 @@ on a private copy of world-integrated-dns-verified-result.img with four KVM CPUs
 and 8 GiB RAM. Import/runtime/rounding checks and preserved native prerequisite
 hashes must pass before world-driver-self-import-result.img is used for a
 broader base rebuild.
+
+### Qualified compiler imported; full base rebuild started (2026-12-06)
+
+world-driver-self-import exited zero with COMPILER_IMPORT_OK, runtime TLS/C++/
+cache checks, four rounding cases, and unchanged hashes for Perl, m4, lex,
+makeinfo and install-info. The guest synced and powered down, and the runner
+completed saving world-driver-self-import-result.img.
+
+Prepared world-driver-self-updates.img with --native-tools and four build jobs.
+Read-only FFS extraction verified all 318 staged files byte-for-byte and the
+staging tree matches every current port overlay; the hash inventory is in
+build/world-driver-self-preparation.json. Started world-driver-self from the
+qualified import checkpoint under four-CPU, 12-GiB KVM, requiring native world
+checks and saving world-driver-self-result.img only as a candidate until the
+runner succeeds. The full base rebuild and subsequent kernel, installer, sets
+and exact-artifact release testing remain pending.

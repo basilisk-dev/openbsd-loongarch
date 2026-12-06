@@ -3037,3 +3037,18 @@ Prepared build/compiler-driver-self-incremental-updates.img for the subsequent
 clean self-rebuild/runtime stage and verified its helper bytes against the
 native-tested source. This supersedes the earlier prepared self-update media
 for the next launch; it must still wait for successful first-stage completion.
+
+### Updated native compiler and runtimes pass (2026-12-06)
+
+compiler-driver-native-machine completed with checker exit zero, synced guest
+shutdown and saved compiler-driver-native-machine-result.img. QMP records
+11h38m25s between resume and shutdown. The native compiler subtree and rebuilt
+compiler-rt, libm, C++ libraries and loader passed TLS, late C++ runtime loading,
+thread/exception/destructor and executable-page cache synchronization checks.
+The two TLS relocation rejection diagnostics are expected by mesa-tls-check.sh.
+
+Started compiler-driver-self using that saved image and the verified
+compiler-driver-self-incremental-updates.img under four-CPU, 12-GiB KVM.
+This stage must remove previous compiler objects, rebuild with the newly built
+compiler and pass runtime validation before export and base integration.
+The clean self-rebuild and refreshed release qualification remain pending.

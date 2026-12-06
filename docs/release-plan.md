@@ -3070,3 +3070,12 @@ hashes. The exported Clang is now undergoing the driver-default C/C++ ABI and
 mismatch workload in compiler-driver-self-check on a private installed-root
 copy under four-CPU KVM. That qualification, native base import/rebuild and
 refreshed release artifact validation remain pending.
+
+The compiler-driver-self-check runner subsequently exited zero after all 12 C
+and 12 C++ configurations and six mismatch cases passed, with the driver-default
+check, four-CPU debugger resumes and synced shutdown. Prepared the verified
+compiler-driver-self-import-updates.img and started world-driver-self-import
+on a private copy of world-integrated-dns-verified-result.img with four KVM CPUs
+and 8 GiB RAM. Import/runtime/rounding checks and preserved native prerequisite
+hashes must pass before world-driver-self-import-result.img is used for a
+broader base rebuild.

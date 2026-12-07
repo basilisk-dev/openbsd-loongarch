@@ -3166,3 +3166,18 @@ timestamps, newly generated headers and removed headers. Refreshed the pending
 release-stage-driver-self-updates.img and verified all 318 payload files again.
 Native staging, distribution installation and randomized relink checks still
 run; their outcome remains pending.
+
+### Clean RAMDISK build passes (2026-12-07)
+
+ramdisk-driver-self exited zero with the exact RAMDISK configuration marker,
+embedded-root symbols, NATIVE_KERNEL_BUILD_OK and synced poweroff. Exported
+build/bsd.ramdisk.driver-self (19,797,200 bytes), SHA256
+178b35139558bb81ba66127d76ddf7649c47b7c503d1cc9417a17d32ad9073d8.
+The export manifest is build/ramdisk-driver-self-export.json; the kernel still
+requires installer-root assembly and boot validation.
+
+Started installer-driver-self from ramdisk-driver-self-result.img with four
+KVM CPUs and 8 GiB RAM, using native-world prerequisites for 61 utilities.
+Prepared installer-assembly-driver-self-updates.img with the new RAMDISK
+kernel and native tools; its shell syntax and payload readback passed.
+Installer utility completion, assembly and exact-media tests remain pending.

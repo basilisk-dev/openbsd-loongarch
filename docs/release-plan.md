@@ -3191,3 +3191,18 @@ The guest synced and powered down. Started installer-assembly-driver-self
 from that checkpoint under four-CPU, 8-GiB KVM with the verified assembly
 payload and new RAMDISK kernel. Embedded-root round-trip verification, installer
 boot/media tests and refreshed release sets remain pending.
+
+### Refreshed installer assembled and direct boot passed (2026-12-07)
+
+installer-assembly-driver-self exited zero after chroot/device/data checks,
+embedded-root extraction comparison and synced poweroff. Exported
+build/bsd.installer.driver-self (19,797,200 bytes), SHA256
+ea96b53695795fb71feb5d66cb7fe6e7b82053b7bf87ac877851cbb68b4c8c35.
+installer-driver-self-direct-network passed direct KVM boot, installer menu,
+LoongArch shell, root writes, DHCP and the 256-KiB HTTPS transfer checks, then
+shut down cleanly.
+
+Started installer-driver-self-miniroot to construct and read back GPT/FAT16/FFS1
+media containing that exact installer and BOOTLOONGARCH64.driver-self.EFI.
+Media completion/export, EFI installer checks, refreshed sets and actual
+installation/upgrade acceptance remain pending.

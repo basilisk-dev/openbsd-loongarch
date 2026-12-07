@@ -3221,3 +3221,20 @@ installer-driver-self-disk subsequently exited zero after exercising the
 installer disk/boot hooks on a disposable disk and saving
 installer-driver-self-prepared-disk.img. These checks do not substitute for
 fresh installation and upgrade of the refreshed release sets, still pending.
+
+### Clean GENERIC.MP build and export pass (2026-12-07)
+
+kernel-driver-self exited zero with the exact GENERIC.MP configuration marker,
+NATIVE_KERNEL_BUILD_OK and synced poweroff. extract-generic-kernel.py exported
+build/kernel-driver-self-export with 1,671 matching relink objects and a
+SHA256 manifest. The native kernel SHA256 is
+2ff4915241c0df7cf4a4c336c6e99a1c9144311656b8b75ba77b81a399aed870.
+
+Started release-stage-driver-self on the saved kernel checkpoint under
+four-CPU, 12-GiB KVM. Distribution installation, independent randomized relink
+and file-inventory qualification remain pending. Also started
+kernel-driver-self-efi-boot with the refreshed native loader and a compact
+--strip-debug kernel copy, after verifying identical ELF identity, entry,
+flags and every PT_LOAD address, size, alignment, flags and byte. The compact
+copy and source hashes are in build/kernel-driver-self-device-kernel.json.
+Boot completion and exact refreshed release acceptance remain pending.

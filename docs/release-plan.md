@@ -3142,3 +3142,18 @@ private copy of world-driver-self-result.img with two KVM CPUs and 4 GiB RAM,
 alongside the independent kernel build; the host had 47 GiB available before
 launch. Loader build, undefined-symbol audit and saved-checkpoint validation
 remain pending.
+
+### Refreshed native EFI loader built and exported (2026-12-07)
+
+efi-driver-self exited zero after NATIVE_EFI_BUILD_OK, NATIVE_EFI_SYMBOLS_OK,
+synced poweroff and a successful saved checkpoint. check-native-efi.py
+--extract-only validated its LoongArch PE32+ EFI application header and exported
+build/BOOTLOONGARCH64.driver-self.EFI, SHA256
+efa4602a0ae5d4ad8648996134761d619db98b707d453c579c766baf6339f39d.
+Boot validation of this exact loader with the refreshed kernel remains pending.
+
+Started the clean RAMDISK build from efi-driver-self-result.img with four KVM
+CPUs and 8 GiB RAM, using the previously verified private update payload.
+The runner must validate RAMDISK symbols and synced shutdown before saving
+ramdisk-driver-self-result.img. The independent GENERIC.MP build remains in
+progress. Host free disk space after EFI export was 376 GiB.

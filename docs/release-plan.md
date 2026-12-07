@@ -3181,3 +3181,13 @@ KVM CPUs and 8 GiB RAM, using native-world prerequisites for 61 utilities.
 Prepared installer-assembly-driver-self-updates.img with the new RAMDISK
 kernel and native tools; its shell syntax and payload readback passed.
 Installer utility completion, assembly and exact-media tests remain pending.
+
+### Refreshed native installer utilities pass (2026-12-07)
+
+installer-driver-self exited zero and saved its checkpoint after native-world
+library selection, generator checks, all selected utility objects, combined
+executable linking, LoongArch architecture dispatch and shell checks passed.
+The guest synced and powered down. Started installer-assembly-driver-self
+from that checkpoint under four-CPU, 8-GiB KVM with the verified assembly
+payload and new RAMDISK kernel. Embedded-root round-trip verification, installer
+boot/media tests and refreshed release sets remain pending.

@@ -3238,3 +3238,10 @@ kernel-driver-self-efi-boot with the refreshed native loader and a compact
 flags and every PT_LOAD address, size, alignment, flags and byte. The compact
 copy and source hashes are in build/kernel-driver-self-device-kernel.json.
 Boot completion and exact refreshed release acceptance remain pending.
+
+The preliminary kernel-driver-self-efi-boot attempt stopped before QEMU: the
+older gpt-newfs-result.img nested fixture has an ESP mcopy rejects as non-DOS
+media. This is not a kernel boot result. The refreshed installer media already
+passed EFI boot with the new loader. Started kernel-driver-self-direct with
+the verified compact GENERIC.MP, four KVM CPUs and 8 GiB RAM against the small
+userland fixture. Exact refreshed release EFI boot remains required.

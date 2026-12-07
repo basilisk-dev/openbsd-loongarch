@@ -3273,3 +3273,12 @@ retaining the test-only single-user launcher. Readback verified all three
 payloads byte-for-byte; hashes are in kernel-driver-self-device-media.json.
 These checks exercise the newly compiled kernel while final-set acceptance
 remains pending; their completion is not yet established.
+
+### Rebuilt kernel device suite passes (2026-12-07)
+
+kernel-driver-self-devices exited zero. Verified all six IPv4/IPv6 cases for
+virtio, e1000e and rtl8139 plus all 24 filesystem audit/write/reboot-read phases
+for virtio block, virtio SCSI, AHCI, NVMe, xHCI, EHCI, OHCI and UHCI. Each guest
+completed synced poweroff. This validates the exported rebuilt GENERIC.MP
+kernel with its new native loader in four-CPU KVM; physical hardware remains
+unvalidated. Release staging and final installed-set acceptance remain pending.

@@ -3119,3 +3119,9 @@ ramdisk-driver-self-updates.img for a clean RAMDISK kernel rebuild, inserting
 make clean before compilation in its private staged helper. All 178 payload
 files passed byte-for-byte FFS readback. Neither preparation is a completed
 installer/kernel validation; these inputs await the subsequent build stages.
+
+EFI update preparation now accepts --native-tools and --output. Native mode
+preserves the completed world's objcopy instead of installing the bootstrap
+copy. Prepared efi-driver-self-updates.img in that mode; shell syntax and
+byte-for-byte FFS readback of all staged files passed, with no bootstrap
+objcopy payload. Native loader build/runtime validation remains pending.

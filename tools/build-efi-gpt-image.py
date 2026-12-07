@@ -15,7 +15,10 @@ parser.add_argument('--preserve-esp', action='store_true',
     help='retain the source GPT ESP byte-for-byte, including its installed loader')
 parser.add_argument('--kernel', type=Path, default=root/'build/kernel/BRINGUP/bsd')
 parser.add_argument('--ffs-version', type=int, choices=(1, 2), default=1)
-parser.add_argument('--gpt-image', type=Path, default=root/'build/gpt-newfs-result.img')
+inputs = parser.add_mutually_exclusive_group()
+inputs.add_argument('--gpt-image', type=Path, default=root/'build/gpt-newfs-result.img')
+inputs.add_argument('--media-template', type=Path,
+    help='copy an existing GPT disk instead of extracting /nested.img')
 parser.add_argument('--multiuser-crypto', action='store_true',
     help='run filesystem and crypto checks from rc with the default multiuser loader')
 parser.add_argument('--output-dir', type=Path, help='independent fixture directory')
@@ -45,13 +48,19 @@ subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', st
     '--output', str(ffs), '--size-mib', '63', '--ffs-version', str(args.ffs_version)], check=True,
     env=dict(os.environ, OPENBSD_MAKEFS_DEVICE_MANIFEST=str(manifest)))
 image = out/'crypto-test.img'
-if args.preserve_esp:
+if args.media_template and args.media_template.resolve() == image.resolve():
+    parser.error('output must differ from the media template')
+if args.preserve_esp and args.media_template:
+    shutil.copyfile(args.media_template, image)
+elif args.preserve_esp:
     with image.open('wb') as stream:
         subprocess.run([str(root/'build/host/ffs-cat'), str(args.gpt_image),
             '/nested.img'], stdout=stream, check=True)
 else:
     subprocess.run(['python3', str(root/'tools/build-efi-kernel-media.py'),
-        '--image', str(args.gpt_image), '--output', str(image), '--kernel', str(args.kernel), '--loader', str(args.loader)], check=True)
+        *(['--media-template', str(args.media_template)] if args.media_template else
+          ['--image', str(args.gpt_image)]),
+        '--output', str(image), '--kernel', str(args.kernel), '--loader', str(args.loader)], check=True)
 with image.open('r+b') as disk:
     sectors = image.stat().st_size // 512
     disk.seek(512 + 72)

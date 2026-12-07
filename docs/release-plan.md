@@ -3245,3 +3245,19 @@ media. This is not a kernel boot result. The refreshed installer media already
 passed EFI boot with the new loader. Started kernel-driver-self-direct with
 the verified compact GENERIC.MP, four KVM CPUs and 8 GiB RAM against the small
 userland fixture. Exact refreshed release EFI boot remains required.
+
+### Refreshed GENERIC.MP direct and EFI boot pass (2026-12-07)
+
+kernel-driver-self-direct exited zero after four-CPU KVM userland checks and
+synced poweroff. build-efi-gpt-image.py now accepts --media-template, allowing
+the newly installer-prepared GPT disk to replace the obsolete nested fixture.
+The preserved ESP was compared byte-for-byte with the installer-prepared source.
+An initial normal-boot run reached userland and completed its checks, but the
+single-user harness expectation rejected the result; it is not counted as a
+pass. Rebuilt the fixture with --multiuser-crypto and ran the matching checker.
+
+kernel-driver-self-efi-multiuser exited zero with four KVM CPUs and 8 GiB RAM:
+new native loader, FFS2 kernel loading, firmware entropy, automatic root, root
+filesystem audit, static/shared userland checks and synced poweroff. The
+source-equivalent compact kernel is used as recorded above. Release staging
+and acceptance of the exact refreshed installed sets remain pending.

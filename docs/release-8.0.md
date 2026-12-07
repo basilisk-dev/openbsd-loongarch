@@ -1,6 +1,14 @@
 # OpenBSD 8.0 LoongArch64 development release
 
-Status: 2026-12-05. The rebuilt and accepted local development release is
+Rebuild status (2026-12-07): the compiler self-rebuild and qualification, full
+base rebuild and native EFI loader build have passed. Clean GENERIC.MP and
+RAMDISK builds are in progress. Refreshed installer media and sets, followed by
+exact-artifact installation, upgrade and runtime/device validation, remain
+pending. The release path and acceptance evidence below describe the earlier
+checkpoint; they do not establish acceptance of the new rebuild. Follow
+[the release plan](release-plan.md) for the ongoing work.
+
+Available release status: 2026-12-05. The rebuilt and accepted local development release is
 `build/release/8.0/loongarch64/`. The candidate passed final paging acceptance
 and was promoted with all twelve checksums verified. The previous release is
 preserved in `build/release-before-integrated/8.0/loongarch64/`.

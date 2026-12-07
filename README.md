@@ -1,6 +1,15 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Current checkpoint (2026-12-05): the integrated native world, GENERIC.MP,
+Current rebuild status (2026-12-07): the corrected native compiler completed
+its clean self-rebuild and ABI qualification, and the full base rebuild passed.
+The refreshed EFI loader built and was exported; clean GENERIC.MP and RAMDISK
+builds are running. Installer reconstruction, release staging/set generation,
+and installation/runtime/device tests of the refreshed artifacts remain pending.
+The files currently in `build/release/8.0/loongarch64/` are the earlier checkpoint
+below; they do **not** yet contain this completed compiler/base rebuild.
+See the [release plan](docs/release-plan.md) for build evidence and next steps.
+
+Available release checkpoint (2026-12-05): the integrated native world, GENERIC.MP,
 installer and base/Xenocara release candidate are built. Fresh installation,
 same-version upgrade, EFI multiuser runtime, desktop software rendering/input,
 audio, SMP, debugger and the virtual network/storage device matrix have passed.

@@ -3125,3 +3125,12 @@ preserves the completed world's objcopy instead of installing the bootstrap
 copy. Prepared efi-driver-self-updates.img in that mode; shell syntax and
 byte-for-byte FFS readback of all staged files passed, with no bootstrap
 objcopy payload. Native loader build/runtime validation remains pending.
+
+Prepared release-stage-driver-self-updates.img with --native-tools and
+--release-stage --release-kernel-config GENERIC.MP. All 318 payload files
+passed byte-for-byte FFS readback; the entry script and release-stage helper
+passed shell syntax checks. The preparation hash inventory is retained in
+build/release-stage-driver-self-preparation.json. This stage will install
+/release-dest, build and exercise a separate randomized kernel relink archive,
+and check release file manifests before set creation. Execution and release
+qualification remain pending; prepared media alone is not validation.

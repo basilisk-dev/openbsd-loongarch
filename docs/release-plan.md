@@ -3095,3 +3095,19 @@ qualified import checkpoint under four-CPU, 12-GiB KVM, requiring native world
 checks and saving world-driver-self-result.img only as a candidate until the
 runner succeeds. The full base rebuild and subsequent kernel, installer, sets
 and exact-artifact release testing remain pending.
+
+### Full base rebuild passes; clean kernel rebuild started (2026-12-07)
+
+world-driver-self completed with WORLD_BUILD_OK and BINARY_TOOLS_OK, synced
+poweroff and the runner's PASS result. The saved 16-GiB checkpoint is
+build/world-driver-self-result.img. This completes the full native base rebuild
+with the qualified compiler; it does not yet qualify refreshed release sets.
+
+Started kernel-driver-self from that checkpoint under four-CPU, 12-GiB KVM,
+using current GENERIC.MP overlays. Its private update payload inserts make clean
+before the kernel build so every kernel object uses the freshly rebuilt base
+compiler. The run requires native GENERIC.MP validation and will save
+build/kernel-driver-self-result.img, including the kernel relink archive.
+Kernel completion, installer and release set refresh, and exact-artifact
+installation/runtime/device validation remain pending. Host free space was
+394 GiB after the completed base build.

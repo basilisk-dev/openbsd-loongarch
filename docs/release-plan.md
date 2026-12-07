@@ -3111,3 +3111,11 @@ build/kernel-driver-self-result.img, including the kernel relink archive.
 Kernel completion, installer and release set refresh, and exact-artifact
 installation/runtime/device validation remain pending. Host free space was
 394 GiB after the completed base build.
+
+Prepared installer-driver-self-updates.img with native-world prerequisites for
+61 installer utilities. Read-only FFS extraction verified the build script,
+multicall configuration, program inventory and native-world marker. Prepared
+ramdisk-driver-self-updates.img for a clean RAMDISK kernel rebuild, inserting
+make clean before compilation in its private staged helper. All 178 payload
+files passed byte-for-byte FFS readback. Neither preparation is a completed
+installer/kernel validation; these inputs await the subsequent build stages.

@@ -3206,3 +3206,18 @@ Started installer-driver-self-miniroot to construct and read back GPT/FAT16/FFS1
 media containing that exact installer and BOOTLOONGARCH64.driver-self.EFI.
 Media completion/export, EFI installer checks, refreshed sets and actual
 installation/upgrade acceptance remain pending.
+
+### Refreshed EFI installer media checks pass (2026-12-07)
+
+installer-driver-self-miniroot completed native GPT/FAT16/FFS1 construction,
+filesystem checks, kernel/loader readback and synced poweroff. Exported the
+64-MiB build/miniroot80.driver-self.img, SHA256
+5a8c34ba09af59afeb9476e05b30483ba99bf1c8e211f250d1b3d7e058474be0;
+its provenance manifest is build/installer-driver-self-miniroot-export.json.
+
+installer-driver-self-efi-network passed EFI boot, menu/shell/root writes and
+DHCP/download checks with the refreshed native loader and embedded installer.
+installer-driver-self-disk subsequently exited zero after exercising the
+installer disk/boot hooks on a disposable disk and saving
+installer-driver-self-prepared-disk.img. These checks do not substitute for
+fresh installation and upgrade of the refreshed release sets, still pending.

@@ -33,7 +33,24 @@ printf 'RELEASE_DISTRIBUTION_OK: base installed into separate destination\n'
     unset DESTDIR
     kernel_obj=/usr/obj/release-kernel/$kernel_config
     mkdir -p "$kernel_obj"
+    # config rewrites Makefile even when unchanged; all kernel objects depend on it.
+    # Preserve timestamps only for byte-identical generated regular files, so actual
+    # configuration/header changes still invalidate their dependent objects.
+    config_previous=$(mktemp -d /tmp/kernel-config.XXXXXXXX)
+    for generated in "$kernel_obj/Makefile" "$kernel_obj/ioconf.c" "$kernel_obj/"*.h; do
+        if test -f "$generated" && test ! -L "$generated"; then
+            cp -p "$generated" "$config_previous/"
+        fi
+    done
     config -s /usr/src/sys -b "$kernel_obj" /usr/src/sys/arch/loongarch64/conf/"$kernel_config"
+    for previous in "$config_previous/"*; do
+        test -f "$previous" || continue
+        generated="$kernel_obj/${previous##*/}"
+        if test -f "$generated" && test ! -L "$generated" && cmp -s "$previous" "$generated"; then
+            touch -r "$previous" "$generated"
+        fi
+    done
+    rm -rf "$config_previous"
     cd "$kernel_obj"
     make -j 2 bsd
     make -q bsd

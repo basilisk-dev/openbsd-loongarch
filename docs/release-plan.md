@@ -3157,3 +3157,12 @@ CPUs and 8 GiB RAM, using the previously verified private update payload.
 The runner must validate RAMDISK symbols and synced shutdown before saving
 ramdisk-driver-self-result.img. The independent GENERIC.MP build remains in
 progress. Host free disk space after EFI export was 376 GiB.
+
+Release staging now preserves timestamps for byte-identical config outputs,
+matching the native kernel helper. Regenerating an unchanged Makefile no longer
+forces every kernel object to rebuild after the clean qualification build.
+A temporary shell fixture verified unchanged timestamps, changed contents and
+timestamps, newly generated headers and removed headers. Refreshed the pending
+release-stage-driver-self-updates.img and verified all 318 payload files again.
+Native staging, distribution installation and randomized relink checks still
+run; their outcome remains pending.

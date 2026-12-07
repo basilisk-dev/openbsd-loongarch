@@ -22,7 +22,7 @@ if not args.native_tools:
 (stage/'check.sh').write_text('''#!/bin/sh
 set -eu
 PATH=/bin:/sbin:/usr/bin:/usr/sbin
-export PATH MAKECONF=/etc/kernel-mk.conf
+export PATH MAKECONF=@MAKECONF@
 trap 'status=$?; sync; if test "$status" -ne 0; then printf "NATIVE_EFI_FAILED: %s\\n" "$status"; /sbin/halt -p; fi' EXIT
 ulimit -d 3145728
 cp -Rp /mnt/sys/. /usr/src/sys/
@@ -47,6 +47,6 @@ make install
 test -s /usr/mdec/BOOTLOONGARCH64.EFI
 sync
 printf 'NATIVE_EFI_BUILD_OK: BSD make built and installed BOOTLOONGARCH64.EFI\\n'
-''')
+'''.replace('@MAKECONF@', '/etc/world-mk.conf' if args.native_tools else '/etc/kernel-mk.conf'))
 subprocess.run(['python3', str(root/'tools/build-root-image.py'), '--source', str(stage),
     '--output', str(args.output), '--size-mib', '64'], check=True)

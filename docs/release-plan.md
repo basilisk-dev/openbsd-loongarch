@@ -3134,3 +3134,11 @@ build/release-stage-driver-self-preparation.json. This stage will install
 /release-dest, build and exercise a separate randomized kernel relink archive,
 and check release file manifests before set creation. Execution and release
 qualification remain pending; prepared media alone is not validation.
+
+Native EFI mode now also selects /etc/world-mk.conf, matching the completed
+world checkpoint (which has no /etc/kernel-mk.conf). Recreated and verified
+all 68 EFI payload files and shell syntax. Started efi-driver-self from a
+private copy of world-driver-self-result.img with two KVM CPUs and 4 GiB RAM,
+alongside the independent kernel build; the host had 47 GiB available before
+launch. Loader build, undefined-symbol audit and saved-checkpoint validation
+remain pending.

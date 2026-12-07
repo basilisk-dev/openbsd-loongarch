@@ -3261,3 +3261,15 @@ new native loader, FFS2 kernel loading, firmware entropy, automatic root, root
 filesystem audit, static/shared userland checks and synced poweroff. The
 source-equivalent compact kernel is used as recorded above. Release staging
 and acceptance of the exact refreshed installed sets remain pending.
+
+### Rebuilt kernel device checks started (2026-12-07)
+
+While release staging continues, started kernel-driver-self-devices under
+four-CPU KVM with irqchip off: three Ethernet models with IPv4/IPv6, and
+virtio block/SCSI, AHCI, NVMe, xHCI/EHCI/OHCI/UHCI storage audit/write/reboot/read.
+Built kernel-driver-self-device-media.img from the previously qualified device
+media layout, replacing its kernel and loader with the rebuilt versions and
+retaining the test-only single-user launcher. Readback verified all three
+payloads byte-for-byte; hashes are in kernel-driver-self-device-media.json.
+These checks exercise the newly compiled kernel while final-set acceptance
+remains pending; their completion is not yet established.

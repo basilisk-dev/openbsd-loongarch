@@ -32,7 +32,7 @@
 # machine dependent section of installation/upgrade script.
 #
 
-# QEMU virt: GPT/EFI boot; softraid boot is not implemented yet.
+# GPT/EFI boot; softraid boot is not implemented yet.
 MDBOOTSR=n
 # The LoongArch release installs the SMP-capable kernel as bsd, even on one CPU.
 MDKERNEL=GENERIC.MP
@@ -77,10 +77,6 @@ md_prep_fdisk() {
 			;;
 		*) continue ;;
 		esac
-		if [[ $_disk == $ROOTDISK ]] && ! installboot -p $_disk; then
-			echo "Failed to prepare the EFI System partition on $_disk."
-			return 1
-		fi
 		return 0
 	done
 }
@@ -90,8 +86,17 @@ md_prep_disklabel() {
 
 	md_prep_fdisk $_disk || return 1
 	disklabel_autolayout $_disk $_f || return
-	[[ -s $_f ]] && return
-	disklabel -F $_f -E $_disk
+	if [[ ! -s $_f ]]; then
+		disklabel -F $_f -E $_disk || return
+	fi
+	# installboot addresses the ESP by DUID.  A blank disk has no unique
+	# DUID until disklabel writes its label; FAT-only USB media may also
+	# have a zero DUID, making preparation before this point ambiguous.
+	if [[ $_disk == $ROOTDISK ]] && ! installboot -p $_disk; then
+		echo "Failed to prepare the EFI System partition on $_disk."
+		return 1
+	fi
+	return 0
 }
 
 md_congrats() {

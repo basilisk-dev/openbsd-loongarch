@@ -59,7 +59,7 @@ with tempfile.TemporaryDirectory(prefix='usb-installer-') as tmp:
 (cd /dev && sh MAKEDEV sd0)
 test "$(arch -s)" = loongarch64
 mkdir -p /mnt
-mount -t msdos -o ro -s /dev/sd0i /mnt
+mount -t msdos -o ro,-l /dev/sd0i /mnt
 cd /mnt/8.0/loongarch64
 for f in bsd bsd.rd BOOTLOONGARCH64.EFI miniroot80.img base80.tgz comp80.tgz game80.tgz man80.tgz xbase80.tgz xfont80.tgz xserv80.tgz xshare80.tgz; do test -s "$f"; done
 while read -r algorithm name equal expected; do

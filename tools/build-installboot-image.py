@@ -66,14 +66,19 @@ if args.installer_md:
     script = script.replace('vnconfig vnd0 /nested.img', """vnconfig vnd0 /nested.img
 . /etc/install.md
 ROOTDISK=vnd0
+mkdir -p /tmp/i
+disklabel_autolayout() {
+    print -r -- '/ *' | disklabel -wAT- "$1" || return
+    print -r -- 'layout written' > "$2"
+}
 ask() { resp=whole; }
 CSPEED=12345
 md_consoleinfo
 test "$CSPEED" = 115200
 test "$CTTY" = console
 test "$MDBOOTSR" = n""")
-    script = script.replace('if installboot -p -v vnd0; then', 'if md_prep_fdisk vnd0; then')
-    script = script.replace('installboot -p -v vnd0\ninstallboot -v vnd0', """md_prep_fdisk vnd0
+    script = script.replace('if installboot -p -v vnd0; then', 'if md_prep_disklabel vnd0; then')
+    script = script.replace('installboot -p -v vnd0\ninstallboot -v vnd0', """md_prep_disklabel vnd0
 mkdir -p /mnt/usr/mdec
 cp /usr/mdec/BOOTLOONGARCH64.EFI /mnt/usr/mdec/
 md_installboot vnd0

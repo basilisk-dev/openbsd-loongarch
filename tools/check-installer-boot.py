@@ -116,8 +116,12 @@ cat > /tmp/test-ca.pem <<'INSTALLER_TEST_CA_END'
 ls -l /dev/rsd0c /dev/rsd1c
 . /install.md
 ROOTDISK=sd0; ask() { resp=whole; }
-md_prep_fdisk sd0
-print -r -- '/ *' | disklabel -wAT- sd0
+mkdir -p /tmp/i
+disklabel_autolayout() {
+    print -r -- '/ *' | disklabel -wAT- "$1" || return
+    print -r -- 'layout written' > "$2"
+}
+md_prep_disklabel sd0
 newfs -O 2 -m 0 /dev/rsd0a
 mount -t ffs /dev/sd0a /mnt
 print -r -- 'installer target persistence' > /mnt/check

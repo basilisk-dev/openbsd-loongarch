@@ -3990,3 +3990,36 @@ for its runner through pidfd (no polling), requires its PASS result, exports the
 matching kernel/relink objects, builds refreshed sets with the native loader and
 current headers, and extracts only into build/release-acpi-candidate. Final
 installation, relink, combined-image and hardware checks remain outstanding.
+
+### Offline USB installation: disk identifiers and FAT directory names
+
+The new `tools/check-release-install.py --usb-sets --with-xenocara` path boots
+USB mass storage with no guest NIC and installs all eight sets onto a blank
+virtio target. It exposed two issues missed by the earlier miniroot preparation
+and USB checksum tests:
+
+* A blank target and FAT-only USB both have zero OpenBSD DUIDs. Preparing the
+  target ESP before writing its disklabel makes installboot's DUID lookup
+  ambiguous. The LoongArch installer now prepares the ESP after successful
+  automatic or interactive disklabel setup. Formatter errors still propagate.
+* Upstream's FAT short-name mount mode hides `8.0/loongarch64`. The LoongArch
+  runlist now adapts the generated installer to mount FAT with long names and
+  normalizes the set inventory to lowercase (short DOS entries otherwise appear
+  uppercase). Guarded substitutions fail assembly if the upstream patterns
+  change. Downloaded upstream sources remain untouched.
+
+The reviewed ACPI installer reproduced the DUID failure in
+build/usb-installer-reviewed-integration-test.log. Native reassembly with the
+ordering fix passed (build/installer-acpi-duid-runner.log), and the next full
+installation successfully wrote the target label, ESP and FFS filesystems
+before exposing the FAT pathname issue
+(build/usb-installer-duid-integration-test.log). These failures are retained as
+evidence, not reported as complete installation passes. Host ksh checks covered
+automatic/custom layout ordering and propagated layout/formatter failures;
+the guarded VFAT adaptation and generated shell syntax also passed.
+
+Native assembly and a further offline installation with both fixes are queued
+as installer-acpi-usb and usb-installer-longname-integration. This fixture uses
+the previous canonical sets to isolate installer behavior. Final qualification
+still requires the refreshed matching ACPI sets and exact combined USB image.
+No physical USB was written, and no physical-hardware validation is claimed.

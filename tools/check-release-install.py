@@ -23,6 +23,8 @@ root = Path(__file__).resolve().parent.parent
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--upgrade-from', type=Path, help='copy an existing installed disk and exercise the installer upgrade path')
 parser.add_argument('--with-xenocara', action='store_true', help='also require and install all four Xenocara sets')
+parser.add_argument('--usb-sets', action='store_true',
+                    help='boot --media as USB storage and install its local sets without a NIC')
 parser.add_argument('--release', type=Path, default=root/'build/release')
 parser.add_argument('--media', type=Path, default=root/'build/installer-miniroot80.img')
 parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
@@ -44,7 +46,8 @@ for name in files:
     if not (release/name).is_file():
         parser.error('missing release artifact: '+name)
 # Upstream accepts an ls-style index for locally built, unsigned sets.
-(release/'index.txt').write_text(''.join('0 '+name+'\n' for name in files))
+if not args.usb_sets:
+    (release/'index.txt').write_text(''.join('0 '+name+'\n' for name in files))
 class Handler(SimpleHTTPRequestHandler):
     def log_message(self, *_args):
         pass
@@ -52,12 +55,22 @@ with ThreadingHTTPServer(('127.0.0.1', 0), partial(Handler, directory=str(args.r
     thread = threading.Thread(target=server.serve_forever, daemon=True)
     thread.start()
     port = server.server_port
+    network_response = ('Which network interface = done\n' if args.usb_sets else
+                        'Which network interface = vio0\n'
+                        'IPv4 address for vio0 = autoconf\n'
+                        'IPv6 address for vio0 = none\n'
+                        'Which network interface = done\n')
+    sets_response = (f'''Location of sets = disk
+Is the disk partition already mounted = no
+Which disk contains the {mode} media = sd1
+Which sd1 partition has the {mode} sets = i
+Pathname to the sets = 8.0/loongarch64
+''' if args.usb_sets else f'''Location of sets = http
+HTTP Server = http://10.0.2.2:{port}
+Server directory = 8.0/loongarch64
+''')
     response = f'''System hostname = loong-test
-Which network interface = vio0
-IPv4 address for vio0 = autoconf
-IPv6 address for vio0 = none
-Which network interface = done
-DNS domain name = test.invalid
+{network_response}DNS domain name = test.invalid
 Password for root account = LoongArch-Test-Only
 Start sshd(8) by default = yes
 Setup a user = no
@@ -65,10 +78,7 @@ Allow root ssh login = no
 What timezone are you in = UTC
 Which disk is the root disk = sd0
 Use (W)hole disk or (E)dit the GPT = whole
-Location of sets = http
-HTTP Server = http://10.0.2.2:{port}
-Server directory = 8.0/loongarch64
-Use sets found here anyway = yes
+{sets_response}Use sets found here anyway = yes
 Set name(s) = {' '.join(files)}
 Set name(s) = done
 Continue without verification = yes
@@ -88,10 +98,16 @@ Location of sets = done
                '-drive', f'if=pflash,format=raw,file={variables}',
                '-drive', f'if=none,id=target,format=raw,file={args.disk.resolve()}',
                '-device', 'virtio-blk-pci,drive=target,addr=2',
-               '-drive', f'if=none,id=media,format=raw,readonly=on,file={args.media.resolve()}',
-               '-device', 'virtio-blk-pci,drive=media,addr=0x1f,bootindex=1',
-               '-netdev', 'user,id=net0', '-device', 'virtio-net-pci,netdev=net0,addr=3',
-               '-object', 'rng-random,id=rng,filename=/dev/urandom', '-device', 'virtio-rng-pci,rng=rng,addr=0x1e']
+               '-drive', f'if=none,id=media,format=raw,readonly=on,file={args.media.resolve()}']
+    if args.usb_sets:
+        command += ['-device', 'qemu-xhci,id=xhci,addr=6',
+                    '-device', 'usb-storage,drive=media,bus=xhci.0,bootindex=1',
+                    '-nic', 'none']
+    else:
+        command += ['-device', 'virtio-blk-pci,drive=media,addr=0x1f,bootindex=1',
+                    '-netdev', 'user,id=net0', '-device', 'virtio-net-pci,netdev=net0,addr=3']
+    command += ['-object', 'rng-random,id=rng,filename=/dev/urandom',
+                '-device', 'virtio-rng-pci,rng=rng,addr=0x1e']
     log = root/'build'/f'{args.log_prefix}-test.log'
     proc = subprocess.Popen(command, stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
     output = bytearray()
@@ -109,6 +125,8 @@ Location of sets = done
                     break
                 output.extend(data)
                 stream.write(data)
+                if b'Failed to prepare the EFI System partition' in output:
+                    raise RuntimeError('installer could not prepare the target EFI partition')
                 if b'panic:' in output:
                     raise RuntimeError('installer kernel panic')
                 if not menu and b'(I)nstall, (U)pgrade, (A)utoinstall or (S)hell?' in output:
@@ -124,6 +142,8 @@ Location of sets = done
                 raise RuntimeError('missing '+repr(marker))
         if not console_relink_ok(output):
             raise RuntimeError('installer kernel relinking did not complete successfully')
+        if args.usb_sets and (b'umass0' not in output or b'vio0 at' in output):
+            raise RuntimeError('expected USB storage and no network interface')
         for name in files:
             if not re.search(rb'Installing\s+' + re.escape(name.encode()) + rb'\s+100%', output):
                 raise RuntimeError('missing completed set extraction: '+name)

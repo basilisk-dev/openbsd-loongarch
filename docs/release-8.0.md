@@ -93,8 +93,12 @@ debugger parity or physical router/desktop readiness.
   loader and reviewed RAMDISK installer have passed KVM ACPI boot, USB keyboard
   and disk-preparation checks. The corrected installer also completed offline
   USB installation of all eight previous release sets with kernel relinking.
-  Refreshed matching full-kernel/base sets and exact final-image tests are still
-  pending; these intermediate results do not qualify physical boot.
+  The final all-sets ACPI USB subsequently passed installation of matching
+  regenerated sets and installed four-CPU runtime checks, including native
+  compilation, symbols, USB input and 20 SMP workload rounds. This candidate
+  is ready for physical testing; physical boot remains unvalidated. See
+  [the hardware-test guide](physical-acpi-test.md) for the separate candidate
+  paths, checksum and documented platform limits.
 - Physical NICs, Wi-Fi, USB controllers and GPUs have no hardware validation.
   Expanded driver compilation is recorded separately in `driver-coverage.csv`;
   network auditing reports 134 configured attachments and 55 reviewed exclusions.

@@ -1,5 +1,13 @@
 # OpenBSD 8.0 / LoongArch64 port
 
+ACPI hardware-test candidate (2026-12-08):
+`build/install80-loongarch64-acpi-usb.img` is ready for a first physical boot
+attempt. The exact all-sets USB passed KVM offline installation and installed
+four-CPU runtime checks. See the [hardware-test guide](docs/physical-acpi-test.md)
+for the checksum, writing instructions and remaining physical limitations.
+Matching candidate sets are in `build/release-acpi-candidate/8.0/loongarch64/`;
+the canonical release described below remains the previous QEMU-qualified build.
+
 Current release (2026-12-07): the corrected compiler self-rebuild, full native
 base build, EFI loader, GENERIC.MP, RAMDISK, installer and release sets passed.
 The accepted files are in `build/release/8.0/loongarch64/`: raw

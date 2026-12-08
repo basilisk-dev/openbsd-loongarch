@@ -1,13 +1,13 @@
 # LoongArch ACPI hardware-test candidate
 
-Status: the native full kernel and installer builds have passed. Matching sets
-and final-image qualification are in progress. **Do not use the candidate path
-below as a claim that final qualification has passed.** This status will be
-updated after the exact image passes installation and installed-system tests.
+Status (2026-12-08): **ready for a first physical-hardware boot test**. The
+exact all-sets USB image passed KVM ACPI boot, file checksum verification,
+offline installation and installed four-CPU runtime checks. Physical boot on
+the development host and EA Excelsior laptop has not yet been validated.
 
 ## Files and scope
 
-The planned all-sets USB image is `build/install80-loongarch64-acpi-usb.img`.
+The all-sets USB image is `build/install80-loongarch64-acpi-usb.img`.
 Its `.img.json` companion records the image checksum, size and included release
 hashes. The candidate release directory is
 `build/release-acpi-candidate/8.0/loongarch64/`; it contains the kernel, EFI
@@ -21,11 +21,25 @@ interrupt routing. GOP provides the firmware framebuffer console, with a
 firmware-described SPCR serial console where supported. No board addresses or
 CPU inventory from the development host are baked into the platform selection.
 
-KVM evidence currently establishes ACPI installer boot, a graphical installer
-menu, USB keyboard input, GPT/disklabel/ESP preparation, and full offline
-installation with the previous sets. It does not establish physical boot,
-physical DMA, GPU acceleration or laptop power management. Final matching-set
-installation and four-CPU runtime qualification are pending.
+KVM evidence establishes ACPI installer boot, a graphical installer menu,
+USB keyboard input, GPT/disklabel/ESP preparation, and full offline installation
+of the matching regenerated sets. The installed full kernel passed multiuser
+boot, native compilation, symbol checks, USB keyboard/mouse input and 20 rounds
+of four-CPU COW/mapping/FP workloads, followed by clean shutdown. This does not
+establish physical boot, physical DMA, GPU acceleration or laptop power management.
+
+Image size: 2,147,483,648 bytes (2 GiB). SHA256:
+
+```text
+35483f9eab71f9395146cbd6a523ff4027fbc00b6fc2ba4c231c012a77dae9a8
+```
+
+The adjacent `.img.sha256` file is suitable for `sha256sum -c` from `build/`.
+The final evidence manifest is `build/acpi-hardware-test-qualification.json`.
+Principal logs are `build/acpi-final-usb-check-test.log`,
+`build/acpi-final-offline-install-test.log` and
+`build/acpi-final-installed-runtime-test.log`. The release-archive audit also
+checked the exact native EFI loader, matching relink archive and ACPI headers.
 
 ## Write the image after final qualification
 

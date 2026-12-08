@@ -4112,3 +4112,29 @@ setup succeeded on the final installed fixture and does not create persistent
 network configuration. The archive audit separately verified the native EFI
 loader and exact kernel.tgz in base, plus param.h/acpi_boot.h/apmvar.h in comp
 against their source/export hashes (build/acpi-final-archive-audit.json).
+
+### ACPI hardware-test candidate qualification complete
+
+The exact image 35483f9eab71f9395146cbd6a523ff4027fbc00b6fc2ba4c231c012a77dae9a8
+completed the final pipeline. Installed runtime passed native compilation,
+EFI kernel symbols, USB keyboard/mouse input and all 20 four-CPU COW/mapping/FP
+stress rounds, followed by clean shutdown. Evidence:
+build/acpi-final-installed-runtime-{test,runner}.log and
+build/acpi-final-candidate-pipeline.log. The hardware-test guide now marks this
+candidate ready for the user's first physical boot attempt, not physically
+validated or a finished general hardware release.
+
+Final source-level ACPI discovery/topology, PM access-width, PCI IRQ routing
+and GOP mode checks passed, including the captured physical firmware tables:
+build/acpi-final-{table,pm,pci,framebuffer}-check.log. A disposable larger-media
+GPT relocation test preserved the original partition entries and passed
+sgdisk validation (build/acpi-usb-gpt-relocation-test.log). No physical device
+was written. The FAT-only USB's nonfatal GPT/FFS-search diagnostic is documented;
+boot then succeeds through the FAT bsd.elf path in the verified final-image log.
+
+The final artifact/evidence audit is recorded in
+build/acpi-hardware-test-qualification.json, including all twelve release hashes,
+the USB digest, source commit and test-log hashes. The canonical earlier release
+is retained; the new matching layout is build/release-acpi-candidate/8.0/loongarch64.
+Physical boot, device DMA, physical SMP, GPU acceleration, RTC and suspend/resume
+limits remain explicit in docs/physical-acpi-test.md.

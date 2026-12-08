@@ -3594,3 +3594,16 @@ request/completion assertions remain unchanged. Syntax and invalid-argument
 checks passed. Started release-driver-self-rng-default-interval with 490
 seconds against the same final EFI kernel; its result remains pending.
 No shared driver or release kernel changes were made for this fixture fix.
+
+
+### Refreshed SMP stress passed and runtime evidence audited
+
+release-driver-self-smp exited successfully and the sequence started paging
+acceptance on the upgraded disk. Independently verified all twenty numbered
+SMP_STRESS_ROUND_OK lines, INSTALLED_SMP_STRESS_OK for four CPUs and synced
+poweroff. Also independently checked the completed compiler-runtime marker,
+all ten numbered audio cycles, INTEGRATED_RUNTIME_AUDIO_OK, ten host WAV
+validation results and balloon/RTC success markers. None of these guest logs
+contains panic or splassert. Log hashes and per-check evidence are recorded in
+build/release-driver-self-runtime-smp-platform-audit.json. Paging, exact-symbol
+EFI debugger and the default-interval RNG rerun remain pending.

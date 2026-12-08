@@ -3636,3 +3636,17 @@ for exact symbols; GPT and disklabel checks passed. The active test remains
 release-driver-self-efi-ddb with four KVM CPUs, refreshed EFI loader and
 boot-configuration checks. Consult its runner/test logs, not the superseded
 queue log. Debugger and paging results remain pending.
+
+
+### Refreshed exact-symbol EFI debugger acceptance passed
+
+release-driver-self-efi-ddb exited zero on its private disk copy with the
+fresh installation's exact relinked kernel symbols. The harness validated EFI
+symbol handoff, boot configuration, early/triggered C traces, breakpoint,
+single-step/return, invalid-memory recovery and three four-CPU resumes, followed
+by native work and synced poweroff. Independently verified the three numbered
+resume markers, DDB_NATIVE_OK, DDB_GUEST_OK, shutdown and host PASS. Evidence:
+build/release-driver-self-efi-ddb-audit.json and matching test/runner logs.
+Paging has completed its first data-verification pass with 1,341,583,360 swap
+bytes; its second pass, swap removal and clean shutdown remain pending.
+This is bounded debugger acceptance, not a claim of exhaustive DDB parity.

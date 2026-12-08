@@ -6,8 +6,9 @@ The refreshed EFI loader, clean GENERIC.MP, RAMDISK and installer builds have
 passed, as have release staging, manifest auditing and randomized kernel
 relinking. The rebuilt kernel passed EFI boot and virtual Ethernet/storage
 tests. Refreshed set generation, archive inventories and export checksums also
-passed. Exact-set installation, upgrade and installed-system acceptance remain
-pending; older test results do not qualify this new combination.
+passed. Fresh installation, upgrade, both installed-system runtime checks,
+final virtual-device checks and desktop/input acceptance passed. Audio/runtime,
+SMP, paging and debugger acceptance remain pending for this new combination.
 The files currently in `build/release/8.0/loongarch64/` are the earlier checkpoint
 below; they do **not** yet contain this completed compiler/base rebuild.
 See the [release plan](docs/release-plan.md) for build evidence and next steps.

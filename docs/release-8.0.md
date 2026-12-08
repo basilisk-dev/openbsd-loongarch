@@ -6,7 +6,9 @@ have passed. Refreshed installer media passed EFI boot, download and disk setup;
 the rebuilt GENERIC.MP passed EFI and virtual Ethernet/storage checks. Release
 staging passed randomized relinking and the full file-manifest audit. Set
 generation, archive inventories and verified export passed. Exact-artifact
-installation, upgrade and runtime/device validation remain pending. The release path and acceptance evidence below describe the earlier
+fresh installation, upgrade, installed-system runtime, final virtual-device
+and desktop/input checks passed. Audio/runtime, SMP, paging and debugger
+acceptance remain pending. The release path and acceptance evidence below describe the earlier
 checkpoint; they do not establish acceptance of the new rebuild. Follow
 [the release plan](release-plan.md) for the ongoing work.
 

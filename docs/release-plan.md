@@ -3544,3 +3544,18 @@ runner marker and separate guest log confirm that case passed. Audit record:
 build/release-driver-self-devices-audit.json. This qualifies the load-equivalent
 compact copy of the staged release kernel for these virtual devices, not
 physical hardware or arbitrary configurations. No promotion has occurred.
+
+
+### Refreshed installed desktop and input passed
+
+release-driver-self-xorg exited zero on the fresh installation. Verified
+USB_INPUT_OK, GLX_DRAW_OK, X11_INPUT_OK, X11_DRAW_OK and XORG_FRAME_OK as
+complete console lines, plus installed extra-check success and synced shutdown.
+The check compared all 1280x800 X11 pixels and acknowledged host scanout;
+keyboard press/release, pointer movement and button press/release passed.
+PNG captures are release-driver-self-xorg-{kernel,display}.png, with hashes
+and log evidence in build/release-driver-self-xorg-audit.json.
+This validates retained Xenocara with the refreshed base using QEMU framebuffer
+and software GLX; it does not establish physical accelerated AMD graphics.
+The sequence advanced to release-driver-self-runtime for compiler-runtime and
+ten-cycle audio acceptance. SMP, paging and debugger checks remain queued.

@@ -3483,3 +3483,17 @@ which matches tools/fetch-source.py. Together with the cached signed-manifest
 and archive verification above, this confirms that the refreshed candidate
 uses the latest published release and its official source authentication key.
 A later upstream release still requires a new verification and porting cycle.
+
+
+### Refreshed fresh installed runtime passed
+
+release-driver-self-fresh-runtime exited successfully through the queued
+acceptance runner. Verified complete console lines for native compilation,
+PF/CARP and filtered traffic, NFSv2/UDP, NFSv3/UDP, NFSv3/TCP, kernel symbols,
+INSTALLED_RELEASE_OK and synced poweroff. The run used EFI disk boot with
+four KVM CPUs, 8 GiB RAM and irqchip off. Evidence:
+build/release-driver-self-fresh-runtime-{test,runner}.log and the independent
+marker/log-digest record build/release-driver-self-fresh-runtime-audit.json.
+The acceptance chain advanced to release-driver-self-upgrade on a private
+copy of the previous accepted installed disk. Upgrade, desktop/audio,
+SMP/paging, debugger and final device completion remain pending.

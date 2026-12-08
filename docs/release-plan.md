@@ -3437,3 +3437,19 @@ boot-configuration checks. It must exit zero before success is recorded.
 Logs: build/release-driver-self-debugger-sequence.log and
 build/release-driver-self-efi-ddb-runner.log. This test is queued, not passed;
 no release promotion is performed by any queued sequence.
+
+
+### Refreshed release source authentication rechecked
+
+Ran fetch-source.py --component all --verify-only successfully: the cached
+SHA256.sig validates against the pinned OpenBSD 8.0 release key and all three
+archives match its authenticated manifest. No downloads or extraction occurred.
+Archive SHA256 values:
+- src.tar.gz: 9984c74ff875b5ff041e4676a7f3e4e1ead2cc47a284d705eb9f37cbec4fe795
+- sys.tar.gz: 964b1aed7839b86f4e010a0fdd03dcd409e6f569e69fe85f95e5fceb740c2aaf
+- xenocara.tar.gz: 755a5df31871b07681599307c48582a04b8ff12d0f33bd6713227d995d0252c4
+
+check-upstream-baseline.py also passed for all 64 overlaid upstream files.
+No files under build/, downloads/ or upstream/ are tracked by git. This
+confirms the pinned source inputs and overlay baseline, not runtime acceptance
+or the availability of any later upstream release.

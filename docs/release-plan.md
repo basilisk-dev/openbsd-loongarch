@@ -3884,3 +3884,39 @@ controller attachment, and no physical GPU validation. Nonzero interrupt-link
 source indices/alternate link polarities need further handling before claiming
 general ACPI PCI routing coverage. No physical machine is claimed supported
 merely because its firmware tables decode successfully.
+
+### Physical PM widths and ACPI graphics integration follow-up
+
+The first native GENERIC.MP attempt stopped at duplicate AMD/Radeon ACPI
+symbols. LoongArch's machine/param.h did not advertise __HAVE_ACPI, so the DRM
+compatibility headers selected stubs despite config selecting the real ACPI
+objects. Added the architecture capability declaration; both affected objects
+then compiled. A clean full cross GENERIC.MP build also linked successfully.
+That cross kernel predates the subsequent PCI routing-handle change and is
+not a release candidate. A clean native GENERIC.MP rebuild using the reviewed
+sources is now queued/running from the saved failed-build checkpoint.
+
+The initial full installer assembly passed its native filesystem/device/chroot
+checks and clean shutdown; its embedded filesystem is reusable with the next
+RAMDISK kernel. It still needs the latest kernel fixes and exact-media testing.
+
+Additional fixes from physical-platform review:
+- Extended PM register GAS access-size zero now selects the natural register
+  width, instead of incorrectly forcing byte accesses. The nonzero enumeration
+  is decoded correctly; GPE registers remain byte-accessed. Failed PM mappings
+  are not published. No physical register was accessed by these host tests.
+- PCI configuration reads/writes share a tested ECAM/CFG1 address translator.
+- ACPI PCI interrupt-link routing honors the SourceIndex descriptor and carries
+  trigger/polarity flags to interrupt establishment. Missing/disabled links and
+  ambiguous current interrupt assignments fail explicitly.
+
+`tools/check-acpi-pm.py --fadt build/physical-host-firmware/FACP` compiles and
+runs the actual PM mapping function against mocked bus mappings, including the
+captured extended-only FADT, encoded widths, legacy blocks and mapping failure.
+`tools/check-acpi-pci.py` compiles the actual address and interrupt-resource
+decoders and checks bus/register boundaries, both layouts, source indices,
+polarity/trigger modes and invalid interrupt assignments. Both pass. Register
+semantics reference: https://uefi.org/specs/ACPI/6.6/05_ACPI_Software_Programming_Model.html
+
+Physical boot, final image assembly and exact-artifact runtime checks remain
+pending. The canonical release is unchanged.

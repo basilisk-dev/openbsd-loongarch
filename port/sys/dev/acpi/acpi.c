@@ -1699,6 +1699,21 @@ acpi_write_pmreg(struct acpi_softc *sc, int reg, int offset, int regval)
 	    sc->sc_pmregs[reg].name, sc->sc_pmregs[reg].addr, offset, regval);
 }
 
+/* GAS Access Size is an encoding, not a byte count.  With an unspecified
+ * access size, use the natural register size supplied by the FADT lengths.
+ * The PM register interface transfers at most 32 bits at a time. */
+static unsigned int
+acpi_pm_access(unsigned int encoded, unsigned int natural)
+{
+	unsigned int size;
+	if (encoded > 4)
+		return 0;
+	size = encoded ? 1U << (encoded - 1) : natural;
+	if (size != 1 && size != 2 && size != 4 && size != 8)
+		return 0;
+	return min(size, 4);
+}
+
 /* Map Power Management registers */
 void
 acpi_map_pmregs(struct acpi_softc *sc)
@@ -1710,6 +1725,7 @@ acpi_map_pmregs(struct acpi_softc *sc)
 	int reg;
 
 	for (reg = 0; reg < ACPIREG_MAXREG; reg++) {
+		addr = 0;
 		size = 0;
 		access = 0;
 		switch (reg) {
@@ -1727,7 +1743,7 @@ acpi_map_pmregs(struct acpi_softc *sc)
 				access = 2;
 			} else if (fadt->hdr_revision >= 3) {
 				addr = fadt->x_pm1a_evt_blk.address;
-				access = 1 << fadt->x_pm1a_evt_blk.access_size;
+				access = acpi_pm_access(fadt->x_pm1a_evt_blk.access_size, size);
 			}
 			if (reg == ACPIREG_PM1A_EN && addr) {
 				addr += size;
@@ -1742,7 +1758,7 @@ acpi_map_pmregs(struct acpi_softc *sc)
 				access = 2;
 			} else if (fadt->hdr_revision >= 3) {
 				addr = fadt->x_pm1a_cnt_blk.address;
-				access = 1 << fadt->x_pm1a_cnt_blk.access_size;
+				access = acpi_pm_access(fadt->x_pm1a_cnt_blk.access_size, size);
 			}
 			break;
 		case ACPIREG_PM1B_STS:
@@ -1754,7 +1770,7 @@ acpi_map_pmregs(struct acpi_softc *sc)
 				access = 2;
 			} else if (fadt->hdr_revision >= 3) {
 				addr = fadt->x_pm1b_evt_blk.address;
-				access = 1 << fadt->x_pm1b_evt_blk.access_size;
+				access = acpi_pm_access(fadt->x_pm1b_evt_blk.access_size, size);
 			}
 			if (reg == ACPIREG_PM1B_EN && addr) {
 				addr += size;
@@ -1769,7 +1785,7 @@ acpi_map_pmregs(struct acpi_softc *sc)
 				access = 2;
 			} else if (fadt->hdr_revision >= 3) {
 				addr = fadt->x_pm1b_cnt_blk.address;
-				access = 1 << fadt->x_pm1b_cnt_blk.access_size;
+				access = acpi_pm_access(fadt->x_pm1b_cnt_blk.access_size, size);
 			}
 			break;
 		case ACPIREG_PM2_CNT:
@@ -1780,7 +1796,7 @@ acpi_map_pmregs(struct acpi_softc *sc)
 				access = size;
 			} else if (fadt->hdr_revision >= 3) {
 				addr = fadt->x_pm2_cnt_blk.address;
-				access = 1 << fadt->x_pm2_cnt_blk.access_size;
+				access = acpi_pm_access(fadt->x_pm2_cnt_blk.access_size, size);
 			}
 			break;
 #if 0
@@ -1793,7 +1809,7 @@ acpi_map_pmregs(struct acpi_softc *sc)
 				access = 4;
 			} else if (fadt->hdr_revision >= 3) {
 				addr = fadt->x_pm_tmr_blk.address;
-				access = 1 << fadt->x_pm_tmr_blk.access_size;
+				access = acpi_pm_access(fadt->x_pm_tmr_blk.access_size, size);
 			}
 			break;
 #endif
@@ -1806,7 +1822,8 @@ acpi_map_pmregs(struct acpi_softc *sc)
 				access = 1;
 			} else if (fadt->hdr_revision >= 3) {
 				addr = fadt->x_gpe0_blk.address;
-				access = 1 << fadt->x_gpe0_blk.access_size;
+				/* GPE registers are always byte-accessed. */
+				access = 1;
 			}
 
 			dnprintf(20, "gpe0 block len : %x\n",
@@ -1827,7 +1844,8 @@ acpi_map_pmregs(struct acpi_softc *sc)
 				access = 1;
 			} else if (fadt->hdr_revision >= 3) {
 				addr = fadt->x_gpe1_blk.address;
-				access = 1 << fadt->x_gpe1_blk.access_size;
+				/* GPE registers are always byte-accessed. */
+				access = 1;
 			}
 
 			dnprintf(20, "gpe1 block len : %x\n",
@@ -1840,13 +1858,16 @@ acpi_map_pmregs(struct acpi_softc *sc)
 			}
 			break;
 		}
-		if (size && addr) {
+		if (size && addr && access) {
 			dnprintf(50, "mapping: %.4lx %.4lx %s\n",
 			    addr, size, name);
 
 			/* Size and address exist; map register space */
-			bus_space_map(sc->sc_iot, addr, size, 0,
-			    &sc->sc_pmregs[reg].ioh);
+			if (bus_space_map(sc->sc_iot, addr, size, 0,
+			    &sc->sc_pmregs[reg].ioh)) {
+				printf("%s: cannot map %s registers\n", DEVNAME(sc), name);
+				continue;
+			}
 
 			sc->sc_pmregs[reg].name = name;
 			sc->sc_pmregs[reg].size = size;

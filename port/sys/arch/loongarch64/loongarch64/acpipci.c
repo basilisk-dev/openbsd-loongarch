@@ -375,54 +375,49 @@ acpipci_conf_size(void *v, pcitag_t tag)
 	return PCIE_CONFIG_SPACE_SIZE;
 }
 
-pcireg_t
-acpipci_conf_read(void *v, pcitag_t tag, int reg)
+/* Translate a BDF tag into the firmware-selected configuration layout. */
+static int
+acpipci_conf_offset(struct acpipci_mcfg *am, pcitag_t tag, int reg,
+    bus_size_t *offset)
 {
-	struct acpipci_mcfg *am = v;
-
 	if (tag < (am->am_min_bus << 20) ||
-	    tag >= ((am->am_max_bus + 1) << 20))
-		return 0xffffffff;
-
-	if (reg < 0 || reg >= PCIE_CONFIG_SPACE_SIZE || (reg & 3))
-		return 0xffffffff;
+	    tag >= ((am->am_max_bus + 1) << 20) || (tag & 0xfff) ||
+	    reg < 0 || reg >= PCIE_CONFIG_SPACE_SIZE || (reg & 3))
+		return EINVAL;
 	if (am->am_loongson) {
 		unsigned int bus = (tag >> 20) & 255, dev = (tag >> 15) & 31;
 		unsigned int function = (tag >> 12) & 7;
+		/* Unimplemented functions on the integrated bridge alias function 0. */
 		if (bus == am->am_min_bus && dev >= 9 && dev <= 20 && function)
-			return 0xffffffff;
+			return ENXIO;
 		tag = (dev << 11) | (function << 8) | (reg & 255) |
 		    ((reg & 0xf00) << 16);
 		if (bus != am->am_min_bus)
 			tag |= (1U << 28) | (bus << 16);
 		reg = 0;
 	}
-	return bus_space_read_4(am->am_iot, am->am_ioh, tag | reg);
+	*offset = tag | reg;
+	return 0;
+}
+
+pcireg_t
+acpipci_conf_read(void *v, pcitag_t tag, int reg)
+{
+	struct acpipci_mcfg *am = v;
+	bus_size_t offset;
+	if (acpipci_conf_offset(am, tag, reg, &offset))
+		return 0xffffffff;
+	return bus_space_read_4(am->am_iot, am->am_ioh, offset);
 }
 
 void
 acpipci_conf_write(void *v, pcitag_t tag, int reg, pcireg_t data)
 {
 	struct acpipci_mcfg *am = v;
-
-	if (tag < (am->am_min_bus << 20) ||
-	    tag >= ((am->am_max_bus + 1) << 20))
+	bus_size_t offset;
+	if (acpipci_conf_offset(am, tag, reg, &offset))
 		return;
-
-	if (reg < 0 || reg >= PCIE_CONFIG_SPACE_SIZE || (reg & 3))
-		return;
-	if (am->am_loongson) {
-		unsigned int bus = (tag >> 20) & 255, dev = (tag >> 15) & 31;
-		unsigned int function = (tag >> 12) & 7;
-		if (bus == am->am_min_bus && dev >= 9 && dev <= 20 && function)
-			return;
-		tag = (dev << 11) | (function << 8) | (reg & 255) |
-		    ((reg & 0xf00) << 16);
-		if (bus != am->am_min_bus)
-			tag |= (1U << 28) | (bus << 16);
-		reg = 0;
-	}
-	bus_space_write_4(am->am_iot, am->am_ioh, tag | reg, data);
+	bus_space_write_4(am->am_iot, am->am_ioh, offset, data);
 }
 
 int
@@ -462,53 +457,69 @@ acpipci_intr_swizzle(struct pci_attach_args *pa, pci_intr_handle_t *ihp)
 	return 0;
 }
 
-int
+struct acpipci_link_irq {
+	unsigned int index;
+	int irq;
+	int flags;
+};
+
+static int
 acpipci_getirq(int crsidx, union acpi_resource *crs, void *arg)
 {
-	int *irq = arg;
-
+	struct acpipci_link_irq *link = arg;
+	unsigned int mask, flags;
+	if (crsidx < 0 || (unsigned int)crsidx != link->index)
+		return 0;
 	switch (AML_CRSTYPE(crs)) {
 	case SR_IRQ:
-		*irq = ffs(letoh16(crs->sr_irq.irq_mask)) - 1;
+		mask = letoh16(crs->sr_irq.irq_mask);
+		if (!mask || (mask & (mask - 1)))
+			break;
+		link->irq = ffs(mask) - 1;
+		/* The short descriptor defaults to edge/high/exclusive. */
+		flags = AML_CRSLEN(crs) == 3 ? SR_IRQ_MODE : crs->sr_irq.irq_flags;
+		link->flags = (flags & SR_IRQ_MODE ? LR_EXTIRQ_MODE : 0) |
+		    (flags & SR_IRQ_POLARITY ? LR_EXTIRQ_POLARITY : 0);
 		break;
 	case LR_EXTIRQ:
-		*irq = letoh32(crs->lr_extirq.irq[0]);
-		break;
-	default:
+		if (crs->lr_extirq.irq_count != 1 ||
+		    letoh32(crs->lr_extirq.irq[0]) > INT_MAX)
+			break;
+		link->irq = letoh32(crs->lr_extirq.irq[0]);
+		link->flags = crs->lr_extirq.flags;
 		break;
 	}
-
 	return 0;
 }
 
-int
+static int
 acpipci_intr_link(struct acpipci_softc *sc, struct aml_node *node,
-    struct aml_value *val)
+    struct aml_value *val, unsigned int index, int *flags)
 {
 	struct aml_value res;
+	struct acpipci_link_irq link = { .index = index, .irq = -1 };
 	int64_t sta;
-	int irq = -1;
 
 	if (val->type == AML_OBJTYPE_NAMEREF) {
 		node = aml_searchrel(node, aml_getname(val->v_nameref));
-		if (node)
-			val = node->value;
+		if (node == NULL || node->value == NULL)
+			return -1;
+		val = node->value;
 	}
 	if (val->type == AML_OBJTYPE_OBJREF)
 		val = val->v_objref.ref;
-	if (val->type != AML_OBJTYPE_DEVICE)
+	if (val == NULL || val->type != AML_OBJTYPE_DEVICE)
 		return -1;
 
 	sta = acpi_getsta(sc->sc_acpi, val->node);
-	if ((sta & STA_PRESENT) == 0)
+	if ((sta & (STA_PRESENT | STA_ENABLED)) != (STA_PRESENT | STA_ENABLED))
 		return -1;
-
 	if (aml_evalname(sc->sc_acpi, val->node, "_CRS", 0, NULL, &res))
 		return -1;
-	aml_parse_resource(&res, acpipci_getirq, &irq);
+	aml_parse_resource(&res, acpipci_getirq, &link);
 	aml_freevalue(&res);
-
-	return irq;
+	*flags = link.flags;
+	return link.irq;
 }
 
 int
@@ -518,7 +529,10 @@ acpipci_intr_map(struct pci_attach_args *pa, pci_intr_handle_t *ihp)
 	struct aml_node *node = sc->sc_node;
 	struct aml_value res;
 	uint64_t addr, pin, source, index;
-	int i;
+	int i, flags;
+
+	if (pa->pa_intrpin < 1 || pa->pa_intrpin > 4)
+		return -1;
 
 	/*
 	 * If we're behind a bridge, we need to look for a _PRT for
@@ -559,12 +573,16 @@ acpipci_intr_map(struct pci_attach_args *pa, pci_intr_handle_t *ihp)
 		    pin != pa->pa_intrpin - 1)
 			continue;
 
+		flags = LR_EXTIRQ_POLARITY; /* Direct GSIs are level/low. */
+		index = val->v_package[3]->v_integer;
+		if (index > INT_MAX)
+			continue;
 		if (val->v_package[2]->type == AML_OBJTYPE_INTEGER) {
 			source = val->v_package[2]->v_integer;
 			index = val->v_package[3]->v_integer;
 		} else {
 			source = 0;
-			index = acpipci_intr_link(sc, node, val->v_package[2]);
+			index = acpipci_intr_link(sc, node, val->v_package[2], index, &flags);
 		}
 		if (source != 0 || index == -1)
 			continue;
@@ -572,6 +590,7 @@ acpipci_intr_map(struct pci_attach_args *pa, pci_intr_handle_t *ihp)
 		ihp->ih_pc = pa->pa_pc;
 		ihp->ih_tag = pa->pa_tag;
 		ihp->ih_intrpin = index;
+		ihp->ih_intrflags = flags;
 		ihp->ih_type = PCI_INTX;
 		ihp->ih_dmat = pa->pa_dmat;
 
@@ -648,7 +667,7 @@ acpipci_intr_establish(void *v, pci_intr_handle_t ih, int level,
 	}
 	if (ih.ih_type == PCI_INTX)
 		cookie->handler = acpi_intr_establish(ih.ih_intrpin,
-		    LR_EXTIRQ_POLARITY, level, func, arg, name);
+		    ih.ih_intrflags, level, func, arg, name);
 	else if (sc->sc_msi)
 		cookie->handler = loongarch_intc_msi_establish(level, func, arg,
 		    &cookie->vector);

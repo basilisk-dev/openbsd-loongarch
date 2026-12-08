@@ -43,6 +43,7 @@ typedef struct {
 	pci_chipset_tag_t	ih_pc;
 	pcitag_t		ih_tag;
 	int			ih_intrpin;
+	int			ih_intrflags;
 	int			ih_type;
 	bus_dma_tag_t		ih_dmat;
 } pci_intr_handle_t;

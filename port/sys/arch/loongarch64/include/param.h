@@ -27,6 +27,7 @@
 #define STACKALIGNBYTES 15
 #define STACKALIGN(p) ((unsigned long)(p) & ~STACKALIGNBYTES)
 #define __HAVE_FDT
+#define __HAVE_ACPI
 #ifndef _LOCORE
 #include <machine/cpu.h>
 #endif

@@ -19,8 +19,8 @@ for test scope, artifacts and unresolved architecture limitations.
 
 Current work is qualifying the subsequent compiler/base refresh. The clean
 compiler self-rebuild, full world, kernels, installer and release staging have
-passed; refreshed sets and their installation/upgrade/runtime acceptance are
-not yet established. The canonical release above remains the earlier accepted
+passed, as have refreshed set generation and verified export. Their
+installation/upgrade/runtime acceptance is not yet established. The canonical release above remains the earlier accepted
 checkpoint. Public signing/distribution and packages remain deferred. Physical hardware is
 unvalidated. Entries below retain chronological failures and pending states;
 later results supersede them where explicitly recorded.
@@ -3405,3 +3405,21 @@ Evidence paths: build/release-driver-self-device-sequence.log,
 build/release-driver-self-device-media.json and
 build/release-driver-self-devices-runner.log. Results are pending.
 Host available space was 316 GiB and available RAM 50 GiB before launch.
+
+
+### Refreshed archive generation and export passed
+
+release-sets-driver-self completed all four strict archive inventories,
+RELEASE_SETS_OK, synced poweroff and runner PASS. The queued continuation
+exported and checksum-verified bsd, EFI, base80, comp80, game80 and man80 into
+build/release-driver-self-candidate/8.0/loongarch64 and started the fresh KVM
+installation. The candidate retains the four previously audited Xenocara
+archives; all ten candidate SHA256 entries were independently rechecked.
+Streaming inspection of base80.tgz verified that its embedded kernel.tgz
+matches the staged relink export and its EFI loader matches the native loader.
+The standalone bsd and loader also match those exact exports. Audit record:
+build/release-driver-self-candidate-audit.json. No candidate promotion occurred.
+
+The final staged-kernel device medium passed byte-for-byte FAT readback of
+all three payloads and its KVM device matrix started. Fresh installation,
+queued installed acceptance and final device results remain pending.

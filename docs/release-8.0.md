@@ -5,8 +5,8 @@ base rebuild, native EFI loader, clean GENERIC.MP, RAMDISK and installer builds
 have passed. Refreshed installer media passed EFI boot, download and disk setup;
 the rebuilt GENERIC.MP passed EFI and virtual Ethernet/storage checks. Release
 staging passed randomized relinking and the full file-manifest audit. Set
-generation and exact-artifact installation, upgrade and runtime/device
-validation remain pending. The release path and acceptance evidence below describe the earlier
+generation, archive inventories and verified export passed. Exact-artifact
+installation, upgrade and runtime/device validation remain pending. The release path and acceptance evidence below describe the earlier
 checkpoint; they do not establish acceptance of the new rebuild. Follow
 [the release plan](release-plan.md) for the ongoing work.
 

@@ -3761,3 +3761,30 @@ QEMU FDT and fixed QEMU UART, retain EFI memory discovery and use a supported
 physical console path. The loader already hands off the ACPI RSDP, but the
 kernel currently only stores it. The physical support work is still incomplete;
 no replacement USB or physical-bootable release has been produced.
+
+### Kernel ACPI topology decoder implemented and checked
+
+Added the allocation-free acpi_boot.c decoder and machine/acpi_boot.h data
+structures for LoongArch MADT core/controller records and MCFG ECAM entries.
+The decoder validates signature, table length/checksum, record bounds/version,
+CPU uniqueness, output capacity, MSI range arithmetic and ECAM bus overlaps.
+It preserves disabled-core flags and unknown-record counts. Controller addresses,
+node/cascade information, GSI bases, MSI ranges and PCI segments come from the
+input tables; no XB612B0 or QEMU platform values are compiled into the decoder.
+Consumers must reject unsupported controller arrangements rather than treating
+successful parsing as permission to program any hardware.
+
+The actual C source passed tools/check-acpi-boot.py using both synthetic layouts
+unrelated to this host and the captured host APIC/MCFG. All 24 CPU records, five
+controller records and the ECAM allocation matched the independent inventory.
+Malformed/truncated tables, duplicate CPU IDs, unsupported revisions, capacity
+limits, checksum errors and range-overflow cases were checked. A LoongArch
+kernel-target object compiled with the existing freestanding warning policy;
+its only undefined references are memcmp/memset. The initial stricter ad hoc
+command exposed upstream sys/time.h sign-compare warnings; the repeat used the
+port's existing -Wno-sign-compare setting without changing upstream headers.
+
+This decoder is not yet selected in files.loongarch64 or called during boot.
+Next is bounded RSDP/XSDT discovery using the EFI memory map, then wiring the
+parsed topology into early CPU/interrupt setup and the existing MI ACPI/AML
+framework. The tested QEMU release and external USB remain unchanged.

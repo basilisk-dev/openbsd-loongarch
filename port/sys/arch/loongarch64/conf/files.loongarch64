@@ -107,6 +107,12 @@ file arch/loongarch64/loongarch64/acpi_find.c
 
 include "dev/mii/files.mii"
 include "dev/pci/files.pci"
+include "dev/acpi/files.acpi"
+attach acpi at mainbus with acpi_mainbus
+file arch/loongarch64/loongarch64/acpi_machdep.c acpi
+device acpipci: pcibus
+attach acpipci at acpi
+file arch/loongarch64/loongarch64/acpipci.c acpi
 device pcie: pcibus
 attach pcie at mainbus
 file arch/loongarch64/loongarch64/pcie.c pcie

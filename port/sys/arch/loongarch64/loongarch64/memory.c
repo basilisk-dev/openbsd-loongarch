@@ -164,32 +164,35 @@ acpi_map_early(void *arg, uint64_t address, size_t size)
 	return (void *)PHYS_TO_DMAP(address);
 }
 
-static void
-acpi_init_early(const struct loongarch_bootinfo *info)
+int
+loongarch_acpi_init_early(const struct loongarch_bootinfo *info)
 {
 	const struct la_acpi_table *table;
 	int error;
 
+	if (loongarch_acpi_platform)
+		return 0;
+	if (info->memory_map == 0 || info->memory_map >= (1ULL << 48) ||
+	    info->memory_map_size > (1ULL << 48) - info->memory_map)
+		return EINVAL;
 	error = loongarch_acpi_find(info->acpi_rsdp, acpi_map_early,
 	    (void *)info, &loongarch_acpi_tables);
 	if (error)
-		panic("ACPI: invalid root or inaccessible tables (%d)", error);
+		return error;
 	table = &loongarch_acpi_tables.madt;
 	error = loongarch_acpi_madt((void *)PHYS_TO_DMAP(table->address),
 	    table->size, &loongarch_acpi_topology);
 	if (error)
-		panic("ACPI: unsupported MADT (%d)", error);
+		return error;
 	table = &loongarch_acpi_tables.mcfg;
 	if (table->address) {
 		error = loongarch_acpi_mcfg((void *)PHYS_TO_DMAP(table->address),
 		    table->size, &loongarch_acpi_pci);
 		if (error)
-			panic("ACPI: unsupported MCFG (%d)", error);
+			return error;
 	}
 	loongarch_acpi_platform = 1;
-	printf("ACPI early topology: %u cores, %u controllers, %u ECAM windows\n",
-	    loongarch_acpi_topology.ncores, loongarch_acpi_topology.ncontrollers,
-	    loongarch_acpi_pci.nentries);
+	return 0;
 }
 
 /* Loader allocations and ACPI tables remain reserved after the handoff. */
@@ -204,11 +207,11 @@ loongarch_memory_init_efi(paddr_t kernel_end,
 	int contains_kernel = 0;
 
 	if (info->fdt) {
-	if (info->fdt >= (1UL << 48) ||
-	    info->fdt_size < sizeof(struct fdt_head) || info->fdt_size > 0x100000 ||
-	    info->fdt_size > (1UL << 48) - info->fdt)
-		panic("memory: invalid EFI FDT bounds");
-	loongarch_fdt_init(info->fdt, info->fdt_size);
+		if (info->fdt >= (1UL << 48) ||
+		    info->fdt_size < sizeof(struct fdt_head) || info->fdt_size > 0x100000 ||
+		    info->fdt_size > (1UL << 48) - info->fdt)
+			panic("memory: invalid EFI FDT bounds");
+		loongarch_fdt_init(info->fdt, info->fdt_size);
 	} else if (!info->acpi_rsdp)
 		panic("memory: EFI handoff lacks FDT and ACPI");
 
@@ -219,8 +222,14 @@ loongarch_memory_init_efi(paddr_t kernel_end,
 	    info->memory_map == 0 || info->memory_map >= (1UL << 48) ||
 	    info->memory_map_size > (1UL << 48) - info->memory_map)
 		panic("memory: invalid EFI map bounds");
-	if (info->fdt == 0)
-		acpi_init_early(info);
+	if (info->fdt == 0) {
+		int error = loongarch_acpi_init_early(info);
+		if (error)
+			panic("ACPI: invalid or unsupported early tables (%d)", error);
+	printf("ACPI early topology: %u cores, %u controllers, %u ECAM windows\n",
+	    loongarch_acpi_topology.ncores, loongarch_acpi_topology.ncontrollers,
+	    loongarch_acpi_pci.nentries);
+	}
 	for (offset = 0; offset < info->memory_map_size;
 	    offset += info->descriptor_size) {
 		memcpy(&descriptor, (void *)PHYS_TO_DMAP(info->memory_map + offset),

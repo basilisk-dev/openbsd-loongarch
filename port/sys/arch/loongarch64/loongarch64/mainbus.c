@@ -6,6 +6,7 @@
 #include <dev/ofw/fdt.h>
 #include <machine/intc.h>
 #include <machine/secondary.h>
+#include <machine/acpi_boot.h>
 
 static int mainbus_match(struct device *, void *, void *);
 static void mainbus_attach(struct device *, struct device *, void *);
@@ -44,11 +45,27 @@ static unsigned int mainbus_ncpus;
 static void *
 mainbus_cpu_discover(unsigned int bootid)
 {
-	void *parent = fdt_find_node("/cpus"), *node, *boot = NULL;
+	void *parent, *node, *boot = NULL;
 	char *data;
 	uint32_t cell;
 	unsigned int ac, i;
 	int len;
+	if (loongarch_acpi_platform) {
+		int found = 0;
+		for (i = 0; i < loongarch_acpi_topology.ncores; i++) {
+			const struct la_acpi_core *core = &loongarch_acpi_topology.cores[i];
+			if (!(core->flags & 1) || core->id == UINT32_MAX)
+				continue;
+			if (core->id >= 1024 || mainbus_ncpus == nitems(mainbus_cpus))
+				panic("mainbus: ACPI CPU exceeds port limits");
+			mainbus_cpus[mainbus_ncpus++].id = core->id;
+			found |= core->id == bootid;
+		}
+		if (!found)
+			panic("mainbus: boot CPU absent from MADT");
+		return NULL;
+	}
+	parent = fdt_find_node("/cpus");
 
 	if (parent == NULL)
 		panic("mainbus: missing CPU topology");
@@ -106,7 +123,7 @@ mainbus_attach(struct device *parent, struct device *self, void *aux)
 	struct fdt_reg picreg = {0}, eioreg = {0};
 	void *node;
 
-	printf(": QEMU virt\n");
+	printf(": %s\n", loongarch_acpi_platform ? "ACPI" : "QEMU virt");
 	ma.ma_name = "efifb";
 	config_found(self, &ma, mainbus_print);
 	ma.ma_name = "cpu";
@@ -137,6 +154,14 @@ mainbus_attach(struct device *parent, struct device *self, void *aux)
 		if (mainbus_cpus[i].id != ma.ma_cpuid)
 			loongarch_secondary_boot(mainbus_cpus[i].id);
 #endif
+	if (loongarch_acpi_platform) {
+		loongarch_intc_init_acpi(&loongarch_acpi_topology);
+		ma.ma_name = "acpi";
+		ma.ma_node = NULL;
+		if (config_found(self, &ma, mainbus_print) == NULL)
+			panic("mainbus: ACPI did not attach");
+		return;
+	}
 	for (node = fdt_child_node(fdt_find_node("/")); node; node = fdt_next_node(node)) {
 		if (fdt_is_compatible(node, "loongson,pch-pic-1.0"))
 			(void)fdt_get_reg(node, 0, &picreg);

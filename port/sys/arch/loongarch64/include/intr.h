@@ -21,6 +21,8 @@
 #define IPL_IRQMASK 0xf
 #define IPL_FLAGMASK 0xf00
 #define IPL_MPSAFE 0x100
+/* Reserved wake flag; suspend/resume is not implemented yet. */
+#define IPL_WAKEUP 0x200
 #define IST_NONE 0
 #define IST_PULSE 1
 #define IST_EDGE 2

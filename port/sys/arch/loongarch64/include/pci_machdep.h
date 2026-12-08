@@ -128,6 +128,7 @@ struct machine_pci_chipset {
 #define	pci_dev_postattach(a, b)
 
 void	pci_mcfg_init(bus_space_tag_t, bus_addr_t, int, int, int);
+pci_chipset_tag_t pci_lookup_segment(int, int);
 
 int	pci_intr_enable_msivec(struct pci_attach_args *, int);
 void	pci_msi_enable(pci_chipset_tag_t, pcitag_t, bus_addr_t, uint32_t);

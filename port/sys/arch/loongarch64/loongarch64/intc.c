@@ -5,11 +5,13 @@
 #include <machine/bus.h>
 #include <machine/intc.h>
 #include <machine/ipi.h>
+#include <machine/acpi_boot.h>
 
 
-/* QEMU virt PCH PIC -> EIOINTC -> CPU HWI1 (ESTAT bit 3).
- * Register interface checked against QEMU v11.0.1 loongarch_{pch_pic,extioi}.
- * Vectors 0-31 are level-high PIC inputs; 32-255 are MSI messages.
+/* Loongson bridge PIC -> EIOINTC -> firmware-selected CPU input.
+ * The legacy FDT path retains QEMU's 32 wired inputs and MSI range.
+ * ACPI supplies controller addresses, cascade, GSI base and MSI range;
+ * the version-one bridge identification register supplies its input count.
  * Four shared handlers per input; overflow is reported as failure.
  * The shared CPU input is masked at IPL_BIO. Each callback runs at its own
  * IPL, necessarily >= IPL_BIO. This conservatively delays higher-priority
@@ -25,6 +27,9 @@
 #define EIO_COREISR 0x400
 #define EIO_COREMAP 0x800
 #define CPU_INPUT 3
+#define PIC_HTMSI_ENABLE 0x40
+#define EIO_NODEMAP 0xa0
+#define EIO_BOUNCE 0x280
 
 struct external_handler {
 	int (*func)(void *);
@@ -40,7 +45,11 @@ static bus_space_handle_t pic;
 static unsigned long eio;
 static uint32_t enabled[8];
 static int initialized;
-static uint32_t wired_active;
+static uint32_t wired_active[2];
+static unsigned int wired_count = 32, gsi_base, target_cpu;
+static uint64_t wired_edges, wired_polarity;
+static unsigned int msi_first = 32, msi_count = 224;
+bus_addr_t loongarch_msi_address;
 #ifdef MULTIPROCESSOR
 static struct mutex handler_lock;
 #endif
@@ -72,7 +81,7 @@ handler_reserve(unsigned int irq, int level, int flags,
     int (*fn)(void *), void *arg)
 {
 	unsigned int i;
-	if (irq >= 32 && (handlers[irq][0].func || handlers[irq][0].retiring))
+	if (irq >= wired_count && (handlers[irq][0].func || handlers[irq][0].retiring))
 		return NULL;
 	for (i = 0; i < 4; i++)
 		if (!handlers[irq][i].func && !handlers[irq][i].retiring)
@@ -140,10 +149,13 @@ static void
 update_enable(unsigned int bank)
 {
 	io_write(eio + EIO_ENABLE + bank * 4,
-	    enabled[bank] & (bank == 0 ? ~wired_active : ~0U));
-	if (bank == 0)
-		bus_space_write_8(&loongarch64_bs_tag, pic, PIC_MASK,
-		    ~(uint64_t)enabled[0]);
+	    enabled[bank] & (bank < 2 ? ~wired_active[bank] : ~0U));
+	if (bank * 32 < wired_count) {
+		uint32_t mask = bank * 32 + 32 <= wired_count ? ~0U :
+		    (1U << (wired_count % 32)) - 1;
+		bus_space_write_4(&loongarch64_bs_tag, pic, PIC_MASK + bank * 4,
+		    ~(enabled[bank] & mask));
+	}
 }
 
 static void
@@ -153,7 +165,7 @@ external_dispatch(void *arg, struct trapframe *tf)
 	unsigned long state;
 	int oldipl;
 
-	KASSERT(curcpu()->ci_hwid == 0);
+	KASSERT(curcpu()->ci_hwid == target_cpu);
 	for (bank = 0; bank < 8; bank++) {
 		state = intc_lock();
 		uint32_t pending = io_read(eio + EIO_COREISR + bank * 4) & enabled[bank];
@@ -169,9 +181,12 @@ external_dispatch(void *arg, struct trapframe *tf)
 				intc_unlock(state);
 				continue;
 			}
-			if (bank == 0) {
-				wired_active |= bit;
-				update_enable(0);
+			if (irq < wired_count) {
+				wired_active[bank] |= bit;
+				update_enable(bank);
+				if (wired_edges & (1ULL << irq))
+					bus_space_write_4(&loongarch64_bs_tag, pic,
+					    PIC_CLEAR + bank * 4, bit);
 			} else {
 				/* Ack messages before dispatch so new messages remain pending. */
 				io_write(eio + EIO_COREISR + bank * 4, bit);
@@ -201,31 +216,41 @@ external_dispatch(void *arg, struct trapframe *tf)
 				intc_unlock(state);
 				splx(oldipl);
 			}
-			if (bank == 0) {
+			if (irq < wired_count) {
 				state = intc_lock();
-				io_write(eio + EIO_COREISR, bit);
-				wired_active &= ~bit;
+				io_write(eio + EIO_COREISR + bank * 4, bit);
+				wired_active[bank] &= ~bit;
 				/* Replay an asserted source only if a handler still exists. */
-				update_enable(0);
+				update_enable(bank);
 				intc_unlock(state);
 			}
 		}
 	}
 }
 
-void
-loongarch_intc_init(bus_addr_t pic_pa, unsigned long eio_base)
+static void
+intc_init(bus_addr_t pic_pa, unsigned long eio_base, unsigned int input,
+    int acpi)
 {
 	unsigned long state = intr_disable(), misc;
-	unsigned int i;
+	unsigned int i, route;
 
-	KASSERT(!initialized && curcpu()->ci_hwid == 0);
+	KASSERT(!initialized);
+	target_cpu = curcpu()->ci_hwid;
+	if (target_cpu >= 4 || input < 2 || input > 5)
+		panic("intc: unsupported EIO boot CPU or cascade");
 #ifdef MULTIPROCESSOR
 	mtx_init(&handler_lock, IPL_HIGH);
 #endif
 	if (bus_space_map(&loongarch64_bs_tag, pic_pa, 0x400, 0, &pic))
 		panic("intc: cannot map PIC");
 	eio = eio_base;
+	if (acpi) {
+		uint32_t version = bus_space_read_4(&loongarch64_bs_tag, pic, 4);
+		wired_count = ((version >> 16) & 255) + 1;
+		if ((version & 255) != 1 || wired_count > 64 || wired_count > msi_first)
+			panic("intc: unsupported BIO identification %x", version);
+	}
 	bus_space_write_8(&loongarch64_bs_tag, pic, PIC_MASK, ~0ULL);
 	bus_space_write_8(&loongarch64_bs_tag, pic, PIC_EDGE, 0);
 	bus_space_write_8(&loongarch64_bs_tag, pic, PIC_POLARITY, 0);
@@ -234,17 +259,28 @@ loongarch_intc_init(bus_addr_t pic_pa, unsigned long eio_base)
 		io_write(eio + EIO_ENABLE + i * 4, 0);
 		io_write(eio + EIO_COREISR + i * 4, ~0U);
 	}
-	/* Each byte selects an IP for a group of 32 vectors (one-hot IP1). */
-	io_write(eio + EIO_IPMAP, 0x02020202);
-	io_write(eio + EIO_IPMAP + 4, 0x02020202);
-	for (i = 0; i < 32; i++)
+	/* Preserve firmware's pin encoding mode (IOCSR MISC bit 49). */
+	__asm__ volatile("iocsrrd.d %0, %1" : "=r"(misc) : "r"(0x420UL));
+	route = (misc & (1UL << 49)) ? input - 2 : 1U << (input - 2);
+	route *= 0x01010101U;
+	io_write(eio + EIO_IPMAP, route);
+	io_write(eio + EIO_IPMAP + 4, route);
+	for (i = 0; i < wired_count; i++)
 		bus_space_write_1(&loongarch64_bs_tag, pic, PIC_VECTOR + i, i);
 	for (i = 0; i < 64; i++)
-		io_write(eio + EIO_COREMAP + i * 4, 0x01010101);
+		io_write(eio + EIO_COREMAP + i * 4, (1U << target_cpu) * 0x01010101U);
 	__asm__ volatile("iocsrrd.d %0, %1" : "=r"(misc) : "r"(0x420UL));
+	if (acpi) {
+		/* One node, fixed delivery to the boot CPU; no rotation. */
+		io_write(eio + EIO_NODEMAP, 1);
+		for (i = 0; i < 8; i++)
+			io_write(eio + EIO_BOUNCE + i * 4, 0);
+		bus_space_write_8(&loongarch64_bs_tag, pic, PIC_HTMSI_ENABLE,
+		    wired_count == 64 ? ~0ULL : (1ULL << wired_count) - 1);
+	}
 	misc |= 1UL << 48;
 	__asm__ volatile("iocsrwr.d %0, %1" :: "r"(misc), "r"(0x420UL) : "memory");
-	loongarch_cpu_intr_establish(CPU_INPUT, IPL_BIO, external_dispatch, NULL);
+	loongarch_cpu_intr_establish(input, IPL_BIO, external_dispatch, NULL);
 	initialized = 1;
 	intr_restore(state);
 }
@@ -291,7 +327,7 @@ loongarch_intc_disestablish(void *cookie)
 		enabled[irq / 32] &= ~(1U << (irq % 32));
 		update_enable(irq / 32);
 		/* COREISR is CPU-local, but device interrupts target CPU0. */
-		loongarch_iocsr_write32(0, eio + EIO_COREISR + (irq / 32) * 4,
+		loongarch_iocsr_write32(target_cpu, eio + EIO_COREISR + (irq / 32) * 4,
 		    1U << (irq % 32));
 	}
 	intc_unlock(state);
@@ -303,4 +339,115 @@ loongarch_intc_disestablish(void *cookie)
 	state = intc_lock();
 	handler_free(ih);
 	intc_unlock(state);
+}
+
+void
+loongarch_intc_init(bus_addr_t pic_pa, unsigned long eio_base)
+{
+	intc_init(pic_pa, eio_base, CPU_INPUT, 0);
+}
+
+void
+loongarch_intc_init_acpi(const struct la_acpi_topology *topology)
+{
+	const struct la_acpi_controller *picinfo = NULL, *eioinfo = NULL;
+	const struct la_acpi_controller *msi = NULL, *c;
+	unsigned int i;
+	for (i = 0; i < topology->ncontrollers; i++) {
+		c = &topology->controllers[i];
+		switch (c->type) {
+		case 20:
+			if (eioinfo) panic("intc: multiple EIO controllers unsupported");
+			eioinfo = c;
+			break;
+		case 21:
+			if (msi) panic("intc: multiple MSI controllers unsupported");
+			msi = c;
+			break;
+		case 22:
+			if (picinfo) panic("intc: multiple BIO controllers unsupported");
+			picinfo = c;
+			break;
+		}
+	}
+	if (!picinfo || !eioinfo || !msi || eioinfo->node != 0 ||
+	    (eioinfo->node_map && !(eioinfo->node_map & 1)) ||
+	    msi->start < 32 || msi->start >= 256 || msi->count > 256 - msi->start ||
+	    !msi->address || msi->address >= (1ULL << 48))
+		panic("intc: unsupported ACPI interrupt topology");
+	gsi_base = picinfo->gsi_base;
+	msi_first = msi->start;
+	msi_count = msi->count;
+	loongarch_msi_address = msi->address;
+	/* Version-1 BIO describes the LS7A register layout. Some firmware
+	 * reports an undersized aperture; verify its hardware version/count
+	 * before programming the documented 0x400-byte register interface. */
+	if (picinfo->size < 0x400)
+		printf("intc: MADT BIO size %u, checking version-1 register aperture\n",
+		    picinfo->size);
+	intc_init(picinfo->address, 0x1400, eioinfo->cascade[0], 1);
+	printf("external interrupts: BIO GSI %u..%u, MSI %u..%u, CPU %u\n",
+	    gsi_base, gsi_base + wired_count - 1, msi_first,
+	    msi_first + msi_count - 1, target_cpu);
+}
+
+void *
+loongarch_intc_establish_gsi(unsigned int gsi, int edge, int low, int level,
+    int (*fn)(void *), void *arg)
+{
+	struct external_handler *ih;
+	unsigned int irq, i;
+	unsigned long state;
+	uint64_t bit;
+	int flags = level & IPL_MPSAFE;
+	level &= IPL_IRQMASK;
+	if (!initialized || gsi < gsi_base || gsi - gsi_base >= wired_count ||
+	    !fn || level < IPL_BIO || level > IPL_HIGH)
+		return NULL;
+	irq = gsi - gsi_base;
+	bit = 1ULL << irq;
+	state = intc_lock();
+	for (i = 0; i < 4; i++) {
+		if ((handlers[irq][i].func || handlers[irq][i].retiring) &&
+		    (!!(wired_edges & bit) != edge || !!(wired_polarity & bit) != low)) {
+			intc_unlock(state);
+			return NULL;
+		}
+	}
+	ih = handler_reserve(irq, level, flags, fn, arg);
+	if (ih) {
+		wired_edges = (wired_edges & ~bit) | (edge ? bit : 0);
+		wired_polarity = (wired_polarity & ~bit) | (low ? bit : 0);
+		bus_space_write_8(&loongarch64_bs_tag, pic, PIC_EDGE, wired_edges);
+		bus_space_write_8(&loongarch64_bs_tag, pic, PIC_POLARITY, wired_polarity);
+		enabled[irq / 32] |= 1U << (irq % 32);
+		update_enable(irq / 32);
+	}
+	intc_unlock(state);
+	return ih;
+}
+
+void *
+loongarch_intc_msi_establish(int level, int (*fn)(void *), void *arg,
+    unsigned int *vector)
+{
+	struct external_handler *ih = NULL;
+	unsigned int irq;
+	unsigned long state;
+	int flags = level & IPL_MPSAFE;
+	level &= IPL_IRQMASK;
+	if (!initialized || !fn || level < IPL_BIO || level > IPL_HIGH)
+		return NULL;
+	state = intc_lock();
+	for (irq = msi_first; irq < msi_first + msi_count; irq++) {
+		ih = handler_reserve(irq, level, flags, fn, arg);
+		if (ih) {
+			*vector = irq;
+			enabled[irq / 32] |= 1U << (irq % 32);
+			update_enable(irq / 32);
+			break;
+		}
+	}
+	intc_unlock(state);
+	return ih;
 }

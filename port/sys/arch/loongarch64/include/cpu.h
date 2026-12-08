@@ -79,6 +79,7 @@ struct cpu_info {
     unsigned int ci_pmap_depth;
     volatile unsigned int ci_hatch_state;
     struct cpu_intrhand ci_intrhand[13];
+    uint32_t ci_acpi_proc_id;
 };
 #define CPUF_PRIMARY 0x01
 #define CPUF_PRESENT 0x02

@@ -104,6 +104,7 @@ initloongarch(register_t boot_protocol, paddr_t cmdline_pa)
 	proc0.p_cpu = curcpu();
 	proc0paddr->u_pcb.pcb_tf = &proc0tf;
 	curcpu()->ci_curpcb = &proc0paddr->u_pcb;
+	curcpu()->ci_hwid = csr_read(LA_CSR_CPUID) & 0x3ff;
 	if (efi) {
 		if (cmdline_pa == 0 || cmdline_pa >= (1UL << 48) - sizeof(bootinfo))
 			panic("boot: invalid EFI bootinfo address");

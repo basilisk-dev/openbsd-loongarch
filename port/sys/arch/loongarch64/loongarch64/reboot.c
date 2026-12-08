@@ -26,6 +26,11 @@
 #include <uvm/uvm_extern.h>
 #include <dev/cons.h>
 #include <machine/platform.h>
+#include <machine/acpi_boot.h>
+#include "acpi.h"
+#if NACPI > 0
+#include <dev/acpi/acpivar.h>
+#endif
 
 int	waittime = -1;
 void dumpsys(void);
@@ -69,7 +74,12 @@ haltsys:
 		if ((howto & RB_POWERDOWN) != 0) {
 			printf("\nAttempting to power down...\n");
 			delay(500000);
-			loongarch_virt_powerdown();
+			if (!loongarch_acpi_platform)
+				loongarch_virt_powerdown();
+#if NACPI > 0
+			else if (acpi_softc)
+				acpi_powerdown();
+#endif
 		}
 
 		printf("\n");
@@ -81,7 +91,12 @@ haltsys:
 doreset:
 	printf("rebooting...\n");
 	delay(500000);
-	loongarch_virt_reset();
+	if (!loongarch_acpi_platform)
+		loongarch_virt_reset();
+#if NACPI > 0
+	else if (acpi_softc)
+		acpi_reset();
+#endif
 	printf("reboot failed; spinning\n");
 	for (;;)
 		continue;

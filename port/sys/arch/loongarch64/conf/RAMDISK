@@ -23,6 +23,14 @@ mainbus0 at root
 cpu* at mainbus0
 efifb0 at mainbus0
 wsdisplay* at efifb?
+acpi0 at mainbus0
+acpibtn* at acpi?
+acpiec* at acpi?
+acpige* at acpi?
+acpipwrres* at acpi?
+acpipci* at acpi?
+com* at acpi?
+pci* at acpipci?
 pseudo-device loop 1
 pseudo-device bpfilter 1
 pseudo-device vnd 4

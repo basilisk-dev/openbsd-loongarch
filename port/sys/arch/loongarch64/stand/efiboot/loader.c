@@ -366,8 +366,14 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     for (i = 0; i < st->NumberOfTableEntries; i++)
         if (!memcmp(&st->ConfigurationTable[i].VendorGuid, &acpi_guid, sizeof(acpi_guid)))
             info->acpi_rsdp = (UINTN)st->ConfigurationTable[i].VendorTable;
-    status = copy_qemu_fdt(info);
-    if (EFI_ERROR(status)) return fail(L"QEMU device tree", status);
+    /* Physical firmware describes the platform through ACPI.  In
+     * particular, do not touch QEMU's fixed FDT address on that path. */
+    if (info->acpi_rsdp != 0) {
+        st->ConOut->OutputString(st->ConOut, L"EFI_ACPI_OK: using firmware tables\r\n");
+    } else {
+        status = copy_qemu_fdt(info);
+        if (EFI_ERROR(status)) return fail(L"platform device tree", status);
+    }
     if (!EFI_ERROR(copy_framebuffer(info)))
         st->ConOut->OutputString(st->ConOut, L"EFI_FRAMEBUFFER_OK: retained firmware mode\r\n");
     status = st->BootServices->AllocatePool(EfiLoaderData, 65536, (VOID **)&map);

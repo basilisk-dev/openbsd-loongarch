@@ -3830,3 +3830,57 @@ passed the release shell and RAMDISK write/read checks, and powered down cleanly
 (build/acpi-console-ramdisk-runner.log). This is the preserved QEMU serial path,
 not a claim that GOP or physical ACPI attachment has passed runtime testing.
 Canonical release files and the absent USB remain unchanged.
+
+### ACPI platform runtime reaches shell and clean shutdown (2026-12-08)
+
+EFI now selects ACPI when firmware supplies an RSDP, without reading QEMU's
+fixed FDT address on that path. The kernel uses validated MADT/MCFG topology,
+MI ACPI/AML enumeration, firmware PCI resources and interrupt routing. The
+serial fallback uses SPCR and preserves the firmware UART divisor; GOP remains
+the preferred console. No host-specific physical addresses were added.
+
+The interrupt implementation supports one version-one BIO/EIO/MSI domain,
+node zero, with fixed delivery to a boot CPU whose hardware ID is below four.
+The BIO hardware identification register supplies the wired-input count.
+Undersized firmware BIO aperture metadata is diagnosed before checking that
+register and using the documented version-one register aperture. MSI ranges
+and doorbells come from MADT. Loongson's OEM-marked MCFG windows use the CFG1
+address layout; ordinary MCFG windows use ECAM. PCI roots keep separate routing
+and resource state even when they share a configuration window. Duplicate MSI
+entries and mixed MSI/MSI-X ownership of one function are rejected.
+
+The first KVM ACPI boot reached a shell but exposed an upstream HW-reduced
+sleep-register access bug: the GAS access-size enumeration was used as a byte
+count, making zero mean a zero-length mapping. The overlay now accesses these
+8-bit registers with one-byte transfers, as specified in ACPI section 4.8.3.7:
+https://uefi.org/specs/ACPI/6.5/04_ACPI_Hardware_Specification.html
+The AML I2C execution helper is also linked when ACPI is configured without an
+I2C controller. Suspend/resume is not implemented and lid-triggered sleep is
+disabled.
+
+Validation:
+- Actual C ACPI discovery/topology and shared framebuffer validation tests pass.
+- A clean cross build compiled 419 RAMDISK objects and linked a bootable kernel.
+- `build/acpi-clean-ramdisk-runner.log` records PASS after EFI ACPI discovery,
+  SPCR console, PCI enumeration, virtio MSI-X storage, shell execution,
+  writable embedded root, synchronization and guest-originated poweroff.
+- A separate KVM GOP/ramfb boot attached xHCI and a USB keyboard to wsdisplay.
+  QMP key input ran `uname -sm`; visual inspection of
+  `build/acpi-gop-uname.png` confirmed `OpenBSD loongarch64`. The guest was
+  subsequently shut down through that keyboard. This used the earlier
+  integration kernel, before the clean build and PCI ownership safeguards.
+
+These are virtual-hardware results, not physical validation. Remaining work
+includes full GENERIC.MP compilation, exact installer assembly and media tests,
+physical PCI/interrupt review, and hardware boot trials. Native GENERIC.MP and
+installer assembly have been launched under KVM using separate private disks;
+their results have not yet been accepted. The installer assembly uses the
+clean cross-built RAMDISK and existing qualified native installer utilities.
+The published local release directory is unchanged and remains the earlier
+QEMU-qualified release. There is not yet a replacement hardware-test USB image.
+
+Known limits include no Loongson DTU/IOMMU programming, no LIO/LPC interrupt
+controller attachment, and no physical GPU validation. Nonzero interrupt-link
+source indices/alternate link polarities need further handling before claiming
+general ACPI PCI routing coverage. No physical machine is claimed supported
+merely because its firmware tables decode successfully.

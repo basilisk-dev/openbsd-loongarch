@@ -3733,3 +3733,31 @@ V5.0.0428-stable202602. Read-only APIC, MCFG, FACP and DSDT snapshots are retain
 under build/physical-host-firmware; all table lengths/checksums verified.
 The MADT contains 24 core-PIC records and LIO/EIO/MSI/bridge/LPC controllers;
 MCFG declares segment zero, buses 0..255. No physical-boot success is claimed.
+
+### ACPI platform inventory started from the physical host
+
+Added tools/inspect-loongarch-acpi.py to decode read-only APIC/MCFG snapshots,
+with table signature/length/checksum checks, bounded subtable walks, duplicate
+CPU rejection and ECAM range validation. Unknown MADT entries and extensions
+remain visible. tools/check-loongarch-acpi-inventory.py passed known-record,
+unknown-record, truncated/zero-length record, duplicate CPU, invalid checksum,
+overlap and ECAM arithmetic checks. This is an inventory tool, not kernel
+attachment code or hardware validation.
+
+The captured XB612B0_v1.1 firmware declares 24 enabled core IDs:
+0..3, 6..13, 16..19, 22..23, 26..31. Its LIO PIC is at 0x1fe01400;
+EIO cascade is 3, node 0, node map 0xff. MSI doorbell is 0x2ff00000,
+with vectors 64..255. Bridge PIC is at 0xe0010000000 with GSI base 64;
+LPC is at 0x10002000, cascade 19. MCFG segment 0 covers buses 0..255 at
+0xefe00000000. These values come from checksummed tables, not an assumption
+that this host has the QEMU wiring. The laptop's tables have not been captured.
+Local evidence: build/physical-host-firmware/inventory.json.
+
+The next kernel integration must use the existing MI ACPI/AML framework for
+namespace devices, PCI _CRS/_PRT resources and event handling. MADT supplies
+core IDs and LoongArch interrupt-controller topology; MCFG alone is not a PCI
+resource or interrupt-routing description. Early boot must stop requiring the
+QEMU FDT and fixed QEMU UART, retain EFI memory discovery and use a supported
+physical console path. The loader already hands off the ACPI RSDP, but the
+kernel currently only stores it. The physical support work is still incomplete;
+no replacement USB or physical-bootable release has been produced.

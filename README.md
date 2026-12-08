@@ -1425,12 +1425,13 @@ Native world/kernel/installer builds, SMP, Xenocara software rendering and
 fresh-install/same-version-upgrade acceptance have completed. Remaining work:
 
 1. Preserve release provenance and build recovery inputs while removing
-   superseded artifacts. The final integrated candidate has passed paging
-   acceptance and is now promoted into the canonical local release tree.
-2. Close the documented architecture gaps: kernel profiling, compiler and
-   assembly return-protector support, and remaining debugger facilities.
-   Broaden fault, signal, FPU/vector, process-isolation and VM stress coverage;
-   retain existing tests as regression gates when changing architecture code.
+   superseded artifacts. The compiler/base refresh passed paging acceptance
+   and is now promoted into the canonical local release tree.
+2. Retain architecture regression gates when changing code. Kernel profiling,
+   compiler and assembly return-check support and the documented debugger tests
+   have passed; the compiler/base refresh is now in the promoted release.
+   Broader fault, signal, FPU/vector, process-isolation, debugger and VM stress
+   remain useful qualification beyond the completed acceptance suite.
 3. Broaden installed-service and sustained-I/O qualification, including CARP
    failover and crash dumps on additional storage controllers. A successful
    build or focused test does not establish exhaustive behavior.

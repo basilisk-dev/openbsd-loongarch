@@ -17,13 +17,13 @@ matrix also passed. The consolidated development release is now
 `build/release/8.0/loongarch64/`. See [the current evidence summary](release-8.0.md)
 for test scope, artifacts and unresolved architecture limitations.
 
-Current work is qualifying the subsequent compiler/base refresh. The clean
-compiler self-rebuild, full world, kernels, installer and release staging have
-passed, as have refreshed set generation and verified export. Their
-installation/upgrade/runtime acceptance is not yet established. The canonical release above remains the earlier accepted
-checkpoint. Public signing/distribution and packages remain deferred. Physical hardware is
-unvalidated. Entries below retain chronological failures and pending states;
-later results supersede them where explicitly recorded.
+The subsequent compiler/base refresh also completed acceptance and was promoted
+on 2026-12-07. The canonical release now contains that refresh. All required
+local QEMU build, installation, upgrade and device/runtime gates passed; see
+the current evidence summary for exact test scope. Public signing/distribution
+and packages remain deferred. Physical hardware is unvalidated. Entries below
+retain chronological failures and pending states; later results supersede them
+where explicitly recorded.
 
 For a clean build from an already completed native world, stage updates with
 `tools/build-world-updates.py --native-tools --output <new-image>`. This keeps
@@ -3679,3 +3679,28 @@ are tracked. Physical devices, public signing/hosting, packages and future
 version migration remain outside the completed local acceptance. The stated
 architecture and qualification limitations remain; this milestone does not
 assert universal device support or exhaustive platform parity.
+
+### Completion audit of the defined QEMU port
+
+On 2026-12-07 the official OpenBSD homepage and 8.0 release page still identify
+8.0 (2026-10-20) as the latest release. The release key displayed there matches
+the key used for the archive authentication recorded above.
+
+The final audit checked 31 build/audit/log evidence files by digest, native
+build success markers, installed runtime and shutdown markers, desktop capture
+hashes and the complete network attachment inventory. The inventory was
+regenerated from pristine upstream declarations: 189 attachments, 134 configured,
+55 reasoned exclusions, no unexplained PCI/USB omissions. Master has no tracked
+build, download or upstream artifacts. The canonical release and preserved
+backup manifests were verified after promotion. Local audit output is
+build/release-driver-self-completion-audit.json.
+
+The native kernel, base userland, toolchain, bootloader, installer, base/X sets
+and documented KVM QEMU virt device acceptance now meet the local port goal.
+The current release evidence table maps each deliverable to its test/build
+results. This conclusion covers the defined machine and acceptance tests;
+it does not turn compile-only drivers into hardware-validated drivers.
+Physical hardware, accelerated physical graphics, future-version migration,
+packages and public distribution remain separately identified work. Coherent
+DMA/PCH topology constraints, previous-boot message-buffer persistence and the
+other documented limits remain visible in release-8.0.md.

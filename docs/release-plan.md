@@ -3523,3 +3523,24 @@ Reclaimed 593,502,208 allocated bytes; retained generation directories,
 preparation/audit records, successful logs and recovery result disks.
 Cleanup record: build/release-driver-self-input-cleanup.json. Active guest
 images, candidate artifacts and queued test inputs were not removed.
+
+
+### Refreshed upgraded runtime and final device suite passed
+
+The installed acceptance sequence exited zero: fresh runtime, normal upgrade
+and upgraded runtime all passed. Independently checked complete markers for
+native compilation, PF/CARP/traffic, all three NFS protocol cases, symbols and
+synced shutdown on the upgraded installation. Evidence:
+build/release-driver-self-upgraded-runtime-audit.json. The queued Xorg/input
+check has started; desktop/audio, SMP, paging and debugger remain pending.
+
+The final staged-kernel device sequence also exited successfully. Independently
+verified 31 fixture results: crypto, six IPv4/IPv6 NIC cases and 24 storage
+phases across eight controllers. All six network transfers have host payload
+verification; every guest log records synced shutdown without panic or
+splassert. One host PASS is concatenated to an unterminated firmware console
+fragment, so anchored whole-line counting alone undercounted it; the exact
+runner marker and separate guest log confirm that case passed. Audit record:
+build/release-driver-self-devices-audit.json. This qualifies the load-equivalent
+compact copy of the staged release kernel for these virtual devices, not
+physical hardware or arbitrary configurations. No promotion has occurred.

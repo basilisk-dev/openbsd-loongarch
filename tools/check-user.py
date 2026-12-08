@@ -79,6 +79,8 @@ parser.add_argument('--network-port', type=int)
 parser.add_argument('--network-dhcp', action='store_true', help='obtain IPv4 configuration with release dhcpleased')
 parser.add_argument('--nic-device', choices=['virtio', 'e1000', 'e1000e', 'rtl8139'], default='virtio')
 parser.add_argument('--entropy', action='store_true')
+parser.add_argument('--entropy-wait-seconds', type=int, default=32,
+                    help='RNG observation interval: 32 for BRINGUP, 490 for GENERIC (default: 32)')
 parser.add_argument('--entropy-devices', type=int, default=1, choices=range(1, 25))
 parser.add_argument('--require-interrupt', choices=['intx', 'msi', 'msix'])
 parser.add_argument('--virtio-intx', action='store_true')
@@ -141,6 +143,10 @@ if args.require_perl_export and not args.require_native_perl:
     parser.error('--require-perl-export requires --require-native-perl')
 if args.library_sources and (args.storage_phase or args.network_port or args.entropy or args.disk_device != 'virtio'):
     parser.error('--library-sources requires the dedicated virtio native-library fixture')
+if not 32 <= args.entropy_wait_seconds <= 3600:
+    parser.error('--entropy-wait-seconds must be between 32 and 3600')
+if args.entropy_wait_seconds != 32 and not args.entropy:
+    parser.error('--entropy-wait-seconds requires --entropy')
 if args.entropy_devices != 1 and not args.entropy:
     parser.error('--entropy-devices requires --entropy')
 if args.ramdisk_root:
@@ -384,7 +390,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     if log_name == 'pthread':
         prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/pthread-check && /sbin/halt -p\n")
     if args.entropy:
-        prompts[-1] = (rb"(?:^|[\r\n])# $", b"/bin/sleep 32 && /usr/bin/printf 'ENTROPY_WAIT_OK\\n' && /sbin/halt -p\n")
+        prompts[-1] = (rb"(?:^|[\r\n])# $", (b"/bin/sleep %d && /usr/bin/printf 'ENTROPY_WAIT_OK\\n' && /sbin/halt -p\n" % args.entropy_wait_seconds))
     if log_name == 'login':
         prompts[-2:] = [(rb"login: $", b"root\n"),
             (rb"Password: ?$", b"wrong-test-password\n"),
@@ -443,7 +449,7 @@ with tempfile.TemporaryDirectory(prefix="loong-root-") as tmp, \
     gpu_captured = False
     try:
         # Full native libraries compile normal, profiled and PIC variants under TCG.
-        deadline = time.monotonic() + (1800 if args.require_compiler_import else 600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_ldso or args.require_dns_rebuild or args.require_base_regress or args.require_installer_assembly or args.require_installer_support or args.require_native_installer or args.require_native_compiler or args.require_compiler_import or args.require_binary_tools or args.require_release_stage or args.require_release_sets or args.require_native_world or log_name in ('compiler-build', 'world-build')) else 120 if log_name == 'smp' else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 90 if args.network_dhcp else 45 if interactive else 15) + (60 if efi_boot else 0)
+        deadline = time.monotonic() + (1800 if args.require_compiler_import else 600 if log_name == 'kernel-config' else 300 if log_name == 'bootstrap-tools' else 14400 if log_name in ('perl', 'kernel-native') else 86400 if (args.require_native_ldso or args.require_dns_rebuild or args.require_base_regress or args.require_installer_assembly or args.require_installer_support or args.require_native_installer or args.require_native_compiler or args.require_compiler_import or args.require_binary_tools or args.require_release_stage or args.require_release_sets or args.require_native_world or log_name in ('compiler-build', 'world-build')) else 120 if log_name == 'smp' else 900 if log_name == 'memory' else 14400 if (args.require_native_libc or args.require_native_perl or args.require_native_kernel) else 7200 if log_name == 'native-libraries' else 1800 if log_name in ('toolchain', 'build-tools') else 600 if log_name == 'tablegen' else 180 if log_name == 'newfs' else 90 if args.network_dhcp else args.entropy_wait_seconds + 45 if args.entropy else 45 if interactive else 15) + (60 if efi_boot else 0)
         while time.monotonic() < deadline:
             if not select.select([proc.stdout], [], [], 0.1)[0]:
                 continue

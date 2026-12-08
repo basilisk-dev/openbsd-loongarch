@@ -3574,3 +3574,23 @@ Each runner must exit zero before the next starts. Log prefixes are
 release-driver-self-{balloon,rtc,rng}; sequence output is
 build/release-driver-self-platform-sequence.log. Results remain pending.
 These use dedicated fixtures, separate from the active installed runtime disk.
+
+
+### Runtime/audio passed; RNG fixture interval corrected
+
+release-driver-self-runtime passed and the host WAV validator accepted all
+ten two-second audio signals (479 Hz, stereo correlation -1.000000), using
+its existing unfinalized-header mode. The sequence advanced to SMP stress.
+Final-kernel balloon and RTC fixtures also passed. Their separate RNG run
+failed the repeated-completion assertion after a clean guest shutdown; retain
+release-driver-self-rng logs as a failed test, not a driver pass.
+
+The cause is a fixture/configuration mismatch: BRINGUP sets viornd flags
+0x0100 (30-second interval), but GENERIC uses the unchanged upstream default
+15 * (1 << 5) = 480 seconds. The old 32-second test observes only one request.
+Added --entropy-wait-seconds to check-user.py, retaining the 32-second default,
+with bounded argument validation and a corresponding host deadline. Repeated
+request/completion assertions remain unchanged. Syntax and invalid-argument
+checks passed. Started release-driver-self-rng-default-interval with 490
+seconds against the same final EFI kernel; its result remains pending.
+No shared driver or release kernel changes were made for this fixture fix.

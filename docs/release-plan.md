@@ -3650,3 +3650,32 @@ build/release-driver-self-efi-ddb-audit.json and matching test/runner logs.
 Paging has completed its first data-verification pass with 1,341,583,360 swap
 bytes; its second pass, swap removal and clean shutdown remain pending.
 This is bounded debugger acceptance, not a claim of exhaustive DDB parity.
+
+### Refreshed paging acceptance and release promotion completed (2026-12-07)
+
+release-driver-self-swap completed both data-verification passes after allocating
+3,623,878,656 bytes on a 3 GiB guest. Peak measured swap was 1,341,714,432 bytes.
+The shell payload requires successful private swap removal before its success
+marker; encrypted swap remained enabled. Extra-check success, synced shutdown
+and the parent sequence's successful subprocess completion were independently
+verified. Evidence: build/release-driver-self-swap-audit.json and its hashed
+payload, test, runner and sequence logs. No QEMU remains active.
+
+Rechecked all previously recorded build/audit hashes, then promoted the twelve
+accepted artifacts with tools/promote-release.py. The canonical directory is
+build/release/8.0/loongarch64/; the previous checkpoint is preserved at
+build/release-before-driver-self/8.0/loongarch64/. Independently reverified both
+manifests after promotion and matched the new manifest to the fresh-install
+candidate evidence. Records: build/release-driver-self-promotion.json and
+build/release-driver-self-acceptance-review.json. The compiler/base refresh is
+now present in the canonical sets. Xenocara sets retain their accepted build
+and passed desktop/input/software-rendering checks with the refreshed system.
+
+Source archive authentication was repeated without downloading or extracting;
+all three official 8.0 archives verified. The upstream baseline check reports
+64 matching overlay inputs. README, release evidence and driver coverage now
+identify this release instead of the older checkpoint. No generated artifacts
+are tracked. Physical devices, public signing/hosting, packages and future
+version migration remain outside the completed local acceptance. The stated
+architecture and qualification limitations remain; this milestone does not
+assert universal device support or exhaustive platform parity.

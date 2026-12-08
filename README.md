@@ -1,29 +1,18 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Current rebuild status (2026-12-07): the corrected native compiler completed
-its clean self-rebuild and ABI qualification, and the full base rebuild passed.
-The refreshed EFI loader, clean GENERIC.MP, RAMDISK and installer builds have
-passed, as have release staging, manifest auditing and randomized kernel
-relinking. The rebuilt kernel passed EFI boot and virtual Ethernet/storage
-tests. Refreshed set generation, archive inventories and export checksums also
-passed. Fresh installation, upgrade, both installed-system runtime checks,
-final virtual-device checks and desktop/input acceptance passed. Audio/runtime,
-SMP, paging and debugger acceptance remain pending for this new combination.
-The files currently in `build/release/8.0/loongarch64/` are the earlier checkpoint
-below; they do **not** yet contain this completed compiler/base rebuild.
-See the [release plan](docs/release-plan.md) for build evidence and next steps.
+Current release (2026-12-07): the corrected compiler self-rebuild, full native
+base build, EFI loader, GENERIC.MP, RAMDISK, installer and release sets passed.
+The accepted files are in `build/release/8.0/loongarch64/`: raw
+`miniroot80.img`, `bsd.rd`, eight sets, kernel, EFI loader and SHA256.
+All twelve artifact checksums were verified during promotion; the previous
+checkpoint is preserved in `build/release-before-driver-self/8.0/loongarch64/`.
 
-Available release checkpoint (2026-12-05): the integrated native world, GENERIC.MP,
-installer and base/Xenocara release candidate are built. Fresh installation,
-same-version upgrade, EFI multiuser runtime, desktop software rendering/input,
-audio, SMP, debugger and the virtual network/storage device matrix have passed.
-Final paging acceptance passed both data-verification passes, swap cleanup
-and clean shutdown. The accepted release is `build/release/8.0/loongarch64/`,
-with raw `miniroot80.img`, `bsd.rd`, eight sets, kernel, EFI loader and SHA256.
-Promotion verified all twelve artifact checksums and preserved the previous
-release in `build/release-before-integrated/8.0/loongarch64/`. See [current evidence and limitations](docs/release-8.0.md).
+Fresh installation, upgrade, installed runtime, desktop/input, audio, twenty
+SMP stress rounds, encrypted paging, debugger and the final virtual-device
+matrix passed under KVM. See [current evidence and limitations](docs/release-8.0.md)
+and the chronological [release plan](docs/release-plan.md).
 
-The new candidate includes upstream's shared GENERIC facilities and DDB/boot
+The current release includes upstream's shared GENERIC facilities and DDB/boot
 configuration. Integrated tests also passed VLAN/bridge traffic, WireGuard
 regressions, software RAID, quotas, ext2 persistence and basic FUSE mounting.
 This is an unsigned development port. Physical hardware remains unvalidated;

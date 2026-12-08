@@ -4076,3 +4076,19 @@ and installed four-CPU EFI boot with native compilation, symbols, USB input and
 and its named child logs. These final tests have not run yet; documentation and
 exact-artifact completion audit remain required after they pass. The canonical
 release remains unchanged, and no USB device has been written.
+
+### Native full ACPI kernel exported; matching sets underway
+
+The clean native GENERIC.MP build passed in
+build/kernel-acpi-reviewed-runner.log. Its export contains bsd SHA256
+d1efbc88370df5b9013f5f8b862d00524515c6b6b1be15c9cbb0c8b268982bf0
+and matching kernel.tgz SHA256
+b08270de17948c090b11154c65edcc8b836a672a3f7f8f9effd5d02d796f9865.
+The existing continuation advanced to native release-set generation without
+restarting the build. The final-image continuation is waiting for those sets.
+
+Draft physical-test instructions are in docs/physical-acpi-test.md. They
+explicitly mark final image qualification pending, cover whole-device writing
+and backup-GPT relocation, initial shell/dmesg capture, offline installation
+and remaining physical platform limits. They do not claim a USB was written
+or a physical machine was tested.

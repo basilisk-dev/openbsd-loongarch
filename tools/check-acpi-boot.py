@@ -30,6 +30,10 @@ class Ecam(C.Structure):
         ('first', C.c_uint8), ('last', C.c_uint8)]
 class Pci(C.Structure):
     _fields_ = [('nentries', C.c_uint), ('entries', Ecam * 16)]
+class Table(C.Structure):
+    _fields_ = [('address', C.c_uint64), ('size', C.c_size_t)]
+class Tables(C.Structure):
+    _fields_ = [(name, Table) for name in ('root', 'madt', 'mcfg', 'fadt', 'spcr')]
 
 
 def table(signature, entries):
@@ -43,6 +47,7 @@ def table(signature, entries):
 with tempfile.TemporaryDirectory(prefix='acpi-boot-') as directory:
     work = Path(directory)
     source = (root/'port/sys/arch/loongarch64/loongarch64/acpi_boot.c').read_text()
+    source += (root/'port/sys/arch/loongarch64/loongarch64/acpi_find.c').read_text()
     source = re.sub(r'^#include .*\n', '', source, flags=re.M)
     header = (root/'port/sys/arch/loongarch64/include/acpi_boot.h').read_text()
     (work/'test.c').write_text('#include <stdint.h>\n#include <stddef.h>\n'
@@ -56,6 +61,85 @@ with tempfile.TemporaryDirectory(prefix='acpi-boot-') as directory:
     lib.topology_size.restype = lib.pci_size.restype = C.c_size_t
     assert lib.topology_size() == C.sizeof(Topology)
     assert lib.pci_size() == C.sizeof(Pci)
+    mapper_type = C.CFUNCTYPE(C.c_void_p, C.c_void_p, C.c_uint64, C.c_size_t)
+    lib.loongarch_acpi_find.argtypes = [C.c_uint64, mapper_type, C.c_void_p, C.POINTER(Tables)]
+    lib.loongarch_acpi_efi_range.argtypes = [C.c_void_p, C.c_size_t, C.c_size_t, C.c_uint64, C.c_size_t]
+
+    def firmware_table(signature, payload=b''):
+        data = bytearray(36) + payload
+        data[:4] = signature
+        struct.pack_into('<I', data, 4, len(data))
+        data[9] = -sum(data) & 255
+        return bytes(data)
+
+    def rsdp(root_address, xsdt=True):
+        data = bytearray(36 if xsdt else 20)
+        data[:8] = b'RSD PTR '
+        if xsdt:
+            data[15] = 2
+            struct.pack_into('<IQ', data, 20, 36, root_address)
+        else:
+            struct.pack_into('<I', data, 16, root_address)
+        data[8] = -sum(data[:20]) & 255
+        if xsdt:
+            data[32] = -sum(data) & 255
+        return bytes(data)
+
+    def discover(regions, expected=0, address=0x12000):
+        buffers = {pa: C.create_string_buffer(data) for pa, data in regions.items()}
+        @mapper_type
+        def mapper(arg, pa, length):
+            for base, data in regions.items():
+                if base <= pa and pa + length <= base + len(data):
+                    return C.addressof(buffers[base]) + pa - base
+            return None
+        result = Tables()
+        ret = lib.loongarch_acpi_find(address, mapper, None, C.byref(result))
+        assert ret == expected, ('discovery', ret, expected)
+        return result
+
+    # Deliberately noncontiguous tables, including an XSDT above 4 GiB.
+    regions = {0x12000: rsdp(0x123400000),
+        0x123400000: firmware_table(b'XSDT', struct.pack('<QQQ', 0x32000, 0x52000, 0x72000)),
+        0x32000: table(b'APIC', b''), 0x52000: firmware_table(b'FACP'),
+        0x72000: table(b'MCFG', b'')}
+    found = discover(regions)
+    assert found.madt.address == 0x32000 and found.mcfg.address == 0x72000
+    legacy = {**regions, 0x12000: rsdp(0x22000, False),
+        0x22000: firmware_table(b'RSDT', struct.pack('<II', 0x32000, 0x52000))}
+    assert discover(legacy).mcfg.address == 0
+    for pa in regions:
+        broken = dict(regions)
+        broken[pa] = regions[pa][:-1]
+        discover(broken, errno.EINVAL)
+    for at in (8, 32):
+        bad = bytearray(regions[0x12000]); bad[at] ^= 1
+        discover({**regions, 0x12000: bytes(bad)}, errno.EINVAL)
+    bad = bytearray(regions[0x52000]); bad[9] ^= 1
+    discover({**regions, 0x52000: bytes(bad)}, errno.EINVAL)
+    for entries, error in (([0x32000, 0x32000, 0x52000], errno.EINVAL),
+        ([0x32000], errno.ENOENT), ([0xfffffffffffffff0], errno.EINVAL),
+        ([0x32000]*257, errno.E2BIG)):
+        discover({**regions, 0x123400000: firmware_table(b'XSDT',
+            b''.join(struct.pack('<Q', pa) for pa in entries))}, error)
+    discover({**regions, 0x123400000: firmware_table(b'XSDT', b'x')}, errno.EINVAL)
+
+    def descriptor(kind, start, pages):
+        return struct.pack('<IIQQQQ', kind, 0, start, 0, pages, 0)
+    def covered(data, pa, size, expected, stride=40):
+        assert bool(lib.loongarch_acpi_efi_range(data, len(data), stride, pa, size)) == expected
+    memory = descriptor(10, 0x13000, 1) + descriptor(9, 0x12000, 1)
+    covered(memory, 0x12ff0, 32, True)
+    covered(memory, 0x11ff0, 32, False)
+    covered(memory, 0x13ff0, 32, False)
+    covered(memory, 0x12000, 0, False)
+    covered(memory[:-1], 0x12000, 20, False)
+    covered(memory, 0xfffffffffffffff0, 32, False)
+    covered(descriptor(7, 0x12000, 2), 0x12000, 20, False)
+    covered(descriptor(9, 0x12001, 2), 0x12001, 20, False)
+    covered(descriptor(9, 0x12000, 0xffffffffffffffff), 0x12000, 20, False)
+    covered(descriptor(9, 0x12000, 1)+b'extension', 0x12000, 20, True, 49)
+    print('ACPI_DISCOVERY_OK: bounded XSDT/RSDT discovery and retained EFI ranges')
     for name, output in [('madt', Topology), ('mcfg', Pci)]:
         f = getattr(lib, 'loongarch_acpi_'+name)
         f.argtypes = [C.c_void_p, C.c_size_t, C.POINTER(output)]

@@ -3788,3 +3788,20 @@ This decoder is not yet selected in files.loongarch64 or called during boot.
 Next is bounded RSDP/XSDT discovery using the EFI memory map, then wiring the
 parsed topology into early CPU/interrupt setup and the existing MI ACPI/AML
 framework. The tested QEMU release and external USB remain unchanged.
+
+### Bounded early ACPI root discovery
+
+Added acpi_find.c with RSDP legacy/extended checksums, XSDT/RSDT selection,
+bounded entry counts and table sizes, duplicate required-table rejection and
+physical-address overflow checks. Mapping is supplied by the caller; the EFI
+range helper admits only complete ranges covered by retained ACPI reclaim/NVS
+memory, including adjacent descriptors in arbitrary order. It rejects ordinary
+reusable RAM. Unknown tables remain for MI ACPI rather than being decoded here.
+
+The actual C source passed tools/check-acpi-boot.py with synthetic noncontiguous
+physical addresses, an XSDT above 4 GiB, legacy RSDT, truncated mappings, invalid
+checksums, missing/duplicate tables, overflowing pointers and EFI descriptor
+boundary cases. The prior actual-host MADT/MCFG comparison also passed. Both
+sources compile for the LoongArch freestanding kernel target. This is a tested
+discovery building block; platform attachment and the hardware-test installer
+remain in progress, and the canonical release is unchanged.

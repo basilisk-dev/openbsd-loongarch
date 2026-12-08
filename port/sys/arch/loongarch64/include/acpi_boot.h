@@ -32,6 +32,21 @@ struct la_acpi_pci {
 	struct la_acpi_ecam entries[LA_ACPI_MAX_ECAM];
 };
 
+struct la_acpi_table {
+	uint64_t address;
+	size_t size;
+};
+struct la_acpi_tables {
+	struct la_acpi_table root, madt, mcfg, fadt, spcr;
+};
+/* The mapper must reject inaccessible physical ranges before touching them.
+ * Returned mappings remain valid for the duration of discovery. */
+typedef const void *(*la_acpi_map_fn)(void *, uint64_t, size_t);
+int loongarch_acpi_find(uint64_t, la_acpi_map_fn, void *,
+    struct la_acpi_tables *);
+/* True only if the whole range belongs to retained EFI ACPI memory. */
+int loongarch_acpi_efi_range(const void *, size_t, size_t, uint64_t, size_t);
+
 /* Zero on success, errno on invalid/unsupported tables. Discard output on
  * error. Successful decoding alone does not qualify controller support.
  */

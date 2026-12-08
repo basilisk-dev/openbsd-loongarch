@@ -86,13 +86,15 @@ paging acceptance passed two data-verification passes with measured swap use
 These results do not establish exhaustive protocol or VM coverage, complete
 debugger parity or physical router/desktop readiness.
 
-- Physical-machine boot is not implemented yet: the loader requires QEMU's
-  device tree and the kernel's platform attachments use it. USB boot on the
-  development host and an EA Excelsior laptop fails before kernel handoff.
-  ACPI platform discovery and early console support must be implemented;
-  this is more than a hardware-validation gap. A diagnostic loader fix now
-  retains normal loader errors instead of powering off, but is not yet in
-  the promoted artifacts or USB.
+- The promoted release above predates the physical-platform ACPI work. Its USB
+  boot failed on the development host and an EA Excelsior laptop. The current
+  source adds firmware-driven ACPI discovery, GOP/SPCR consoles, PCI and
+  interrupt routing, and retains loader errors visibly. The rebuilt native EFI
+  loader and reviewed RAMDISK installer have passed KVM ACPI boot, USB keyboard
+  and disk-preparation checks. The corrected installer also completed offline
+  USB installation of all eight previous release sets with kernel relinking.
+  Refreshed matching full-kernel/base sets and exact final-image tests are still
+  pending; these intermediate results do not qualify physical boot.
 - Physical NICs, Wi-Fi, USB controllers and GPUs have no hardware validation.
   Expanded driver compilation is recorded separately in `driver-coverage.csv`;
   network auditing reports 134 configured attachments and 55 reviewed exclusions.

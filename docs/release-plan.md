@@ -4046,3 +4046,33 @@ build/installer-acpi-usb-v3-test.log and is saving its checkpoint. The queued
 continuation then runs offline all-sets installation, builds a fresh native
 GPT/FAT16/FFS miniroot and tests its EFI boot and disk-preparation hooks. These
 later results must be checked before declaring the installer qualified.
+
+### Corrected ACPI installer completes offline all-sets installation
+
+The v3 native assembly passed and exported build/bsd.installer.acpi-usb-v3
+(SHA256 f68d742eea0fd85166a2e1f2256e93039641a9a392008a8e8120cab9cdbd569d).
+The USB integration test completed normal installation of bsd and all eight
+sets, configuration, kernel relinking and clean poweroff without a guest NIC:
+build/usb-installer-longname-v3-integration-runner.log and its -test.log.
+This used the previous canonical sets, so it validates installer behavior,
+not the pending refreshed full kernel.
+
+The native miniroot construction fixture then created and checked GPT, FAT16
+and FFS1, with loader/kernel readback after reattachment. Export:
+build/miniroot80.acpi-usb-v3.img (SHA256
+fb4d3598b03e2421b1833b717937737242fe14c6fd7717ed1e4d45ddcc5a0af2).
+Its EFI boot and MD disk preparation passed in
+build/installer-acpi-final-miniroot-boot-runner.log, including FFS2, loader
+hash, filesystem checks and clean shutdown.
+
+A one-shot continuation now waits on the existing release-set pipeline using
+pidfd. It requires the native export and installer qualification, verifies the
+six native release hashes plus the exact kernel/loader identities, adds the
+four previously qualified X sets and these installer artifacts, writes the
+complete twelve-file manifest, and builds build/install80-loongarch64-acpi-usb.img.
+It then runs ACPI USB checksum/boot verification, offline all-sets installation,
+and installed four-CPU EFI boot with native compilation, symbols, USB input and
+20 SMP workload rounds. Evidence will be in build/acpi-final-candidate-pipeline.log
+and its named child logs. These final tests have not run yet; documentation and
+exact-artifact completion audit remain required after they pass. The canonical
+release remains unchanged, and no USB device has been written.

@@ -9,6 +9,7 @@
 #include <uvm/uvm_extern.h>
 #include <machine/timer.h>
 #include <machine/bootinfo.h>
+#include <machine/acpi_boot.h>
 #ifdef DDB
 #include <machine/db_machdep.h>
 #include <ddb/db_extern.h>
@@ -20,6 +21,7 @@ extern struct user *proc0paddr;
 extern struct trapframe proc0tf;
 void loongarch_memory_init(paddr_t);
 void loongarch_memory_init_efi(paddr_t, const struct loongarch_bootinfo *);
+void loongarch_consinit_efi(const struct loongarch_bootinfo *);
 paddr_t loongarch_acpi_rsdp;
 char *ssym, *esym;
 int main(void *);
@@ -27,7 +29,7 @@ int main(void *);
 static void
 loongarch_bootargs(char *direct_args)
 {
-	void *chosen = fdt_find_node("/chosen");
+	void *chosen = loongarch_acpi_platform ? NULL : fdt_find_node("/chosen");
 	char *args;
 	int len, flag = 0;
 
@@ -102,12 +104,6 @@ initloongarch(register_t boot_protocol, paddr_t cmdline_pa)
 	proc0.p_cpu = curcpu();
 	proc0paddr->u_pcb.pcb_tf = &proc0tf;
 	curcpu()->ci_curpcb = &proc0paddr->u_pcb;
-	consinit();
-	loongarch_timer_init();
-	printf("OpenBSD/loongarch64: entered linked kernel\n");
-	tables_end = pmap_bootstrap(&bi);
-	printf("OpenBSD/loongarch64: permanent pmap installed, tables end %lx\n",
-	    tables_end);
 	if (efi) {
 		if (cmdline_pa == 0 || cmdline_pa >= (1UL << 48) - sizeof(bootinfo))
 			panic("boot: invalid EFI bootinfo address");
@@ -115,6 +111,8 @@ initloongarch(register_t boot_protocol, paddr_t cmdline_pa)
         memcpy(&bootinfo, (void *)PHYS_TO_DMAP(cmdline_pa), 16);
         if (!((bootinfo.version == 3 && bootinfo.size ==
             __builtin_offsetof(struct loongarch_bootinfo, symbols)) ||
+            (bootinfo.version == 4 && bootinfo.size ==
+            __builtin_offsetof(struct loongarch_bootinfo, framebuffer)) ||
             (bootinfo.version == LOONGARCH_BOOTINFO_VERSION &&
             bootinfo.size == sizeof(bootinfo))))
             panic("boot: unsupported EFI handoff version/size");
@@ -122,6 +120,15 @@ initloongarch(register_t boot_protocol, paddr_t cmdline_pa)
 		if (bootinfo.magic != LOONGARCH_BOOTINFO_MAGIC ||
 		    bootinfo.cmdline[sizeof(bootinfo.cmdline) - 1] != 0)
 			panic("boot: unsupported EFI handoff");
+		loongarch_consinit_efi(&bootinfo);
+	}
+	consinit();
+	loongarch_timer_init();
+	printf("OpenBSD/loongarch64: entered linked kernel\n");
+	tables_end = pmap_bootstrap(&bi);
+	printf("OpenBSD/loongarch64: permanent pmap installed, tables end %lx\n",
+	    tables_end);
+	if (efi) {
 		if (bootinfo.random_seeded == 1)
 			boothowto |= RB_GOODRANDOM;
 		strlcpy(direct_args, bootinfo.cmdline, sizeof(direct_args));

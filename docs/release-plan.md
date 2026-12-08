@@ -3805,3 +3805,28 @@ boundary cases. The prior actual-host MADT/MCFG comparison also passed. Both
 sources compile for the LoongArch freestanding kernel target. This is a tested
 discovery building block; platform attachment and the hardware-test installer
 remain in progress, and the canonical release is unchanged.
+
+### EFI framebuffer handoff and early ACPI memory integration
+
+The version-5 EFI handoff now carries the firmware's current linear GOP mode
+with shared loader/kernel validation for address/size arithmetic, stride,
+dimensions and nonoverlapping 8-bit RGB channels. The kernel still accepts
+version 3 and 4 handoffs. New efifb rasops/wsdisplay glue is selected in GENERIC
+and RAMDISK, with USB keyboard console selection when the framebuffer console
+is used. EFI bootinfo is read before console initialization; an ACPI-only
+handoff no longer probes the fixed QEMU UART. The loader still requires the
+QEMU FDT until physical platform attachment is ready, so this console path is
+not yet enabled in a released image or visually validated.
+
+Early EFI memory initialization can now discover ACPI tables from retained
+reclaim/NVS ranges when FDT is absent. It decodes MADT/MCFG before giving memory
+to UVM and records firmware topology for subsequent platform attachment.
+
+Validation: tools/check-efi-framebuffer.py passed shared bounds/mask tests and
+v3/v4/v5 structure offsets; the cross EFI loader built; RAMDISK compiled 408
+objects and linked with only linker-script symbols unresolved before the final
+link. A local embedded-root test image booted with the new loader in KVM,
+passed the release shell and RAMDISK write/read checks, and powered down cleanly
+(build/acpi-console-ramdisk-runner.log). This is the preserved QEMU serial path,
+not a claim that GOP or physical ACPI attachment has passed runtime testing.
+Canonical release files and the absent USB remain unchanged.

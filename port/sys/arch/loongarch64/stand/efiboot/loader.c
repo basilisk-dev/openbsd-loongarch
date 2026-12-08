@@ -13,6 +13,7 @@ static EFI_SYSTEM_TABLE *st;
 static EFI_GUID loaded_guid = LOADED_IMAGE_PROTOCOL;
 static EFI_GUID filesystem_guid = SIMPLE_FILE_SYSTEM_PROTOCOL;
 static EFI_GUID acpi_guid = ACPI_20_TABLE_GUID;
+static EFI_GUID graphics_guid = EFI_GRAPHICS_OUTPUT_PROTOCOL_GUID;
 extern EFI_STATUS efi_read_ffs_kernel(EFI_SYSTEM_TABLE *, EFI_HANDLE, VOID **, UINTN *, UINT8 *);
 extern EFI_STATUS efi_rng_fill(EFI_SYSTEM_TABLE *, VOID *, UINTN);
 extern void efi_enter_kernel(UINT64, struct loongarch_bootinfo *);
@@ -219,6 +220,49 @@ copy_qemu_fdt(struct loongarch_bootinfo *info)
     return EFI_SUCCESS;
 }
 
+/* Keep the mode selected by firmware, including its scan-line padding. */
+static EFI_STATUS
+copy_framebuffer(struct loongarch_bootinfo *info)
+{
+    EFI_GRAPHICS_OUTPUT *gop;
+    EFI_GRAPHICS_OUTPUT_MODE_INFORMATION *mode;
+    struct loongarch_bootfb fb = {0};
+    EFI_STATUS status;
+    status = st->BootServices->HandleProtocol(st->ConsoleOutHandle,
+        &graphics_guid, (VOID **)&gop);
+    if (EFI_ERROR(status))
+        status = st->BootServices->LocateProtocol(&graphics_guid, NULL,
+            (VOID **)&gop);
+    if (EFI_ERROR(status)) return status;
+    if (gop->Mode == NULL || gop->Mode->Info == NULL ||
+        gop->Mode->SizeOfInfo < sizeof(*mode)) return EFI_UNSUPPORTED;
+    mode = gop->Mode->Info;
+    fb.address = gop->Mode->FrameBufferBase;
+    fb.size = gop->Mode->FrameBufferSize;
+    fb.width = mode->HorizontalResolution;
+    fb.height = mode->VerticalResolution;
+    if (mode->PixelsPerScanLine > 0x3fffffff) return EFI_UNSUPPORTED;
+    fb.stride = mode->PixelsPerScanLine * 4;
+    switch (mode->PixelFormat) {
+    case PixelRedGreenBlueReserved8BitPerColor:
+        fb.red = 0xff; fb.green = 0xff00; fb.blue = 0xff0000;
+        break;
+    case PixelBlueGreenRedReserved8BitPerColor:
+        fb.red = 0xff0000; fb.green = 0xff00; fb.blue = 0xff;
+        break;
+    case PixelBitMask:
+        fb.red = mode->PixelInformation.RedMask;
+        fb.green = mode->PixelInformation.GreenMask;
+        fb.blue = mode->PixelInformation.BlueMask;
+        break;
+    default:
+        return EFI_UNSUPPORTED;
+    }
+    if (!loongarch_bootfb_valid(&fb)) return EFI_UNSUPPORTED;
+    info->framebuffer = fb;
+    return EFI_SUCCESS;
+}
+
 EFI_STATUS
 efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
 {
@@ -324,6 +368,8 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
             info->acpi_rsdp = (UINTN)st->ConfigurationTable[i].VendorTable;
     status = copy_qemu_fdt(info);
     if (EFI_ERROR(status)) return fail(L"QEMU device tree", status);
+    if (!EFI_ERROR(copy_framebuffer(info)))
+        st->ConOut->OutputString(st->ConOut, L"EFI_FRAMEBUFFER_OK: retained firmware mode\r\n");
     status = st->BootServices->AllocatePool(EfiLoaderData, 65536, (VOID **)&map);
     if (EFI_ERROR(status)) return fail(L"memory map allocation", status);
     st->ConOut->OutputString(st->ConOut, L"EFI_KERNEL_LOADED: exiting boot services\r\n");

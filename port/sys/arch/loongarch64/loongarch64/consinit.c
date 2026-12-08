@@ -3,9 +3,20 @@
 #include <sys/systm.h>
 #include <machine/bus.h>
 #include <machine/vmparam.h>
+#include <machine/bootinfo.h>
 #include <dev/cons.h>
 #include <dev/ic/comreg.h>
 #include <dev/ic/ns16550reg.h>
+#include "efifb.h"
+
+int loongarch_efifb_cnattach(const struct loongarch_bootfb *);
+static const struct loongarch_bootinfo *efi_info;
+
+void
+loongarch_consinit_efi(const struct loongarch_bootinfo *info)
+{
+	efi_info = info;
+}
 
 /* Initial QEMU virt console. The later com attachment must take over cn_tab
  * and assign a tty device number before userspace can open /dev/console.
@@ -68,6 +79,16 @@ consinit(void)
 	/* Establish the PLV0-only, strongly ordered MMIO window before mapping. */
 	csr_write(LA_CSR_DMW2, IO_DMAP_BASE | 1);
 	__asm__ volatile("ibar 0" ::: "memory");
+	if (efi_info != NULL && efi_info->fdt == 0) {
+#if NEFIFB > 0
+		if (loongarch_efifb_cnattach(&efi_info->framebuffer) == 0) {
+			intr_restore(state);
+			return;
+		}
+#endif
+		/* Never probe QEMU's UART on an ACPI-only physical platform. */
+		panic("consinit: no supported EFI framebuffer");
+	}
 	if (bus_space_map(t, VIRT_CONSOLE_PA, COM_NPORTS, 0, &console_handle))
 		panic("consinit: cannot map QEMU virt UART");
 	/* QEMU virt supplies a 115200 baud base clock. Divisor one, 8N1. */

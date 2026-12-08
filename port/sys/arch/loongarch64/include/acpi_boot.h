@@ -46,6 +46,10 @@ int loongarch_acpi_find(uint64_t, la_acpi_map_fn, void *,
     struct la_acpi_tables *);
 /* True only if the whole range belongs to retained EFI ACPI memory. */
 int loongarch_acpi_efi_range(const void *, size_t, size_t, uint64_t, size_t);
+extern struct la_acpi_tables loongarch_acpi_tables;
+extern struct la_acpi_topology loongarch_acpi_topology;
+extern struct la_acpi_pci loongarch_acpi_pci;
+extern int loongarch_acpi_platform;
 
 /* Zero on success, errno on invalid/unsupported tables. Discard output on
  * error. Successful decoding alone does not qualify controller support.

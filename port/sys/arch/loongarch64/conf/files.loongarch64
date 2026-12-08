@@ -93,11 +93,17 @@ include "dev/wscons/files.wscons"
 include "dev/rasops/files.rasops"
 include "dev/wsfont/files.wsfont"
 
+device efifb: wsemuldisplaydev, rasops32
+attach efifb at mainbus
+file arch/loongarch64/loongarch64/efifb.c efifb needs-flag
+
 file arch/loongarch64/loongarch64/reboot.c
 file arch/loongarch64/loongarch64/platform.S
 
 file dev/ofw/fdt.c
 file arch/loongarch64/loongarch64/memory.c
+file arch/loongarch64/loongarch64/acpi_boot.c
+file arch/loongarch64/loongarch64/acpi_find.c
 
 include "dev/mii/files.mii"
 include "dev/pci/files.pci"

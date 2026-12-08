@@ -107,6 +107,9 @@ mainbus_attach(struct device *parent, struct device *self, void *aux)
 	void *node;
 
 	printf(": QEMU virt\n");
+	ma.ma_name = "efifb";
+	config_found(self, &ma, mainbus_print);
+	ma.ma_name = "cpu";
 	/* The boot CPU is already executing. */
 	ma.ma_cpuid = curcpu()->ci_hwid;
 	ma.ma_node = mainbus_cpu_discover(ma.ma_cpuid);

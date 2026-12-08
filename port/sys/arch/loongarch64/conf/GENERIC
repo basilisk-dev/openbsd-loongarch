@@ -7,6 +7,8 @@ option INET
 config bsd swap generic
 mainbus0 at root
 cpu* at mainbus0
+efifb0 at mainbus0
+wsdisplay* at efifb?
 
 pcie0 at mainbus0
 pci* at pcie?

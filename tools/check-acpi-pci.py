@@ -48,12 +48,36 @@ wrapper += """int route(const void *bytes, unsigned int length, unsigned int wan
  return 0;
 }
 """
+window_start = source.index('static int\nacpipci_mem_window(')
+window_end = source.index('int\nacpipci_parse_resources(', window_start)
+preamble += "typedef unsigned long u_long;\n"
+wrapper += source[window_start:window_end] + """
+int window(unsigned long prefix, unsigned long *min, unsigned long len,
+ unsigned long *tra) { return acpipci_mem_window(prefix, min, len, tra); }
+"""
 with tempfile.TemporaryDirectory(prefix='acpi-pci-') as tmp:
     tmp = Path(tmp)
     (tmp/'test.c').write_text(preamble+source[a:b]+routing+wrapper)
     subprocess.run([os.environ.get('CC','cc'),'-O2','-Wall','-Wextra','-Werror',
                     '-shared','-fPIC',str(tmp/'test.c'),'-o',str(tmp/'test.so')],check=True)
     lib = C.CDLL(str(tmp/'test.so'))
+    lib.window.argtypes = [C.c_ulong,C.POINTER(C.c_ulong),C.c_ulong,C.POINTER(C.c_ulong)]
+    def window(prefix, base, length, translation, expected):
+        base, translation = C.c_ulong(base), C.c_ulong(translation)
+        result = lib.window(prefix,C.byref(base),length,C.byref(translation))
+        if expected is None:
+            assert result == errno.EINVAL
+        else:
+            assert result == 0 and (base.value,translation.value) == expected
+    # Captured host _CRS: CPU e80...efc, while BARs read back 80...fc.
+    window(0xe0000000000,0xe8000000000,0x7d00000000,0,(0x8000000000,0xe0000000000))
+    window(0xe0000000000,0x30000000,0x50000000,0,(0x30000000,0xe0000000000))
+    # Another node prefix; neither address is a board-specific constant in C.
+    window(0xa0000000000,0xa8000000000,0x100000,0,(0x8000000000,0xa0000000000))
+    window(0,0xe8000000000,0x100000,0,(0xe8000000000,0))
+    window(0xe0000000000,0x80000000,0x100000,0x100000000,(0x80000000,0x100000000))
+    window(0xe0000000000,0xe8000000000,0x20000000000,0,None)
+    print('ACPI_PCI_WINDOWS_OK: legacy host prefixes, explicit translations, range rejection')
     lib.check.argtypes = [C.c_uint,C.c_uint,C.c_int,C.c_uint64,C.c_int,C.POINTER(C.c_uint64)]
     def check(loongson, bus, dev, function, reg, expected, first=0, last=255):
         offset = C.c_uint64(0xffffffffffffffff)

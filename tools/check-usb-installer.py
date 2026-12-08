@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Boot a read-only all-sets USB image under KVM and verify its contents in OpenBSD."""
 import argparse
+import hashlib
 import os
 from pathlib import Path
 import re
@@ -15,6 +16,7 @@ parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--media', type=Path, required=True)
 parser.add_argument('--log-prefix', default='usb-installer')
 parser.add_argument('--require-acpi', action='store_true')
+parser.add_argument('--diagnostic-kernel', type=Path, help='verify an intentionally different boot-test kernel; does not qualify matching release media')
 args = parser.parse_args()
 if not args.media.is_file() or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
     parser.error('provide an image file and a simple log prefix')
@@ -75,6 +77,11 @@ cd /
 umount /mnt
 halt -p
 '''
+                    if args.diagnostic_kernel:
+                        digest = hashlib.sha256(args.diagnostic_kernel.read_bytes()).hexdigest()
+                        commands = commands.replace(
+                            b'test "$(sha256 -q bsd.rd)" = "$(sha256 -q /mnt/bsd.elf)"',
+                            ('test "$(sha256 -q /mnt/bsd.elf)" = "'+digest+'"').encode())
                     proc.stdin.write(commands);proc.stdin.flush();started = True
             try:
                 status = proc.wait(timeout=10)
@@ -88,7 +95,10 @@ halt -p
         if args.require_acpi:
             assert b'EFI_ACPI_OK:' in output and b'mainbus0 at root: ACPI' in output
             assert b'EFI_RANDOM_OK:' in output and b'random: good seed from bootblocks' in output
-        print('USB_INSTALLER_OK: EFI USB boot, all local set hashes, duplicate boot files and clean shutdown')
+        if args.diagnostic_kernel:
+            print('USB_DIAGNOSTIC_OK: EFI USB boot, pinned diagnostic kernel, existing set hashes and clean shutdown; not matching release media')
+        else:
+            print('USB_INSTALLER_OK: EFI USB boot, all local set hashes, duplicate boot files and clean shutdown')
         print(logpath)
     finally:
         if proc.poll() is None:

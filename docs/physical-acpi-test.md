@@ -1,9 +1,46 @@
 # LoongArch ACPI hardware-test candidate
 
-Status (2026-12-08): **ready for a first physical-hardware boot test**. The
-exact all-sets USB image passed KVM ACPI boot, file checksum verification,
-offline installation and installed four-CPU runtime checks. Physical boot on
-the development host and EA Excelsior laptop has not yet been validated.
+Status (2026-12-08): **physical boot reached ACPI and then froze during PCI
+resource discovery**. The original candidate's KVM qualification below remains
+valid, but does not qualify physical installation. Do not install it on physical
+hardware yet.
+
+## PCI window follow-up boot test
+
+Use `build/install80-loongarch64-pci-window-test.img` for the next physical boot.
+Its adjacent `.sha256` file records its checksum. Select **Shell**, not Install.
+This image replaces only the top-level `bsd.elf` RAMDISK kernel; the original
+sets and release files under `8.0/loongarch64` are intentionally unchanged and
+**do not contain this fix**. It is a diagnostic boot image, not a refreshed
+installable release. The EFI loader and installer filesystem are unchanged.
+Use the flashing procedure below with this new filename, including `sgdisk -e`.
+
+The photo showed BAR addresses around `0x803116a000`, whereas captured `_CRS`
+describes the host window starting at `0xe8000000000`. Legacy Loongson firmware
+includes a routing prefix in host windows that is absent from device BARs.
+The correction derives that prefix from MCFG bits 63:40, translates resource
+allocation into PCI bus coordinates, and adds the prefix back for host mappings.
+It is gated on the existing Loongson MCFG layout detection and absent/zero
+`PCIH`; explicit translations remain intact. No board address is hardcoded.
+The convention is also implemented by
+[Linux LoongArch ACPI PCI resource preparation](https://github.com/torvalds/linux/blob/master/arch/loongarch/pci/acpi.c).
+
+The actual-C regression checks cover captured host windows, a different host
+prefix, explicit translations, unchanged standard ECAM windows, and invalid
+ranges. The boot log now prints each PCI memory window and its host translation.
+Validation: `build/pci-window-unit.log` passed the actual-C checks;
+`build/pci-window-build.log` records 419 compiled RAMDISK objects. The previous
+installer filesystem was extracted, embedded in the new kernel, and extracted
+again with byte-for-byte equality. `build/pci-window-usb-diagnostic-runner.log`
+records `USB_DIAGNOSTIC_OK` after ACPI KVM boot, installer Shell, exact diagnostic
+kernel hash, all existing set hashes, and clean poweroff. The original release
+checker initially rejected the intentional mismatch between the new boot kernel
+and old release `bsd.rd`; its new explicit `--diagnostic-kernel` mode checks the
+replacement hash without representing this as matching-release qualification.
+
+If boot stops again, photograph the last output. Reaching Shell and collecting
+`arch -s` and `dmesg` is the next physical qualification step; resolving these
+conflicts does not yet prove that all later device initialization works.
 
 ## Files and scope
 

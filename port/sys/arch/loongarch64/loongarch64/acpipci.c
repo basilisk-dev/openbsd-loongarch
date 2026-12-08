@@ -47,6 +47,7 @@ struct acpipci_mcfg {
 	uint8_t		am_min_bus;
 	uint8_t		am_max_bus;
 	int am_loongson;
+	bus_addr_t am_base;
 
 	bus_space_tag_t	am_iot;
 	bus_space_handle_t am_ioh;
@@ -84,6 +85,7 @@ struct acpipci_softc {
 	int		sc_bus;
 	uint32_t	sc_seg;
 
+	bus_addr_t sc_mem_prefix;
 	int sc_msi;
 	struct mutex sc_msi_lock;
 	SLIST_HEAD(, acpipci_intr_handle) sc_msi_handlers;
@@ -152,7 +154,8 @@ acpipci_attach(struct device *parent, struct device *self, void *aux)
 	struct pcibus_attach_args pba;
 	struct aml_value res;
 	uint64_t bbn = 0;
-	uint64_t seg = 0;
+	uint64_t seg = 0, pcih = 0;
+	struct acpipci_mcfg *am;
 
 	sc->sc_acpi = (struct acpi_softc *)parent;
 	sc->sc_node = aaa->aaa_node;
@@ -185,6 +188,12 @@ acpipci_attach(struct device *parent, struct device *self, void *aux)
 	}
 	/* Several root buses may share one MCFG window, but each has its
 	 * own resource translations and interrupt routing namespace. */
+	am = sc->sc_pc->pc_conf_v;
+	/* Legacy Loongson _CRS includes the host routing prefix, while
+	 * device BARs do not. PCIH opts into firmware's explicit layout. */
+	aml_evalinteger(sc->sc_acpi, sc->sc_node, "PCIH", 0, NULL, &pcih);
+	if (am->am_loongson && pcih == 0)
+		sc->sc_mem_prefix = am->am_base & ~((1UL << 40) - 1);
 	sc->sc_chipset = *sc->sc_pc;
 	sc->sc_pc = &sc->sc_chipset;
 
@@ -255,6 +264,26 @@ acpipci_attach(struct device *parent, struct device *self, void *aux)
 	config_found(self, &pba, NULL);
 }
 
+/* Convert a legacy Loongson CPU window to PCI bus coordinates. */
+static int
+acpipci_mem_window(u_long prefix, u_long *min, u_long len, u_long *tra)
+{
+	u_long physical;
+	if (!prefix)
+		return 0;
+	/* Explicit translations already describe the bus-to-host mapping. */
+	if (*tra)
+		return 0;
+	physical = *min | prefix;
+	*min = physical - prefix;
+	*tra = prefix;
+	if (len == 0 || *min > ULONG_MAX - (len - 1) ||
+	    physical > ULONG_MAX - (len - 1) ||
+	    ((*min + len - 1) & prefix))
+		return EINVAL;
+	return 0;
+}
+
 int
 acpipci_parse_resources(int crsidx, union acpi_resource *crs, void *arg)
 {
@@ -305,6 +334,10 @@ acpipci_parse_resources(int crsidx, union acpi_resource *crs, void *arg)
 	case LR_TYPE_MEMORY:
 		if (tflags & LR_MEMORY_TTP)
 			return 0;
+		if (acpipci_mem_window(sc->sc_mem_prefix, &min, len, &tra))
+			panic("acpipci: invalid legacy memory window");
+		printf("%s: PCI memory 0x%lx/0x%lx -> host 0x%lx\n",
+		    sc->sc_dev.dv_xname, min, len, min + tra);
 		extent_free(sc->sc_memex, min, len, EX_WAITOK);
 		at = malloc(sizeof(struct acpipci_trans), M_DEVBUF, M_WAITOK);
 		at->at_iot = sc->sc_iot;
@@ -764,6 +797,7 @@ pci_mcfg_init(bus_space_tag_t iot, bus_addr_t addr, int segment,
 	const uint8_t *header = (void *)PHYS_TO_DMAP(loongarch_acpi_tables.mcfg.address);
 
 	am = malloc(sizeof(struct acpipci_mcfg), M_DEVBUF, M_WAITOK | M_ZERO);
+	am->am_base = addr;
 	am->am_segment = segment;
 	am->am_min_bus = min_bus;
 	am->am_max_bus = max_bus;

@@ -3282,3 +3282,28 @@ for virtio block, virtio SCSI, AHCI, NVMe, xHCI, EHCI, OHCI and UHCI. Each guest
 completed synced poweroff. This validates the exported rebuilt GENERIC.MP
 kernel with its new native loader in four-CPU KVM; physical hardware remains
 unvalidated. Release staging and final installed-set acceptance remain pending.
+
+
+### Refreshed release staging completed; set generation launched
+
+release-stage-driver-self exited zero with RELEASE_DISTRIBUTION_OK,
+RELEASE_KERNEL_RELINK_OK, RELEASE_STAGE_OK, synced shutdown and runner PASS.
+The staged distribution passed its complete file-manifest audit. Exported
+/bsd.release and /kernel-release.tgz together from the saved stage disk;
+the kernel is a LoongArch ELF executable and the archive contains 1671
+GENERIC.MP object files plus Makefile, ld.script and makegap.sh.
+
+Matching exports in build/release-stage-driver-self-kernel-export:
+- bsd SHA256: ba87f855c0c8ca03280c5eb12cdf7e37d855e3c7f7958049b19af820b5116665
+- kernel.tgz SHA256: e236df0dd09cb52f2e91287ac96e983556629aca9d83f70b6fdab5b25b5d7062
+
+Prepared release-sets-driver-self-updates.img with these matching artifacts
+and BOOTLOONGARCH64.driver-self.EFI. Launched release-sets-driver-self from
+the saved staging checkpoint, with payload readback verification preceding
+the runner, four CPUs, 12 GiB RAM and KVM. Its result remains pending; do not
+promote these sets until archive checks and fresh installation/upgrade tests
+pass. The existing published local development tree remains unchanged.
+Host available space was 335 GiB, with no leftover QEMU before this run.
+
+Per the user's monitoring preference, allow routine builds to run without
+continuous polling; check at meaningful milestones or on request.

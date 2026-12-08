@@ -3511,3 +3511,15 @@ build/release-driver-self-upgrade-audit.json. The acceptance chain has started
 release-driver-self-upgraded-runtime; its outcome and subsequent desktop,
 audio, SMP, paging, debugger and complete device acceptance remain pending.
 Host available disk space is 316 GiB. No promotion has occurred.
+
+
+### Completed input-image cleanup
+
+Removed release-stage-driver-self-updates.img and
+release-sets-driver-self-updates.img after confirming both stage runner PASS
+records, retained saved result disks, and no accessible open file handles.
+These are reproducible, completed-stage input images, not release artifacts.
+Reclaimed 593,502,208 allocated bytes; retained generation directories,
+preparation/audit records, successful logs and recovery result disks.
+Cleanup record: build/release-driver-self-input-cleanup.json. Active guest
+images, candidate artifacts and queued test inputs were not removed.

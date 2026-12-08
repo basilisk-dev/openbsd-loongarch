@@ -3307,3 +3307,30 @@ Host available space was 335 GiB, with no leftover QEMU before this run.
 
 Per the user's monitoring preference, allow routine builds to run without
 continuous polling; check at meaningful milestones or on request.
+
+
+### Refreshed candidate installation inputs prepared
+
+Prepared build/release-driver-self-candidate/8.0/loongarch64 with the four
+previously accepted Xenocara archives. Each copied archive matches the
+canonical release SHA256 manifest. These are retained builds, not rebuilt
+Xenocara; compatibility with the refreshed base still requires installed
+Xorg, graphics, input and audio tests. Reverified the new installer kernel
+and miniroot hashes against their successful export records. Input hashes
+are recorded in build/release-driver-self-candidate-inputs.json.
+
+After release-sets-driver-self finishes successfully, extract its six
+artifacts into this candidate directory with tools/extract-release-sets.py.
+Run tools/check-release-install.py with --with-xenocara, --release
+build/release-driver-self-candidate, --media build/miniroot80.driver-self.img,
+--disk build/release-driver-self-fresh-installed.img and --log-prefix
+release-driver-self-fresh. Use a separate target for the upgrade test from
+build/release-integrated-fresh-installed.img to exercise migration from the
+previous development release, retaining the source disk unchanged.
+Then run installed-system checks against the refreshed fresh and upgraded
+disks. Include native compilation, kernel relinking, network services,
+Xorg rendering/input, audio, and the device/runtime suites before promotion.
+Do not infer acceptance of the new combination from older test results.
+Add installer artifacts and the complete candidate checksum manifest only
+with the corresponding successful installation evidence. No routine build
+polling was needed for this preparation.

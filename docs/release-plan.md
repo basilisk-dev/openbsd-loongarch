@@ -3471,3 +3471,15 @@ was replaced atomically. Evidence and the installation-log digest are in
 build/release-driver-self-complete-candidate.json. This directory is a complete
 candidate layout, not a promoted or fully accepted release. The canonical
 build/release/8.0/loongarch64 checkpoint remains unchanged.
+
+
+### Latest release and published key reverified (2026-12-07)
+
+The official https://www.openbsd.org/ homepage still identifies OpenBSD 8.0,
+released October 20, 2026, as the current release. The release page
+https://www.openbsd.org/80.html publishes the base key
+RWSMSt0erHTctUxq2JDAgQRo64ztikp8JvQeiSPte3NZ0Geou0TkTEiE,
+which matches tools/fetch-source.py. Together with the cached signed-manifest
+and archive verification above, this confirms that the refreshed candidate
+uses the latest published release and its official source authentication key.
+A later upstream release still requires a new verification and porting cycle.

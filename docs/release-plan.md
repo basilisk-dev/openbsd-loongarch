@@ -3559,3 +3559,18 @@ This validates retained Xenocara with the refreshed base using QEMU framebuffer
 and software GLX; it does not establish physical accelerated AMD graphics.
 The sequence advanced to release-driver-self-runtime for compiler-runtime and
 ten-cycle audio acceptance. SMP, paging and debugger checks remain queued.
+
+
+### Remaining QEMU platform devices under final-kernel test
+
+Reviewing the final device matrix found that it covered Ethernet/storage but
+omitted the existing balloon, RTC and VirtIO RNG fixtures. Started
+release-driver-self-platform-sequence.py to exercise these sequentially with
+the exact verified final staged-kernel EFI medium, four KVM CPUs and 512 MiB
+RAM. The balloon fixture verifies page return and surviving data while QMP
+changes the memory target; RTC checks leap-day boot time and clock writes;
+VirtIO RNG checks repeated guest completions through QEMU trace evidence.
+Each runner must exit zero before the next starts. Log prefixes are
+release-driver-self-{balloon,rtc,rng}; sequence output is
+build/release-driver-self-platform-sequence.log. Results remain pending.
+These use dedicated fixtures, separate from the active installed runtime disk.

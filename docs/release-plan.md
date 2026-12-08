@@ -3423,3 +3423,17 @@ build/release-driver-self-candidate-audit.json. No candidate promotion occurred.
 The final staged-kernel device medium passed byte-for-byte FAT readback of
 all three payloads and its KVM device matrix started. Fresh installation,
 queued installed acceptance and final device results remain pending.
+
+
+### Exact installed-kernel debugger acceptance queued
+
+Queued build/release-driver-self-debugger-sequence.py behind successful
+completion of the runtime/audio/SMP/paging sequence, using pidfd/select.
+It extracts the then-inactive fresh installation's actual relinked /bsd with
+GPT/disklabel checks and LoongArch ELF verification, preserving exact symbols
+as build/bsd.release-driver-self-efi-ddb. The existing debugger harness then
+uses its own private disk copy, the refreshed EFI loader, four KVM CPUs and
+boot-configuration checks. It must exit zero before success is recorded.
+Logs: build/release-driver-self-debugger-sequence.log and
+build/release-driver-self-efi-ddb-runner.log. This test is queued, not passed;
+no release promotion is performed by any queued sequence.

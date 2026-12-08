@@ -3607,3 +3607,17 @@ validation results and balloon/RTC success markers. None of these guest logs
 contains panic or splassert. Log hashes and per-check evidence are recorded in
 build/release-driver-self-runtime-smp-platform-audit.json. Paging, exact-symbol
 EFI debugger and the default-interval RNG rerun remain pending.
+
+
+### Default-interval VirtIO RNG acceptance passed
+
+release-driver-self-rng-default-interval exited zero after the 490-second
+observation with the unchanged final GENERIC.MP kernel. The QEMU trace contains
+two 16-byte guest requests and two 16-byte completions for the single RNG,
+confirming rearming across the upstream 480-second interval. Guest completion,
+synced shutdown and runner PASS were independently checked. Evidence:
+build/release-driver-self-rng-default-interval-audit.json and matching
+runner/test/trace logs. This validates the harness timing fix without reducing
+the repeated-completion requirement or changing the driver. The earlier
+32-second failure remains documented. Paging and exact installed-kernel EFI
+debugger acceptance remain pending before final review and promotion.

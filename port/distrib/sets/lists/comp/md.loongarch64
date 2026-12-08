@@ -1,6 +1,8 @@
 ./usr/include/loongarch64
 ./usr/include/loongarch64/_float.h
 ./usr/include/loongarch64/_types.h
+./usr/include/loongarch64/acpi_boot.h
+./usr/include/loongarch64/apmvar.h
 ./usr/include/loongarch64/asm.h
 ./usr/include/loongarch64/atomic.h
 ./usr/include/loongarch64/bootinfo.h

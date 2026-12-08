@@ -3942,3 +3942,51 @@ cross-built installer, not yet the requested all-sets physical-test deliverable.
 The clean native GENERIC.MP rebuild and native EFI build remain active under
 KVM. Final matching set generation, combined USB image, exact installed-kernel
 checks and physical boot validation remain pending. No physical USB was written.
+
+### Native EFI and repeatable all-sets USB packaging qualified
+
+The native EFI build completed and exported
+build/BOOTLOONGARCH64.acpi-native.EFI, SHA256
+31f09f533bda7ac78592aaca735a42d1a133ea9dc8310a0221acb8f32b8aa860.
+It passed the complete installer/disk-preparation test with the reviewed
+RAMDISK in build/miniroot80.acpi-native-loader.img. The native loader also
+passed the invalid-ELF diagnostic test: the error stayed visible and QEMU did
+not power off. Evidence: installer-acpi-native-loader-runner.log and
+efi-acpi-visible-error-runner.log.
+
+A separate KVM boot of that exact miniroot as USB storage with ramfb and a USB
+keyboard reached the graphical installer menu. Keyboard input selected the
+shell and ran `arch -s`, displaying `loongarch64` in
+build/acpi-reviewed-gop-arch.png. The earlier `uname` attempt was unavailable
+in the compact installer; it is not claimed as a successful command. The guest
+was shut down from the USB keyboard after the successful architecture check.
+
+Added tools/build-usb-installer.py to construct a new regular GPT/FAT32 image
+with the EFI loader, /bsd.elf installer, and all twelve release artifacts under
+8.0/loongarch64. It requires matching SHA256 entries, refuses existing outputs,
+checks capacity/FAT file limits, verifies both GPT copies and reads every copied
+file back through mtools. It produces a separate construction/hash manifest.
+It never writes physical devices. Added tools/check-usb-installer.py to boot
+that image as USB storage under KVM, verify the local release hashes from the
+installer, check the duplicate boot files and require a clean shutdown.
+
+The packaging smoke test used the existing canonical QEMU release; it does not
+qualify the new ACPI full-kernel candidate. Its final run passed in
+build/usb-installer-packaging-complete-runner.log. Earlier harness attempts
+encountered compact-installer omissions (checksum-list modes and cmp), then an
+EOF/process-exit observation race; the tool now uses ordinary SHA256 operations
+and waits for process exit. No guest/kernel changes were needed for these test
+harness corrections. Invalid/incomplete input manifests and existing output
+files were also rejected before writes.
+
+The comp set now lists acpi_boot.h and apmvar.h. Header refresh payloads install
+the matching architecture set list, preventing checkflist failures from the new
+headers. FFS payload readback verified both new headers, changed architecture
+headers and the exact comp manifest; the generated shell script passed syntax
+validation.
+
+The native GENERIC.MP build remains active. A one-shot local continuation waits
+for its runner through pidfd (no polling), requires its PASS result, exports the
+matching kernel/relink objects, builds refreshed sets with the native loader and
+current headers, and extracts only into build/release-acpi-candidate. Final
+installation, relink, combined-image and hardware checks remain outstanding.

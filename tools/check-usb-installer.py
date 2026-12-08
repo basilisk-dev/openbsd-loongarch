@@ -1,0 +1,99 @@
+#!/usr/bin/env python3
+"""Boot a read-only all-sets USB image under KVM and verify its contents in OpenBSD."""
+import argparse
+import os
+from pathlib import Path
+import re
+import select
+import shutil
+import subprocess
+import tempfile
+import time
+
+root = Path(__file__).resolve().parent.parent
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument('--media', type=Path, required=True)
+parser.add_argument('--log-prefix', default='usb-installer')
+parser.add_argument('--require-acpi', action='store_true')
+args = parser.parse_args()
+if not args.media.is_file() or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
+    parser.error('provide an image file and a simple log prefix')
+logpath = root/'build'/f'{args.log_prefix}-test.log'
+with tempfile.TemporaryDirectory(prefix='usb-installer-') as tmp:
+    variables = Path(tmp)/'vars.fd'
+    shutil.copyfile('/usr/share/qemu/edk2-loongarch64-vars.fd',variables)
+    cmd = ['qemu-system-loongarch64','-machine','virt','-accel','kvm,kernel-irqchip=off',
+           '-cpu','host','-m','2048M','-smp','1','-nographic','-monitor','none',
+           '-no-reboot','-nic','none',
+           '-drive','if=pflash,format=raw,readonly=on,file=/usr/share/qemu/edk2-loongarch64-code.fd',
+           '-drive',f'if=pflash,format=raw,file={variables}',
+           '-device','qemu-xhci,id=xhci',
+           '-drive',f'if=none,id=usb,format=raw,readonly=on,file={args.media.resolve()}',
+           '-device','usb-storage,bus=xhci.0,drive=usb,bootindex=1',
+           '-object','rng-random,id=rng,filename=/dev/urandom',
+           '-device','virtio-rng-pci,rng=rng']
+    proc = subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    output = bytearray()
+    menu = started = False
+    try:
+        with logpath.open('wb',buffering=0) as log:
+            deadline = time.monotonic()+600
+            while time.monotonic() < deadline:
+                if not select.select([proc.stdout],[],[],1)[0]:
+                    if proc.poll() is not None:
+                        break
+                    continue
+                data = os.read(proc.stdout.fileno(),65536)
+                if not data:
+                    break
+                output.extend(data)
+                log.write(data)
+                if started and output.count(b'(I)nstall, (U)pgrade, (A)utoinstall or (S)hell?') > 1:
+                    raise RuntimeError('verification shell exited early; see '+str(logpath))
+                if b'panic:' in output or b'splassert:' in output:
+                    raise RuntimeError('kernel failure; see '+str(logpath))
+                if not menu and b'(I)nstall, (U)pgrade, (A)utoinstall or (S)hell?' in output:
+                    proc.stdin.write(b's\n');proc.stdin.flush();menu = True
+                if menu and not started and re.search(rb'(?:^|[\r\n])# $',output):
+                    commands = b'''set -e
+(cd /dev && sh MAKEDEV sd0)
+test "$(arch -s)" = loongarch64
+mkdir -p /mnt
+mount -t msdos -o ro -s /dev/sd0i /mnt
+cd /mnt/8.0/loongarch64
+for f in bsd bsd.rd BOOTLOONGARCH64.EFI miniroot80.img base80.tgz comp80.tgz game80.tgz man80.tgz xbase80.tgz xfont80.tgz xserv80.tgz xshare80.tgz; do test -s "$f"; done
+while read -r algorithm name equal expected; do
+    test "$algorithm" = SHA256
+    test "$equal" = =
+    name=${name#?}; name=${name%?}
+    test "$(sha256 -q "$name")" = "$expected"
+done < SHA256
+test "$(sha256 -q bsd.rd)" = "$(sha256 -q /mnt/bsd.elf)"
+test "$(sha256 -q BOOTLOONGARCH64.EFI)" = "$(sha256 -q /mnt/efi/boot/bootloongarch64.efi)"
+print -r -- USB_INSTALLER_SETS_OK
+cd /
+umount /mnt
+halt -p
+'''
+                    proc.stdin.write(commands);proc.stdin.flush();started = True
+            try:
+                status = proc.wait(timeout=10)
+            except subprocess.TimeoutExpired as error:
+                raise RuntimeError('USB installer test timed out; see '+str(logpath)) from error
+            assert status == 0, 'QEMU did not exit cleanly'
+        for marker in (b'\nUSB_INSTALLER_SETS_OK\r\n',b'root on rd0a',b'umass0',
+                       b'syncing disks... done',b'Attempting to power down...'):
+            assert marker in output, 'missing '+repr(marker)
+        assert menu and started
+        if args.require_acpi:
+            assert b'EFI_ACPI_OK:' in output and b'mainbus0 at root: ACPI' in output
+            assert b'EFI_RANDOM_OK:' in output and b'random: good seed from bootblocks' in output
+        print('USB_INSTALLER_OK: EFI USB boot, all local set hashes, duplicate boot files and clean shutdown')
+        print(logpath)
+    finally:
+        if proc.poll() is None:
+            proc.terminate()
+            try:
+                proc.wait(timeout=5)
+            except subprocess.TimeoutExpired:
+                proc.kill();proc.wait()

@@ -64,9 +64,11 @@ install -m 555 /mnt/BOOTLOONGARCH64.EFI /release-dest/usr/mdec/BOOTLOONGARCH64.E
 '''
 if args.headers:
     shutil.copytree(args.headers, stage/'headers')
+    shutil.copy2(root/'port/distrib/sets/lists/comp/md.loongarch64', stage/'comp-md')
     prepare += '''for header in /mnt/headers/*.h; do
     install -m 444 "$header" "/release-dest/usr/include/loongarch64/${header##*/}"
 done
+install -m 644 /mnt/comp-md /usr/src/distrib/sets/lists/comp/md.loongarch64
 '''
 (stage/'check.sh').write_text('#!/bin/sh\nset -eu\n' + prepare +
                              'exec /bin/sh /mnt/release-sets.sh\n')

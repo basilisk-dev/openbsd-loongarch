@@ -4035,3 +4035,14 @@ and shell syntax checks passed. Replacement assembly and offline tests are
 installer-acpi-usb-v2 and usb-installer-longname-v2-integration; results remain
 pending. Superseded failed-test images were deleted with logs retained, listed
 in build/installer-usb-failed-fixture-cleanup.json.
+
+The v2 reuse guard correctly stopped on a bytewise configuration difference;
+inspection showed only awk array enumeration order differed between the host
+and native generators. The guard now compares sorted directives with each
+program represented separately, preserving argument and library link order.
+The retained and native configurations passed this semantic comparison.
+The v3 native assembly passed its root/chroot and embedding checks in
+build/installer-acpi-usb-v3-test.log and is saving its checkpoint. The queued
+continuation then runs offline all-sets installation, builds a fresh native
+GPT/FAT16/FFS miniroot and tests its EFI boot and disk-preparation hooks. These
+later results must be checked before declaring the installer qualified.

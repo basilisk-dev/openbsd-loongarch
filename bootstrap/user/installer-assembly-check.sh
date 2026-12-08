@@ -56,8 +56,18 @@ ln -s /usr/obj/installer obj
 cd /usr/obj/installer
 awk -f /usr/src/distrib/miniroot/makeconf.awk \
     /usr/src/distrib/loongarch64/ramdisk/list > instbin.conf.check
-cmp instbin.conf instbin.conf.check
-rm instbin.conf.check
+# makeconf enumerates awk arrays, whose order differs across awk builds.
+# Compare directives with individual program entries, retaining argument order
+# within all other directives (including the library link order).
+for conf in instbin.conf instbin.conf.check; do
+    awk 'NF && $1 !~ /^#/ {
+        if ($1 == "progs") {
+            for (i = 2; i <= NF; i++) print "progs " $i
+        } else { $1 = $1; print }
+    }' "$conf" | sort > "$conf.normalized"
+done
+cmp instbin.conf.normalized instbin.conf.check.normalized
+rm instbin.conf.check instbin.conf.normalized instbin.conf.check.normalized
 touch instbin.conf instbin.mk instbin.cache instbin.c instbin
 cd /usr/src/distrib/loongarch64/ramdisk
 # Exercise the release runlist and mr.fs/bsd.rd rules with that native binary.

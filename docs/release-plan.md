@@ -3621,3 +3621,18 @@ runner/test/trace logs. This validates the harness timing fix without reducing
 the repeated-completion requirement or changing the driver. The earlier
 32-second failure remains documented. Paging and exact installed-kernel EFI
 debugger acceptance remain pending before final review and promotion.
+
+
+### Debugger acceptance started independently of paging
+
+After SMP completed, verified that no active QEMU command references the fresh
+installed disk. Paging uses the separate upgraded disk. Stopped only the idle
+debugger-sequence Python waiter and started the same debugger acceptance now,
+using the harness's private copy, rather than unnecessarily waiting for paging.
+The stopped waiter is superseded scheduling, not a failed guest test.
+Extracted the actual inactive fresh /bsd, SHA256
+f1d556c30d30918064516fd400b30aab67a02cce9a837a5b4e73d98feee2ac9b,
+for exact symbols; GPT and disklabel checks passed. The active test remains
+release-driver-self-efi-ddb with four KVM CPUs, refreshed EFI loader and
+boot-configuration checks. Consult its runner/test logs, not the superseded
+queue log. Debugger and paging results remain pending.

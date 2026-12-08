@@ -3497,3 +3497,17 @@ marker/log-digest record build/release-driver-self-fresh-runtime-audit.json.
 The acceptance chain advanced to release-driver-self-upgrade on a private
 copy of the previous accepted installed disk. Upgrade, desktop/audio,
 SMP/paging, debugger and final device completion remain pending.
+
+
+### Refreshed upgrade installation passed
+
+release-driver-self-upgrade completed normal same-version upgrade from a
+private copy of release-integrated-fresh-installed.img. Independently verified
+all nine kernel/base/X payloads reached 100% extraction, successful kernel
+relinking, CONGRATULATIONS, RELEASE_UPGRADE_OK, synced poweroff and host runner
+success. The source installed disk is preserved; the new target is
+build/release-driver-self-upgraded.img. The marker and log-digest audit is
+build/release-driver-self-upgrade-audit.json. The acceptance chain has started
+release-driver-self-upgraded-runtime; its outcome and subsequent desktop,
+audio, SMP, paging, debugger and complete device acceptance remain pending.
+Host available disk space is 316 GiB. No promotion has occurred.

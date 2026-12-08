@@ -17,8 +17,11 @@ matrix also passed. The consolidated development release is now
 `build/release/8.0/loongarch64/`. See [the current evidence summary](release-8.0.md)
 for test scope, artifacts and unresolved architecture limitations.
 
-Current work is the completion audit and maintenance documentation. Public
-signing/distribution and packages remain deferred. Physical hardware is
+Current work is qualifying the subsequent compiler/base refresh. The clean
+compiler self-rebuild, full world, kernels, installer and release staging have
+passed; refreshed sets and their installation/upgrade/runtime acceptance are
+not yet established. The canonical release above remains the earlier accepted
+checkpoint. Public signing/distribution and packages remain deferred. Physical hardware is
 unvalidated. Entries below retain chronological failures and pending states;
 later results supersede them where explicitly recorded.
 

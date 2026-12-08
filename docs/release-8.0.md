@@ -1,10 +1,12 @@
 # OpenBSD 8.0 LoongArch64 development release
 
 Rebuild status (2026-12-07): the compiler self-rebuild and qualification, full
-base rebuild and native EFI loader build have passed. Clean GENERIC.MP and
-RAMDISK builds are in progress. Refreshed installer media and sets, followed by
-exact-artifact installation, upgrade and runtime/device validation, remain
-pending. The release path and acceptance evidence below describe the earlier
+base rebuild, native EFI loader, clean GENERIC.MP, RAMDISK and installer builds
+have passed. Refreshed installer media passed EFI boot, download and disk setup;
+the rebuilt GENERIC.MP passed EFI and virtual Ethernet/storage checks. Release
+staging passed randomized relinking and the full file-manifest audit. Set
+generation and exact-artifact installation, upgrade and runtime/device
+validation remain pending. The release path and acceptance evidence below describe the earlier
 checkpoint; they do not establish acceptance of the new rebuild. Follow
 [the release plan](release-plan.md) for the ongoing work.
 
@@ -107,8 +109,9 @@ debugger parity or physical router/desktop readiness.
 - The updated compiler driver passed default-option selection, twelve C ABI
   cases, twelve C++ unwinding/thread-local cases and six mismatch cases in KVM.
   Assembly return-check primitives also passed separate runtime tests. Native
-  compiler/runtime integration and clean self-rebuilding remain pending; the
-  release artifacts must then be rebuilt and requalified. These results do not
+  compiler/runtime integration, clean self-rebuilding and the dependent base
+  rebuild have since passed (`compiler-driver-self`, `world-driver-self`).
+  The refreshed release artifacts still require final installed-set qualification. These results do not
   establish complete compiler or platform parity.
 - External Linux-style initrd handoff is rejected by `memory.c`. The supported
   installer embeds its ramdisk in `bsd.rd` and does not use that path.

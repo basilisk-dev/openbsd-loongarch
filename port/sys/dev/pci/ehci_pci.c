@@ -218,7 +218,9 @@ ehci_pci_attach(struct device *parent, struct device *self, void *aux)
 		break;
 	}
 
+	printf("%s: firmware handoff\n", devname);
 	ehci_pci_takecontroller(sc, 0);
+	printf("%s: controller initialization\n", devname);
 	r = ehci_init(&sc->sc);
 	if (r != USBD_NORMAL_COMPLETION) {
 		printf("%s: init failed, error=%d\n", devname, r);
@@ -309,13 +311,31 @@ void
 ehci_pci_takecontroller(struct ehci_pci_softc *sc, int silent)
 {
 	u_int32_t cparams, eec, legsup;
+	u_int64_t visited = 0;
 	int eecp, i;
 
 	cparams = EREAD4(&sc->sc, EHCI_HCCPARAMS);
 	/* Synchronise with the BIOS if it owns the controller. */
 	for (eecp = EHCI_HCC_EECP(cparams); eecp != 0;
 	    eecp = EHCI_EECP_NEXT(eec)) {
+		/* EECP is a DWORD pointer within conventional PCI config space.
+		 * Missing registers may read as all ones; never follow 0xff or
+		 * a cyclic list indefinitely with USB interrupts masked. */
+		if (eecp < 0x40 || eecp > 0xfc || (eecp & 3) ||
+		    (visited & (1ULL << (eecp / 4)))) {
+			if (!silent)
+				printf("%s: invalid legacy capability link 0x%x\n",
+				    sc->sc.sc_bus.bdev.dv_xname, eecp);
+			break;
+		}
+		visited |= 1ULL << (eecp / 4);
 		eec = pci_conf_read(sc->sc_pc, sc->sc_tag, eecp);
+		if (eec == 0xffffffff) {
+			if (!silent)
+				printf("%s: unavailable legacy capability at 0x%x\n",
+				    sc->sc.sc_bus.bdev.dv_xname, eecp);
+			break;
+		}
 		if (EHCI_EECP_ID(eec) != EHCI_EC_LEGSUP)
 			continue;
 		legsup = eec;

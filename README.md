@@ -1,16 +1,15 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Physical boot follow-up (2026-12-08): automatic diagnostics confirm working
-userspace/timers on the desktop, but no keyboard attachment. OHCI/EHCI controllers
-reject their 64-bit BARs because the frontends request 32-bit memory. The next
-**boot-only** diagnostic, `build/install80-loongarch64-usb-bars-test.img`, corrects
-that mapping request and retains automatic device/progress reporting.
-See the [hardware-test guide](docs/physical-acpi-test.md). Its included release
-sets retain the previous kernel; do not install from it. Physical USB/DMA/IRQ
-validation remains pending; the laptop investigation is deferred.
-The matching original ACPI sets remain in
-`build/release-acpi-candidate/8.0/loongarch64/`; the canonical release below
-remains the previous QEMU-qualified build.
+Physical boot follow-up (2026-12-08): the BAR correction allows physical
+OHCI/EHCI attachment, but boot now stops after EHCI interrupt setup. The next
+**boot-only** diagnostic is `build/install80-loongarch64-ehci-handoff-test.img`.
+It bounds malformed EHCI firmware-capability traversal and prints handoff/init
+progress. The exact physical stopping operation remains unconfirmed.
+See the [hardware-test guide](docs/physical-acpi-test.md). Included release sets
+still predate the physical-platform fixes; do not install from this image.
+Physical USB/DMA/IRQ validation remains pending; laptop work is deferred.
+The original ACPI sets remain in `build/release-acpi-candidate/8.0/loongarch64/`;
+the canonical release below remains the previous QEMU-qualified build.
 
 Current release (2026-12-07): the corrected compiler self-rebuild, full native
 base build, EFI loader, GENERIC.MP, RAMDISK, installer and release sets passed.

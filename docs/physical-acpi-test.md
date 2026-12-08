@@ -1,13 +1,45 @@
 # LoongArch ACPI hardware-test candidate
 
-Status (2026-12-08): physical automatic diagnostics reached userspace, completed
-timed sleep, and printed repeated alive messages. There is no keyboard attachment
-in the captured USB report. Both OHCI/EHCI pairs report "can't map mem space";
-xHCI attaches a root hub but no downstream devices are shown. This confirms
-ongoing CPU/timer/userspace progress, not working USB or storage interrupts.
-The laptop investigation is deferred at the user's request.
+Status (2026-12-08): the BAR-corrected physical boot now maps OHCI/EHCI,
+reports OHCI version 1.0 and IRQ 113, and stops after EHCI IRQ 112. The prior
+image reached userspace only while those controllers failed attachment.
+Keyboard LED activity alone does not establish kernel input delivery.
+The laptop investigation remains deferred.
 
-## Current action: USB BAR correction
+## Current action: bounded EHCI firmware handoff
+
+Boot `build/install80-loongarch64-ehci-handoff-test.img` and photograph the last
+messages if it stops. In addition to the automatic console diagnostics, the
+kernel prints `ehci0: firmware handoff` and then
+`ehci0: controller initialization`, distinguishing the two stages. If it reaches
+the diagnostic menu, wait 15 seconds and try `s` and Enter. This is boot-only
+media; included sets still predate the physical-platform fixes. The adjacent
+`.sha256` file records its image hash. Use the flashing procedure below with
+this filename.
+
+The EHCI extended-capability walker previously had no bounds or cycle check.
+A configuration read of all ones yields a next pointer of 0xff; the next invalid
+read can return all ones again indefinitely. The host's captured PCI registers
+from 0x40 onward read all ones. This supports a potential failure path but does
+not prove its current HCCPARAMS points there or that the photographed stop is
+inside that loop. The walker now rejects all-ones reads, out-of-range/unaligned
+pointers and cycles, reports malformed data, and retains the existing bounded
+BIOS-ownership wait. It does not exclude the controller.
+
+`tools/check-ehci-handoff.py` executes the actual function against absent,
+all-ones, invalid, cyclic and valid capability lists, plus the BIOS timeout.
+This checks termination and normal traversal without physical register access.
+
+Validation passed: 419 RAMDISK objects compiled; embedded diagnostic filesystem
+readback is byte-identical. `build/ehci-handoff-ehci-runner.log` records KVM EFI
+EHCI boot, both new progress messages, shell, USB reads/boot-file hashes and
+clean shutdown. `build/ehci-handoff-xhci-runner.log` records KVM ACPI boot,
+automatic timer/heartbeat/input checks, exact diagnostic kernel and all existing
+set hashes, and clean shutdown. `build/ehci-handoff-unit.log` records the actual-C
+walker tests. Physical resolution of the freeze is still pending.
+
+
+## Previous USB BAR correction
 
 Boot `build/install80-loongarch64-usb-bars-test.img` on the desktop. It retains
 the automatic console diagnostic described below. Wait about 15 seconds, then

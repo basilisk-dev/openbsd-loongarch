@@ -37,6 +37,7 @@ size/model/serial:
 lsblk -o NAME,SIZE,MODEL,SERIAL,TRAN,MOUNTPOINTS
 ```
 
+Use a USB drive of at least 4 GB for the 2 GiB image.
 Unmount its mounted partitions. Replace `/dev/sdX` with that verified whole
 device; writing the image replaces its existing contents:
 
@@ -55,7 +56,11 @@ already repairs the backup GPT may perform this step itself.
 ## First boot on each machine
 
 Select the USB's UEFI boot entry. The loader should report `EFI_ACPI_OK` and
-then the kernel should identify `mainbus0 at root: ACPI`. The known installer
+then the kernel should identify `mainbus0 at root: ACPI`. The FAT-only all-sets USB currently also prints
+`EFI_GPT_REJECTED: invalid partition metadata` while looking for an OpenBSD FFS
+partition that this USB does not contain. In the tested path it then opens
+`bsd.elf` from FAT and continues; that message alone is not a boot failure.
+The known installer
 menu offers Install, Upgrade, Autoinstall and Shell. For the first physical
 attempt, select Shell and record:
 

@@ -378,6 +378,16 @@ printf 'INSTALLED_KSYMS_OK\\n'
                               f'http://10.0.2.2:{server.server_port}/installed-command.sh && '
                               f'test "$(sha256 -q /tmp/installed-command.sh)" = {digest} && '
                               '/bin/sh /tmp/installed-command.sh\n').encode()
+                    # An offline installation has no hostname.vio0. Bring up
+                    # only that newly attached test NIC before fetching checks;
+                    # retain normal boot-network validation when configured.
+                    answer = b'''if test ! -e /etc/hostname.vio0; then
+ifconfig vio0 inet autoconf
+tries=0; while ! route -n get default >/dev/null 2>&1; do
+tries=$((tries+1)); test "$tries" -lt 60 || break; sleep 1
+done
+fi
+''' + answer
                     stage = 3
                 elif args.gpu_frame and stage == 3 and any(console_line(output, marker) for marker in
                         (b'INSTALLED_RELEASE_OK', b'INSTALLED_RELEASE_FAILED')):

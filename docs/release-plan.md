@@ -4092,3 +4092,23 @@ explicitly mark final image qualification pending, cover whole-device writing
 and backup-GPT relocation, initial shell/dmesg capture, offline installation
 and remaining physical platform limits. They do not claim a USB was written
 or a physical machine was tested.
+
+### Exact final USB image passes offline installation
+
+The matching native release sets completed and exported successfully. The
+combined 2 GiB image is build/install80-loongarch64-acpi-usb.img, SHA256
+35483f9eab71f9395146cbd6a523ff4027fbc00b6fc2ba4c231c012a77dae9a8.
+Its construction manifest is the adjacent .img.json. The exact image passed
+ACPI EFI USB boot and all local file hashes (acpi-final-usb-check), then normal
+offline installation of all eight sets and kernel relinking
+(acpi-final-offline-install). Its installed full kernel reached multiuser
+startup with ACPI, and native compilation, symbols and USB input passed;
+the 20-round four-CPU stress test is still running.
+
+The installed-runtime harness now brings up a newly attached test NIC with
+DHCP only when the offline installation has no /etc/hostname.vio0. Existing
+configured-network boot checks retain their original behavior. This temporary
+setup succeeded on the final installed fixture and does not create persistent
+network configuration. The archive audit separately verified the native EFI
+loader and exact kernel.tgz in base, plus param.h/acpi_boot.h/apmvar.h in comp
+against their source/export hashes (build/acpi-final-archive-audit.json).

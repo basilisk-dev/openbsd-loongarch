@@ -1,14 +1,47 @@
 # LoongArch ACPI hardware-test candidate
 
-Status (2026-12-08): the PCI-window correction passed physical PCI discovery,
-mounted `rd0a`, and reached the installer welcome banner. The menu did not appear
-and the user reported no response to the requested keyboard check. This does
-not establish whether the system stalled or console input failed. Physical
-installation remains unqualified. The laptop is separately reported to stop at
-the bootloader; its last visible text and exact image version are still needed.
-Do not assume the host kernel fix diagnoses that earlier laptop failure.
+Status (2026-12-08): physical automatic diagnostics reached userspace, completed
+timed sleep, and printed repeated alive messages. There is no keyboard attachment
+in the captured USB report. Both OHCI/EHCI pairs report "can't map mem space";
+xHCI attaches a root hub but no downstream devices are shown. This confirms
+ongoing CPU/timer/userspace progress, not working USB or storage interrupts.
+The laptop investigation is deferred at the user's request.
 
-## Current action: automatic console diagnostic
+## Current action: USB BAR correction
+
+Boot `build/install80-loongarch64-usb-bars-test.img` on the desktop. It retains
+the automatic console diagnostic described below. Wait about 15 seconds, then
+photograph the USB attachment lines and alive messages; try `s` and Enter.
+The image's adjacent `.sha256` file records its hash. Use the flashing procedure
+below with this filename. Do not install: included sets still predate the
+physical-platform corrections.
+
+The OHCI and EHCI PCI frontends requested `PCI_MAPREG_TYPE_MEM` (32-bit), but
+captured host configuration space reports 64-bit BARs for both controllers
+(low DWORD type bits = 4; high DWORD = 0x80). The shared PCI mapper rejects that
+mismatch. The two frontends now query `pci_mapreg_type`, reject I/O BARs, and
+pass the reported memory type to the mapper, as the xHCI frontend already does.
+The pristine upstream files are unchanged; adaptations live in `port/sys/dev/pci`.
+This corrects register mapping, but physical DMA, interrupt delivery and USB
+enumeration still require the next boot. No speculative interrupt changes were
+made, and the separate xHCI downstream-enumeration problem is not yet diagnosed.
+
+Validation: 419 RAMDISK objects compiled; embedded diagnostic filesystem matched
+its extraction byte-for-byte. `tools/check-usb-pci-bars.py` exercises the actual
+PCI mapper with simulated captured 64-bit BAR values: the old request fails,
+the hardware-reported type succeeds, registers are restored, and 32-bit mapping
+still works. This is a register-level unit test, not physical controller testing.
+KVM `usb-bars-xhci-*` passed ACPI boot, automatic heartbeat/input diagnostics,
+all bundled set hashes, pinned kernel hash and clean shutdown. KVM
+`usb-bars-ehci-*` and `usb-bars-ohci-virtio-efi-*` passed controller attachment,
+USB storage enumeration/reads, boot-file hashes, shell and clean shutdown.
+These virtual OHCI/EHCI controllers test existing 32-bit BAR compatibility.
+The EDK2 firmware could not boot directly from OHCI (`usb-bars-ohci-*`); that
+attempt was stopped and the OHCI test used virtio only for firmware boot, then
+verified the files through the OHCI USB disk (`sd1`).
+
+
+## Previous automatic console diagnostic
 
 Boot `build/install80-loongarch64-console-test.img`, using the flashing procedure
 below with this filename. Its adjacent `.sha256` file contains the image hash.

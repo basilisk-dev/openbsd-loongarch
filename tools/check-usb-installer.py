@@ -18,6 +18,9 @@ parser.add_argument('--log-prefix', default='usb-installer')
 parser.add_argument('--require-acpi', action='store_true')
 parser.add_argument('--diagnostic-kernel', type=Path, help='verify an intentionally different boot-test kernel; does not qualify matching release media')
 parser.add_argument('--require-console-diagnostic', action='store_true', help='wait for automatic timer progress before providing console input')
+parser.add_argument('--usb-controller', choices=('xhci','ehci','ohci'), default='xhci')
+parser.add_argument('--controller-smoke', action='store_true', help='check boot files and USB reads without hashing the full release')
+parser.add_argument('--firmware-virtio', action='store_true', help='boot firmware via a separate read-only virtio copy; still verify files through USB')
 args = parser.parse_args()
 if not args.media.is_file() or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
     parser.error('provide an image file and a simple log prefix')
@@ -25,16 +28,20 @@ logpath = root/'build'/f'{args.log_prefix}-test.log'
 with tempfile.TemporaryDirectory(prefix='usb-installer-') as tmp:
     variables = Path(tmp)/'vars.fd'
     shutil.copyfile('/usr/share/qemu/edk2-loongarch64-vars.fd',variables)
+    controller = {'xhci':'qemu-xhci','ehci':'usb-ehci','ohci':'pci-ohci'}[args.usb_controller]
     cmd = ['qemu-system-loongarch64','-machine','virt','-accel','kvm,kernel-irqchip=off',
            '-cpu','host','-m','2048M','-smp','1','-nographic','-monitor','none',
            '-no-reboot','-nic','none',
            '-drive','if=pflash,format=raw,readonly=on,file=/usr/share/qemu/edk2-loongarch64-code.fd',
            '-drive',f'if=pflash,format=raw,file={variables}',
-           '-device','qemu-xhci,id=xhci',
+           '-device',controller+',id=xhci',
            '-drive',f'if=none,id=usb,format=raw,readonly=on,file={args.media.resolve()}',
            '-device','usb-storage,bus=xhci.0,drive=usb,bootindex=1',
            '-object','rng-random,id=rng,filename=/dev/urandom',
            '-device','virtio-rng-pci,rng=rng']
+    if args.firmware_virtio:
+        cmd += ['-drive',f'if=none,id=efiboot,format=raw,readonly=on,file={args.media.resolve()}',
+                '-device','virtio-blk-pci,drive=efiboot,bootindex=0']
     proc = subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     output = bytearray()
     menu = started = False
@@ -78,6 +85,12 @@ cd /
 umount /mnt
 halt -p
 '''
+                    if args.firmware_virtio:
+                        commands = commands.replace(b'MAKEDEV sd0', b'MAKEDEV sd1').replace(b'/dev/sd0i', b'/dev/sd1i')
+                    if args.controller_smoke:
+                        start = commands.index(b'while read -r algorithm')
+                        end = commands.index(b'done < SHA256') + len(b'done < SHA256')
+                        commands = commands[:start] + commands[end:]
                     if args.diagnostic_kernel:
                         digest = hashlib.sha256(args.diagnostic_kernel.read_bytes()).hexdigest()
                         commands = commands.replace(
@@ -92,6 +105,7 @@ halt -p
         for marker in (b'\nUSB_INSTALLER_SETS_OK\r\n',b'root on rd0a',b'umass0',
                        b'syncing disks... done',b'Attempting to power down...'):
             assert marker in output, 'missing '+repr(marker)
+        assert (args.usb_controller+'0 at pci').encode() in output
         assert menu and started
         if args.require_console_diagnostic:
             for marker in (b'PHYSICAL_DIAG_DEVICES_END', b'PHYSICAL_DIAG_TIMER_OK',
@@ -100,7 +114,9 @@ halt -p
         if args.require_acpi:
             assert b'EFI_ACPI_OK:' in output and b'mainbus0 at root: ACPI' in output
             assert b'EFI_RANDOM_OK:' in output and b'random: good seed from bootblocks' in output
-        if args.diagnostic_kernel:
+        if args.controller_smoke:
+            print('USB_CONTROLLER_SMOKE_OK: EFI boot, shell, boot-file hashes, USB reads and clean shutdown; full set hashes not checked')
+        elif args.diagnostic_kernel:
             print('USB_DIAGNOSTIC_OK: EFI USB boot, pinned diagnostic kernel, existing set hashes and clean shutdown; not matching release media')
         else:
             print('USB_INSTALLER_OK: EFI USB boot, all local set hashes, duplicate boot files and clean shutdown')

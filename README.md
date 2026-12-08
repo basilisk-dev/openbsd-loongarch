@@ -1,12 +1,13 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Physical boot follow-up (2026-12-08): the PCI-window correction passed physical
-PCI discovery and reached the installer welcome banner, but the menu did not
-appear and keyboard input produced no visible response. The next **boot-only**
-diagnostic is `build/install80-loongarch64-console-test.img`. It bypasses the
-automatic disk check and reports timer/USB/input progress without requiring a
-keyboard initially. See the [hardware-test guide](docs/physical-acpi-test.md).
-Its included release sets retain the previous kernel; do not install from it.
+Physical boot follow-up (2026-12-08): automatic diagnostics confirm working
+userspace/timers on the desktop, but no keyboard attachment. OHCI/EHCI controllers
+reject their 64-bit BARs because the frontends request 32-bit memory. The next
+**boot-only** diagnostic, `build/install80-loongarch64-usb-bars-test.img`, corrects
+that mapping request and retains automatic device/progress reporting.
+See the [hardware-test guide](docs/physical-acpi-test.md). Its included release
+sets retain the previous kernel; do not install from it. Physical USB/DMA/IRQ
+validation remains pending; the laptop investigation is deferred.
 The matching original ACPI sets remain in
 `build/release-acpi-candidate/8.0/loongarch64/`; the canonical release below
 remains the previous QEMU-qualified build.

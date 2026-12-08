@@ -3920,3 +3920,25 @@ semantics reference: https://uefi.org/specs/ACPI/6.6/05_ACPI_Software_Programmin
 
 Physical boot, final image assembly and exact-artifact runtime checks remain
 pending. The canonical release is unchanged.
+
+### Complete ACPI installer and disk preparation pass in KVM
+
+Embedded the verified native installer filesystem into the clean reviewed
+RAMDISK kernel and verified it by extraction and byte comparison. The initial
+FAT-only test reached the installer, passed shell/root-write checks and shut
+down, but its runner correctly rejected it because that runner also requires
+FFS kernel loading. It is not recorded as a runner pass.
+
+Built a proper 64-MiB GPT/FAT16/FFS1 miniroot with native guest tools and ran
+`check-installer-boot.py --prepare-disk` on that exact image under KVM. Both
+INSTALLER_DISK_OK and INSTALLER_BOOT_OK passed: ACPI boot, FFS kernel loading,
+installer menu/shell, root writes, GPT/ESP target preparation, FFS2 creation,
+bootloader installation and hash comparison, fsck, persistence readback and
+clean shutdown. Evidence: build/installer-acpi-reviewed-ffs-runner.log and its
+-test.log. Artifact hashes: build/installer-acpi-reviewed-manifest.json.
+
+The test image is build/miniroot80.acpi-cross.img; it is an intermediate
+cross-built installer, not yet the requested all-sets physical-test deliverable.
+The clean native GENERIC.MP rebuild and native EFI build remain active under
+KVM. Final matching set generation, combined USB image, exact installed-kernel
+checks and physical boot validation remain pending. No physical USB was written.

@@ -86,6 +86,13 @@ paging acceptance passed two data-verification passes with measured swap use
 These results do not establish exhaustive protocol or VM coverage, complete
 debugger parity or physical router/desktop readiness.
 
+- Physical-machine boot is not implemented yet: the loader requires QEMU's
+  device tree and the kernel's platform attachments use it. USB boot on the
+  development host and an EA Excelsior laptop fails before kernel handoff.
+  ACPI platform discovery and early console support must be implemented;
+  this is more than a hardware-validation gap. A diagnostic loader fix now
+  retains normal loader errors instead of powering off, but is not yet in
+  the promoted artifacts or USB.
 - Physical NICs, Wi-Fi, USB controllers and GPUs have no hardware validation.
   Expanded driver compilation is recorded separately in `driver-coverage.csv`;
   network auditing reports 134 configured attachments and 55 reviewed exclusions.

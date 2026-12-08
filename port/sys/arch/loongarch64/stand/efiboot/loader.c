@@ -22,6 +22,7 @@ fail(CHAR16 *stage, EFI_STATUS status)
 {
     CHAR16 hex[19];
     UINTN i;
+    EFI_INPUT_KEY key;
     st->ConOut->OutputString(st->ConOut, L"EFI_LOADER_FAILED: ");
     st->ConOut->OutputString(st->ConOut, stage);
     hex[0] = ' ';
@@ -30,7 +31,18 @@ fail(CHAR16 *stage, EFI_STATUS status)
     hex[17] = '\r'; hex[18] = 0;
     st->ConOut->OutputString(st->ConOut, hex);
     st->ConOut->OutputString(st->ConOut, L"\n");
-    st->RuntimeServices->ResetSystem(EfiResetShutdown, status, 0, 0);
+    /* Keep the diagnostic visible on physical consoles. A failed boot must
+     * not power off the machine before its owner can read the reason. */
+    if (st->ConIn != NULL && st->ConIn->WaitForKey != NULL) {
+        st->ConOut->OutputString(st->ConOut,
+            L"EFI_LOADER_STOPPED: press a key to return to firmware\r\n");
+        st->ConIn->Reset(st->ConIn, FALSE);
+        while (!EFI_ERROR(st->BootServices->WaitForEvent(1,
+            &st->ConIn->WaitForKey, &i))) {
+            if (!EFI_ERROR(st->ConIn->ReadKeyStroke(st->ConIn, &key)))
+                break;
+        }
+    }
     return status;
 }
 

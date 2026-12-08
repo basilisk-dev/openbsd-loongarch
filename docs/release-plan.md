@@ -3704,3 +3704,32 @@ Physical hardware, accelerated physical graphics, future-version migration,
 packages and public distribution remain separately identified work. Coherent
 DMA/PCH topology constraints, previous-boot message-buffer persistence and the
 other documented limits remain visible in release-8.0.md.
+
+### Physical-machine boot failure and diagnostic correction
+
+USB boot on the development host and an EA Excelsior LoongArch laptop reaches
+EFI symbol loading, then powers off. The current loader requires the QEMU FDT
+at physical 0x100000 after this point and its failure handler explicitly called
+EfiResetShutdown. This is a source-supported likely explanation; the final
+physical-console failure text has not been captured. The GPT warning can occur
+while scanning other disks and is not evidence that USB set contents are bad.
+
+Changed the normal loader failure handler to retain the error and wait for a
+key before returning to firmware, rather than powering off. Cross-build/link
+and PE checks passed. The KVM invalid-ELF regression proves that the failure
+message remains visible and QEMU stays alive; the four-CPU positive EFI test
+passed kernel handoff, entropy, static/shared crypto and synced shutdown
+(efi-visible-error-single). Its initial run omitted the test-only single-user
+launcher and failed the harness's bootargs assertion despite completing guest
+crypto; the corrected launcher run passed. Attempts to replace the firmware
+FDT using generic QEMU loader/-dtb options did not change the observed tree;
+those experiments do not establish a missing-FDT reproduction.
+
+This diagnostic loader is not yet promoted into release artifacts. The USB is
+absent and has not been updated. Physical support is missing, not just untested:
+the kernel still needs ACPI-backed CPU/interrupt/PCI attachment and early
+console handling. The host is a Loongson XB612B0_v1.1 with Loongson firmware
+V5.0.0428-stable202602. Read-only APIC, MCFG, FACP and DSDT snapshots are retained
+under build/physical-host-firmware; all table lengths/checksums verified.
+The MADT contains 24 core-PIC records and LIO/EIO/MSI/bridge/LPC controllers;
+MCFG declares segment zero, buses 0..255. No physical-boot success is claimed.

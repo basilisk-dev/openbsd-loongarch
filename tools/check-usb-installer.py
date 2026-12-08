@@ -17,6 +17,7 @@ parser.add_argument('--media', type=Path, required=True)
 parser.add_argument('--log-prefix', default='usb-installer')
 parser.add_argument('--require-acpi', action='store_true')
 parser.add_argument('--diagnostic-kernel', type=Path, help='verify an intentionally different boot-test kernel; does not qualify matching release media')
+parser.add_argument('--require-console-diagnostic', action='store_true', help='wait for automatic timer progress before providing console input')
 args = parser.parse_args()
 if not args.media.is_file() or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
     parser.error('provide an image file and a simple log prefix')
@@ -54,7 +55,7 @@ with tempfile.TemporaryDirectory(prefix='usb-installer-') as tmp:
                     raise RuntimeError('verification shell exited early; see '+str(logpath))
                 if b'panic:' in output or b'splassert:' in output:
                     raise RuntimeError('kernel failure; see '+str(logpath))
-                if not menu and b'(I)nstall, (U)pgrade, (A)utoinstall or (S)hell?' in output:
+                if not menu and b'(I)nstall, (U)pgrade, (A)utoinstall or (S)hell?' in output and (not args.require_console_diagnostic or b'PHYSICAL_DIAG_ALIVE: 3' in output):
                     proc.stdin.write(b's\n');proc.stdin.flush();menu = True
                 if menu and not started and re.search(rb'(?:^|[\r\n])# $',output):
                     commands = b'''set -e
@@ -92,6 +93,10 @@ halt -p
                        b'syncing disks... done',b'Attempting to power down...'):
             assert marker in output, 'missing '+repr(marker)
         assert menu and started
+        if args.require_console_diagnostic:
+            for marker in (b'PHYSICAL_DIAG_DEVICES_END', b'PHYSICAL_DIAG_TIMER_OK',
+                           b'PHYSICAL_DIAG_ALIVE: 3', b'PHYSICAL_DIAG_INPUT_OK'):
+                assert marker in output, 'missing '+repr(marker)
         if args.require_acpi:
             assert b'EFI_ACPI_OK:' in output and b'mainbus0 at root: ACPI' in output
             assert b'EFI_RANDOM_OK:' in output and b'random: good seed from bootblocks' in output

@@ -1,14 +1,15 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Physical boot follow-up (2026-12-08): the first ACPI candidate reached the
-kernel on hardware, then froze during PCI resource discovery. The next
-**boot-only** diagnostic is `build/install80-loongarch64-pci-window-test.img`,
-which corrects legacy Loongson PCI/host memory-window translation. Select Shell;
-do not install it. Its included release sets retain the previous kernel.
-See the [hardware-test guide](docs/physical-acpi-test.md) for writing instructions,
-evidence and remaining physical limitations. The original matching ACPI sets
-remain in `build/release-acpi-candidate/8.0/loongarch64/`; the canonical release
-below remains the previous QEMU-qualified build.
+Physical boot follow-up (2026-12-08): the PCI-window correction passed physical
+PCI discovery and reached the installer welcome banner, but the menu did not
+appear and keyboard input produced no visible response. The next **boot-only**
+diagnostic is `build/install80-loongarch64-console-test.img`. It bypasses the
+automatic disk check and reports timer/USB/input progress without requiring a
+keyboard initially. See the [hardware-test guide](docs/physical-acpi-test.md).
+Its included release sets retain the previous kernel; do not install from it.
+The matching original ACPI sets remain in
+`build/release-acpi-candidate/8.0/loongarch64/`; the canonical release below
+remains the previous QEMU-qualified build.
 
 Current release (2026-12-07): the corrected compiler self-rebuild, full native
 base build, EFI loader, GENERIC.MP, RAMDISK, installer and release sets passed.

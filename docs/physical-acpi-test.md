@@ -1,9 +1,46 @@
 # LoongArch ACPI hardware-test candidate
 
-Status (2026-12-08): **physical boot reached ACPI and then froze during PCI
-resource discovery**. The original candidate's KVM qualification below remains
-valid, but does not qualify physical installation. Do not install it on physical
-hardware yet.
+Status (2026-12-08): the PCI-window correction passed physical PCI discovery,
+mounted `rd0a`, and reached the installer welcome banner. The menu did not appear
+and the user reported no response to the requested keyboard check. This does
+not establish whether the system stalled or console input failed. Physical
+installation remains unqualified. The laptop is separately reported to stop at
+the bootloader; its last visible text and exact image version are still needed.
+Do not assume the host kernel fix diagnoses that earlier laptop failure.
+
+## Current action: automatic console diagnostic
+
+Boot `build/install80-loongarch64-console-test.img`, using the flashing procedure
+below with this filename. Its adjacent `.sha256` file contains the image hash.
+This is **boot-only diagnostic media**, not a refreshed release. The kernel is
+the same PCI-window-corrected kernel; only the embedded `/.profile` changes.
+The bundled release sets still predate that correction.
+
+The profile bypasses the unattended-upgrade disk check, prints model/CPU/disk
+inventory and USB/keyboard attachment lines, waits two seconds, and prints
+`PHYSICAL_DIAG_TIMER_OK`. While awaiting a key, it prints
+`PHYSICAL_DIAG_ALIVE: N` every five seconds, up to twelve times. Photograph
+this output after about 15 seconds. Then press `s` and Enter; if input works,
+`PHYSICAL_DIAG_INPUT_OK` appears and a shell opens. All menu choices open Shell;
+this profile does not launch installation or mount any physical disk.
+
+Interpretation: a timer marker and increasing alive count establish continuing
+userspace/timer progress without proving external USB interrupt delivery.
+No `ukbd`/`wskbd` attachment points to a different stage than an attached keyboard
+that cannot deliver input. A stop before the timer marker needs further tracing.
+The prior welcome-banner stop could be in automatic disk discovery or elsewhere;
+the last printed line alone is not proof of a storage or interrupt fault.
+
+KVM validation passed in `build/physical-console-heartbeat-runner.log`: automatic
+device report, timed sleep, three five-second alive reports without input,
+subsequent console input, shell, exact diagnostic kernel and existing set hashes,
+and clean poweroff. This tests the diagnostic mechanism with virtual hardware;
+physical USB interrupt delivery remains unknown.
+
+The builder `tools/build-physical-console-diagnostic.py` extracts the existing
+RAMDISK, requires one contiguous copy of `/.profile`, replaces its contents with
+an equal-length padded diagnostic script, and verifies extraction before and
+after embedding. It does not modify filesystem allocation or upstream sources.
 
 ## PCI window follow-up boot test
 

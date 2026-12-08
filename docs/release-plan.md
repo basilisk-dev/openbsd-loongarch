@@ -3453,3 +3453,21 @@ check-upstream-baseline.py also passed for all 64 overlaid upstream files.
 No files under build/, downloads/ or upstream/ are tracked by git. This
 confirms the pinned source inputs and overlay baseline, not runtime acceptance
 or the availability of any later upstream release.
+
+
+### Refreshed fresh installation passed; candidate media included
+
+release-driver-self-fresh completed the normal installer under KVM with all
+nine requested kernel/base/X payloads reaching 100% extraction, successful
+randomized kernel relinking, CONGRATULATIONS, RELEASE_INSTALL_OK and synced
+poweroff. The host runner reports successful normal installation into
+build/release-driver-self-fresh-installed.img. The queued fresh-runtime check
+has started; upgrade and remaining runtime/device checks are not yet accepted.
+
+Added the exact tested bsd.rd and miniroot80.img to
+build/release-driver-self-candidate/8.0/loongarch64 after rechecking their
+recorded hashes and copied bytes. All twelve artifact checksums pass; SHA256
+was replaced atomically. Evidence and the installation-log digest are in
+build/release-driver-self-complete-candidate.json. This directory is a complete
+candidate layout, not a promoted or fully accepted release. The canonical
+build/release/8.0/loongarch64 checkpoint remains unchanged.

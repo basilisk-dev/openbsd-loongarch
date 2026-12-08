@@ -97,7 +97,7 @@ SCRIPT	${CURDIR}/install.md			install.md
 # short entries appear uppercase in this mode, so normalize the set inventory.
 SPECIAL test "$(grep -c '_opts="-s"' install.sub)" -eq 1
 SPECIAL test "$(grep -Fc '"$(ls $_dir/)"' install.sub)" -eq 1
-SPECIAL sed -e 's/_opts="-s"/_opts="-l"/' -e 's/"$(ls $_dir\/)"/"$(ls $_dir\/ | tr A-Z a-z)"/' install.sub > install.sub.new && mv install.sub.new install.sub
+SPECIAL sed -e 's/_opts="-s"/_opts="-l"/' -e 's/"$(ls $_dir\/)"/"$(ls $_dir\/ | sed y:ABCDEFGHIJKLMNOPQRSTUVWXYZ:abcdefghijklmnopqrstuvwxyz:)"/' install.sub > install.sub.new && mv install.sub.new install.sub
 SPECIAL	chmod 755 install.sub
 SYMLINK	install.sub				autoinstall
 SYMLINK	install.sub				install

@@ -50,8 +50,17 @@ if test -L obj; then
 fi
 test ! -e obj
 ln -s /usr/obj/installer obj
-# Reuse the completed native instbin and its generated makefile/cache, while
-# exercising the release runlist and the architecture's mr.fs/bsd.rd rules.
+# Script-only runlist updates must not rebuild the qualified crunch binary.
+# Verify that the generated utility configuration is unchanged before marking
+# its cached dependencies current. A changed utility list needs a native build.
+cd /usr/obj/installer
+awk -f /usr/src/distrib/miniroot/makeconf.awk \
+    /usr/src/distrib/loongarch64/ramdisk/list > instbin.conf.check
+cmp instbin.conf instbin.conf.check
+rm instbin.conf.check
+touch instbin.conf instbin.mk instbin.cache instbin.c instbin
+cd /usr/src/distrib/loongarch64/ramdisk
+# Exercise the release runlist and mr.fs/bsd.rd rules with that native binary.
 make OSrev=80 bsd.rd
 cd /usr/obj/installer
 test -c mr.fs.d/dev/console

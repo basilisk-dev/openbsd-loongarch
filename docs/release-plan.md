@@ -4023,3 +4023,15 @@ as installer-acpi-usb and usb-installer-longname-integration. This fixture uses
 the previous canonical sets to isolate installer behavior. Final qualification
 still requires the refreshed matching ACPI sets and exact combined USB image.
 No physical USB was written, and no physical-hardware validation is claimed.
+
+The first VFAT assembly attempt stopped before producing a qualified image:
+a changed runlist caused crunchgen to rebuild utilities against an incomplete
+staging include directory. The assembly helper now compares the generated
+crunch configuration against the retained native configuration before reusing
+its binary/cache; any utility-list difference fails instead of silently reusing
+it. The retained/current configurations compared equal. The case conversion
+uses the existing installer sed, not an absent tr utility. Host transformation
+and shell syntax checks passed. Replacement assembly and offline tests are
+installer-acpi-usb-v2 and usb-installer-longname-v2-integration; results remain
+pending. Superseded failed-test images were deleted with logs retained, listed
+in build/installer-usb-failed-fixture-cleanup.json.

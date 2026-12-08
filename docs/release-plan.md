@@ -3369,3 +3369,20 @@ Each runner must exit zero before the next starts. Output is recorded in
 build/release-driver-self-acceptance.log and per-test runner logs. This is
 queued work, not successful acceptance evidence. Desktop/audio, SMP, paging,
 debugger and final-device checks still need completion before promotion.
+
+
+### Desktop and runtime acceptance queued
+
+Prepared current Xorg/GLX/input, compiler-runtime/audio, 20-round SMP and
+bounded paging payloads; generated shell scripts pass syntax checks and
+build/release-driver-self-runtime-inputs.json pins every input checksum.
+Queued release-driver-self-runtime-sequence.py behind successful installed
+acceptance, again with an event-driven pidfd wait. It verifies the payload
+hashes before running Xorg/input, runtime/audio, host WAV validation (ten
+cycles), SMP and paging sequentially under KVM. The fresh installed disk is
+used for the first three guest checks, and the upgraded disk for 3-GiB paging.
+No disk is shared by simultaneous guest runs. Any failure stops the sequence.
+Output is build/release-driver-self-runtime-sequence.log with individual
+release-driver-self-{xorg,runtime,smp,swap} runner logs. These are queued tests,
+not completed results. Final device/debugger qualification and promotion are
+still outside this sequence.

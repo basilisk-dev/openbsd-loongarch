@@ -3386,3 +3386,22 @@ Output is build/release-driver-self-runtime-sequence.log with individual
 release-driver-self-{xorg,runtime,smp,swap} runner logs. These are queued tests,
 not completed results. Final device/debugger qualification and promotion are
 still outside this sequence.
+
+
+### Final staged kernel device qualification prepared
+
+Created build/bsd.release-driver-self-device-test from the staged randomized
+bsd (SHA256 ba87f855c0c8ca03280c5eb12cdf7e37d855e3c7f7958049b19af820b5116665).
+Verified identical ELF identity, type, machine, version, entry, flags and every
+PT_LOAD address, size, alignment, flags and byte after stripping debug data.
+The compact kernel is 18,920,008 bytes, SHA256
+d7bbc3486de540878e48863a66e4f0ba9ffdad3305ffd12a81025bbafb9e8a9a;
+evidence is build/release-driver-self-device-kernel.json.
+Queued the final virtio/e1000e/rtl8139 IPv4/IPv6 and eight-controller storage
+matrix under four-CPU KVM. The one-shot launcher waits for media preparation
+without polling, then requires byte-for-byte FAT readback of the kernel,
+refreshed loader and test-only single-user launcher before starting QEMU.
+Evidence paths: build/release-driver-self-device-sequence.log,
+build/release-driver-self-device-media.json and
+build/release-driver-self-devices-runner.log. Results are pending.
+Host available space was 316 GiB and available RAM 50 GiB before launch.

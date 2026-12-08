@@ -3352,3 +3352,20 @@ Follow-up output is build/release-driver-self-followup.log; installation
 runner output is build/release-driver-self-fresh-runner.log. Any failure
 stops the chain. No upgrade, acceptance claim or promotion is automatic.
 The one-shot process and its generated artifacts are intentionally untracked.
+
+
+### Sequential installed acceptance queued
+
+Queued build/release-driver-self-acceptance.py behind the one-shot fresh
+installation sequence using pidfd/select, without periodic build polling.
+It requires the predecessor's final success line and runs, in order:
+release-driver-self-fresh-runtime, release-driver-self-upgrade and
+release-driver-self-upgraded-runtime. Both runtime checks require four-CPU
+KVM, 8 GiB RAM, irqchip off, native compilation, PF/CARP/traffic, all three
+NFS protocol checks and kernel-symbol verification. The upgrade copies the
+older accepted release-integrated-fresh-installed.img into the separate
+release-driver-self-upgraded.img and installs the candidate base and X sets.
+Each runner must exit zero before the next starts. Output is recorded in
+build/release-driver-self-acceptance.log and per-test runner logs. This is
+queued work, not successful acceptance evidence. Desktop/audio, SMP, paging,
+debugger and final-device checks still need completion before promotion.

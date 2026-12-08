@@ -3334,3 +3334,18 @@ Do not infer acceptance of the new combination from older test results.
 Add installer artifacts and the complete candidate checksum manifest only
 with the corresponding successful installation evidence. No routine build
 polling was needed for this preparation.
+
+
+### Event-driven archive-to-install continuation queued
+
+Queued build/release-driver-self-followup.py as a one-shot continuation.
+It waits on the live set-generation process with Linux pidfd/select, without
+polling compilation. Only an exact runner PASS permits archive extraction;
+the existing extractor verifies successful guest shutdown, archive completion
+and all six artifact checksums. Retained Xenocara and installer hashes are
+rechecked before launching the fresh installation with --with-xenocara and
+KVM. The fresh target is build/release-driver-self-fresh-installed.img.
+Follow-up output is build/release-driver-self-followup.log; installation
+runner output is build/release-driver-self-fresh-runner.log. Any failure
+stops the chain. No upgrade, acceptance claim or promotion is automatic.
+The one-shot process and its generated artifacts are intentionally untracked.

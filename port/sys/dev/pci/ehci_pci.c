@@ -61,6 +61,10 @@ struct ehci_pci_softc {
 	pci_chipset_tag_t	sc_pc;
 	pcitag_t		sc_tag;
 	void 			*sc_ih;		/* interrupt vectoring */
+#ifdef RAMDISK_HOOKS
+	struct timeout sc_diag_timer;
+	unsigned int sc_diag_round;
+#endif
 };
 
 int ehci_sb700_match(struct pci_attach_args *pa);
@@ -95,6 +99,25 @@ ehci_pci_match(struct device *parent, void *match, void *aux)
  
 	return (0);
 }
+
+#ifdef RAMDISK_HOOKS
+static void
+ehci_pci_diag(void *arg)
+{
+	struct ehci_pci_softc *sc = arg;
+	printf("%s: USB_DIAG round=%u cmd=%08x sts=%08x intr=%08x frame=%x\n",
+	    sc->sc.sc_bus.bdev.dv_xname, ++sc->sc_diag_round,
+	    EOREAD4(&sc->sc, EHCI_USBCMD), EOREAD4(&sc->sc, EHCI_USBSTS),
+	    EOREAD4(&sc->sc, EHCI_USBINTR), EOREAD4(&sc->sc, EHCI_FRINDEX));
+	printf("%s: USB_DIAG async=%08x periodic=%08x segment=%08x\n",
+	    sc->sc.sc_bus.bdev.dv_xname,
+	    EOREAD4(&sc->sc, EHCI_ASYNCLISTADDR),
+	    EOREAD4(&sc->sc, EHCI_PERIODICLISTBASE),
+	    EOREAD4(&sc->sc, EHCI_CTRLDSSEGMENT));
+	if (sc->sc_diag_round < 3)
+		timeout_add_sec(&sc->sc_diag_timer, 20);
+}
+#endif
 
 void
 ehci_pci_attach(struct device *parent, struct device *self, void *aux)
@@ -227,6 +250,10 @@ ehci_pci_attach(struct device *parent, struct device *self, void *aux)
 		goto disestablish_ret;
 	}
 
+#ifdef RAMDISK_HOOKS
+	timeout_set(&sc->sc_diag_timer, ehci_pci_diag, sc);
+	timeout_add_sec(&sc->sc_diag_timer, 20);
+#endif
 	/* Attach usb device. */
 	config_found(self, &sc->sc.sc_bus, usbctlprint);
 	splx(s);
@@ -273,6 +300,9 @@ ehci_pci_detach(struct device *self, int flags)
 	struct ehci_pci_softc *sc = (struct ehci_pci_softc *)self;
 	int rv;
 
+#ifdef RAMDISK_HOOKS
+	timeout_del(&sc->sc_diag_timer);
+#endif
 	rv = ehci_detach(self, flags);
 	if (rv)
 		return (rv);

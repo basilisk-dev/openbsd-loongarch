@@ -1,12 +1,48 @@
 # LoongArch ACPI hardware-test candidate
 
-Status (2026-12-08): the BAR-corrected physical boot now maps OHCI/EHCI,
-reports OHCI version 1.0 and IRQ 113, and stops after EHCI IRQ 112. The prior
-image reached userspace only while those controllers failed attachment.
-Keyboard LED activity alone does not establish kernel input delivery.
-The laptop investigation remains deferred.
+Status (2026-12-08): the bounded EHCI handoff passed physically, reporting
+unavailable legacy capabilities at 0xa0 on both controllers. All five USB root
+hubs now attach, but downstream enumeration fails with EHCI synchronization
+wait errors (`tsleep() = 35`) and disabled hub ports. No keyboard input is
+available. Timed sleep and repeated userspace alive reports continue to work.
+Physical DMA and USB interrupt delivery remain unqualified; laptop work is
+deferred.
 
-## Current action: bounded EHCI firmware handoff
+## Current action: USB and interrupt snapshots
+
+Boot `build/install80-loongarch64-usb-irq-test.img` on the desktop. Wait about
+65 seconds and photograph the output, including `USB_DIAG` and `IRQ_DIAG` lines.
+No keyboard input is required to produce them. If possible also capture the
+first snapshot around 20 seconds, since later output may scroll. Keep the
+keyboard in the same port to preserve the comparison. This is boot-only media;
+do not install. Use the flashing instructions below with the new filename.
+The adjacent `.sha256` file contains the image checksum.
+
+The RAMDISK-only diagnostics print three snapshots at 20-second intervals.
+EHCI reports command/status/interrupt-enable/frame-index registers and schedule
+addresses. The platform interrupt controller reports dispatch and handler-call
+counts, enabled vectors, pending vectors, and initial PIC route/vector/mask and
+EIO pin/node mapping state. These are observations, not a DMA or interrupt fix.
+They do not change controller routing, address translation or enable policy.
+The diagnostic callbacks only read registers and stop after three reports.
+
+A pending EHCI completion without corresponding interrupt activity would support
+an interrupt-delivery problem; controller error/halt or stalled schedules would
+point toward controller/DMA investigation. Counters are snapshots rather than
+an atomic trace, and no single value proves the whole path. The BIOS bootloader
+can read USB through firmware without establishing OpenBSD DMA/IRQ support.
+
+Validation: 419 RAMDISK objects compiled and embedded filesystem extraction
+matched exactly. `build/usb-irq-diagnostic-runner.log` passed KVM ACPI/EHCI boot,
+three actual controller/interrupt snapshots, automatic heartbeat and subsequent
+console input, all existing set hashes and diagnostic-kernel hash, USB reads,
+and clean poweroff. `build/usb-irq-bars-unit.log` and
+`build/usb-irq-handoff-unit.log` passed the previous mapper/handoff regressions.
+This validates the diagnostic mechanism with virtual hardware, not physical
+USB operation. The temporary snapshots are restricted to RAMDISK_HOOKS builds.
+
+
+## Previous bounded EHCI firmware handoff
 
 Boot `build/install80-loongarch64-ehci-handoff-test.img` and photograph the last
 messages if it stops. In addition to the automatic console diagnostics, the

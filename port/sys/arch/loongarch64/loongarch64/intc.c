@@ -1,6 +1,9 @@
 /* ISC license; Copyright (c) 2026 OpenBSD LoongArch port contributors. */
 #include <sys/param.h>
 #include <sys/systm.h>
+#ifdef RAMDISK_HOOKS
+#include <sys/timeout.h>
+#endif
 #include <sys/mutex.h>
 #include <machine/bus.h>
 #include <machine/intc.h>
@@ -44,6 +47,8 @@ static struct external_handler handlers[256][4];
 static bus_space_handle_t pic;
 static unsigned long eio;
 static uint32_t enabled[8];
+
+
 static int initialized;
 static uint32_t wired_active[2];
 static unsigned int wired_count = 32, gsi_base, target_cpu;
@@ -142,6 +147,43 @@ io_write(unsigned long addr, uint32_t value)
 	    "r"((unsigned long)value), "r"(addr) : "memory");
 }
 
+#ifdef RAMDISK_HOOKS
+static struct timeout intc_diag_timer;
+static unsigned long intc_diag_dispatches, intc_diag_calls[8];
+static unsigned int intc_diag_round;
+
+static void
+intc_diag(void *arg)
+{
+	unsigned int bank;
+	(void)arg;
+	printf("IRQ_DIAG round=%u dispatch=%lu\n", ++intc_diag_round,
+	    intc_diag_dispatches);
+	for (bank = 0; bank < 8; bank++) {
+		if (!enabled[bank])
+			continue;
+		printf("IRQ_DIAG bank=%u enabled=%08x pending=%08x calls=%lu\n",
+		    bank, enabled[bank], io_read(eio + EIO_COREISR + bank * 4),
+		    intc_diag_calls[bank]);
+	}
+	if (intc_diag_round == 1) {
+		printf("IRQ_DIAG ipmap=%08x nodemap=%08x mask=%016llx htmsi=%016llx\n",
+		    io_read(eio + EIO_IPMAP), io_read(eio + EIO_NODEMAP),
+		    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_MASK),
+		    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_HTMSI_ENABLE));
+		for (unsigned int irq = 0; irq < wired_count; irq++) {
+			if (!(enabled[irq / 32] & (1U << (irq % 32))))
+				continue;
+			printf("IRQ_DIAG gsi=%u route=%02x vector=%02x\n", irq + gsi_base,
+			    bus_space_read_1(&loongarch64_bs_tag, pic, 0x100 + irq),
+			    bus_space_read_1(&loongarch64_bs_tag, pic, PIC_VECTOR + irq));
+		}
+	}
+	if (intc_diag_round < 3)
+		timeout_add_sec(&intc_diag_timer, 20);
+}
+#endif
+
 /* Serialize software and hardware enable masks together. A concurrent attach
  * must not unmask a wired source while its CPU0 callback is still servicing it.
  */
@@ -166,6 +208,9 @@ external_dispatch(void *arg, struct trapframe *tf)
 	int oldipl;
 
 	KASSERT(curcpu()->ci_hwid == target_cpu);
+#ifdef RAMDISK_HOOKS
+	intc_diag_dispatches++;
+#endif
 	for (bank = 0; bank < 8; bank++) {
 		state = intc_lock();
 		uint32_t pending = io_read(eio + EIO_COREISR + bank * 4) & enabled[bank];
@@ -205,6 +250,9 @@ external_dispatch(void *arg, struct trapframe *tf)
 				    oldipl < IPL_SCHED;
 				if (need_lock)
 					KERNEL_LOCK();
+#endif
+				#ifdef RAMDISK_HOOKS
+				intc_diag_calls[bank]++;
 #endif
 				(void)snapshot.func(snapshot.arg);
 #ifdef MULTIPROCESSOR
@@ -282,6 +330,12 @@ intc_init(bus_addr_t pic_pa, unsigned long eio_base, unsigned int input,
 	__asm__ volatile("iocsrwr.d %0, %1" :: "r"(misc), "r"(0x420UL) : "memory");
 	loongarch_cpu_intr_establish(input, IPL_BIO, external_dispatch, NULL);
 	initialized = 1;
+#ifdef RAMDISK_HOOKS
+	if (acpi) {
+		timeout_set(&intc_diag_timer, intc_diag, NULL);
+		timeout_add_sec(&intc_diag_timer, 20);
+	}
+#endif
 	intr_restore(state);
 }
 

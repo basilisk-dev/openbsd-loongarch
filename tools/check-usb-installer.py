@@ -21,7 +21,10 @@ parser.add_argument('--require-console-diagnostic', action='store_true', help='w
 parser.add_argument('--usb-controller', choices=('xhci','ehci','ohci'), default='xhci')
 parser.add_argument('--controller-smoke', action='store_true', help='check boot files and USB reads without hashing the full release')
 parser.add_argument('--firmware-virtio', action='store_true', help='boot firmware via a separate read-only virtio copy; still verify files through USB')
+parser.add_argument('--require-irq-diagnostic', action='store_true', help='wait for three EHCI/interrupt snapshots before console input')
 args = parser.parse_args()
+if args.require_irq_diagnostic and args.usb_controller != 'ehci':
+    parser.error('--require-irq-diagnostic requires --usb-controller ehci')
 if not args.media.is_file() or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
     parser.error('provide an image file and a simple log prefix')
 logpath = root/'build'/f'{args.log_prefix}-test.log'
@@ -62,7 +65,7 @@ with tempfile.TemporaryDirectory(prefix='usb-installer-') as tmp:
                     raise RuntimeError('verification shell exited early; see '+str(logpath))
                 if b'panic:' in output or b'splassert:' in output:
                     raise RuntimeError('kernel failure; see '+str(logpath))
-                if not menu and b'(I)nstall, (U)pgrade, (A)utoinstall or (S)hell?' in output and (not args.require_console_diagnostic or b'PHYSICAL_DIAG_ALIVE: 3' in output):
+                if not menu and b'(I)nstall, (U)pgrade, (A)utoinstall or (S)hell?' in output and (not args.require_console_diagnostic or b'PHYSICAL_DIAG_ALIVE: 3' in output) and (not args.require_irq_diagnostic or (b'IRQ_DIAG round=3' in output and b'USB_DIAG round=3' in output)):
                     proc.stdin.write(b's\n');proc.stdin.flush();menu = True
                 if menu and not started and re.search(rb'(?:^|[\r\n])# $',output):
                     commands = b'''set -e
@@ -107,6 +110,9 @@ halt -p
             assert marker in output, 'missing '+repr(marker)
         assert (args.usb_controller+'0 at pci').encode() in output
         assert menu and started
+        if args.require_irq_diagnostic:
+            for marker in (b'IRQ_DIAG round=3', b'USB_DIAG round=3'):
+                assert marker in output, 'missing '+repr(marker)
         if args.require_console_diagnostic:
             for marker in (b'PHYSICAL_DIAG_DEVICES_END', b'PHYSICAL_DIAG_TIMER_OK',
                            b'PHYSICAL_DIAG_ALIVE: 3', b'PHYSICAL_DIAG_INPUT_OK'):

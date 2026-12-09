@@ -1,10 +1,10 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Physical boot follow-up (2026-12-08): the BAR correction allows physical
-OHCI/EHCI attachment, but boot now stops after EHCI interrupt setup. The next
-**boot-only** diagnostic is `build/install80-loongarch64-ehci-handoff-test.img`.
-It bounds malformed EHCI firmware-capability traversal and prints handoff/init
-progress. The exact physical stopping operation remains unconfirmed.
+Physical boot follow-up (2026-12-08): EHCI firmware handoff now completes on
+the desktop and all USB root hubs attach, but downstream transfers time out and
+no keyboard input is available. Userspace/timers continue running. The next
+**boot-only** image is `build/install80-loongarch64-usb-irq-test.img`, which prints
+USB and interrupt-controller snapshots automatically at 20-second intervals.
 See the [hardware-test guide](docs/physical-acpi-test.md). Included release sets
 still predate the physical-platform fixes; do not install from this image.
 Physical USB/DMA/IRQ validation remains pending; laptop work is deferred.

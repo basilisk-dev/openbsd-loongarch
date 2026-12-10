@@ -1,14 +1,39 @@
 # LoongArch ACPI hardware-test candidate
 
-Status (2026-12-08): the bounded EHCI handoff passed physically, reporting
-unavailable legacy capabilities at 0xa0 on both controllers. All five USB root
-hubs now attach, but downstream enumeration fails with EHCI synchronization
-wait errors (`tsleep() = 35`) and disabled hub ports. No keyboard input is
-available. Timed sleep and repeated userspace alive reports continue to work.
-Physical DMA and USB interrupt delivery remain unqualified; laptop work is
-deferred.
+Status (2026-12-10): `/tmp/IMG_0278.jpeg` and `/tmp/IMG_0279.jpeg` show
+EHCI frame indices changing and status `0x0000c02d` with interrupt enable
+`0x00000037`, while the platform reports `dispatch=0`, `calls=0`, and zero EIO
+pending bits in both active banks. The status/enable intersection is `0x25`
+(USB completion, port change, async advance). This strongly points toward
+interrupt delivery and does not establish fully correct DMA. User input remains
+unavailable. Desktop remains the active target; laptop work is deferred.
 
-## Current action: USB and interrupt snapshots
+## Current action: EIO routing bitmap correction
+
+Boot `build/install80-loongarch64-eio-forward-test.img` on the desktop, keeping
+the keyboard in the same port. Wait approximately 65 seconds, try `s` and Enter,
+and photograph the `IRQ_DIAG` and `USB_DIAG` lines if input still fails. The new
+IRQ snapshot adds the `bounce` bitmap readback. This is boot-only diagnostic
+media; do not install. Its adjacent `.sha256` file records the checksum.
+
+The ACPI path previously cleared all EIO BOUNCE bits. This differs from physical
+Loongson initialization in the
+[Linux EIO driver](https://github.com/torvalds/linux/blob/master/drivers/irqchip/irq-loongson-eiointc.c),
+which sets them. The candidate enables that bitmap while preserving individual
+EIO_ENABLE masks, CPU routing, PIC setup and firmware-derived topology. This is
+a targeted correction to physical interrupt initialization; whether it resolves
+this machine's interrupt failure still requires the next physical test. QEMU
+success alone cannot establish the hardware's BOUNCE behavior.
+
+Validation: the RAMDISK compiled (419 objects), and the embedded diagnostic
+filesystem readback matched exactly. `build/eio-forward-ehci-runner.log` passed
+KVM ACPI/EHCI boot, all three controller/IRQ snapshots, enabled-bitmap readback,
+nonzero IRQ dispatches, automatic heartbeat and console input, USB reads, exact
+boot-kernel and all bundled set hashes, and clean poweroff. No guest remains
+running. Physical results are pending.
+
+
+## Previous USB and interrupt snapshots
 
 Boot `build/install80-loongarch64-usb-irq-test.img` on the desktop. Wait about
 65 seconds and photograph the output, including `USB_DIAG` and `IRQ_DIAG` lines.

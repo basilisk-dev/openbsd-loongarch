@@ -1,13 +1,12 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Physical boot follow-up (2026-12-08): EHCI firmware handoff now completes on
-the desktop and all USB root hubs attach, but downstream transfers time out and
-no keyboard input is available. Userspace/timers continue running. The next
-**boot-only** image is `build/install80-loongarch64-usb-irq-test.img`, which prints
-USB and interrupt-controller snapshots automatically at 20-second intervals.
-See the [hardware-test guide](docs/physical-acpi-test.md). Included release sets
-still predate the physical-platform fixes; do not install from this image.
-Physical USB/DMA/IRQ validation remains pending; laptop work is deferred.
+Physical boot follow-up (2026-12-10): desktop photos show enabled EHCI
+interrupt status with zero platform interrupt dispatches. The next **boot-only**
+image is `build/install80-loongarch64-eio-forward-test.img`, enabling the EIO
+BOUNCE routing bitmap and retaining automatic USB/IRQ snapshots. Physical
+resolution remains unconfirmed. See the [hardware-test guide](docs/physical-acpi-test.md).
+Included release sets still predate the physical-platform fixes; do not install
+from this image. Laptop work remains deferred.
 The original ACPI sets remain in `build/release-acpi-candidate/8.0/loongarch64/`;
 the canonical release below remains the previous QEMU-qualified build.
 

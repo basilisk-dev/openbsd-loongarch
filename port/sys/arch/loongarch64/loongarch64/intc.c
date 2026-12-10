@@ -162,9 +162,9 @@ intc_diag(void *arg)
 	for (bank = 0; bank < 8; bank++) {
 		if (!enabled[bank])
 			continue;
-		printf("IRQ_DIAG bank=%u enabled=%08x pending=%08x calls=%lu\n",
+		printf("IRQ_DIAG bank=%u enabled=%08x pending=%08x calls=%lu bounce=%08x\n",
 		    bank, enabled[bank], io_read(eio + EIO_COREISR + bank * 4),
-		    intc_diag_calls[bank]);
+		    intc_diag_calls[bank], io_read(eio + EIO_BOUNCE + bank * 4));
 	}
 	if (intc_diag_round == 1) {
 		printf("IRQ_DIAG ipmap=%08x nodemap=%08x mask=%016llx htmsi=%016llx\n",
@@ -251,7 +251,7 @@ external_dispatch(void *arg, struct trapframe *tf)
 				if (need_lock)
 					KERNEL_LOCK();
 #endif
-				#ifdef RAMDISK_HOOKS
+#ifdef RAMDISK_HOOKS
 				intc_diag_calls[bank]++;
 #endif
 				(void)snapshot.func(snapshot.arg);
@@ -319,10 +319,12 @@ intc_init(bus_addr_t pic_pa, unsigned long eio_base, unsigned int input,
 		io_write(eio + EIO_COREMAP + i * 4, (1U << target_cpu) * 0x01010101U);
 	__asm__ volatile("iocsrrd.d %0, %1" : "=r"(misc) : "r"(0x420UL));
 	if (acpi) {
-		/* One node, fixed delivery to the boot CPU; no rotation. */
+		/* Physical EIO routing uses an enabled BOUNCE bitmap. COREMAP
+		 * still selects the boot CPU, and individual sources remain
+		 * masked by EIO_ENABLE until established. */
 		io_write(eio + EIO_NODEMAP, 1);
 		for (i = 0; i < 8; i++)
-			io_write(eio + EIO_BOUNCE + i * 4, 0);
+			io_write(eio + EIO_BOUNCE + i * 4, ~0U);
 		bus_space_write_8(&loongarch64_bs_tag, pic, PIC_HTMSI_ENABLE,
 		    wired_count == 64 ? ~0ULL : (1ULL << wired_count) - 1);
 	}

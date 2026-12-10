@@ -1,0 +1,99 @@
+# Desktop interrupt comparison with Linux
+
+Reviewed 2026-12-10 against port commit `e3aeae9`. This is an investigation
+record, not a claim that physical USB input is fixed.
+
+## Reference and scope
+
+The working host runs `7.1.13-aosc-main-4k`, package
+`linux-kernel-7.1.13` version `7.1.13-1`. Its firmware identifies itself as
+EDK II EFI 2.7, Loongson-FwSdk-V5.0.0428-stable202602, with native LoongArch
+MADT entries. The kernel log contains no BPI conversion messages.
+
+The comparison uses the version-pinned Linux sources:
+
+- [EIO controller](https://github.com/gregkh/linux/blob/v7.1.13/drivers/irqchip/irq-loongson-eiointc.c)
+- [PCH PIC](https://github.com/gregkh/linux/blob/v7.1.13/drivers/irqchip/irq-loongson-pch-pic.c)
+- [PCH MSI](https://github.com/gregkh/linux/blob/v7.1.13/drivers/irqchip/irq-loongson-pch-msi.c)
+- [Architecture IRQ setup](https://github.com/gregkh/linux/blob/v7.1.13/arch/loongarch/kernel/irq.c)
+
+The public [AOSC recipe](https://github.com/AOSC-Dev/aosc-os-abbs/blob/stable/runtime-kernel/linux-kernel/spec)
+also specifies 7.1.13-1. Selected relevant downstream patches were inspected,
+including 0024, 0026, 0037, 0044, 0077, 0078, 0182, 0297, 0367 through 0374,
+and 0387. This is not an audit of all 450 patches or proof that the public
+recipe exactly reproduces the installed binary. Downloaded references and
+their SHA256 manifest remain under ignored `build/linux-irq-reference/`.
+
+## Evidence already available without another boot
+
+The last physical photograph, `/tmp/IMG_0282.jpg`, shows both EHCI sources
+pending at the bridge PIC, no EIO pending bits, no external dispatch, and
+working timers/userspace. USB input remains unavailable. This narrows the
+observed failure to interrupt delivery; it does not establish that all USB
+DMA or descriptor handling is correct.
+
+Read-only Linux register snapshots are retained in
+`build/host-pic-readback.log` and `build/host-eio-readback.log`. These were
+obtained through read-only mappings, without changing controller registers.
+They are observations of a running system, not an atomic boot-time trace.
+In particular, MMIO EIO readback is not a direct IOCSR read on a chosen CPU.
+
+| Area | Working Linux/source | Port at this checkpoint | Assessment |
+| --- | --- | --- | --- |
+| EIO CPU pin / boot-core routing | `02020202` / `01010101` observed | Same in physical diagnostics | These settings agree. |
+| EIO BOUNCE | All bits enabled | All bits enabled after `f330b99` | Earlier mismatch corrected; insufficient by itself. |
+| EIO node map | Complete identity map; first words `00020001`, `00080004` observed | Only first word programmed to `1` | Incomplete initialization; causality for node-zero USB not established. |
+| EIO enable | All vectors enabled; mask callbacks do nothing | Only established vectors enabled; active wired vectors temporarily masked | Deliberate policy difference requiring lifecycle analysis. |
+| EIO acknowledgment | Before device dispatch; 64-bit accesses on this host | Wired sources acknowledged after callback; 32-bit accesses | Material difference, but does not alone explain absence of the first dispatch. |
+| PIC initialization | Explicit route byte `1`, zero AUTO0/AUTO1, HT message mode enabled | Programs vectors and message mode; inherits route and AUTO settings | Reliance on firmware needs review; current probe also reports AUTO settings. |
+| PIC unmask | Clears the source before unmask, including level sources | Initialization clears all; handler clears edge sources | Potential stale-request/lifecycle difference; no demonstrated fix yet. |
+| PIC vector numbers | Dynamically allocated; EHCI sources 48/50 use vectors 18/19 in Linux snapshot | Sources 48/50 use vectors 48/50 | Comparing interrupt numbers directly between OSes is misleading. |
+| PIC polarity | Linux snapshot zero | Direct PCI sources high after `0bf19f3`; SCI remains low | USB polarity now agrees. SCI is a separate discrepancy. |
+
+The older documented HT aperture was also read, but its meaning on this
+3B6000 has not been established. Its values must not be used to justify
+programming guessed forwarding registers. A denied config-page mapping was
+not pursued.
+
+## Downstream fixes checked for applicability
+
+AOSC patch [0374](https://github.com/AOSC-Dev/aosc-os-abbs/blob/stable/runtime-kernel/linux-kernel/autobuild/patches/0374-AOSCOS-loongarch-fix-HT_RX_INT_TRANS-register.patch)
+repairs interrupt forwarding for legacy BPI01000 firmware. Its code runs in
+the legacy MADT replacement path, which patch 0370 gates on BPI version 1.
+That prerequisite is not evidenced on this desktop. Applying its addresses
+and register writes unconditionally would not follow Linux's behavior here.
+Patch 0373's DMA translation repair has the same legacy-path restriction.
+
+Other inspected patches address USB suspend/wakeup, bridge bus-master clearing
+during kexec, PCI I/O-window alignment, Intel GPU bridge BAR allocation,
+Sophgo PCIe port services, or particular PCIe power-state issues. None supplies
+a demonstrated fix for the observed initial integrated-EHCI interrupt failure.
+Power-management and DMA qualification remain separate unfinished work.
+
+## Reduce the physical testing burden
+
+Source review and read-only Linux observations should precede another physical
+test. Do not require repeated full-screen photographs of unchanged output.
+The existing probe image already has a bounded, keyboard-independent test;
+no rebuild is needed merely to obtain its result:
+
+`build/install80-loongarch64-irq-probe-test.img`
+
+After about 65 seconds, the useful minimum report is the `IRQ_PROBE round=3`
+line: its `source`, `sent`, and `hits` fields. A typed transcription is enough.
+With `source=iocsr-1140 sent=1`, `hits=1` demonstrates receipt of the injected
+CPU-side vector and directs attention toward chipset forwarding. `hits=0`
+leaves CPU-side delivery or the physical trigger unresolved. This is not a
+USB fix or proof of device interrupt delivery. If the line is absent, report
+the last visible marker. KVM tests a different trigger (`virtual-msi`).
+
+There is currently no serial adapter available. Linux detects onboard UARTs,
+but that does not prove an accessible connector, correct electrical interface,
+or a qualified OpenBSD serial-console path on this firmware. Serial capture
+is therefore an optional future improvement, not a prerequisite for continuing.
+
+Writing logs to the boot USB depends on the same USB path currently failing.
+Automatic logging to an internal disk would require a designated writable
+destination and functioning storage I/O; neither is established for this test.
+A single video can preserve scrolling output if additional detail becomes
+necessary, but it is not required for the short probe result above.

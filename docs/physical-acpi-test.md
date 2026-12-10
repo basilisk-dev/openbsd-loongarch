@@ -9,9 +9,14 @@ and userspace. Desktop remains the active target; laptop work is deferred.
 
 ## Current action: isolate interrupt forwarding with a one-shot probe
 
+The [Linux interrupt comparison](linux-interrupt-comparison.md) records source
+review, working-host observations, and unresolved differences. There is no
+serial adapter available; further investigation need not depend on photographs.
+
 Boot `build/install80-loongarch64-irq-probe-test.img` with the keyboard in the
-same desktop port. Wait about 65 seconds and photograph the final `IRQ_PROBE`
-and `IRQ_DIAG` block. Try `s` and Enter if input becomes available. The test
+same desktop port. Wait about 65 seconds and report the `source`, `sent`, and
+`hits` fields from `IRQ_PROBE round=3`; a typed line is enough. If that line
+is absent, report the last visible marker. Try `s` and Enter if input becomes available. The test
 runs without keyboard input. This remains boot-only media; do not install.
 Its adjacent `.sha256` file records its checksum. Use the flashing procedure
 below with this filename.

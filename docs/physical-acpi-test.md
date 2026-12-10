@@ -1,14 +1,53 @@
 # LoongArch ACPI hardware-test candidate
 
-Status (2026-12-10): `/tmp/IMG_0278.jpeg` and `/tmp/IMG_0279.jpeg` show
-EHCI frame indices changing and status `0x0000c02d` with interrupt enable
-`0x00000037`, while the platform reports `dispatch=0`, `calls=0`, and zero EIO
-pending bits in both active banks. The status/enable intersection is `0x25`
-(USB completion, port change, async advance). This strongly points toward
-interrupt delivery and does not establish fully correct DMA. User input remains
-unavailable. Desktop remains the active target; laptop work is deferred.
+Status (2026-12-10): `/tmp/IMG_0280.jpeg` and `/tmp/IMG_0281.jpeg` confirm
+BOUNCE reads back `ffffffff`, but external dispatch/handler counts and EIO
+pending bits remain zero. EHCI still reports enabled interrupt status and
+changing frame indices. USB input remains unavailable; the routing-bitmap
+correction alone did not resolve it. Desktop remains the active target.
 
-## Current action: EIO routing bitmap correction
+## Current action: correct direct PCI interrupt polarity
+
+Boot `build/install80-loongarch64-pci-polarity-test.img` with the keyboard in
+the same desktop port. Try `s` and Enter when the diagnostic menu appears.
+If input still fails, wait about 65 seconds and photograph the `IRQ_DIAG` and
+`USB_DIAG` output, including the new `pic_irr`, `pic_isr`, `polarity`,
+`hw_enable`, and CPU register lines. No keyboard input is required for the
+snapshots. This is boot-only media; do not install. Its adjacent `.sha256`
+file records its checksum. Use the flashing procedure below with this filename.
+
+The port incorrectly defaulted direct ACPI `_PRT` GSIs to level/low. LoongArch
+LPIC receives PCI INTx as level/high, as described in the
+[Linux ACPI PCI routing implementation](https://github.com/torvalds/linux/blob/master/drivers/acpi/pci_irq.c).
+The corrected default applies across this architecture, without board names,
+fixed device numbers or hardcoded GSIs. Explicit link-resource flags still
+control their own polarity and trigger mode. SCI and non-PCI interrupt setup
+are unchanged. This is a source-supported correction; physical resolution
+requires this next boot.
+
+RAMDISK snapshots additionally read the bridge request/in-service/polarity
+registers, EIO hardware enable/core routing, and CPU interrupt state. The
+bridge register offsets are documented in the
+[Loongson 7A manual](https://loongson.github.io/LoongArch-Documentation/Loongson-7A1000-usermanual-EN.html).
+These extra reads help separate a missing chipset request from CPU delivery.
+They do not acknowledge interrupts or change routing, and stop after three
+reports. The ECFG snapshot is taken inside a timeout callback and must be
+interpreted with that callback's current interrupt priority.
+
+Validation: the RAMDISK compiled (419 objects) and its embedded filesystem
+readback matched exactly. `tools/check-acpi-pci.py` now executes the complete
+actual `_PRT` selection function against mocked AML tables: direct GSIs use
+level/high, link flags are preserved, and invalid routes are rejected. Existing
+link-resource, CFG1/ECAM and address-window regressions also pass.
+`build/pci-polarity-ehci-runner.log` records `USB_DIAGNOSTIC_OK`: KVM ACPI/EHCI
+boot, all three snapshots, nonzero external interrupt dispatch, timer/heartbeat
+and console-input checks, exact diagnostic-kernel and bundled-set hashes,
+USB reads, and clean shutdown. The new register fields were present; the guest
+PIC polarity readback was zero. No QEMU process remained after the check;
+264 GiB was free. This validates virtual hardware only. Bundled release sets
+still predate the physical fixes.
+
+## Previous EIO routing bitmap correction
 
 Boot `build/install80-loongarch64-eio-forward-test.img` on the desktop, keeping
 the keyboard in the same port. Wait approximately 65 seconds, try `s` and Enter,
@@ -21,16 +60,17 @@ Loongson initialization in the
 [Linux EIO driver](https://github.com/torvalds/linux/blob/master/drivers/irqchip/irq-loongson-eiointc.c),
 which sets them. The candidate enables that bitmap while preserving individual
 EIO_ENABLE masks, CPU routing, PIC setup and firmware-derived topology. This is
-a targeted correction to physical interrupt initialization; whether it resolves
-this machine's interrupt failure still requires the next physical test. QEMU
+a targeted correction to physical interrupt initialization. The subsequent
+physical test showed it was insufficient to restore interrupt delivery. QEMU
 success alone cannot establish the hardware's BOUNCE behavior.
 
 Validation: the RAMDISK compiled (419 objects), and the embedded diagnostic
 filesystem readback matched exactly. `build/eio-forward-ehci-runner.log` passed
 KVM ACPI/EHCI boot, all three controller/IRQ snapshots, enabled-bitmap readback,
 nonzero IRQ dispatches, automatic heartbeat and console input, USB reads, exact
-boot-kernel and all bundled set hashes, and clean poweroff. No guest remains
-running. Physical results are pending.
+boot-kernel and all bundled set hashes, and clean poweroff. The subsequent
+physical photos showed no USB input and zero dispatches despite
+the corrected bitmap readback.
 
 
 ## Previous USB and interrupt snapshots

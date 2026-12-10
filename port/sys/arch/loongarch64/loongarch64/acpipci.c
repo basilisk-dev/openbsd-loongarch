@@ -606,7 +606,9 @@ acpipci_intr_map(struct pci_attach_args *pa, pci_intr_handle_t *ihp)
 		    pin != pa->pa_intrpin - 1)
 			continue;
 
-		flags = LR_EXTIRQ_POLARITY; /* Direct GSIs are level/low. */
+		/* LPIC receives PCI INTx as level/high. Link resources below
+		 * supply their own trigger and polarity flags. */
+		flags = 0;
 		index = val->v_package[3]->v_integer;
 		if (index > INT_MAX)
 			continue;

@@ -1,12 +1,14 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Physical boot follow-up (2026-12-10): desktop photos show enabled EHCI
-interrupt status with zero platform interrupt dispatches. The next **boot-only**
-image is `build/install80-loongarch64-eio-forward-test.img`, enabling the EIO
-BOUNCE routing bitmap and retaining automatic USB/IRQ snapshots. Physical
-resolution remains unconfirmed. See the [hardware-test guide](docs/physical-acpi-test.md).
-Included release sets still predate the physical-platform fixes; do not install
-from this image. Laptop work remains deferred.
+Physical boot follow-up (2026-12-10): the desktop still has no USB input;
+EIO routing-bitmap readback is correct but interrupt dispatch remains zero.
+The next **boot-only** image is
+`build/install80-loongarch64-pci-polarity-test.img`, correcting direct ACPI PCI
+interrupts to the LoongArch LPIC level/high default and extending automatic
+interrupt snapshots. Physical resolution remains unconfirmed. See the
+[hardware-test guide](docs/physical-acpi-test.md). Included release sets still
+predate the physical-platform fixes; do not install from this image. Laptop
+work remains deferred.
 The original ACPI sets remain in `build/release-acpi-candidate/8.0/loongarch64/`;
 the canonical release below remains the previous QEMU-qualified build.
 

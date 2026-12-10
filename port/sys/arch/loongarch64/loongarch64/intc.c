@@ -24,6 +24,8 @@
 #define PIC_EDGE 0x60
 #define PIC_CLEAR 0x80
 #define PIC_VECTOR 0x200
+#define PIC_IRR 0x380
+#define PIC_ISR 0x3a0
 #define PIC_POLARITY 0x3e0
 #define EIO_IPMAP 0xc0
 #define EIO_ENABLE 0x200
@@ -156,15 +158,26 @@ static void
 intc_diag(void *arg)
 {
 	unsigned int bank;
+	unsigned long misc;
 	(void)arg;
 	printf("IRQ_DIAG round=%u dispatch=%lu\n", ++intc_diag_round,
 	    intc_diag_dispatches);
+	printf("IRQ_DIAG pic_irr=%016llx pic_isr=%016llx polarity=%016llx\n",
+	    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_IRR),
+	    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_ISR),
+	    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_POLARITY));
+	__asm__ volatile("iocsrrd.d %0, %1" : "=r"(misc) : "r"(0x420UL));
+	printf("IRQ_DIAG ecfg=%lx estat=%lx misc=%016lx\n",
+	    csr_read(LA_CSR_ECFG), csr_read(LA_CSR_ESTAT), misc);
 	for (bank = 0; bank < 8; bank++) {
 		if (!enabled[bank])
 			continue;
 		printf("IRQ_DIAG bank=%u enabled=%08x pending=%08x calls=%lu bounce=%08x\n",
 		    bank, enabled[bank], io_read(eio + EIO_COREISR + bank * 4),
 		    intc_diag_calls[bank], io_read(eio + EIO_BOUNCE + bank * 4));
+		printf("IRQ_DIAG bank=%u hw_enable=%08x coremap=%08x\n", bank,
+		    io_read(eio + EIO_ENABLE + bank * 4),
+		    io_read(eio + EIO_COREMAP + bank * 32));
 	}
 	if (intc_diag_round == 1) {
 		printf("IRQ_DIAG ipmap=%08x nodemap=%08x mask=%016llx htmsi=%016llx\n",

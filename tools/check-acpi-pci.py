@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Check the actual ECAM/Loongson CFG1 address translator without hardware I/O."""
+"""Check actual ACPI PCI address translation and interrupt routing without I/O."""
 import ctypes as C
 import errno
 import os
@@ -119,3 +119,86 @@ with tempfile.TemporaryDirectory(prefix='acpi-pci-') as tmp:
     route(struct.pack('<BHB',0x23,0,8),0,0,-1,0)
 print('ACPI_PCI_ROUTING_OK: actual link decoder, source indices, polarity and trigger mode')
 print('ACPI_PCI_OK: actual ECAM/CFG1 translator, extended registers and range rejection')
+
+# Exercise the complete _PRT selection path, including the default for direct
+# GSIs. The link-resource byte decoder above separately checks firmware flags.
+map_start = source.index('int\nacpipci_intr_map(')
+map_end = source.index('\nconst char *\nacpipci_intr_string(', map_start)
+map_harness = r'''
+#include <assert.h>
+#include <stdint.h>
+#include <limits.h>
+#include <stddef.h>
+#define AML_OBJTYPE_INTEGER 1
+#define AML_OBJTYPE_PACKAGE 4
+#define LR_EXTIRQ_POLARITY 4
+#define PCI_INTX 0
+#define ACPI_ADR_PCIDEV(addr) ((uint16_t)((addr) >> 16))
+#define ACPI_ADR_PCIFUN(addr) ((uint16_t)(addr))
+struct aml_node { int unused; };
+struct aml_value { int type, length; uint64_t v_integer; struct aml_value **v_package; };
+struct acpipci_softc { void *sc_acpi; struct aml_node *sc_node; };
+struct chipset { struct acpipci_softc *pc_intr_v; };
+struct pci_attach_args {
+ struct chipset *pa_pc; int pa_intrpin, pa_device;
+ uint64_t *pa_bridgetag, pa_tag; void *pa_dmat;
+};
+typedef struct {
+ struct chipset *ih_pc; uint64_t ih_tag; int ih_intrpin, ih_intrflags, ih_type;
+ void *ih_dmat;
+} pci_intr_handle_t;
+static struct aml_value table;
+static int link_flags, link_irq;
+static int acpipci_intr_swizzle(struct pci_attach_args *pa, pci_intr_handle_t *ih) { return -1; }
+static struct aml_node *acpi_find_pci(struct chipset *pc, uint64_t tag) { return NULL; }
+static int aml_evalname(void *acpi, struct aml_node *node, const char *name,
+ int n, void *args, struct aml_value *res) { *res = table; return 0; }
+static void aml_freevalue(struct aml_value *value) {}
+static int acpipci_intr_link(struct acpipci_softc *sc, struct aml_node *node,
+ struct aml_value *value, int index, int *flags) { *flags = link_flags; return link_irq; }
+'''
+map_main = r'''
+int main(void) {
+ struct aml_value fields[4] = {
+  { .type = AML_OBJTYPE_INTEGER, .v_integer = 0x4ffff },
+  { .type = AML_OBJTYPE_INTEGER, .v_integer = 1 },
+  { .type = AML_OBJTYPE_INTEGER, .v_integer = 0 },
+  { .type = AML_OBJTYPE_INTEGER, .v_integer = 112 }
+ };
+ struct aml_value *items[] = { &fields[0], &fields[1], &fields[2], &fields[3] };
+ struct aml_value entry = { .type = AML_OBJTYPE_PACKAGE, .length = 4, .v_package = items };
+ struct aml_value *entries[] = { &entry };
+ struct acpipci_softc sc = {0};
+ struct chipset pc = { .pc_intr_v = &sc };
+ struct pci_attach_args pa = { .pa_pc = &pc, .pa_device = 4, .pa_intrpin = 2, .pa_tag = 123 };
+ pci_intr_handle_t ih;
+ table = (struct aml_value){ .type = AML_OBJTYPE_PACKAGE, .length = 1, .v_package = entries };
+ /* Captured desktop EHCI direct GSI: LPIC must receive level/high. */
+ assert(acpipci_intr_map(&pa, &ih) == 0);
+ assert(ih.ih_intrpin == 112 && ih.ih_intrflags == 0 && ih.ih_tag == 123);
+ /* The default also applies to other pins/GSIs and is not board-specific. */
+ pa.pa_intrpin = 4; fields[1].v_integer = 3; fields[3].v_integer = 86;
+ assert(acpipci_intr_map(&pa, &ih) == 0 && ih.ih_intrpin == 86 && ih.ih_intrflags == 0);
+ fields[2].type = 2; link_irq = 115;
+ for (link_flags = 0; link_flags <= 6; link_flags += 2) {
+  assert(acpipci_intr_map(&pa, &ih) == 0);
+  assert(ih.ih_intrpin == 115 && ih.ih_intrflags == link_flags);
+ }
+ link_irq = -1; assert(acpipci_intr_map(&pa, &ih) == -1);
+ fields[2].type = AML_OBJTYPE_INTEGER; fields[2].v_integer = 1;
+ assert(acpipci_intr_map(&pa, &ih) == -1);
+ fields[2].v_integer = 0; fields[3].v_integer = UINT64_MAX;
+ assert(acpipci_intr_map(&pa, &ih) == -1);
+ fields[3].v_integer = 86; pa.pa_intrpin = 2;
+ assert(acpipci_intr_map(&pa, &ih) == -1);
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory(prefix='acpi-prt-') as tmp:
+    tmp = Path(tmp)
+    (tmp/'test.c').write_text(map_harness + source[map_start:map_end] + map_main)
+    subprocess.run([os.environ.get('CC', 'cc'), '-O2', '-Wall', '-Wextra', '-Werror',
+                    '-Wno-unused-parameter', '-Wno-sign-compare', str(tmp/'test.c'),
+                    '-o', str(tmp/'test')], check=True)
+    subprocess.run([str(tmp/'test')], check=True)
+print('ACPI_PCI_PRT_OK: direct LPIC level/high, explicit link flags, invalid routes rejected')

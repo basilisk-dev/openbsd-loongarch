@@ -23,12 +23,15 @@
 #define PIC_MASK 0x20
 #define PIC_EDGE 0x60
 #define PIC_CLEAR 0x80
+#define PIC_AUTO0 0xc0
+#define PIC_AUTO1 0xe0
 #define PIC_VECTOR 0x200
 #define PIC_IRR 0x380
 #define PIC_ISR 0x3a0
 #define PIC_POLARITY 0x3e0
 #define EIO_IPMAP 0xc0
 #define EIO_ENABLE 0x200
+#define EIO_ISR 0x300
 #define EIO_COREISR 0x400
 #define EIO_COREMAP 0x800
 #define CPU_INPUT 3
@@ -154,10 +157,68 @@ static struct timeout intc_diag_timer;
 static unsigned long intc_diag_dispatches, intc_diag_calls[8];
 static unsigned int intc_diag_round;
 
+/* One reserved MSI vector, retained until reboot so a late probe cannot
+ * call a device handler. This diagnostic never services a device by polling.
+ * Physical EXT_IOI_send bypasses the bridge; QEMU implements the MSI doorbell
+ * instead. The source is printed because the two paths test different links.
+ */
+static void *intc_probe_cookie;
+static unsigned int intc_probe_vector, intc_probe_sent, intc_probe_hits;
+static int intc_probe_virtual;
+static bus_space_handle_t intc_probe_doorbell;
+
+static int
+intc_probe_intr(void *arg)
+{
+	(void)arg;
+	intc_probe_hits++;
+	return 1;
+}
+
+static void
+intc_probe_init(void)
+{
+	uint32_t features = io_read(0x8);
+
+	if (!(features & (1U << 3))) {
+		printf("IRQ_PROBE unavailable: no EIO feature\n");
+		return;
+	}
+	intc_probe_virtual = !!(features & (1U << 11));
+	if (intc_probe_virtual && bus_space_map(&loongarch64_bs_tag,
+	    loongarch_msi_address, 4, 0, &intc_probe_doorbell)) {
+		printf("IRQ_PROBE unavailable: cannot map virtual MSI doorbell\n");
+		return;
+	}
+	intc_probe_cookie = loongarch_intc_msi_establish(IPL_BIO | IPL_MPSAFE,
+	    intc_probe_intr, NULL, &intc_probe_vector);
+	if (!intc_probe_cookie) {
+		if (intc_probe_virtual)
+			bus_space_unmap(&loongarch64_bs_tag, intc_probe_doorbell, 4);
+		printf("IRQ_PROBE unavailable: no free MSI vector\n");
+	}
+}
+
+static void
+intc_probe_send(void)
+{
+	if (!intc_probe_cookie || intc_probe_sent)
+		return;
+	intc_probe_sent = 1;
+	printf("IRQ_PROBE vector=%u source=%s sent=1\n", intc_probe_vector,
+	    intc_probe_virtual ? "virtual-msi" : "iocsr-1140");
+	if (intc_probe_virtual)
+		bus_space_write_4(&loongarch64_bs_tag, intc_probe_doorbell, 0,
+		    intc_probe_vector);
+	else
+		io_write(0x1140, intc_probe_vector);
+}
+
 static void
 intc_diag(void *arg)
 {
 	unsigned int bank;
+	uint32_t pending, global;
 	unsigned long misc;
 	(void)arg;
 	printf("IRQ_DIAG round=%u dispatch=%lu\n", ++intc_diag_round,
@@ -169,14 +230,19 @@ intc_diag(void *arg)
 	__asm__ volatile("iocsrrd.d %0, %1" : "=r"(misc) : "r"(0x420UL));
 	printf("IRQ_DIAG ecfg=%lx estat=%lx misc=%016lx\n",
 	    csr_read(LA_CSR_ECFG), csr_read(LA_CSR_ESTAT), misc);
+	printf("IRQ_DIAG auto0=%016llx auto1=%016llx\n",
+	    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_AUTO0),
+	    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_AUTO1));
 	for (bank = 0; bank < 8; bank++) {
-		if (!enabled[bank])
+		pending = io_read(eio + EIO_COREISR + bank * 4);
+		global = io_read(eio + EIO_ISR + bank * 4);
+		if (!enabled[bank] && !pending && !global)
 			continue;
 		printf("IRQ_DIAG bank=%u enabled=%08x pending=%08x calls=%lu bounce=%08x\n",
-		    bank, enabled[bank], io_read(eio + EIO_COREISR + bank * 4),
+		    bank, enabled[bank], pending,
 		    intc_diag_calls[bank], io_read(eio + EIO_BOUNCE + bank * 4));
-		printf("IRQ_DIAG bank=%u hw_enable=%08x coremap=%08x\n", bank,
-		    io_read(eio + EIO_ENABLE + bank * 4),
+		printf("IRQ_DIAG bank=%u global=%08x hw_enable=%08x coremap=%08x\n", bank,
+		    global, io_read(eio + EIO_ENABLE + bank * 4),
 		    io_read(eio + EIO_COREMAP + bank * 32));
 	}
 	if (intc_diag_round == 1) {
@@ -192,6 +258,13 @@ intc_diag(void *arg)
 			    bus_space_read_1(&loongarch64_bs_tag, pic, PIC_VECTOR + irq));
 		}
 	}
+	if (intc_probe_cookie)
+		printf("IRQ_PROBE round=%u vector=%u source=%s sent=%u hits=%u\n",
+		    intc_diag_round, intc_probe_vector,
+		    intc_probe_virtual ? "virtual-msi" : "iocsr-1140",
+		    intc_probe_sent, intc_probe_hits);
+	if (intc_diag_round == 1)
+		intc_probe_send();
 	if (intc_diag_round < 3)
 		timeout_add_sec(&intc_diag_timer, 20);
 }
@@ -347,6 +420,7 @@ intc_init(bus_addr_t pic_pa, unsigned long eio_base, unsigned int input,
 	initialized = 1;
 #ifdef RAMDISK_HOOKS
 	if (acpi) {
+		intc_probe_init();
 		timeout_set(&intc_diag_timer, intc_diag, NULL);
 		timeout_add_sec(&intc_diag_timer, 20);
 	}

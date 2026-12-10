@@ -22,7 +22,10 @@ parser.add_argument('--usb-controller', choices=('xhci','ehci','ohci'), default=
 parser.add_argument('--controller-smoke', action='store_true', help='check boot files and USB reads without hashing the full release')
 parser.add_argument('--firmware-virtio', action='store_true', help='boot firmware via a separate read-only virtio copy; still verify files through USB')
 parser.add_argument('--require-irq-diagnostic', action='store_true', help='wait for three EHCI/interrupt snapshots before console input')
+parser.add_argument('--require-irq-probe', action='store_true', help='require exactly one delivered virtual MSI self-test interrupt')
 args = parser.parse_args()
+if args.require_irq_probe and not args.require_irq_diagnostic:
+    parser.error('--require-irq-probe requires --require-irq-diagnostic')
 if args.require_irq_diagnostic and args.usb_controller != 'ehci':
     parser.error('--require-irq-diagnostic requires --usb-controller ehci')
 if not args.media.is_file() or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
@@ -113,6 +116,10 @@ halt -p
         if args.require_irq_diagnostic:
             for marker in (b'IRQ_DIAG round=3', b'USB_DIAG round=3'):
                 assert marker in output, 'missing '+repr(marker)
+        if args.require_irq_probe:
+            sent = re.findall(rb'IRQ_PROBE vector=(\d+) source=virtual-msi sent=1', output)
+            received = re.findall(rb'IRQ_PROBE round=3 vector=(\d+) source=virtual-msi sent=1 hits=1\r?\n', output)
+            assert len(sent) == 1 and received == sent, 'one-shot IRQ probe did not complete'
         if args.require_console_diagnostic:
             for marker in (b'PHYSICAL_DIAG_DEVICES_END', b'PHYSICAL_DIAG_TIMER_OK',
                            b'PHYSICAL_DIAG_ALIVE: 3', b'PHYSICAL_DIAG_INPUT_OK'):

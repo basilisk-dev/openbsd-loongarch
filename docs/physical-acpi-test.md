@@ -1,12 +1,72 @@
 # LoongArch ACPI hardware-test candidate
 
-Status (2026-12-10): `/tmp/IMG_0280.jpeg` and `/tmp/IMG_0281.jpeg` confirm
-BOUNCE reads back `ffffffff`, but external dispatch/handler counts and EIO
-pending bits remain zero. EHCI still reports enabled interrupt status and
-changing frame indices. USB input remains unavailable; the routing-bitmap
-correction alone did not resolve it. Desktop remains the active target.
+Status (2026-12-10): `/tmp/IMG_0282.jpg` still shows no USB input. At round 3,
+PIC request and in-service registers both read `0007800000010000`; these include
+both EHCI sources (vectors 48 and 50). EIO pending and dispatch remain zero,
+with enable masks matching software and core routes reading `01010101`.
+The PCI polarity correction was insufficient. The photo shows a live timer
+and userspace. Desktop remains the active target; laptop work is deferred.
 
-## Current action: correct direct PCI interrupt polarity
+## Current action: isolate interrupt forwarding with a one-shot probe
+
+Boot `build/install80-loongarch64-irq-probe-test.img` with the keyboard in the
+same desktop port. Wait about 65 seconds and photograph the final `IRQ_PROBE`
+and `IRQ_DIAG` block. Try `s` and Enter if input becomes available. The test
+runs without keyboard input. This remains boot-only media; do not install.
+Its adjacent `.sha256` file records its checksum. Use the flashing procedure
+below with this filename.
+
+This candidate diagnoses the remaining failure; it does not claim a USB fix.
+The RAMDISK reserves one unused MSI vector through the normal allocator and
+sends one interrupt after the first snapshot. On physical hardware it uses the
+`EXT_IOI_send` register (IOCSR `0x1140`), documented for interrupt testing in
+section 11.2.3 of the
+[Loongson processor manual](https://loongson.github.io/LoongArch-Documentation/Loongson-3A5000-usermanual-EN.html).
+This bypasses the chipset and tests CPU-side EIO delivery. The vector remains
+reserved until reboot, preventing a late probe from reaching a device handler.
+The probe never polls a device handler or substitutes for USB interrupts.
+
+`IRQ_PROBE round=3 ... source=iocsr-1140 sent=1 hits=1` would show that the
+CPU-side path can deliver the injected vector; chipset forwarding would remain
+the leading area to investigate. `hits=0` leaves CPU-side routing or the trigger
+path unresolved. An unavailable message means the probe did not run. A probe
+hit is not evidence of USB interrupt delivery, and contributes to the general
+dispatch/handler counters. Snapshots additionally report EIO global status,
+including pending vectors outside software-enabled banks, and PIC automatic
+routing registers. These are bounded register reads, not policy changes.
+
+Under KVM, the IOCSR VM feature selects the firmware-advertised MSI doorbell
+because QEMU does not implement the physical send register. Its output says
+`source=virtual-msi`. Success there verifies allocation, dispatch, the handler
+and the diagnostic mechanism, but cannot validate physical `iocsr-1140` delivery.
+The [QEMU EIO implementation](https://github.com/qemu/qemu/blob/master/hw/intc/loongarch_extioi.c)
+and [machine implementation](https://github.com/qemu/qemu/blob/master/hw/loongarch/virt.c)
+are the references for this distinction.
+
+Read-only host Linux comparisons are retained in `build/host-pic-readback.log`
+and `build/host-eio-readback.log`: PIC message delivery enabled, fixed route 1,
+zero auto-routing controls and polarity, EIO pin map `02020202`, boot-core map
+`01010101`, and enabled BOUNCE bits. Linux enables all EIO vectors and programs
+a full identity node map; our selective masks and boot-node map differ. These
+observations alone do not establish either difference as the cause. No host
+controller registers were written. A host config-page read was denied and was
+not pursued. A read of the older documented HT register aperture is retained
+in `build/host-ht-readback.log`; its interpretation on this newer processor is
+unconfirmed, so it is not used to justify a forwarding-register change.
+
+Validation: 419 RAMDISK objects compiled and the embedded filesystem readback
+matched exactly. `tools/check-intc-probe.py` exercises the actual probe code
+with mocked I/O: physical and virtual trigger selection, one-shot behavior,
+reserved-vector use, handler counting, unavailable features and allocation/map
+failures. `build/irq-probe-ehci-runner.log` passed KVM ACPI/EHCI boot,
+three diagnostic rounds, exactly one virtual MSI probe delivery (`sent=1`,
+`hits=1`), timer/heartbeat and console input, USB reads, exact boot-kernel and
+bundled-set hashes, and clean shutdown. The checker requires the same reserved
+vector in the send and final receive reports. No QEMU remained running;
+263 GiB was free. Physical probe delivery and USB input remain unvalidated.
+Bundled sets remain unchanged and predate the physical-platform fixes.
+
+## Previous PCI interrupt polarity correction
 
 Boot `build/install80-loongarch64-pci-polarity-test.img` with the keyboard in
 the same desktop port. Try `s` and Enter when the diagnostic menu appears.

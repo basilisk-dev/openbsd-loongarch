@@ -1,14 +1,13 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Physical boot follow-up (2026-12-10): the desktop still has no USB input;
-EIO routing-bitmap readback is correct but interrupt dispatch remains zero.
-The next **boot-only** image is
-`build/install80-loongarch64-pci-polarity-test.img`, correcting direct ACPI PCI
-interrupts to the LoongArch LPIC level/high default and extending automatic
-interrupt snapshots. Physical resolution remains unconfirmed. See the
-[hardware-test guide](docs/physical-acpi-test.md). Included release sets still
-predate the physical-platform fixes; do not install from this image. Laptop
-work remains deferred.
+Physical boot follow-up (2026-12-10): the desktop still has no USB input.
+PIC requests are pending while CPU-side EIO delivery remains absent. The next
+**boot-only** image, `build/install80-loongarch64-irq-probe-test.img`, adds an
+automatic one-shot interrupt probe to distinguish chipset forwarding from
+CPU-side routing. It is a diagnostic candidate, not a confirmed USB fix.
+See the [hardware-test guide](docs/physical-acpi-test.md). Included release sets
+still predate the physical fixes; do not install from this image. Laptop work
+remains deferred.
 The original ACPI sets remain in `build/release-acpi-candidate/8.0/loongarch64/`;
 the canonical release below remains the previous QEMU-qualified build.
 

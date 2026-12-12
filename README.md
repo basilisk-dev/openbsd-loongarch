@@ -1,10 +1,11 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Physical boot follow-up (2026-12-10): the desktop still has no USB input.
-PIC requests are pending while CPU-side EIO delivery remains absent. The next
-**boot-only** image, `build/install80-loongarch64-irq-probe-test.img`, adds an
-automatic one-shot interrupt probe to distinguish chipset forwarding from
-CPU-side routing. It is a diagnostic candidate, not a confirmed USB fix.
+Physical boot follow-up (2026-12-12): the new **boot-only** image,
+`build/install80-loongarch64-linux-irq-fix-test.img`, corrects chipset interrupt
+masking/rearming, CPU-side acknowledgment order, SCI polarity, and routing initialization
+based on the Linux comparison. KVM checks passed EHCI USB storage and the
+interrupt probe, plus actual xHCI/OHCI USB keyboard events. Desktop USB input
+still needs physical retesting; this is a fix candidate, not a confirmed fix.
 See the [hardware-test guide](docs/physical-acpi-test.md). Included release sets
 still predate the physical fixes; do not install from this image. Laptop work
 remains deferred.

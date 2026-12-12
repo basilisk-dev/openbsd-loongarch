@@ -158,8 +158,10 @@ void
 acpi_attach_machdep(struct acpi_softc *sc)
 {
 	if (!sc->sc_hw_reduced) {
+		/* The LoongArch PCH presents SCI as level/high, like its
+		 * direct PCI GSIs; the FADT supplies the interrupt number. */
 		sc->sc_interrupt = acpi_intr_establish(sc->sc_fadt->sci_int,
-		    LR_EXTIRQ_POLARITY, IPL_BIO, acpi_interrupt, sc,
+		    0, IPL_BIO, acpi_interrupt, sc,
 		    sc->sc_dev.dv_xname);
 		if (sc->sc_interrupt == NULL)
 			printf("%s: cannot establish SCI interrupt\n", sc->sc_dev.dv_xname);

@@ -202,3 +202,52 @@ with tempfile.TemporaryDirectory(prefix='acpi-prt-') as tmp:
                     '-o', str(tmp/'test')], check=True)
     subprocess.run([str(tmp/'test')], check=True)
 print('ACPI_PCI_PRT_OK: direct LPIC level/high, explicit link flags, invalid routes rejected')
+
+# FADT SCI has no explicit resource flags: use the LoongArch level/high default.
+# Explicit flags supplied for other ACPI devices must still reach the controller.
+md = (root/'port/sys/arch/loongarch64/loongarch64/acpi_machdep.c').read_text()
+md = md[md.index('void\nacpi_attach_machdep('):md.index('void\nacpi_intr_disestablish(')]
+sci_harness = r'''
+#include <assert.h>
+#include <stdio.h>
+#define LR_EXTIRQ_MODE 2
+#define LR_EXTIRQ_POLARITY 4
+#define IPL_BIO 5
+struct fadt { int sci_int; };
+struct acpi_softc {
+ int sc_hw_reduced;
+ struct fadt *sc_fadt;
+ void *sc_interrupt;
+ struct { const char *dv_xname; } sc_dev;
+};
+static unsigned calls;
+static int got_irq, got_edge, got_low;
+static int acpi_interrupt(void *arg) { (void)arg; return 1; }
+static void *loongarch_intc_establish_gsi(int irq, int edge, int low, int level,
+ int (*func)(void *), void *arg) {
+ assert(level == IPL_BIO && func == acpi_interrupt && arg != NULL);
+ calls++; got_irq = irq; got_edge = edge; got_low = low; return arg;
+}
+void *acpi_intr_establish(int, int, int, int (*)(void *), void *, const char *);
+'''
+sci_main = r'''
+int main(void) {
+ struct fadt fadt = { .sci_int = 111 };
+ struct acpi_softc sc = { .sc_fadt = &fadt, .sc_dev = { "acpi-test" } };
+ acpi_attach_machdep(&sc);
+ assert(calls == 1 && sc.sc_interrupt == &sc && got_irq == 111 && !got_edge && !got_low);
+ sc.sc_hw_reduced = 1; acpi_attach_machdep(&sc); assert(calls == 1);
+ for (int flags = 0; flags <= 6; flags += 2) {
+  assert(acpi_intr_establish(72, flags, IPL_BIO, acpi_interrupt, &sc, "uart") == &sc);
+  assert(got_irq == 72 && got_edge == !!(flags & 2) && got_low == !!(flags & 4));
+ }
+ return 0;
+}
+'''
+with tempfile.TemporaryDirectory(prefix='acpi-sci-') as tmp:
+    tmp = Path(tmp)
+    (tmp/'test.c').write_text(sci_harness + md + sci_main)
+    subprocess.run([os.environ.get('CC', 'cc'), '-O2', '-Wall', '-Wextra', '-Werror',
+                    '-Wno-unused-parameter', str(tmp/'test.c'), '-o', str(tmp/'test')], check=True)
+    subprocess.run([str(tmp/'test')], check=True)
+print('ACPI_SCI_OK: FADT number, level/high default, reduced-hardware skip, explicit flags preserved')

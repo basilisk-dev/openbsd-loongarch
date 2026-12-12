@@ -25,6 +25,7 @@
 #define PIC_CLEAR 0x80
 #define PIC_AUTO0 0xc0
 #define PIC_AUTO1 0xe0
+#define PIC_ROUTE 0x100
 #define PIC_VECTOR 0x200
 #define PIC_IRR 0x380
 #define PIC_ISR 0x3a0
@@ -56,6 +57,7 @@ static uint32_t enabled[8];
 
 static int initialized;
 static uint32_t wired_active[2];
+static uint32_t wired_unmasked[2];
 static unsigned int wired_count = 32, gsi_base, target_cpu;
 static uint64_t wired_edges, wired_polarity;
 static unsigned int msi_first = 32, msi_count = 224;
@@ -270,20 +272,33 @@ intc_diag(void *arg)
 }
 #endif
 
-/* Serialize software and hardware enable masks together. A concurrent attach
- * must not unmask a wired source while its CPU0 callback is still servicing it.
+/* Serialize software and hardware enable masks together. Mask level sources
+ * at the bridge while servicing them, leaving the EIO message receiver enabled.
+ * The bridge's HT-message latch needs CLEAR before each masked-to-unmasked
+ * transition, even for level sources. Do not clear other established sources:
+ * sharing a handler or changing a neighbour must not discard their requests.
  */
 static void
 update_enable(unsigned int bank)
 {
-	io_write(eio + EIO_ENABLE + bank * 4,
-	    enabled[bank] & (bank < 2 ? ~wired_active[bank] : ~0U));
 	if (bank * 32 < wired_count) {
 		uint32_t mask = bank * 32 + 32 <= wired_count ? ~0U :
 		    (1U << (wired_count % 32)) - 1;
+		uint32_t unmask = enabled[bank] & mask & ~wired_active[bank];
+		uint32_t newly = unmask & ~wired_unmasked[bank];
+
+		/* Close retiring/active sources before changing the receiver. */
 		bus_space_write_4(&loongarch64_bs_tag, pic, PIC_MASK + bank * 4,
-		    ~(enabled[bank] & mask));
-	}
+		    ~(wired_unmasked[bank] & unmask));
+		if (newly)
+			bus_space_write_4(&loongarch64_bs_tag, pic,
+			    PIC_CLEAR + bank * 4, newly);
+		io_write(eio + EIO_ENABLE + bank * 4, enabled[bank]);
+		bus_space_write_4(&loongarch64_bs_tag, pic, PIC_MASK + bank * 4,
+		    ~unmask);
+		wired_unmasked[bank] = unmask;
+	} else
+		io_write(eio + EIO_ENABLE + bank * 4, enabled[bank]);
 }
 
 static void
@@ -312,15 +327,18 @@ external_dispatch(void *arg, struct trapframe *tf)
 				intc_unlock(state);
 				continue;
 			}
-			if (irq < wired_count) {
+			if (irq < wired_count && !(wired_edges & (1ULL << irq))) {
 				wired_active[bank] |= bit;
 				update_enable(bank);
-				if (wired_edges & (1ULL << irq))
-					bus_space_write_4(&loongarch64_bs_tag, pic,
-					    PIC_CLEAR + bank * 4, bit);
-			} else {
-				/* Ack messages before dispatch so new messages remain pending. */
-				io_write(eio + EIO_COREISR + bank * 4, bit);
+			}
+			/* Ack the received message before callbacks. A later message
+			 * must survive until the next dispatch, including wired IRQs. */
+			io_write(eio + EIO_COREISR + bank * 4, bit);
+			if (irq < wired_count && (wired_edges & (1ULL << irq))) {
+				/* Rearm the bridge after acknowledging EIO. Leave
+				 * edges enabled to retain a new edge during callbacks. */
+				bus_space_write_4(&loongarch64_bs_tag, pic,
+				    PIC_CLEAR + bank * 4, bit);
 			}
 			intc_unlock(state);
 			for (i = 0; i < 4; i++) {
@@ -350,9 +368,8 @@ external_dispatch(void *arg, struct trapframe *tf)
 				intc_unlock(state);
 				splx(oldipl);
 			}
-			if (irq < wired_count) {
+			if (irq < wired_count && !(wired_edges & (1ULL << irq))) {
 				state = intc_lock();
-				io_write(eio + EIO_COREISR + bank * 4, bit);
 				wired_active[bank] &= ~bit;
 				/* Replay an asserted source only if a handler still exists. */
 				update_enable(bank);
@@ -408,9 +425,19 @@ intc_init(bus_addr_t pic_pa, unsigned long eio_base, unsigned int input,
 		/* Physical EIO routing uses an enabled BOUNCE bitmap. COREMAP
 		 * still selects the boot CPU, and individual sources remain
 		 * masked by EIO_ENABLE until established. */
-		io_write(eio + EIO_NODEMAP, 1);
+		/* Each 16-bit node-map entry is a destination-node bitmap.
+		 * Initialize the full identity map, not only node zero. */
+		for (i = 0; i < 16; i += 2)
+			io_write(eio + EIO_NODEMAP + i * 2,
+			    (1U << i) | (1U << (i + 17)));
 		for (i = 0; i < 8; i++)
 			io_write(eio + EIO_BOUNCE + i * 4, ~0U);
+		/* Select fixed HT0-low routing while all bridge inputs are
+		 * masked; do not inherit firmware's rotating/idle policy. */
+		for (i = 0; i < wired_count; i++)
+			bus_space_write_1(&loongarch64_bs_tag, pic, PIC_ROUTE + i, 1);
+		bus_space_write_8(&loongarch64_bs_tag, pic, PIC_AUTO0, 0);
+		bus_space_write_8(&loongarch64_bs_tag, pic, PIC_AUTO1, 0);
 		bus_space_write_8(&loongarch64_bs_tag, pic, PIC_HTMSI_ENABLE,
 		    wired_count == 64 ? ~0ULL : (1ULL << wired_count) - 1);
 	}

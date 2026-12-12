@@ -3,6 +3,47 @@
 Reviewed 2026-12-10 against port commit `e3aeae9`. This is an investigation
 record, not a claim that physical USB input is fixed.
 
+## Fix candidate, 2026-12-12
+
+The implementation now addresses the PIC message lifecycle rather than only
+adding diagnostics. Level sources are masked at the bridge during service,
+while their EIO receiver remains enabled. Received messages are acknowledged
+before callbacks. Before a level source is unmasked, its bridge latch is
+cleared so that an asserted source can send another message. Edge sources stay
+enabled during callbacks, with EIO acknowledgment preceding bridge clear.
+This follows the hardware sequence used by Linux's PCH PIC and EIO drivers,
+adapted to OpenBSD's shared-handler and teardown locking.
+
+The port tracks actual bridge unmask state so adding a shared handler or
+changing another source does not clear an unrelated pending request. Removing
+the final handler leaves the source masked even if its callback is finishing.
+Unused EIO vectors remain disabled; this patch does not indiscriminately enable
+all vectors or change the existing vector allocation scheme.
+
+Initialization also supplies all sixteen node-map entries and explicitly
+selects fixed bridge routing with AUTO0/AUTO1 disabled. Controller addresses
+and CPU input still come from ACPI. Existing topology restrictions remain;
+there are no motherboard identifiers or guessed HT forwarding-register writes.
+
+SCI attachment now uses the FADT interrupt number with level/high polarity.
+The previous level/low default inverted an otherwise idle source on this
+desktop (source 47 was pending in the earlier capture). Linux's
+[`lpic_gsi_to_irq()`](https://github.com/gregkh/linux/blob/v7.1.13/drivers/irqchip/irq-loongarch-cpu.c)
+supplies level/high for PCH GSIs when ACPI looks up an unmapped interrupt;
+[`acpi_os_install_interrupt_handler()`](https://github.com/gregkh/linux/blob/v7.1.13/drivers/acpi/osl.c)
+uses that lookup for SCI. This also agrees with the working host's zero PIC
+polarity readback. Explicit resource flags for other ACPI devices are preserved.
+The SCI regression in `tools/check-acpi-pci.py` exercises the actual attachment
+and flag translation, including skipping hardware-reduced ACPI.
+
+`tools/check-intc-delivery.py` executes the actual C initialization, enable,
+GSI establishment and dispatch functions against a latched-message model.
+It checks repeated level interrupts, asserted-source replay, shared handlers,
+a concurrent-state-change simulation, retirement, edges arriving during
+callbacks, MSI arrivals during callbacks, and a partial wired bank. The model
+does not substitute for physical validation. The older evidence and comparison
+table below describe the pre-fix checkpoint.
+
 ## Reference and scope
 
 The working host runs `7.1.13-aosc-main-4k`, package

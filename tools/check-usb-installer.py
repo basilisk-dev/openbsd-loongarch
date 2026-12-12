@@ -2,11 +2,13 @@
 """Boot a read-only all-sets USB image under KVM and verify its contents in OpenBSD."""
 import argparse
 import hashlib
+import json
 import os
 from pathlib import Path
 import re
 import select
 import shutil
+import socket
 import subprocess
 import tempfile
 import time
@@ -23,11 +25,14 @@ parser.add_argument('--controller-smoke', action='store_true', help='check boot 
 parser.add_argument('--firmware-virtio', action='store_true', help='boot firmware via a separate read-only virtio copy; still verify files through USB')
 parser.add_argument('--require-irq-diagnostic', action='store_true', help='wait for three EHCI/interrupt snapshots before console input')
 parser.add_argument('--require-irq-probe', action='store_true', help='require exactly one delivered virtual MSI self-test interrupt')
+parser.add_argument('--require-usb-keyboard', action='store_true', help='inject a USB key and verify key-down/up events through wskbd')
 args = parser.parse_args()
 if args.require_irq_probe and not args.require_irq_diagnostic:
     parser.error('--require-irq-probe requires --require-irq-diagnostic')
 if args.require_irq_diagnostic and args.usb_controller != 'ehci':
     parser.error('--require-irq-diagnostic requires --usb-controller ehci')
+if args.require_usb_keyboard and args.usb_controller == 'ehci':
+    parser.error('USB keyboard requires xhci or ohci; this EHCI fixture has no USB 1 companion')
 if not args.media.is_file() or not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*',args.log_prefix):
     parser.error('provide an image file and a simple log prefix')
 logpath = root/'build'/f'{args.log_prefix}-test.log'
@@ -48,10 +53,40 @@ with tempfile.TemporaryDirectory(prefix='usb-installer-') as tmp:
     if args.firmware_virtio:
         cmd += ['-drive',f'if=none,id=efiboot,format=raw,readonly=on,file={args.media.resolve()}',
                 '-device','virtio-blk-pci,drive=efiboot,bootindex=0']
+    if args.require_usb_keyboard:
+        cmd += ['-device', 'usb-kbd,bus=xhci.0',
+                '-qmp', f'unix:{tmp}/qmp,server=on,wait=off']
     proc = subprocess.Popen(cmd,stdin=subprocess.PIPE,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
     output = bytearray()
     menu = started = False
+    keyboard_sent = False
+    qmp_sock = qmp_stream = None
     try:
+        if args.require_usb_keyboard:
+            qmp_sock = socket.socket(socket.AF_UNIX)
+            deadline = time.monotonic() + 10
+            while True:
+                try:
+                    qmp_sock.connect(f'{tmp}/qmp')
+                    break
+                except (FileNotFoundError, ConnectionRefusedError):
+                    if proc.poll() is not None or time.monotonic() >= deadline:
+                        raise RuntimeError('QMP did not start')
+                    time.sleep(0.05)
+            qmp_sock.settimeout(5)
+            qmp_stream = qmp_sock.makefile('rb')
+            assert 'QMP' in json.loads(qmp_stream.readline())
+
+            def qmp(command, arguments=None):
+                qmp_sock.sendall((json.dumps({'execute': command, 'arguments': arguments or {}}) + '\n').encode())
+                while True:
+                    reply = json.loads(qmp_stream.readline())
+                    if 'event' in reply:
+                        continue
+                    assert 'return' in reply, reply
+                    return reply['return']
+
+            qmp('qmp_capabilities')
         with logpath.open('wb',buffering=0) as log:
             deadline = time.monotonic()+600
             while time.monotonic() < deadline:
@@ -68,6 +103,9 @@ with tempfile.TemporaryDirectory(prefix='usb-installer-') as tmp:
                     raise RuntimeError('verification shell exited early; see '+str(logpath))
                 if b'panic:' in output or b'splassert:' in output:
                     raise RuntimeError('kernel failure; see '+str(logpath))
+                if args.require_usb_keyboard and not keyboard_sent and b'\nUSB_KEYBOARD_READY\r\n' in output:
+                    qmp('send-key', {'keys': [{'type': 'qcode', 'data': 'a'}], 'hold-time': 100})
+                    keyboard_sent = True
                 if not menu and b'(I)nstall, (U)pgrade, (A)utoinstall or (S)hell?' in output and (not args.require_console_diagnostic or b'PHYSICAL_DIAG_ALIVE: 3' in output) and (not args.require_irq_diagnostic or (b'IRQ_DIAG round=3' in output and b'USB_DIAG round=3' in output)):
                     proc.stdin.write(b's\n');proc.stdin.flush();menu = True
                 if menu and not started and re.search(rb'(?:^|[\r\n])# $',output):
@@ -102,6 +140,21 @@ halt -p
                         commands = commands.replace(
                             b'test "$(sha256 -q bsd.rd)" = "$(sha256 -q /mnt/bsd.elf)"',
                             ('test "$(sha256 -q /mnt/bsd.elf)" = "'+digest+'"').encode())
+                    if args.require_usb_keyboard:
+                        # LoongArch64 wscons_event: two 32-bit fields and timeval.
+                        # Compare type/USB usage, excluding the variable timestamp.
+                        down = hashlib.sha256(bytes.fromhex('0200000004000000')).hexdigest()
+                        up = hashlib.sha256(bytes.fromhex('0100000004000000')).hexdigest()
+                        keyboard = f'''(cd /dev && sh MAKEDEV wskbd0)
+exec 3</dev/wskbd0
+print -r -- USB_KEYBOARD_READY
+dd bs=24 count=2 <&3 > /tmp/keyevents
+exec 3<&-
+test "$(dd if=/tmp/keyevents bs=1 count=8 2>/dev/null | sha256 -q)" = "{down}"
+test "$(dd if=/tmp/keyevents bs=1 skip=24 count=8 2>/dev/null | sha256 -q)" = "{up}"
+print -r -- USB_KEYBOARD_OK
+'''.encode()
+                        commands = commands.replace(b'halt -p\n', keyboard + b'halt -p\n')
                     proc.stdin.write(commands);proc.stdin.flush();started = True
             try:
                 status = proc.wait(timeout=10)
@@ -113,6 +166,10 @@ halt -p
             assert marker in output, 'missing '+repr(marker)
         assert (args.usb_controller+'0 at pci').encode() in output
         assert menu and started
+        if args.require_usb_keyboard:
+            assert keyboard_sent and b'\nUSB_KEYBOARD_OK\r\n' in output
+            assert b'wskbd0 at ukbd0' in output
+            print('USB_KEYBOARD_OK: injected USB key-down/up read through wskbd')
         if args.require_irq_diagnostic:
             for marker in (b'IRQ_DIAG round=3', b'USB_DIAG round=3'):
                 assert marker in output, 'missing '+repr(marker)
@@ -135,6 +192,10 @@ halt -p
             print('USB_INSTALLER_OK: EFI USB boot, all local set hashes, duplicate boot files and clean shutdown')
         print(logpath)
     finally:
+        if qmp_stream is not None:
+            qmp_stream.close()
+        if qmp_sock is not None:
+            qmp_sock.close()
         if proc.poll() is None:
             proc.terminate()
             try:

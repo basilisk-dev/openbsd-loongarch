@@ -1,27 +1,64 @@
 # LoongArch ACPI hardware-test candidate
 
-Status (2026-12-10): `/tmp/IMG_0282.jpg` still shows no USB input. At round 3,
+## Current candidate: Linux-informed interrupt delivery fix, 2026-12-12
+
+Boot `build/install80-loongarch64-linux-irq-fix-test.img`. This image changes
+interrupt handling, not just diagnostic output. Try `s` and Enter at the
+boot-test menu. Installation remains disabled; included release sets still
+predate the physical fixes. Use the flashing procedure below with this filename.
+
+SHA256:
+`accfe5c7fee051fef19af804d729ca0e4071b596750b288c2e2c5863bf416e44`.
+The adjacent `.img.sha256` file is suitable for `sha256sum -c` from `build/`.
+
+The kernel now masks level interrupts at the chipset while servicing them,
+acknowledges CPU-side messages before callbacks, and clears/rearms the chipset
+latch before unmasking. Edges and MSI arriving during a callback remain pending
+for later delivery. Initialization supplies the complete node map and explicit
+fixed chipset routing instead of relying on firmware state. Addresses and CPU
+input still come from ACPI. The ACPI control interrupt (SCI) now uses the
+LoongArch level/high default rather than level/low, matching Linux and the
+working host readback. No USB driver was changed for this candidate.
+See the [source comparison and implementation rationale](linux-interrupt-comparison.md).
+
+Validation: 419 RAMDISK objects compiled and linked; the embedded diagnostic
+filesystem readback matched. The changed controller and ACPI code also compiled with
+GENERIC.MP options. `tools/check-intc-delivery.py` passed its latched-message
+regressions; probe, ACPI PCI routing/SCI, USB BAR and EHCI handoff checks passed.
+KVM EHCI boot passed all bundled set hashes, the pinned diagnostic-kernel hash,
+three diagnostic rounds, exactly one MSI probe delivery, serial shell input,
+and clean shutdown. Separate xHCI and OHCI runs verified actual USB keyboard
+press/release events through `wskbd`, USB reads and boot-file hashes; their
+smoke runs did not repeat all set hashes. OHCI firmware boot uses a separate
+read-only virtio copy, then reads the image through OHCI USB storage.
+Logs are `build/linux-irq-fix-{ehci,xhci,ohci}-{runner,test}.log`.
+
+Physical success remains unverified. If input still fails, wait about 65 seconds
+and report `source`, `sent`, and `hits` from `IRQ_PROBE round=3`, plus the
+`dispatch` value from `IRQ_DIAG round=3`. A typed report is sufficient; another
+photograph is not required. If these lines are absent, report the last marker.
+This image retains the one-shot probe described below.
+
+## Previous physical result and diagnostic image
+
+Status (2026-12-10): `/tmp/IMG_0282.jpg` still showed no USB input. At round 3,
 PIC request and in-service registers both read `0007800000010000`; these include
 both EHCI sources (vectors 48 and 50). EIO pending and dispatch remain zero,
 with enable masks matching software and core routes reading `01010101`.
 The PCI polarity correction was insufficient. The photo shows a live timer
 and userspace. Desktop remains the active target; laptop work is deferred.
 
-## Current action: isolate interrupt forwarding with a one-shot probe
+### One-shot probe retained in the current candidate
 
 The [Linux interrupt comparison](linux-interrupt-comparison.md) records source
 review, working-host observations, and unresolved differences. There is no
 serial adapter available; further investigation need not depend on photographs.
 
-Boot `build/install80-loongarch64-irq-probe-test.img` with the keyboard in the
-same desktop port. Wait about 65 seconds and report the `source`, `sent`, and
-`hits` fields from `IRQ_PROBE round=3`; a typed line is enough. If that line
-is absent, report the last visible marker. Try `s` and Enter if input becomes available. The test
-runs without keyboard input. This remains boot-only media; do not install.
-Its adjacent `.sha256` file records its checksum. Use the flashing procedure
-below with this filename.
+The previous `build/install80-loongarch64-irq-probe-test.img` introduced the
+automatic test. Use the current fix candidate above for the next boot. The
+test runs without keyboard input, and this remains boot-only media.
 
-This candidate diagnoses the remaining failure; it does not claim a USB fix.
+The probe itself diagnoses delivery; it does not fix USB input.
 The RAMDISK reserves one unused MSI vector through the normal allocator and
 sends one interrupt after the first snapshot. On physical hardware it uses the
 `EXT_IOI_send` register (IOCSR `0x1140`), documented for interrupt testing in

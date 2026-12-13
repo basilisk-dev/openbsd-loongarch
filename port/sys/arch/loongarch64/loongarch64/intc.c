@@ -154,6 +154,29 @@ io_write(unsigned long addr, uint32_t value)
 	    "r"((unsigned long)value), "r"(addr) : "memory");
 }
 
+/* Bridge bitmaps are pairs of 32-bit registers, including HT message
+ * enable. Use the documented width, as Linux's PCH PIC driver does;
+ * a native 64-bit MMIO transaction need not update both registers.
+ * Reads of live status are diagnostic snapshots, not atomic 64-bit reads.
+ */
+#ifdef RAMDISK_HOOKS
+static uint64_t
+pic_read_bitmap(unsigned int offset)
+{
+	uint32_t low = bus_space_read_4(&loongarch64_bs_tag, pic, offset);
+	uint32_t high = bus_space_read_4(&loongarch64_bs_tag, pic, offset + 4);
+
+	return low | ((uint64_t)high << 32);
+}
+#endif
+
+static void
+pic_write_bitmap(unsigned int offset, uint64_t value)
+{
+	bus_space_write_4(&loongarch64_bs_tag, pic, offset, (uint32_t)value);
+	bus_space_write_4(&loongarch64_bs_tag, pic, offset + 4, value >> 32);
+}
+
 #ifdef RAMDISK_HOOKS
 static struct timeout intc_diag_timer;
 static unsigned long intc_diag_dispatches, intc_diag_calls[8];
@@ -226,15 +249,15 @@ intc_diag(void *arg)
 	printf("IRQ_DIAG round=%u dispatch=%lu\n", ++intc_diag_round,
 	    intc_diag_dispatches);
 	printf("IRQ_DIAG pic_irr=%016llx pic_isr=%016llx polarity=%016llx\n",
-	    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_IRR),
-	    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_ISR),
-	    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_POLARITY));
+	    (unsigned long long)pic_read_bitmap(PIC_IRR),
+	    (unsigned long long)pic_read_bitmap(PIC_ISR),
+	    (unsigned long long)pic_read_bitmap(PIC_POLARITY));
 	__asm__ volatile("iocsrrd.d %0, %1" : "=r"(misc) : "r"(0x420UL));
 	printf("IRQ_DIAG ecfg=%lx estat=%lx misc=%016lx\n",
 	    csr_read(LA_CSR_ECFG), csr_read(LA_CSR_ESTAT), misc);
 	printf("IRQ_DIAG auto0=%016llx auto1=%016llx\n",
-	    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_AUTO0),
-	    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_AUTO1));
+	    (unsigned long long)pic_read_bitmap(PIC_AUTO0),
+	    (unsigned long long)pic_read_bitmap(PIC_AUTO1));
 	for (bank = 0; bank < 8; bank++) {
 		pending = io_read(eio + EIO_COREISR + bank * 4);
 		global = io_read(eio + EIO_ISR + bank * 4);
@@ -247,11 +270,11 @@ intc_diag(void *arg)
 		    global, io_read(eio + EIO_ENABLE + bank * 4),
 		    io_read(eio + EIO_COREMAP + bank * 32));
 	}
+	printf("IRQ_DIAG ipmap=%08x nodemap=%08x mask=%016llx htmsi=%016llx\n",
+	    io_read(eio + EIO_IPMAP), io_read(eio + EIO_NODEMAP),
+	    (unsigned long long)pic_read_bitmap(PIC_MASK),
+	    (unsigned long long)pic_read_bitmap(PIC_HTMSI_ENABLE));
 	if (intc_diag_round == 1) {
-		printf("IRQ_DIAG ipmap=%08x nodemap=%08x mask=%016llx htmsi=%016llx\n",
-		    io_read(eio + EIO_IPMAP), io_read(eio + EIO_NODEMAP),
-		    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_MASK),
-		    (unsigned long long)bus_space_read_8(&loongarch64_bs_tag, pic, PIC_HTMSI_ENABLE));
 		for (unsigned int irq = 0; irq < wired_count; irq++) {
 			if (!(enabled[irq / 32] & (1U << (irq % 32))))
 				continue;
@@ -402,10 +425,10 @@ intc_init(bus_addr_t pic_pa, unsigned long eio_base, unsigned int input,
 		if ((version & 255) != 1 || wired_count > 64 || wired_count > msi_first)
 			panic("intc: unsupported BIO identification %x", version);
 	}
-	bus_space_write_8(&loongarch64_bs_tag, pic, PIC_MASK, ~0ULL);
-	bus_space_write_8(&loongarch64_bs_tag, pic, PIC_EDGE, 0);
-	bus_space_write_8(&loongarch64_bs_tag, pic, PIC_POLARITY, 0);
-	bus_space_write_8(&loongarch64_bs_tag, pic, PIC_CLEAR, ~0ULL);
+	pic_write_bitmap(PIC_MASK, ~0ULL);
+	pic_write_bitmap(PIC_EDGE, 0);
+	pic_write_bitmap(PIC_POLARITY, 0);
+	pic_write_bitmap(PIC_CLEAR, ~0ULL);
 	for (i = 0; i < 8; i++) {
 		io_write(eio + EIO_ENABLE + i * 4, 0);
 		io_write(eio + EIO_COREISR + i * 4, ~0U);
@@ -436,9 +459,9 @@ intc_init(bus_addr_t pic_pa, unsigned long eio_base, unsigned int input,
 		 * masked; do not inherit firmware's rotating/idle policy. */
 		for (i = 0; i < wired_count; i++)
 			bus_space_write_1(&loongarch64_bs_tag, pic, PIC_ROUTE + i, 1);
-		bus_space_write_8(&loongarch64_bs_tag, pic, PIC_AUTO0, 0);
-		bus_space_write_8(&loongarch64_bs_tag, pic, PIC_AUTO1, 0);
-		bus_space_write_8(&loongarch64_bs_tag, pic, PIC_HTMSI_ENABLE,
+		pic_write_bitmap(PIC_AUTO0, 0);
+		pic_write_bitmap(PIC_AUTO1, 0);
+		pic_write_bitmap(PIC_HTMSI_ENABLE,
 		    wired_count == 64 ? ~0ULL : (1ULL << wired_count) - 1);
 	}
 	misc |= 1UL << 48;
@@ -588,8 +611,8 @@ loongarch_intc_establish_gsi(unsigned int gsi, int edge, int low, int level,
 	if (ih) {
 		wired_edges = (wired_edges & ~bit) | (edge ? bit : 0);
 		wired_polarity = (wired_polarity & ~bit) | (low ? bit : 0);
-		bus_space_write_8(&loongarch64_bs_tag, pic, PIC_EDGE, wired_edges);
-		bus_space_write_8(&loongarch64_bs_tag, pic, PIC_POLARITY, wired_polarity);
+		pic_write_bitmap(PIC_EDGE, wired_edges);
+		pic_write_bitmap(PIC_POLARITY, wired_polarity);
 		enabled[irq / 32] |= 1U << (irq % 32);
 		update_enable(irq / 32);
 	}

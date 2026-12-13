@@ -3,6 +3,40 @@
 Reviewed 2026-12-10 against port commit `e3aeae9`. This is an investigation
 record, not a claim that physical USB input is fixed.
 
+## Physical result and register-width correction, 2026-12-12
+
+`/tmp/IMG_0290.jpg` shows that the previous lifecycle/SCI changes did not restore
+USB input. The physical probe reports `source=iocsr-1140 sent=1 hits=1` at
+round 3. Total dispatch is 1, entirely accounted for by probe vector 64 in
+bank 2; banks 0 and 1 have no calls. PIC IRR is `0007008000010000`, ISR is
+`0007000000010000`, and polarity is zero. Timers and userspace remain alive.
+This confirms the injected CPU-side vector works, while chipset requests have
+not reached device handlers. It does not validate USB DMA or all EIO vectors.
+
+The next candidate replaces native 64-bit bridge accesses with low/high 32-bit
+accesses. The [7A register manual, section 5.2](https://loongson.github.io/LoongArch-Documentation/Loongson-7A1000-usermanual-EN.html)
+defines the interrupt bitmap registers as separate 32-bit words, including HT
+message enables at offsets `0x40` and `0x44`. Linux's
+[`pch_pic_reset()` and interrupt callbacks](https://github.com/gregkh/linux/blob/v7.1.13/drivers/irqchip/irq-loongson-pch-pic.c)
+use `writel`/`readl` for these pairs. Our `bus_space_write_8` actually issues a
+native 64-bit store; it does not split it. Unsupported access width could leave
+message forwarding or the upper USB interrupt bank improperly programmed.
+The photo does not establish that this happened: it lacks HT-enable readback.
+This is a source-supported correction, with physical causality still unproven.
+
+All PIC bitmap initialization, mode updates and diagnostic reads now use
+32-bit transactions. Runtime per-bank masking already did so. Vector and route
+byte writes, ACPI-derived addresses, and device drivers are unchanged. The
+final diagnostic round now includes `mask` and `htmsi` readback, so those values
+can be reported without capturing the early scrolling output. Paired status
+reads are snapshots, not atomic 64-bit samples.
+
+The regression model previously split a mocked 64-bit store, hiding this
+hardware distinction. It now exposes only 32-bit PIC accessors, checks distinct
+low/high patterns and mode preservation across sources 31, 32 and 63, and gates
+message delivery on HT enables in both banks. The earlier lifecycle tests
+remain. KVM cannot establish whether a physical bridge accepts 64-bit accesses.
+
 ## Fix candidate, 2026-12-12
 
 The implementation now addresses the PIC message lifecycle rather than only

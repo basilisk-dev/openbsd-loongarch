@@ -1,11 +1,46 @@
 # LoongArch ACPI hardware-test candidate
 
-## Current candidate: Linux-informed interrupt delivery fix, 2026-12-12
+## Current candidate: 32-bit chipset register accesses, 2026-12-12
 
-Boot `build/install80-loongarch64-linux-irq-fix-test.img`. This image changes
-interrupt handling, not just diagnostic output. Try `s` and Enter at the
-boot-test menu. Installation remains disabled; included release sets still
-predate the physical fixes. Use the flashing procedure below with this filename.
+Boot `build/install80-loongarch64-pic32-test.img` and try `s` followed by Enter.
+This is boot-only test media: installation remains disabled, and the bundled
+release sets still predate the physical fixes. Use the flashing procedure below
+with this filename. Its adjacent `.img.sha256` file verifies the image.
+
+SHA256:
+`7ca2064a140e19e1fa50c85b3a4f44bc33b8e1351f03f05a702f88cc8a05251c`.
+
+The previous image did not restore USB input. IMG_0290 showed exactly one
+successful physical CPU-side probe, zero chipset device callbacks, pending
+chipset requests, and live timers/userspace. The new kernel uses paired 32-bit
+accesses for chipset bitmap registers, matching the register manual and Linux.
+That includes the HT interrupt-message enable switch and the upper register
+bank used by the integrated USB controllers. This is a plausible forwarding
+fix; its effect on physical hardware is not yet established.
+
+Validation: all 419 RAMDISK objects compiled and the final kernel linked. The
+embedded diagnostic filesystem readback matched; the controller also compiled
+with GENERIC.MP options. Controller delivery/probe, ACPI PCI/SCI, USB BAR and
+EHCI handoff regressions passed. KVM EHCI boot passed the pinned kernel hash,
+all bundled set hashes, three interrupt snapshots, exactly one virtual probe
+delivery, shell input and clean shutdown. Separate KVM xHCI and OHCI smoke
+runs passed actual USB key-down/up events through `wskbd`, boot-file hashes,
+USB reads and clean shutdown. OHCI firmware boots from a separate read-only
+virtio copy, then reads the image through OHCI. Smoke runs do not repeat all
+set hashes. Logs: `build/pic32-{ehci,xhci,ohci}-{runner,test}.log`.
+No QEMU instances remained after testing. Physical input is still unverified.
+
+If input still fails, wait about 65 seconds and report the final `dispatch`,
+`htmsi`, and `IRQ_PROBE` `sent`/`hits` values. On this 64-source chipset, `htmsi`
+should read `ffffffffffffffff`. These now appear in the final diagnostic block;
+a typed report is sufficient. If those lines are absent, report the last marker.
+
+See [Linux comparison and physical evidence](linux-interrupt-comparison.md).
+
+## Previous candidate: Linux-informed interrupt delivery fix, 2026-12-12
+
+The superseded `build/install80-loongarch64-linux-irq-fix-test.img` changed
+interrupt handling. It remains boot-only media with older bundled sets.
 
 SHA256:
 `accfe5c7fee051fef19af804d729ca0e4071b596750b288c2e2c5863bf416e44`.
@@ -33,11 +68,9 @@ smoke runs did not repeat all set hashes. OHCI firmware boot uses a separate
 read-only virtio copy, then reads the image through OHCI USB storage.
 Logs are `build/linux-irq-fix-{ehci,xhci,ohci}-{runner,test}.log`.
 
-Physical success remains unverified. If input still fails, wait about 65 seconds
-and report `source`, `sent`, and `hits` from `IRQ_PROBE round=3`, plus the
-`dispatch` value from `IRQ_DIAG round=3`. A typed report is sufficient; another
-photograph is not required. If these lines are absent, report the last marker.
-This image retains the one-shot probe described below.
+Physical result: IMG_0290 still showed no USB input; the CPU-side probe arrived
+once but no device interrupts did. Use the current candidate and reporting
+instructions at the top of this document. The one-shot probe is retained.
 
 ## Previous physical result and diagnostic image
 

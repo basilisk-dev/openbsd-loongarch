@@ -1,14 +1,14 @@
 # OpenBSD 8.0 / LoongArch64 port
 
-Physical boot follow-up (2026-12-12): the new **boot-only** image,
-`build/install80-loongarch64-linux-irq-fix-test.img`, corrects chipset interrupt
-masking/rearming, CPU-side acknowledgment order, SCI polarity, and routing initialization
-based on the Linux comparison. KVM checks passed EHCI USB storage and the
-interrupt probe, plus actual xHCI/OHCI USB keyboard events. Desktop USB input
-still needs physical retesting; this is a fix candidate, not a confirmed fix.
-See the [hardware-test guide](docs/physical-acpi-test.md). Included release sets
-still predate the physical fixes; do not install from this image. Laptop work
-remains deferred.
+Physical boot follow-up (2026-12-12): IMG_0290 confirms the injected CPU-side
+interrupt works, but chipset device interrupts and desktop USB input still do
+not. The new **boot-only** image, `build/install80-loongarch64-pic32-test.img`,
+uses the chipset's documented 32-bit register accesses, matching Linux, and
+reports message-enable readback in the final diagnostic block. This is a fix
+candidate, not a confirmed physical fix. See the
+[hardware-test guide](docs/physical-acpi-test.md) for validation and test steps.
+Included release sets still predate the physical fixes; installation is disabled.
+Laptop work remains deferred.
 The original ACPI sets remain in `build/release-acpi-candidate/8.0/loongarch64/`;
 the canonical release below remains the previous QEMU-qualified build.
 

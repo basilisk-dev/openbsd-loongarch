@@ -84,7 +84,9 @@ static void message(unsigned irq) {
 }
 static uint64_t pic_mask(void) { return get32(PIC_MASK) | ((uint64_t)get32(PIC_MASK + 4) << 32); }
 static void bridge_send(void) {
- uint64_t send = line & ~pic_mask() & ~latched;
+ uint64_t message_enable = get32(PIC_HTMSI_ENABLE) |
+  ((uint64_t)get32(PIC_HTMSI_ENABLE + 4) << 32);
+ uint64_t send = line & ~pic_mask() & ~latched & message_enable;
  latched |= send;
  for (unsigned i = 0; i < 64; i++) if (send & (1ULL << i)) message(i);
 }
@@ -110,9 +112,6 @@ static void bus_space_write_4(int *tag, bus_space_handle_t h, unsigned off, uint
  if (off == PIC_MASK || off == PIC_MASK + 4 || off == PIC_CLEAR || off == PIC_CLEAR + 4)
   bridge_send();
 }
-static void bus_space_write_8(int *tag, bus_space_handle_t h, unsigned off, uint64_t v) {
- bus_space_write_4(tag, h, off, v); bus_space_write_4(tag, h, off + 4, v >> 32);
-}
 static void bus_space_write_1(int *tag, bus_space_handle_t h, unsigned off, unsigned char v) {
  (void)tag; (void)h; bridge[off] = v;
 }
@@ -124,7 +123,8 @@ static void loongarch_cpu_intr_establish(unsigned input, int level,
  assert(input == 3 && level == IPL_BIO && fn != NULL && arg == NULL);
 }
 '''
-actual = ''.join(function(n) for n in ('handler_reserve', 'handler_acquire', 'handler_release',
+actual = ''.join(function(n) for n in ('pic_read_bitmap', 'pic_write_bitmap',
+                                      'handler_reserve', 'handler_acquire', 'handler_release',
                                       'update_enable', 'external_dispatch'))
 actual += init + function('loongarch_intc_establish_gsi')
 tests = r'''
@@ -159,6 +159,8 @@ static void reset(void) {
  line = latched = wired_edges = wired_polarity = 0;
  calls = scenario = initialized = mock_misc = 0;
  wired_count = msi_first = 64; gsi_base = 64;
+ /* HT message mode resets disabled; initialization must enable both words. */
+ set32(PIC_HTMSI_ENABLE, 0); set32(PIC_HTMSI_ENABLE + 4, 0);
  set32(4, 0x003f0001);
  intc_init(0x100000, 0x1400, 3, 1);
 }
@@ -170,6 +172,12 @@ static void dispatch(void) { external_dispatch(NULL, NULL); }
 int main(void) {
  reset();
  assert(pic_mask() == UINT64_MAX && latched == 0);
+ assert(pic_read_bitmap(PIC_HTMSI_ENABLE) == UINT64_MAX);
+ /* Distinct halves detect truncation, reversal and accidental duplication. */
+ pic_write_bitmap(PIC_POLARITY, 0x8765432112345678ULL);
+ assert(get32(PIC_POLARITY) == 0x12345678 && get32(PIC_POLARITY + 4) == 0x87654321);
+ assert(pic_read_bitmap(PIC_POLARITY) == 0x8765432112345678ULL);
+ pic_write_bitmap(PIC_POLARITY, 0);
  for (unsigned n = 0; n < 16; n++) {
   unsigned half = (io_read(eio + EIO_NODEMAP + n / 2 * 4) >> ((n % 2) * 16)) & 0xffff;
   assert(half == (1U << n));
@@ -205,10 +213,19 @@ int main(void) {
  enabled[4] = 4; update_enable(4); scenario = 3; message(130); dispatch();
  assert(calls == 1 && io_read(eio + EIO_COREISR + 16) == 4 && pic_mask() == UINT64_MAX);
  scenario = 0; dispatch(); assert(calls == 2);
+ /* Mode changes across the bank boundary must preserve other sources. */
+ reset(); attach(31, 1); attach(32, 1); attach(63, 1);
+ assert(pic_read_bitmap(PIC_EDGE) == ((1ULL << 31) | (1ULL << 32) | (1ULL << 63)));
+ assert(loongarch_intc_establish_gsi(gsi_base + 30, 0, 1,
+  IPL_BIO, callback, (void *)(uintptr_t)30) != NULL);
+ assert(loongarch_intc_establish_gsi(gsi_base + 62, 0, 1,
+  IPL_BIO, callback, (void *)(uintptr_t)62) != NULL);
+ assert(pic_read_bitmap(PIC_POLARITY) == ((1ULL << 30) | (1ULL << 62)));
+ edge(31); edge(32); edge(63); dispatch(); assert(calls == 3);
  /* Partial final wired bank must not expose nonexistent PIC sources. */
  reset(); wired_count = 33; enabled[1] = 0xffffffff; update_enable(1);
  assert(get32(PIC_MASK + 4) == 0xfffffffe);
- puts("INTC_DELIVERY_OK: routing reset, repeated levels, replay, shared/retiring handlers, edges and MSI");
+ puts("INTC_DELIVERY_OK: 32-bit register pairs, routing reset, repeated levels, replay, shared/retiring handlers, edges and MSI");
  return 0;
 }
 '''

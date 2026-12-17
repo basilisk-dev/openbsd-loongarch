@@ -2,19 +2,20 @@
 
 ## Source repository
 
-The source branch is `master`. Keep its existing history and publish it to the
-chosen Git hosting service. No destination remote is configured in this working
-repository yet. Once an empty destination has been created:
+The public source repository is
+[basilisk-dev/openbsd-loongarch](https://github.com/basilisk-dev/openbsd-loongarch).
+The source branch is `master`; preserve its existing history. The maintainer's
+checkout uses `https://github.com/basilisk-dev/openbsd-loongarch.git` as `origin`.
+After committing and validating a change:
 
 ```sh
-git remote add origin <repository-url>
-git push -u origin master
+git remote -v
+git push origin master
 ```
 
-Replace the placeholder with the actual destination. If `origin` already exists,
-inspect `git remote -v` first instead of overwriting it. Do not force-push over a
-remote's independent history. A normal push includes tracked source history;
-ignored build/download/upstream directories stay local.
+Check that `origin` points to the intended repository before pushing. Do not
+force-push over independent remote history. A normal push includes tracked
+source history; ignored build/download/upstream directories stay local.
 
 The repository includes contribution guidelines, a small source-only check
 target, and optional GitHub issue/PR templates and CI. On another host, run

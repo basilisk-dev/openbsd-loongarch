@@ -30,10 +30,12 @@ downloads included in this repository.
 
 ## Start here
 
-From the repository root, with Python 3.11+, GNU make, a host C compiler and
-standard Linux command-line tools:
+With Python 3.11+, GNU make, a host C compiler and standard Linux command-line
+tools:
 
 ```sh
+git clone https://github.com/basilisk-dev/openbsd-loongarch.git
+cd openbsd-loongarch
 make check-contributor
 ```
 

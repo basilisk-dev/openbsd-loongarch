@@ -3,6 +3,11 @@
 # Run only in the disposable installed-release acceptance guest.
 set -eu
 export PATH=/bin:/sbin:/usr/bin:/usr/sbin:/usr/X11R6/bin
+# Xsetup_0 starts xconsole, which redirects /dev/console into its window.
+# This QEMU fixture uses com0 as its serial console. Keep the host test's
+# status stream on the real UART while exercising the unmodified service.
+test -c /dev/tty00
+exec > /dev/tty00 2>&1
 desktop_user_created=no
 cleanup()
 {
@@ -44,8 +49,7 @@ for tries in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
     fi
     sleep 1
 done
-# Keep serial output bounded; xdpyinfo's full visual list is retained in the
-# guest and can fill the console queue before the display manager is stopped.
+# Keep diagnostics concise; the full visual list remains available in the guest.
 grep -E '^(name of display|version number|vendor string|X.Org version|number of screens|  dimensions)' /tmp/xenodm-display
 test "$ready" = yes
 ready=no

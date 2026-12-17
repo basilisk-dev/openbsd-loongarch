@@ -64,8 +64,14 @@ Section "ServerLayout"
     InputDevice "mouse" "CorePointer"
 EndSection
 CONFIG
+set -- -config "$work/xorg.conf"
+if test "${XORG_AUTOCONFIG:-0}" = 1; then
+    test ! -e /etc/X11/xorg.conf
+    rm xorg.conf
+    set --
+fi
 export DISPLAY=:94
-Xorg "$DISPLAY" vt01 -config "$work/xorg.conf" -logfile "$work/Xorg.log" \
+Xorg "$DISPLAY" vt01 "$@" -logfile "$work/Xorg.log" \
     -noreset -nocursor -nolisten tcp -ac > console.log 2>&1 &
 server=$!
 ready=no
@@ -90,4 +96,7 @@ if test -n "${X11_INPUT_SHA256:-}"; then
     ./input-check
 fi
 ./draw-check --hold
+if test "${XORG_AUTOCONFIG:-0}" = 1; then
+    printf 'XORG_AUTOCONFIG_OK: default display and input configuration\n'
+fi
 printf 'XORG_FRAME_OK: wsfb rendering, X11 readback and host scanout acknowledgement\n'

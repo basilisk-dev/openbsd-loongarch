@@ -4,6 +4,10 @@ machine loongarch64
 include "conf/GENERIC"
 maxusers 32
 option INET
+# Xorg's automatic wscons keyboard setup requires raw scancodes and VT ioctls,
+# as on the other architectures using the machine-independent display stack.
+option WSDISPLAY_COMPAT_USL
+option WSDISPLAY_COMPAT_RAWKBD
 config bsd swap generic
 mainbus0 at root
 cpu* at mainbus0

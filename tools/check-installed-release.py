@@ -60,6 +60,10 @@ parser.add_argument('--check-script', type=Path, help='additional shell checks t
 parser.add_argument('--check-files', type=Path, help='files served to the extra script at CHECK_HTTP_ROOT')
 parser.add_argument('--usb-input', action='store_true', help='verify xHCI USB keyboard and mouse events injected through QMP')
 parser.add_argument('--gpu-frame', type=Path, help='attach virtio GPU, compile/run framebuffer checks and save verified PNG')
+parser.add_argument('--graphical-console', action='store_true',
+                    help='test graphical firmware through a private VNC socket while retaining serial I/O; requires --gpu-frame')
+parser.add_argument('--xenodm-login', action='store_true',
+                    help='enter disposable desktop-test credentials through USB into the xenodm check')
 parser.add_argument('--x11-frame', type=Path, help='also verify Xorg scanout from an extra script running x11-draw-check --hold')
 parser.add_argument('--x11-input', action='store_true', help='verify QMP keyboard/mouse events delivered through Xorg')
 parser.add_argument('--audio-wav', type=Path, help='attach QEMU HD Audio and capture playback to a new host WAV file')
@@ -91,6 +95,10 @@ if args.timeout < 0:
     parser.error('--timeout must be nonnegative')
 if args.gpu_frame and (args.gpu_frame.exists() or args.update_kernel):
     parser.error('--gpu-frame requires a new output path and a separate post-update boot')
+if args.graphical_console and not args.gpu_frame:
+    parser.error('--graphical-console requires --gpu-frame')
+if args.xenodm_login and (not args.graphical_console or not args.usb_input or not args.check_script):
+    parser.error('--xenodm-login requires --graphical-console, --usb-input and --check-script')
 if args.x11_frame and (not args.gpu_frame or not args.check_script or
                        args.x11_frame.exists() or
                        args.x11_frame.resolve() == args.gpu_frame.resolve()):
@@ -203,6 +211,9 @@ with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
                '-device', 'virtio-blk-pci,drive=root,addr=2,bootindex=1',
                '-netdev', 'user,id=net0', '-device', 'virtio-net-pci,netdev=net0,addr=3',
                '-object', 'rng-random,id=rng,filename=/dev/urandom', '-device', 'virtio-rng-pci,rng=rng,addr=0x1e']
+    if args.graphical_console:
+        command.remove('-nographic')
+        command += ['-vnc', f'unix:{temp}/display', '-serial', 'stdio']
     if args.data_disk:
         command += ['-drive', f'if=none,id=data,format=raw,file={args.data_disk.resolve()}',
                     '-device', 'virtio-blk-pci,drive=data,addr=7']
@@ -225,6 +236,7 @@ with tempfile.TemporaryDirectory(prefix='installed-release-') as temp:
                     '-device', 'usb-kbd,bus=xhci.0', '-device', 'usb-mouse,bus=xhci.0']
     input_phase = 0
     x11_input_phase = 0
+    xenodm_login_sent = False
     def qmp_command(name, arguments):
         with socket.socket(socket.AF_UNIX) as sock:
             sock.settimeout(10)
@@ -364,7 +376,7 @@ printf 'INSTALLED_KSYMS_OK\\n'
                         digest = hashlib.sha256(extra_script).hexdigest()
                         extra = (f'ftp -V -o /tmp/extra-check.sh http://10.0.2.2:{server.server_port}/extra-check.sh\n'
                                  f'test "$(sha256 -q /tmp/extra-check.sh)" = {digest}\n'
-                                 f'CHECK_HTTP_ROOT=http://10.0.2.2:{server.server_port} /bin/sh -e /tmp/extra-check.sh\n'
+                                 f'XENODM_LOGIN={int(args.xenodm_login)} CHECK_HTTP_ROOT=http://10.0.2.2:{server.server_port} /bin/sh -e /tmp/extra-check.sh\n'
                                  "printf 'INSTALLED_EXTRA_CHECK_OK\\n'\n").encode()
                         answer = answer.replace(b'# OPTIONAL_INSTALLED_CHECKS\n', extra)
                     if args.gpu_frame:
@@ -442,6 +454,13 @@ fi
                             events.append({'type': 'rel', 'data': {'axis': 'x', 'value': 12}})
                         qmp_command('input-send-event', {'events': events})
                         x11_input_phase += 1
+                if args.xenodm_login and not xenodm_login_sent and console_line(output, b'XENODM_LOGIN_READY'):
+                    for field in ('qemudesktop', 'qemudesktoptest'):
+                        for key in (*field, 'ret'):
+                            qmp_command('send-key', {'keys': [{'type': 'qcode', 'data': key}], 'hold-time': 40})
+                            time.sleep(0.08)
+                        time.sleep(1)
+                    xenodm_login_sent = True
                 if answer is not None:
                     proc.stdin.write(answer); proc.stdin.flush()
             if proc.poll() is None and deadline is not None and time.monotonic() >= deadline:
@@ -483,6 +502,8 @@ fi
                            b'\nNFS_PROTOCOL_OK: v3-tcp\r\n', b'\nINSTALLED_NFS_OK\r\n'):
                 if marker not in output:
                     raise RuntimeError('missing NFS verification: ' + repr(marker))
+        if args.xenodm_login and (not xenodm_login_sent or not console_line(output, b'XENODM_SESSION_OK')):
+            raise RuntimeError('normal graphical login did not reach the default user session')
         if args.check_script and b'\nINSTALLED_EXTRA_CHECK_OK\r\n' not in output:
             raise RuntimeError('additional installed guest checks did not finish')
         if args.require_ksyms:

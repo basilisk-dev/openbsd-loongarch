@@ -44,7 +44,9 @@ for tries in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do
     fi
     sleep 1
 done
-cat /tmp/xenodm-display
+# Keep serial output bounded; xdpyinfo's full visual list is retained in the
+# guest and can fill the console queue before the display manager is stopped.
+grep -E '^(name of display|version number|vendor string|X.Org version|number of screens|  dimensions)' /tmp/xenodm-display
 test "$ready" = yes
 ready=no
 for tries in 1 2 3 4 5 6 7 8 9 10 11 12 13 14 15 16 17 18 19 20; do

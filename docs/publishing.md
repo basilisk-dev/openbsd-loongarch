@@ -1,0 +1,82 @@
+# Publishing source and build artifacts
+
+## Source repository
+
+The source branch is `master`. Keep its existing history and publish it to the
+chosen Git hosting service. No destination remote is configured in this working
+repository yet. Once an empty destination has been created:
+
+```sh
+git remote add origin <repository-url>
+git push -u origin master
+```
+
+Replace the placeholder with the actual destination. If `origin` already exists,
+inspect `git remote -v` first instead of overwriting it. Do not force-push over a
+remote's independent history. A normal push includes tracked source history;
+ignored build/download/upstream directories stay local.
+
+The repository includes contribution guidelines, a small source-only check
+target, and optional GitHub issue/PR templates and CI. On another host, run
+`make check-contributor` in its CI using a 64-bit Linux worker with Python and a
+C compiler. That check is not a kernel build or QEMU qualification.
+
+### Preparation validation, 2026-12-17
+
+The contributor instructions were exercised in a clean source snapshot with no
+existing build outputs. Only the cached official source archives and signed
+manifest were supplied; `make source` authenticated and extracted them again.
+The source-only and upstream-dependent checks passed, including all 68 pristine
+overlay hashes. Four previously omitted ACPI/I2C/USB overlay baselines were
+recorded after reviewing their differences against the authenticated originals.
+
+`make check-host` and `JOBS=8 make kernel` passed, producing a linked 391-object
+BRINGUP kernel. Its KVM entry test passed all five RAM/CPU topology profiles
+through root selection. This is validation of the documented first-build path,
+not a new full release build. Logs are local `build/contributor-*.log` files.
+GitHub-hosted CI has not run yet; it requires publishing the repository.
+
+The tracked history was inspected for generated artifacts: no build/download/
+upstream paths or disk-image archives were found, and no individual blob exceeds
+5 MiB. The imported LLVM-family license texts match the authenticated source
+archives. No existing release or hardware-test image was added to Git.
+
+## Latest physical test build
+
+Do not commit the 2 GiB raw image to Git or Git LFS. Publish it as an explicitly
+experimental release asset, or on a separate download server, with its checksum:
+
+- Source commit: `1b98f72` (paired 32-bit bridge register accesses).
+- Image: `build/install80-loongarch64-pic32-test.img`.
+- Checksum file: `build/install80-loongarch64-pic32-test.img.sha256`.
+- SHA256: `7ca2064a140e19e1fa50c85b3a4f44bc33b8e1351f03f05a702f88cc8a05251c`.
+- Scope: boot-only physical test, installation disabled. KVM EHCI storage and
+  interrupt checks and xHCI/OHCI keyboard checks passed. Physical USB success
+  remains unconfirmed. Bundled sets predate the latest kernel adaptations.
+
+Use the [physical test guide](physical-acpi-test.md) for instructions and
+limitations. Do not advertise this candidate as a complete, matching release.
+The image also depends on the local diagnostic filesystem and older bundled
+sets; its source commit alone is not a claim of byte-for-byte reproducibility.
+Record those inputs if distributing it.
+
+Before uploading any image, verify its checksum from `build/`:
+
+```sh
+sha256sum -c install80-loongarch64-pic32-test.img.sha256
+```
+
+For a release page, include the source commit/tag, upstream version, artifact
+checksums, exact tested hardware/VM profiles, known failures and whether
+installation is enabled. Keep raw disks, compressed disks and checksums clearly
+named; a raw `.img` is not an ISO. If an image is compressed, publish a checksum
+for the compressed download as well. A checksum is not a release signature.
+
+## Future complete releases
+
+Keep the upstream-style directory convention, for example
+`8.0/loongarch64/{bsd,bsd.rd,BOOTLOONGARCH64.EFI,miniroot80.img,*80.tgz,SHA256}`.
+Only publish a complete release after its sets, installer and installed kernels
+agree on their source version and pass the release acceptance tests. Preserve
+the corresponding provenance and license notices. Public signing, hosting and
+packages remain separate unfinished work; do not imply upstream endorsement.

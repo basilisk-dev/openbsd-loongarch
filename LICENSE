@@ -12,5 +12,6 @@ WHATSOEVER RESULTING FROM LOSS OF USE, DATA OR PROFITS, WHETHER IN AN
 ACTION OF CONTRACT, NEGLIGENCE OR OTHER TORTIOUS ACTION, ARISING OUT OF
 OR IN CONNECTION WITH THE USE OR PERFORMANCE OF THIS SOFTWARE.
 
-This license covers original files in this repository. Downloaded OpenBSD
-sources retain their own licenses.
+This license covers original project material. Adapted third-party files in
+this repository and separately downloaded sources retain their own licenses
+and notices. See THIRD_PARTY.md and licenses/ for accompanying license texts.

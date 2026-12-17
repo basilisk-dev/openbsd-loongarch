@@ -12,6 +12,14 @@ PROBE_FLAGS = --target=$(TARGET) -march=loongarch64 -mabi=lp64d -ffreestanding -
 
 .PHONY: all source probe check clean host-tools check-host kernel-config kernel-objects
 all: probe
+.PHONY: check-contributor check-contributor-upstream
+# Fast contribution checks: no downloads, generated fixtures or QEMU required.
+check-contributor:
+	python3 tools/check-contributor.py
+# These additional regressions require the authenticated upstream headers.
+check-contributor-upstream: check-contributor check-upstream-baseline
+	python3 tools/check-acpi-pci.py
+	python3 tools/check-usb-pci-bars.py
 source:
 	python3 tools/fetch-source.py
 host-tools:

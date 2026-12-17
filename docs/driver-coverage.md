@@ -1,6 +1,10 @@
 # LoongArch driver coverage
 
-Current release (2026-12-07): expanded GENERIC.MP is included in
+The latest [QEMU preview](qemu-release.md) has separate artifact provenance and
+acceptance logs. The broader device-suite history below retains its original
+test dates and scope.
+
+Driver qualification record (2026-12-07): expanded GENERIC.MP is included in
 `build/release/8.0/loongarch64/`. The final 31-case device suite passed, including
 six Ethernet cases and 24 storage attachment/write/reboot/read cases. Installed
 Xorg/software GLX, USB input, ten audio cycles, balloon, RTC and repeated RNG

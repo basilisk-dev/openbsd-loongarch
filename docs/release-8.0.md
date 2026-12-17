@@ -1,5 +1,32 @@
 # OpenBSD 8.0 LoongArch64 development release
 
+## Installable QEMU preview, 2026-12-17
+
+The [public QEMU preview](https://github.com/basilisk-dev/openbsd-loongarch/releases/tag/v8.0-loongarch64-qemu.1) supersedes the local December 7
+artifact snapshot for QEMU installation. It includes current native GENERIC.MP
+and matching relink objects, the normal RAMDISK installer, a rebuilt EFI loader
+that honors selected installer media, and all eight sets. Standard wscons raw
+keyboard/VT options enable automatic Xorg configuration. Userland/compiler and
+X sets retain qualified unchanged inputs.
+
+Fresh offline and HTTP installs, same-version upgrade, installed EFI boot,
+four-CPU stress/runtime checks, USB input, Xorg rendering/input, audio and normal
+graphical user login passed under KVM. See the
+[usage guide](qemu-release.md), [repeatable acceptance commands](qemu-validation.md)
+and the release's provenance/log assets for exact scope. Physical USB remains
+unresolved; the only successful physical boot report is the XB612B0_V1.2,
+while the EA EXCELSIOR NL38-N11 and ASUS XC-LS3A6M showed black screens.
+
+The promoted local tree remains `build/release/8.0/loongarch64/`.
+`build/qemu-share-promotion.json` records the new hashes and preserves the
+previous tree in `build/release-before-qemu1/8.0/loongarch64/`.
+This preview is unsigned and does not include a public package repository.
+
+## Historical qualification, 2026-12-07
+
+The following record describes the earlier snapshot and tests, not a claim
+that all of those device tests were repeated for the new preview.
+
 Available release status: 2026-12-07. The compiler self-rebuild, full native
 base rebuild, EFI loader, GENERIC.MP, RAMDISK, installer and release acceptance
 have passed. The accepted local development release is

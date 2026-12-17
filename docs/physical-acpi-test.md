@@ -1,5 +1,9 @@
 # LoongArch ACPI hardware-test candidate
 
+For a normal installable QEMU image, use the [QEMU release guide](qemu-release.md).
+The diagnostic images and earlier bundled-set warnings below belong to the
+physical-hardware investigation.
+
 ## Reported physical hardware results
 
 As reported by the tester on 2026-12-17, the only physical hardware on which

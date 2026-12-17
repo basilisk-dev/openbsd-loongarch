@@ -43,6 +43,28 @@ upstream paths or disk-image archives were found, and no individual blob exceeds
 5 MiB. The imported LLVM-family license texts match the authenticated source
 archives. No existing release or hardware-test image was added to Git.
 
+## Installable QEMU preview
+
+[v8.0-loongarch64-qemu.1](https://github.com/basilisk-dev/openbsd-loongarch/releases/tag/v8.0-loongarch64-qemu.1) is the installable preview published
+on 2026-12-17. Its `install80-loongarch64-qemu.img.gz` contains the normal
+installer and all eight sets. `openbsd80-loongarch64-release-tree.tar.gz` preserves
+`8.0/loongarch64/` for a download server. The release also contains compressed
+and expanded-image checksums, the set manifest, `QEMU.md`, `provenance.json`
+and `validation-logs.tar.gz`.
+
+Source changes are committed on `master`; binaries are release assets, not
+Git blobs. Provenance records the source commit, native kernel/EFI refresh,
+retained userland and X inputs, actual QEMU commands, firmware hashes and
+validation logs. The same media passed fresh offline and HTTP installation,
+upgrade and installed runtime checks. Normal graphical login and automatic
+Xorg input were also tested. See [QEMU acceptance](qemu-validation.md).
+
+Physical reports are explicit in the release notes: only the Loongson
+XB612B0_V1.2 (12-core 3B6000) has reached userspace, with broken USB input.
+EA EXCELSIOR NL38-N11 and ASUS XC-LS3A6M showed black screens. This new image
+has QEMU qualification, not new physical validation. Signing, package hosting
+and a fully reproducible clean release pipeline remain unfinished.
+
 ## Latest physical test build
 
 Published as [v8.0-loongarch64-pic32-test.1](https://github.com/basilisk-dev/openbsd-loongarch/releases/tag/v8.0-loongarch64-pic32-test.1)

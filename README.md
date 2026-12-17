@@ -5,21 +5,22 @@ contains the architecture implementation, adaptations to upstream code, build
 tools, and regression tests. It is not an official OpenBSD port or distribution.
 
 The project aims to support QEMU and ACPI-based LoongArch machines, keep changes
-maintainable across OpenBSD releases, and eventually provide the familiar
+maintainable across OpenBSD releases, and provide the familiar
 `8.0/loongarch64/` release layout. Contributions and hardware reports are welcome.
 
 ## Current status
 
-Status reviewed 2026-12-17; the latest hardware-test source is commit `1b98f72`.
+Status reviewed 2026-12-17. The [installable QEMU preview](https://github.com/basilisk-dev/openbsd-loongarch/releases/tag/v8.0-loongarch64-qemu.1)
+is available with all base and Xenocara sets.
 
 | Area | Evidence and limitations |
 | --- | --- |
 | Base system and compiler | Native compiler self-build, base build and installed runtime passed on QEMU/KVM. |
-| Installer and release sets | Local installation and upgrade tests passed under KVM. There is no public signed release or package repository. |
-| Xenocara | X sets and software-rendered desktop tests passed in virtual environments. This does not establish physical GPU acceleration. |
+| Installer and release sets | Public unsigned QEMU preview: normal offline/HTTP installation, upgrade, relinking and installed EFI boot passed under KVM. No public package repository yet. |
+| Xenocara | Automatic Xorg input/display configuration, software rendering, xenodm and default user desktop login passed in QEMU. This does not establish physical GPU acceleration. |
 | Virtual devices | Storage, network and input tests passed for selected QEMU devices; see the coverage records below. |
 | Physical desktop | Only the Loongson XB612B0_V1.2 board with a 12-core 3B6000 has successfully booted to userspace. USB input does not work on this board; chipset interrupt delivery is the active blocker. |
-| Latest hardware candidate | Changes chipset accesses to paired 32-bit operations. KVM tests passed; physical results are pending. Installation is disabled, and its bundled sets predate these kernel fixes. |
+| Older physical diagnostic image | Changes chipset accesses to paired 32-bit operations. KVM tests passed; physical results are pending. Installation is disabled, and its bundled sets predate these kernel fixes. |
 | Other hardware | The EA EXCELSIOR NL38-N11 and ASUS XC-LS3A6M did not boot successfully; both showed a black screen. Compiled drivers must not be treated as physically validated. |
 
 The [release record](docs/release-8.0.md), [driver coverage](docs/driver-coverage.md),
@@ -28,12 +29,18 @@ The [release record](docs/release-8.0.md), [driver coverage](docs/driver-coverag
 and its limits. Paths under `build/` in those records are local artifacts, not
 downloads included in this repository.
 
-## Test image download
+## Download and install
 
-The [experimental PIC32 boot-test prerelease](https://github.com/basilisk-dev/openbsd-loongarch/releases/tag/v8.0-loongarch64-pic32-test.1)
-contains a compressed disk image, checksums and provenance. Installation is
-disabled, and physical USB input remains unverified. Read the release notes
-before using it; GitHub's source archives do not contain the disk image.
+The [QEMU preview](https://github.com/basilisk-dev/openbsd-loongarch/releases/tag/v8.0-loongarch64-qemu.1) includes a normal installer with all eight
+sets on one compressed disk image, an upstream-style release-tree archive,
+checksums, provenance and validation logs. Follow the
+[installation and graphical-login guide](docs/qemu-release.md), or
+[repeat the acceptance tests](docs/qemu-validation.md).
+GitHub's automatic source archives do not contain the installer.
+
+The older [PIC32 boot-test image](https://github.com/basilisk-dev/openbsd-loongarch/releases/tag/v8.0-loongarch64-pic32-test.1)
+remains available for the hardware investigation. That diagnostic image disables
+installation and contains older sets; it is separate from the QEMU preview.
 
 ## Start here
 

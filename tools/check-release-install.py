@@ -29,6 +29,8 @@ parser.add_argument('--release', type=Path, default=root/'build/release')
 parser.add_argument('--media', type=Path, default=root/'build/installer-miniroot80.img')
 parser.add_argument('--disk', type=Path, default=root/'build/installed-release.img')
 parser.add_argument('--log-prefix', default='release-install')
+parser.add_argument('--kernel-irqchip', choices=('on', 'off'), default='on',
+                    help='KVM interrupt-controller location; CPU acceleration remains KVM')
 args = parser.parse_args()
 if not re.fullmatch(r'[A-Za-z0-9][A-Za-z0-9_.-]*', args.log_prefix):
     parser.error('invalid log prefix')
@@ -92,7 +94,8 @@ Location of sets = done
     else:
         with args.disk.open('xb') as stream:
             stream.truncate(8 * 1024**3)
-    command = ['qemu-system-loongarch64', '-machine', 'virt', '-accel', 'kvm', '-cpu', 'host',
+    command = ['qemu-system-loongarch64', '-machine', 'virt', '-accel',
+               f'kvm,kernel-irqchip={args.kernel_irqchip}', '-cpu', 'host',
                '-m', '2048M', '-smp', '1', '-nographic', '-monitor', 'none', '-no-reboot',
                '-drive', 'if=pflash,format=raw,readonly=on,file=/usr/share/qemu/edk2-loongarch64-code.fd',
                '-drive', f'if=pflash,format=raw,file={variables}',

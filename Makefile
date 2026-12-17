@@ -46,6 +46,11 @@ smp-kernel: host-tools
 ramdisk-kernel: host-tools
 	python3 tools/configure-kernel.py --config RAMDISK
 	python3 tools/build-kernel-objects.py --config RAMDISK
+.PHONY: ramdisk-diag-kernel
+ramdisk-diag-kernel: host-tools
+	python3 tools/configure-kernel.py --config RAMDISK.DIAG
+	python3 tools/build-kernel-objects.py --config RAMDISK.DIAG
+	$(LD_LLD) -m elf64loongarch -X --no-relax -T port/sys/arch/loongarch64/conf/kern.ldscript build/kernel/RAMDISK.DIAG/kernel-core.o -o build/kernel/RAMDISK.DIAG/bsd
 ramdisk-image: ramdisk-kernel init-image
 	python3 tools/build-ramdisk-image.py
 check-ramdisk: ramdisk-image

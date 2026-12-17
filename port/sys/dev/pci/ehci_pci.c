@@ -61,7 +61,7 @@ struct ehci_pci_softc {
 	pci_chipset_tag_t	sc_pc;
 	pcitag_t		sc_tag;
 	void 			*sc_ih;		/* interrupt vectoring */
-#ifdef RAMDISK_HOOKS
+#if defined(RAMDISK_HOOKS) && defined(LOONGARCH_IRQ_DIAGNOSTIC)
 	struct timeout sc_diag_timer;
 	unsigned int sc_diag_round;
 #endif
@@ -100,7 +100,7 @@ ehci_pci_match(struct device *parent, void *match, void *aux)
 	return (0);
 }
 
-#ifdef RAMDISK_HOOKS
+#if defined(RAMDISK_HOOKS) && defined(LOONGARCH_IRQ_DIAGNOSTIC)
 static void
 ehci_pci_diag(void *arg)
 {
@@ -250,7 +250,7 @@ ehci_pci_attach(struct device *parent, struct device *self, void *aux)
 		goto disestablish_ret;
 	}
 
-#ifdef RAMDISK_HOOKS
+#if defined(RAMDISK_HOOKS) && defined(LOONGARCH_IRQ_DIAGNOSTIC)
 	timeout_set(&sc->sc_diag_timer, ehci_pci_diag, sc);
 	timeout_add_sec(&sc->sc_diag_timer, 20);
 #endif
@@ -300,7 +300,7 @@ ehci_pci_detach(struct device *self, int flags)
 	struct ehci_pci_softc *sc = (struct ehci_pci_softc *)self;
 	int rv;
 
-#ifdef RAMDISK_HOOKS
+#if defined(RAMDISK_HOOKS) && defined(LOONGARCH_IRQ_DIAGNOSTIC)
 	timeout_del(&sc->sc_diag_timer);
 #endif
 	rv = ehci_detach(self, flags);

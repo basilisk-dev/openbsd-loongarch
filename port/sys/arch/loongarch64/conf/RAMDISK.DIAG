@@ -1,0 +1,4 @@
+# Opt-in interrupt snapshots and one-shot probe for physical investigation.
+# Keep asynchronous diagnostic output out of the normal installer console.
+include "arch/loongarch64/conf/RAMDISK"
+option LOONGARCH_IRQ_DIAGNOSTIC

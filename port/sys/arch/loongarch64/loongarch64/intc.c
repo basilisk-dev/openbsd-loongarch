@@ -1,7 +1,7 @@
 /* ISC license; Copyright (c) 2026 OpenBSD LoongArch port contributors. */
 #include <sys/param.h>
 #include <sys/systm.h>
-#ifdef RAMDISK_HOOKS
+#if defined(RAMDISK_HOOKS) && defined(LOONGARCH_IRQ_DIAGNOSTIC)
 #include <sys/timeout.h>
 #endif
 #include <sys/mutex.h>
@@ -159,7 +159,7 @@ io_write(unsigned long addr, uint32_t value)
  * a native 64-bit MMIO transaction need not update both registers.
  * Reads of live status are diagnostic snapshots, not atomic 64-bit reads.
  */
-#ifdef RAMDISK_HOOKS
+#if defined(RAMDISK_HOOKS) && defined(LOONGARCH_IRQ_DIAGNOSTIC)
 static uint64_t
 pic_read_bitmap(unsigned int offset)
 {
@@ -177,7 +177,7 @@ pic_write_bitmap(unsigned int offset, uint64_t value)
 	bus_space_write_4(&loongarch64_bs_tag, pic, offset + 4, value >> 32);
 }
 
-#ifdef RAMDISK_HOOKS
+#if defined(RAMDISK_HOOKS) && defined(LOONGARCH_IRQ_DIAGNOSTIC)
 static struct timeout intc_diag_timer;
 static unsigned long intc_diag_dispatches, intc_diag_calls[8];
 static unsigned int intc_diag_round;
@@ -332,7 +332,7 @@ external_dispatch(void *arg, struct trapframe *tf)
 	int oldipl;
 
 	KASSERT(curcpu()->ci_hwid == target_cpu);
-#ifdef RAMDISK_HOOKS
+#if defined(RAMDISK_HOOKS) && defined(LOONGARCH_IRQ_DIAGNOSTIC)
 	intc_diag_dispatches++;
 #endif
 	for (bank = 0; bank < 8; bank++) {
@@ -378,7 +378,7 @@ external_dispatch(void *arg, struct trapframe *tf)
 				if (need_lock)
 					KERNEL_LOCK();
 #endif
-#ifdef RAMDISK_HOOKS
+#if defined(RAMDISK_HOOKS) && defined(LOONGARCH_IRQ_DIAGNOSTIC)
 				intc_diag_calls[bank]++;
 #endif
 				(void)snapshot.func(snapshot.arg);
@@ -468,7 +468,7 @@ intc_init(bus_addr_t pic_pa, unsigned long eio_base, unsigned int input,
 	__asm__ volatile("iocsrwr.d %0, %1" :: "r"(misc), "r"(0x420UL) : "memory");
 	loongarch_cpu_intr_establish(input, IPL_BIO, external_dispatch, NULL);
 	initialized = 1;
-#ifdef RAMDISK_HOOKS
+#if defined(RAMDISK_HOOKS) && defined(LOONGARCH_IRQ_DIAGNOSTIC)
 	if (acpi) {
 		intc_probe_init();
 		timeout_set(&intc_diag_timer, intc_diag, NULL);

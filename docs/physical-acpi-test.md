@@ -15,6 +15,24 @@ validated platforms; the cause of the black screens has not been established.
 QEMU results are separate from these physical hardware reports. No other
 physical board has a successful boot result recorded for this project.
 
+## Building diagnostic kernels
+
+Current source keeps automatic interrupt snapshots and the one-shot probe out
+of the normal installer. `RAMDISK.DIAG` includes `RAMDISK` and explicitly enables
+`LOONGARCH_IRQ_DIAGNOSTIC`; the hardware fixes remain enabled in both variants.
+This avoids asynchronous messages interrupting normal installation prompts and
+kernel-relink results. The previously published PIC32 image is unchanged.
+
+`JOBS=8 make ramdisk-diag-kernel` builds and links
+`build/kernel/RAMDISK.DIAG/bsd`. This kernel still needs an embedded filesystem;
+it is not itself an installer image. The native update/check tools also accept
+`--config RAMDISK.DIAG` / `--native-kernel-config RAMDISK.DIAG` and use separate
+objects and `/bsd.ramdisk.diag.native`. Assemble a filesystem with
+`tools/build-installer-assembly-updates.py --kernel <diagnostic-kernel>` before
+using `tools/build-physical-console-diagnostic.py` to substitute its boot-only
+console profile. Never substitute that profile into the shared installable
+release.
+
 ## Current candidate: 32-bit chipset register accesses, 2026-12-12
 
 Boot `build/install80-loongarch64-pic32-test.img` and try `s` followed by Enter.

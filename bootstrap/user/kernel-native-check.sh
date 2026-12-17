@@ -9,7 +9,10 @@ GENERIC|GENERIC.MP|DRIVERS|DRIVERS.GPU|SERVICES|DEBUGGER)
     kernel_obj=/usr/obj/release-kernel/$kernel_config
     kernel_suffix=$(echo "$kernel_config" | tr 'A-Z' 'a-z')
     kernel_output=/bsd.$kernel_suffix.native ;;
-RAMDISK) kernel_obj=/usr/obj/kernel-RAMDISK; kernel_output=/bsd.ramdisk.native ;;
+RAMDISK|RAMDISK.DIAG)
+    kernel_obj=/usr/obj/kernel-$kernel_config
+    kernel_suffix=$(echo "$kernel_config" | tr 'A-Z' 'a-z')
+    kernel_output=/bsd.$kernel_suffix.native ;;
 *) echo "Unknown kernel configuration: $kernel_config" >&2; exit 1 ;;
 esac
 kernel_build_config=$kernel_config
@@ -69,7 +72,7 @@ nm bsd > kernel-symbols
 grep ' kernel_entry_pa$' kernel-symbols
 grep ' main$' kernel-symbols
 test -s bsd
-if test "$kernel_config" = RAMDISK; then
+if test "$kernel_config" = RAMDISK || test "$kernel_config" = RAMDISK.DIAG; then
     grep ' rd_root_image$' kernel-symbols
     grep ' rd_root_size$' kernel-symbols
 fi

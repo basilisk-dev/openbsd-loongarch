@@ -18,9 +18,9 @@ Status reviewed 2026-12-17; the latest hardware-test source is commit `1b98f72`.
 | Installer and release sets | Local installation and upgrade tests passed under KVM. There is no public signed release or package repository. |
 | Xenocara | X sets and software-rendered desktop tests passed in virtual environments. This does not establish physical GPU acceleration. |
 | Virtual devices | Storage, network and input tests passed for selected QEMU devices; see the coverage records below. |
-| Physical desktop | ACPI boot reaches userspace. USB keyboard input still fails; chipset interrupt delivery is the active blocker. |
+| Physical desktop | Only the Loongson XB612B0_V1.2 board with a 12-core 3B6000 has successfully booted to userspace. USB input does not work on this board; chipset interrupt delivery is the active blocker. |
 | Latest hardware candidate | Changes chipset accesses to paired 32-bit operations. KVM tests passed; physical results are pending. Installation is disabled, and its bundled sets predate these kernel fixes. |
-| Other hardware | Laptop boot remains unresolved. Compiled drivers must not be treated as physically validated. |
+| Other hardware | The EA EXCELSIOR NL38-N11 and ASUS XC-LS3A6M did not boot successfully; both showed a black screen. Compiled drivers must not be treated as physically validated. |
 
 The [release record](docs/release-8.0.md), [driver coverage](docs/driver-coverage.md),
 [physical test guide](docs/physical-acpi-test.md), and

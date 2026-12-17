@@ -1,5 +1,20 @@
 # LoongArch ACPI hardware-test candidate
 
+## Reported physical hardware results
+
+As reported by the tester on 2026-12-17, the only physical hardware on which
+this port has successfully booted is the **Loongson XB612B0_V1.2 board with a
+12-core 3B6000**. It reaches userspace, but USB input does not work. This is the
+desktop board discussed in the interrupt investigation below; reaching
+userspace does not establish a usable physical installation.
+
+Neither the **EA EXCELSIOR NL38-N11** nor the **ASUS XC-LS3A6M** booted
+successfully. Both showed a black screen. These are failed boot reports, not
+validated platforms; the cause of the black screens has not been established.
+
+QEMU results are separate from these physical hardware reports. No other
+physical board has a successful boot result recorded for this project.
+
 ## Current candidate: 32-bit chipset register accesses, 2026-12-12
 
 Boot `build/install80-loongarch64-pic32-test.img` and try `s` followed by Enter.

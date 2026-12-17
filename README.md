@@ -28,6 +28,13 @@ The [release record](docs/release-8.0.md), [driver coverage](docs/driver-coverag
 and its limits. Paths under `build/` in those records are local artifacts, not
 downloads included in this repository.
 
+## Test image download
+
+The [experimental PIC32 boot-test prerelease](https://github.com/basilisk-dev/openbsd-loongarch/releases/tag/v8.0-loongarch64-pic32-test.1)
+contains a compressed disk image, checksums and provenance. Installation is
+disabled, and physical USB input remains unverified. Read the release notes
+before using it; GitHub's source archives do not contain the disk image.
+
 ## Start here
 
 With Python 3.11+, GNU make, a host C compiler and standard Linux command-line

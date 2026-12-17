@@ -45,6 +45,14 @@ archives. No existing release or hardware-test image was added to Git.
 
 ## Latest physical test build
 
+Published as [v8.0-loongarch64-pic32-test.1](https://github.com/basilisk-dev/openbsd-loongarch/releases/tag/v8.0-loongarch64-pic32-test.1)
+on 2026-12-17. The five release assets are the gzip-compressed image, its checksum,
+the expanded image's checksum, `provenance.json` and `bundled-sets-SHA256`.
+The compressed image is 614,222,158 bytes (586 MiB); SHA256 is
+`a0a67ef180b8e12b4a1a70184ecdf6a1229950fcbce450cc06d6e40197404e4a`.
+Its decompressed bytes match the verified raw image below. The release is marked
+as a prerelease, with the tag pointing to the actual boot-kernel source commit.
+
 Do not commit the 2 GiB raw image to Git or Git LFS. Publish it as an explicitly
 experimental release asset, or on a separate download server, with its checksum:
 

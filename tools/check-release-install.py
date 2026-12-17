@@ -42,6 +42,8 @@ mode = 'upgrade' if args.upgrade_from else 'install'
 result = 'RELEASE_' + mode.upper()
 release = args.release/'8.0/loongarch64'
 files = ('bsd', 'base80.tgz', 'comp80.tgz', 'man80.tgz', 'game80.tgz')
+if (release/'bsd.rd').is_file():
+    files += ('bsd.rd',)
 if args.with_xenocara:
     files += ('xbase80.tgz', 'xfont80.tgz', 'xserv80.tgz', 'xshare80.tgz')
 for name in files:
@@ -132,6 +134,8 @@ Location of sets = done
                     raise RuntimeError('installer could not prepare the target EFI partition')
                 if b'panic:' in output:
                     raise RuntimeError('installer kernel panic')
+                if not menu and re.search(rb'(?:^|[\r\n])[^\r\n]*login: $', output):
+                    raise RuntimeError('booted an installed system instead of the selected installer media')
                 if not menu and b'(I)nstall, (U)pgrade, (A)utoinstall or (S)hell?' in output:
                     proc.stdin.write(b's\n'); proc.stdin.flush(); menu = True
                 if menu and not started and re.search(rb'(?:^|[\r\n])# $', output):

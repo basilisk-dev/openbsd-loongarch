@@ -15,7 +15,8 @@ for source in sources:
 print(f'PYTHON_SYNTAX_OK: {len(sources)} tools', flush=True)
 
 for name in ('check-intc-delivery.py', 'check-intc-probe.py',
-             'check-ehci-handoff.py', 'check-kernel-config-timestamps.py'):
+             'check-ehci-handoff.py', 'check-kernel-config-timestamps.py',
+             'check-efi-boot-selection.py', 'check-efi-boot-options.py'):
     subprocess.run([sys.executable, str(root / 'tools' / name)],
                    cwd=root, check=True)
 print('CONTRIBUTOR_CHECKS_OK: source regressions only; no kernel or hardware qualification')

@@ -147,9 +147,9 @@ boot_disk_path(EFI_DEVICE_PATH *disk, EFI_DEVICE_PATH *boot)
 
 EFI_STATUS
 efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, EFI_HANDLE image, VOID **buffer, UINTN *size,
-    UINT8 bootduid[8])
+    UINT8 bootduid[8], int preferred_only)
 {
-    EFI_HANDLE *handles, temporary;
+    EFI_HANDLE *handles, temporary, preferred = NULL;
     EFI_LOADED_IMAGE *loaded;
     EFI_DEVICE_PATH *bootpath = NULL, *diskpath;
     EFI_GUID loaded_guid = LOADED_IMAGE_PROTOCOL;
@@ -190,6 +190,7 @@ efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, EFI_HANDLE image, VOID **buffer, U
             if (EFI_ERROR(system->BootServices->HandleProtocol(handles[i], &path_guid,
                 (VOID **)&diskpath)) || !boot_disk_path(diskpath, bootpath)) continue;
             temporary = handles[0]; handles[0] = handles[i]; handles[i] = temporary;
+            preferred = handles[0];
             system->ConOut->OutputString(system->ConOut,
                 L"EFI_BOOT_DISK: preferred firmware device\r\n");
             break;
@@ -197,6 +198,7 @@ efi_read_ffs_kernel(EFI_SYSTEM_TABLE *system, EFI_HANDLE image, VOID **buffer, U
     }
     status = EFI_NOT_FOUND;
     for (i = 0; i < count; i++) {
+        if (preferred_only && handles[i] != preferred) continue;
         if (EFI_ERROR(system->BootServices->HandleProtocol(handles[i], &block_guid,
             (VOID **)&io)) || !io->Media->MediaPresent || io->Media->LogicalPartition ||
             io->Media->BlockSize != 512 || io->Media->IoAlign > 4096 ||

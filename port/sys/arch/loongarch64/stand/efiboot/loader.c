@@ -1,5 +1,5 @@
 /* ISC license; Copyright (c) 2026 OpenBSD LoongArch port contributors. */
-/* Development loader for the fixed QEMU virt platform; reads FFS /bsd with an ESP /bsd.elf fallback. */
+/* Development loader: prefer kernels on the firmware-selected boot device. */
 #include <sys/param.h>
 #include <sys/systm.h>
 #define ELFSIZE 64
@@ -14,7 +14,7 @@ static EFI_GUID loaded_guid = LOADED_IMAGE_PROTOCOL;
 static EFI_GUID filesystem_guid = SIMPLE_FILE_SYSTEM_PROTOCOL;
 static EFI_GUID acpi_guid = ACPI_20_TABLE_GUID;
 static EFI_GUID graphics_guid = EFI_GRAPHICS_OUTPUT_PROTOCOL_GUID;
-extern EFI_STATUS efi_read_ffs_kernel(EFI_SYSTEM_TABLE *, EFI_HANDLE, VOID **, UINTN *, UINT8 *);
+extern EFI_STATUS efi_read_ffs_kernel(EFI_SYSTEM_TABLE *, EFI_HANDLE, VOID **, UINTN *, UINT8 *, int);
 extern EFI_STATUS efi_rng_fill(EFI_SYSTEM_TABLE *, VOID *, UINTN);
 extern void efi_enter_kernel(UINT64, struct loongarch_bootinfo *);
 
@@ -61,6 +61,7 @@ read_kernel(EFI_HANDLE image, VOID **buffer, UINTN *size)
     if (EFI_ERROR(status)) return status;
     status = st->BootServices->HandleProtocol(loaded->DeviceHandle,
         &filesystem_guid, (VOID **)&fs);
+    if (status == EFI_UNSUPPORTED) return EFI_NOT_FOUND;
     if (EFI_ERROR(status)) return status;
     status = fs->OpenVolume(fs, &root);
     if (EFI_ERROR(status)) return status;
@@ -89,6 +90,30 @@ read_kernel(EFI_HANDLE image, VOID **buffer, UINTN *size)
     }
 done:
     file->Close(file);
+    return status;
+}
+
+/* An installer ESP must win over /bsd on an unrelated installed disk. Keep
+ * the separate-ESP development fallback only when this device has no kernel.
+ * Propagate read/format failures instead of quietly booting another system. */
+static EFI_STATUS
+read_boot_kernel(EFI_HANDLE image, VOID **buffer, UINTN *size, UINT8 bootduid[8])
+{
+    EFI_STATUS status;
+
+    status = efi_read_ffs_kernel(st, image, buffer, size, bootduid, 1);
+    if (status == EFI_NOT_FOUND) {
+        status = read_kernel(image, buffer, size);
+        if (!EFI_ERROR(status)) {
+            st->ConOut->OutputString(st->ConOut,
+                L"EFI_ESP_KERNEL: loaded /bsd.elf\r\n");
+            return status;
+        }
+        if (status == EFI_NOT_FOUND)
+            status = efi_read_ffs_kernel(st, image, buffer, size, bootduid, 0);
+    }
+    if (!EFI_ERROR(status))
+        st->ConOut->OutputString(st->ConOut, L"EFI_FFS_KERNEL: loaded /bsd\r\n");
     return status;
 }
 
@@ -282,10 +307,7 @@ efi_main(EFI_HANDLE image, EFI_SYSTEM_TABLE *system)
     st = system;
     st->BootServices->SetWatchdogTimer(0, 0, 0, 0);
     st->ConOut->OutputString(st->ConOut, L"OpenBSD LoongArch64 development EFI loader\r\n");
-    status = efi_read_ffs_kernel(st, image, &file, &size, bootduid);
-    if (status == EFI_NOT_FOUND) status = read_kernel(image, &file, &size);
-    else if (!EFI_ERROR(status))
-        st->ConOut->OutputString(st->ConOut, L"EFI_FFS_KERNEL: loaded /bsd\r\n");
+    status = read_boot_kernel(image, &file, &size, bootduid);
     if (EFI_ERROR(status)) return fail(L"read /bsd.elf", status);
     eh = file;
     if (memcmp(eh->e_ident, "\177ELF\2\1\1", 7) || eh->e_type != ET_EXEC ||

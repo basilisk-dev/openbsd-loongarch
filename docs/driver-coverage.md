@@ -5,7 +5,11 @@ Current release (2026-12-07): expanded GENERIC.MP is included in
 six Ethernet cases and 24 storage attachment/write/reboot/read cases. Installed
 Xorg/software GLX, USB input, ten audio cycles, balloon, RTC and repeated RNG
 completion also passed. See [release evidence and limitations](release-8.0.md).
-No physical hardware is validated. Compilation evidence in the CSV does not
+Physical driver operation is not qualified by this matrix. The only reported
+physical boot to userspace is on the Loongson XB612B0_V1.2 (12-core 3B6000),
+where USB input remains broken. The EA EXCELSIOR NL38-N11 and ASUS XC-LS3A6M
+both showed black screens; see [physical reports](physical-acpi-test.md).
+Compilation evidence in the CSV does not
 imply virtual or physical operation of every configured driver. The history
 below retains earlier pending-build and investigation statements, superseded
 by the current release results.

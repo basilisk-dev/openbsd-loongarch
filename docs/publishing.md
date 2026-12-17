@@ -35,7 +35,8 @@ recorded after reviewing their differences against the authenticated originals.
 BRINGUP kernel. Its KVM entry test passed all five RAM/CPU topology profiles
 through root selection. This is validation of the documented first-build path,
 not a new full release build. Logs are local `build/contributor-*.log` files.
-GitHub-hosted CI has not run yet; it requires publishing the repository.
+After publication, [GitHub Actions run 50114172492](https://github.com/basilisk-dev/openbsd-loongarch/actions/runs/50114172492)
+passed the source-only checks at commit `95e4a58` on its Ubuntu worker.
 
 The tracked history was inspected for generated artifacts: no build/download/
 upstream paths or disk-image archives were found, and no individual blob exceeds
